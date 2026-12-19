@@ -322,7 +322,10 @@ export class Drive{
  step(dt,input){
   this.time+=dt;this.ttl-=dt;this.lock=Math.max(0,this.lock-dt);this.shock=Math.max(0,this.shock-dt)
   this.crimeWait=Math.max(0,(this.crimeWait||0)-dt);this.punch=Math.max(0,(this.punch||0)-dt)
-  const {gas,brake,steer}=this.parked?{gas:false,brake:false,steer:0}:input
+  const {gas:pedal,brake,steer}=this.parked?{gas:false,brake:false,steer:0}:input
+  // benzina: a secco il motore tossisce e spinge pochissimo, quanto basta per arrivare al benzinaio
+  if(this.fuel==null)this.fuel=100
+  const gas=this.fuel>0?pedal:pedal*.2
   this.turn=mix(this.turn,steer,1-Math.exp(-dt*10))
   this.drift=input.drift&&Math.abs(this.turn)>.22&&this.v>9
   const boost=input.boost&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
@@ -333,6 +336,9 @@ export class Drive{
   const drive=brake?brake*(this.v>0?-32:-7):boost?24:gas?gas*(this.v<0?26:14):0
   const drag=drive?Math.abs(this.turn)*4.5+this.v**2*.0033:5
   this.v=clamp(this.v+drive*dt*(drive>0?this.spec?.accel||1:1),-10,boost?86:this.spec?.max||66)
+  const was=this.fuel;this.fuel=Math.max(0,this.fuel-(pedal?Math.abs(this.v)*.0075*dt*(boost?2:1):0))
+  if(was>15&&this.fuel<=15)this.tell('RISERVA · CERCA UN BENZINAIO',3)
+  if(was>0&&this.fuel===0)this.tell('BENZINA FINITA · VAI PIANO FINO AL BENZINAIO',3.5)
   this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),(drag+(this.drift?7:0))*dt)
   this.a+=this.turn*clamp(this.v*.16,-1.2,Math.max(.79,2.1-Math.abs(this.v)*.027))*(this.drift?1.5:1)*dt*(this.spec?.turn||1)
   this.vx=mix(this.vx,this.drift?-this.turn*this.v*.39:0,1-Math.exp(-dt*5))

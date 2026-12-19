@@ -3,7 +3,8 @@ import {skinUrl} from './pilot.js'
 import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
 import {audio,stations} from './audio.js'
-import {fresh,places,jobs,models,cr,nearest,nearestPed,pedQuotes,interact,transaction,navpoint,progress} from './town.js'
+import {fresh,places,jobs,models,cr,nearest,nearestPed,pedQuotes,interact,transaction,navpoint,progress,stations as fuelStops,nearStation} from './town.js'
+import {dayClock} from './light.js'
 import {connect,lan} from './lan.js'
 import {friends} from './friends.js'
 let crew
@@ -286,7 +287,15 @@ function action(id,dir=1){
   sim.escalate(addStars,shop===5?'RAPINA IN BANCA!  +'+cr(loot):'RAPINA!  +'+cr(loot),true)
   save();show('drive');break
  }
+ case 'refuel':{
+  // pieno al benzinaio: 1,6 CR al litro, fermo vicino alla pompa
+  const need=100-(sim.fuel??100),bill=Math.ceil(need*1.6)
+  if(Math.abs(sim.v)>3){sim.tell('FERMATI ALLA POMPA');break}
+  if(need<1){sim.tell('SERBATOIO GIÀ PIENO');break}
+  if(data.credits<bill){sim.tell('SERVONO '+cr(bill));break}
+  data.credits-=bill;sim.fuel=100;sim.tell('PIENO FATTO · -'+cr(bill),2.4);sound.effect('lap');save();break}
  case 'open':
+  if(!run&&nearStation(sim)>=0){action('refuel');break}
   shop=nearest(sim);item=0
   if(shop<0){
    if(nearestPed(sim)){action('talkPed');break}
@@ -481,9 +490,12 @@ document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
   if(!run&&k==='KeyE')action('exitcar')
   if(!run&&k==='KeyF')action('open')
   if(k==='KeyR'){
-   if(!run){sim.parked=null;sim.inside=-1;sim.reset()}
-   else{sim.x=sim.vx=0;sim.v=0}
-   app.center()
+   if(!run&&nearStation(sim)>=0)action('refuel')
+   else{
+    if(!run){sim.parked=null;sim.inside=-1;sim.reset()}
+    else{sim.x=sim.vx=0;sim.v=0}
+    app.center()
+   }
   }
  }else{
   if(k==='ArrowDown'||k==='KeyS')navigate(1)
@@ -650,6 +662,7 @@ function map(el,track,driver){
    c.fillStyle=p.hue+'55'
    c.fillRect(p.x0,p.z0,p.x1-p.x0,p.z1-p.z0)
   }
+  for(const s of fuelStops){c.fillStyle='#ffd23e';c.fillRect(s.x-4,s.z-7,8,14)}
   // Roads & center dashed markings
   c.beginPath()
   for(let j=XL;j<=0;j+=D){c.moveTo(j,N);c.lineTo(j,S)}
@@ -698,6 +711,7 @@ function map(el,track,driver){
    dot(Math.sin(ang)*dist,-Math.cos(ang)*dist,size,color)
   }
   for(const p of places)if(Math.hypot(p.x-x,p.z-z)<230)mark(p.x,p.z,p.hue,9)
+  for(const s of fuelStops)if(Math.hypot(s.x-x,s.z-z)<230)mark(s.x,s.z,'#ffd23e',8)
   if(driver.parked)mark(driver.parked.x,driver.parked.z,'#ffffff',9)
   if(driver.people)for(const peer of driver.people.values())mark(peer.px,peer.pz,'#80a1ff',6.5)
   if(nav)mark(dest.x,dest.z,'#55ffe1',14)
@@ -742,7 +756,7 @@ function dashboard(){
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/12')+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&i<0?nearestPed(sim):null
- const btn=city?'<button data-act="exitcar">'+(padActive?'RB':'E')+' · '+(sim.parked?'Sali':'Scendi')+'</button>'+(i>=0?'<button data-act="open">'+(padActive?'LB':'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+(padActive?'LB':'F')+' · Parla</button><button data-act="hitPed">G · Attacca</button>':''):''
+ const btn=city?'<button data-act="exitcar">'+(padActive?'RB':'E')+' · '+(sim.parked?'Sali':'Scendi')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+(padActive?'LB':'R')+' · Fai il pieno</button>':'')+(i>=0?'<button data-act="open">'+(padActive?'LB':'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+(padActive?'LB':'F')+' · Parla</button><button data-act="hitPed">G · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  $('#dial').hidden=!!sim.parked
  $('#center').textContent=wait>0?Math.ceil(wait):run&&sim.time<.72?'VIA!':''
@@ -753,7 +767,9 @@ function dashboard(){
  $('#gear').textContent=sim.v<0?'R':g
  $('#rpm i').style.transform='scaleX('+k+')'
  $('#tank i').style.transform='scaleX('+sim.nitro+')'
- $('#district').textContent=run?run.name:sim.inside>=0?places[sim.inside].name:sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro'
+ const fuel=(sim.fuel??100)/100,fb=$('#fuel');fb.hidden=!!run;fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
+ const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
+ $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
  const hint=$('#hint')
  hint.hidden=sim.time>hintUntil
  if(!hint.hidden){

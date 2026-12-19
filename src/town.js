@@ -29,6 +29,10 @@ export const places=[
  return {...p,x0:Math.min(inner,back),x1:Math.max(inner,back),z0:p.z-6.2,z1:p.z+6.2,cx:p.sx+p.dir*(10.5+p.depth*.72),cz:p.z}
 })
 
+// Benzinai: piazzola sulla corsia esterna con le pompe sul bordo strada (segnati sulla mappa)
+export const stations=[[0,-1,-40],[-D,1,-62],[-3*D,-1,-62],[-5*D,1,62]].map(([sx,dir,z])=>({sx,dir,z,x:sx+dir*7.8}))
+export function nearStation(s){return s.parked?-1:stations.findIndex(t=>Math.abs(s.x-t.x)<4&&Math.abs(s.z-t.z)<7.5)}
+
 export const pedQuotes=[
  'Che tramonto su Riva Nova! Occhio alle pattuglie sul Lungomare.',
  'Bella quella tuta 07! Da Riva Motors è arrivata la nuova serie V12.',

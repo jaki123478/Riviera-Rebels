@@ -1,6 +1,6 @@
-﻿import * as T from 'three'
+import * as T from 'three'
 import {Batch,TAU,texture,seeded,V} from './geo.js'
-import {roadMaterial} from './light.js'
+import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
 
@@ -58,8 +58,9 @@ function facade(){
  // Facciata realistica: vetrate a specchio con telaio, illuminate dal sole e dall'HDRI
  const m=new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,roughness:.12,metalness:.0,clearcoat:.6,clearcoatRoughness:.08,envMapIntensity:1.2})
  m.onBeforeCompile=s=>{
+  s.uniforms.cityGlow=cityGlow
   s.vertexShader='varying vec3 wpos;varying vec3 wnrm;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;wnrm=normalize(mat3(modelMatrix)*objectNormal);')
-  s.fragmentShader='varying vec3 wpos;varying vec3 wnrm;\nfloat rnd(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(12.9898,4.212)))*4375.5);}\n'+s.fragmentShader
+  s.fragmentShader='uniform float cityGlow;varying vec3 wpos;varying vec3 wnrm;\nfloat rnd(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(12.9898,4.212)))*4375.5);}\n'+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     float sd=abs(wnrm.x);vec2 g=vec2(mix(wpos.x,wpos.z,sd)*.51,wpos.y*.31);vec2 q=fract(g);
     float frame=step(.44,max(abs(q.x-.5),abs(q.y-.5)*1.2));
@@ -71,7 +72,7 @@ function facade(){
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     roughnessFactor=mix(mix(.05,.75,frame),.9,roof);`)
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    totalEmissiveRadiance+=vec3(1.,.72,.45)*lit*(1.-frame)*(1.-roof)*.55;`)
+    totalEmissiveRadiance+=vec3(1.,.72,.45)*lit*(1.-frame)*(1.-roof)*cityGlow;`)
  }
  return m
 }

@@ -78,6 +78,11 @@ kbd{font:700 .96em Cond,Arial;display:inline-block;padding:.18em .5em;background
 #rpm{min-width:12em;margin:.4em 0 .45em;mask-image:repeating-linear-gradient(90deg,black 0 3.45%,transparent 3.45% 4.21%)}
 #tank{display:flex;gap:.52em;align-items:center;color:var(--mint);font-size:.94em}
 #tank div{flex:1}
+#fuel{display:flex;gap:.52em;align-items:center;color:#ffd23e;font-size:.94em;margin-top:.3em}
+#fuel div{flex:1;transform:skewX(-19deg);background:#121427ab;height:.4em;position:relative;overflow:hidden}
+#fuel i{position:absolute;inset:0;background:#ffd23e;transform-origin:left}
+#fuel.low{color:#ff5a4a}#fuel.low i{background:#ff5a4a;animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
 #rpm i,#tank i{position:absolute;inset:0;background:var(--mint);transform-origin:left}
 #rpm i{background:linear-gradient(90deg,#ffefea 72%,#ff6741 75%)}
 #map{position:absolute;bottom:5vh;left:3.3vw;width:clamp(115px,14vw,280px);text-align:center}

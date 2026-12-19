@@ -18,7 +18,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {pilot,pedestrian} from './pilot.js'
 import {interior} from './cockpit.js'
 import {smooth} from './lan.js'
-import {places,models,navpoint} from './town.js'
+import {places,models,navpoint,stations} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
 
 function buildInteriors(group){
@@ -201,9 +201,26 @@ export function engine(canvas){
   const h=policeHeli();h.root.visible=false;business.add(h.root);return h
  })
 
+ // Benzinai: pensilina con luci, colonne, due pompe e insegna BENZINA (solo in città)
+ const fuelGroup=new T.Group();scene.add(fuelGroup)
+ {const white=new T.MeshStandardMaterial({color:0xf2f4f7,roughness:.45}),red=new T.MeshStandardMaterial({color:0xd8282f,roughness:.35,metalness:.2})
+  const dark=new T.MeshStandardMaterial({color:0x15171c,roughness:.3,emissive:0x2aff9a,emissiveIntensity:.35}),glow=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff6e8,emissiveIntensity:2.2})
+  const tex=texture(512,128,c=>{c.fillStyle='#d8282f';c.fillRect(0,0,512,128);c.fillStyle='#fff';c.font='900 76px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('BENZINA',256,68)});tex.colorSpace=T.SRGBColorSpace
+  const signMat=new T.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.9,side:T.DoubleSide})
+  for(const s of stations){
+   const g=new T.Group();g.position.set(s.sx+s.dir*8.6,0,s.z);g.rotation.y=s.dir>0?0:Math.PI;fuelGroup.add(g)
+   const add=(geo,mat,x,y,z,shadow=true)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;g.add(m);return m}
+   add(new T.BoxGeometry(7,.5,13),white,0,5.4,0);add(new T.BoxGeometry(6.6,.04,12.4),glow,0,5.13,0,false)
+   for(const z of [-5,5])add(new T.BoxGeometry(.4,5.2,.4),white,2.2,2.6,z)
+   for(const z of [-2.4,2.4]){add(new T.BoxGeometry(.8,1.7,1),red,1.2,.85,z);add(new T.BoxGeometry(.04,.36,.6),dark,.79,1.3,z,false)}
+   add(new T.BoxGeometry(.22,5.6,.22),white,2.6,2.8,8.4);add(new T.PlaneGeometry(3,.75),signMat,2.6,5.9,8.4,false)
+  }}
  const slotOf=new Map(),freeSlots=[]
  let player,playerKey=-1,change,area,showCars=[],orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  const puffs=[],smokeTex=glowMap()
+ // scintille negli urti: schegge luminose con gravità (colore oltre 1 → le prende il bloom)
+ const sparkMat=new T.MeshBasicMaterial({color:new T.Color().setRGB(5,3,.9)}),sparkGeo=new T.BoxGeometry(.035,.035,.24)
+ const sparks=Array.from({length:60},()=>{const m=new T.Mesh(sparkGeo,sparkMat);m.visible=false;scene.add(m);return {m,vel:V(0,0,0),life:0}})
  for(let n=0;n<40;n++){
   const spray=new T.Sprite(new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false}))
   scene.add(spray);puffs.push({spray,life:0})
@@ -239,7 +256,7 @@ export function engine(canvas){
   ensurePlayer(paint,modelIdx)
   if(area!==track){
    clearGroup(scenery);others.clear();showCars=[]
-   area=track
+   area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery)
    road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=buffer.texture
@@ -248,6 +265,10 @@ export function engine(canvas){
      // traffico vario: berline, SUV, station wagon, coupé... solo ogni tanto una Ferrari
      const paintC=trafficPalette[(i*7)%trafficPalette.length]
      const model=i%6===0?realCar(paintC).root:coupe(paintC,false,1+i%5).root
+     // luci posteriori: deboli sempre accese, forti quando l'auto frena o è ferma
+     const stop=new T.MeshStandardMaterial({color:0x400000,emissive:0xff1a10,emissiveIntensity:.45})
+     for(const s of [-1,1]){const l=new T.Mesh(new T.PlaneGeometry(.34,.09),stop);l.position.set(s*.6,.78,2.2);model.add(l)}
+     model.userData.stop=stop
      showCars.push(model);others.add(model)
     }
    }
@@ -281,6 +302,18 @@ export function engine(canvas){
  }
  function particles(p,dt,active,crash){
   skid(active)
+  for(const s of sparks){
+   if(s.life<=0)continue
+   s.life-=dt;s.vel.y-=18*dt;s.m.position.addScaledVector(s.vel,dt)
+   if(s.m.position.y<.03){s.m.position.y=.03;s.vel.y*=-.3;s.vel.x*=.6;s.vel.z*=.6}
+   s.m.lookAt(s.m.position.clone().add(s.vel));s.m.scale.setScalar(Math.max(.15,s.life/.5));s.m.visible=s.life>0
+  }
+  if(crash&&player)for(let k=0;k<4;k++){
+   const s=sparks.find(o=>o.life<=0);if(!s)break
+   s.life=.3+Math.random()*.3;s.m.visible=true
+   s.m.position.copy(V((Math.random()-.5)*1.6,.45,-2.1).applyQuaternion(player.root.quaternion).add(p))
+   s.vel.set((Math.random()-.5)*12,2+Math.random()*5,(Math.random()-.5)*12)
+  }
   for(const m of puffs){
    if(m.life<=0){m.spray.visible=false;continue}
    m.life-=dt;m.spray.position.addScaledVector(m.dir,dt)
@@ -497,14 +530,15 @@ export function engine(canvas){
    for(const [t,slot] of slotOf)if(!keep.has(t)){slotOf.delete(t);freeSlots.push(slot)}
    for(const t of near)if(!slotOf.has(t))slotOf.set(t,freeSlots.pop())
    showCars.forEach(m=>m.visible=false)
-   for(const [t,slot] of slotOf){const m=showCars[slot];m.visible=true;m.position.set(t.x,.012,t.z);m.rotation.y=-t.a}
+   for(const [t,slot] of slotOf){const m=showCars[slot];m.visible=true;m.position.set(t.x,.012,t.z);m.rotation.y=-t.a
+    if(m.userData.stop)m.userData.stop.emissiveIntensity=t.throttle<.92||t.stun>0?3.2:.45}
    n=showCars.length
   }
 
   particles(pos,dt,drift||brake&&v>23,shock>.34)
   camera.position.copy(cam);camera.lookAt(aim)
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
-  updateSky(camera,time,pos)
+  updateSky(camera,time,pos,view==='drive'?dt:0)
   scenery.userData.cull(camera)
   const reflect=!area&&cfgReflect&&quality>.75&&(sim?.inside??-1)<0
   road.material.userData.strength.value=reflect?.88:0
