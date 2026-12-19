@@ -1,0 +1,14 @@
+{
+ "_info": "Asset opzionali generati con Higgsfield (npm run assets). kind: reference | texture | clip. model = percorso del modello sull'API (vedi docs.higgsfield.ai e console.higgsfield.ai). params = campi extra del modello.",
+ "assets": [
+  {"name": "Reference Giulietta Polizia", "kind": "reference", "model": "higgsfield-ai/soul/v2/standard",
+   "prompt": "Alfa Romeo Giulietta Polizia di Stato patrol car at night on a wet Italian seaside avenue, blue lights reflecting on asphalt, cinematic photo",
+   "out": "media/higgsfield/reference/giulietta_polizia.jpg"},
+  {"name": "Reference lungomare notte", "kind": "reference", "model": "higgsfield-ai/soul/v2/standard",
+   "prompt": "Italian riviera promenade at night, palm trees, wet asphalt, neon shop signs, photorealistic",
+   "out": "media/higgsfield/reference/lungomare_notte.jpg"},
+  {"name": "Texture asfalto bagnato", "kind": "texture", "model": "higgsfield-ai/soul/v2/standard",
+   "prompt": "seamless top-down texture of wet city asphalt with small puddles, flat even lighting, no perspective",
+   "out": "media/higgsfield/texture/asphalt_wet.jpg"}
+ ]
+}

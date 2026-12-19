@@ -12,3 +12,5 @@ qa/
 *.zip
 native/assets/
 native/.vs/
+# asset Higgsfield generati in locale (cache)
+media/higgsfield/

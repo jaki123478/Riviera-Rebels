@@ -153,7 +153,7 @@ function buildInteriors(group){
 export function engine(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,2300)
  const reflected=new T.PerspectiveCamera(),buffer=new T.WebGLRenderTarget(440,248)
  let road
@@ -163,7 +163,7 @@ export function engine(canvas){
  // Pipeline cinematografica: occlusione ambientale, bloom, antialiasing SMAA, tonemapping ACES
  const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}))
  const ao=new GTAOPass(scene,camera,1,1);ao.output=GTAOPass.OUTPUT.Default;ao.updateGtaoMaterial({radius:.6,distanceFallOff:1,thickness:1});ao.blendIntensity=.85
- const bloom=new UnrealBloomPass(new T.Vector2(1,1),.32,.55,.92)
+ const bloom=new UnrealBloomPass(new T.Vector2(1,1),.35,.4,1.0) // solo fari, lampeggianti e stop
  composer.addPass(new RenderPass(scene,camera));composer.addPass(ao);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new SMAAPass())
  const draw=(world,view)=>{composer.render();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
 

@@ -2,13 +2,17 @@ import * as T from 'three'
 import {V,texture,seeded} from './geo.js'
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js'
 import skyUrl from './assets/sky.hdr'
-import asphaltUrl from './assets/asphalt.jpg'
-import asphaltN from './assets/asphalt_n.jpg'
-import asphaltR from './assets/asphalt_r.jpg'
-const photo=(u,srgb)=>{const t=new T.TextureLoader().load(u);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=16;if(srgb)t.colorSpace=T.SRGBColorSpace;return t}
+import asphaltUrl from './textures/asphalt_color.jpg'
+import asphaltN from './textures/asphalt_normal.jpg'
+import asphaltR from './textures/asphalt_roughness.jpg'
+import {fallbackTexture} from './pbr.js'
+// Texture PBR locali: ripetizione + anisotropia massima della scheda video (impostata in atmosphere)
+let maxAniso=8;const photos=[]
+const photo=(u,srgb,kind)=>{const t=new T.TextureLoader().load(u,undefined,undefined,()=>{const f=fallbackTexture(kind);t.image=f.image;t.needsUpdate=true});t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=maxAniso;if(srgb)t.colorSpace=T.SRGBColorSpace;photos.push(t);return t}
 
 export const sun=V(.51,.135,-.85).normalize()
 export function atmosphere(scene,renderer){
+ maxAniso=renderer.capabilities.getMaxAnisotropy();for(const t of photos){t.anisotropy=maxAniso;t.needsUpdate=true}
  const sky=new T.Mesh(new T.SphereGeometry(1600,48,24),new T.ShaderMaterial({
   uniforms:{time:{value:0},sun:{value:sun},hdri:{value:null},hasHdri:{value:0}},side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
@@ -61,7 +65,7 @@ export function atmosphere(scene,renderer){
  scene.add(sky)
  const key=new T.DirectionalLight(0xffbf89,3.55)
  key.position.set(6,7,-4);key.castShadow=true
- key.shadow.mapSize.set(4096,4096);key.shadow.radius=3;key.shadow.normalBias=.023;key.shadow.bias=-.0002
+ key.shadow.mapSize.set(4096,4096);key.shadow.radius=3;key.shadow.normalBias=.023;key.shadow.bias=-.0005
  Object.assign(key.shadow.camera,{left:-45,right:45,bottom:-45,top:45,near:.5,far:160})
  scene.add(key,key.target,new T.HemisphereLight(0xfff1e0,0x6b5a50,.55))
  const fill=new T.DirectionalLight(0xffb48a,.35);fill.position.set(-5,3,7);scene.add(fill)
@@ -88,7 +92,7 @@ export function roadMaterial(){
  })
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
  // Asfalto fotoscansionato Poly Haven (CC0): colore, normal map e ruvidità reali
- const mat=new T.MeshStandardMaterial({color:0xb8b4b0,roughness:1,metalness:0,map:photo(asphaltUrl,true),normalMap:photo(asphaltN),roughnessMap:photo(asphaltR),normalScale:new T.Vector2(1.4,1.4),side:T.DoubleSide})
+ const mat=new T.MeshStandardMaterial({color:0xb8b4b0,roughness:1,metalness:0,map:photo(asphaltUrl,true,'color'),normalMap:photo(asphaltN,false,'normal'),roughnessMap:photo(asphaltR,false,'roughness'),normalScale:new T.Vector2(1.4,1.4),side:T.DoubleSide})
  mat.userData.noise=tex
  mat.userData.mirror={value:null}
  mat.userData.strength={value:0}
@@ -96,7 +100,10 @@ export function roadMaterial(){
    shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;')
    shader.uniforms.mirror=mat.userData.mirror
    shader.uniforms.strength=mat.userData.strength
-   shader.fragmentShader='varying vec3 wp; uniform mat4 projectionMatrix; uniform sampler2D mirror; uniform float strength;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   const wetFn='float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}float wetAt(vec2 p){float n=vn(p*.045)*.6+vn(p*.13)*.3+vn(p*.5)*.1;return smoothstep(.52,.62,n);}\n'
+   shader.fragmentShader='varying vec3 wp; uniform mat4 projectionMatrix; uniform sampler2D mirror; uniform float strength;\n'+wetFn+shader.fragmentShader
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat wet=wetAt(wp.xz);roughnessFactor=mix(roughnessFactor,.08,wet);diffuseColor.rgb*=mix(1.,.55,wet);')
+    .replace('#include <opaque_fragment>',`
      vec3 rd=normalize(wp-cameraPosition);
      float n=texture2D(map,wp.xz*.08).g;
      float shine=pow(max(0.,dot(normalize(rd.xz),normalize(vec2(.51,-.85)))),20.);
@@ -109,7 +116,7 @@ export function roadMaterial(){
      vec2 ripple=(texture2D(map,wp.xz*vec2(.12,.027)).rg-.2);
      suv+=vec2(.006,.17)*ripple;
      vec3 reflectCol=texture2D(mirror,suv).rgb*.42+texture2D(mirror,suv+vec2(.002,.05)).rgb*.33+texture2D(mirror,suv-vec2(.001,.043)).rgb*.25;
-     outgoingLight+=reflectCol*strength*(.12+n*.35)*smoothstep(.0,.5,-rd.y);
+     outgoingLight+=reflectCol*strength*(.12+n*.35+wet*.9)*smoothstep(.0,.5,-rd.y);
      #include <opaque_fragment>`)
  }
  return mat
