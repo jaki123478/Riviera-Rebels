@@ -134,7 +134,7 @@ function openSpotifyDock(showIt=true){
 }
 
 function bar(){
- let s=screen==='title'?nav('film','play','Intro',true)+nav('profiles','user',prefs.nick||'Profilo',true)+nav('full','fullscreen','Schermo intero'):''
+ let s=screen==='title'?nav('film','play','Intro',true)+nav('trailer','play','Trailer',true)+nav('profiles','user',prefs.nick||'Profilo',true)+nav('full','fullscreen','Schermo intero'):''
  if(screen==='drive')s+=(sim?.friends?nav('invite','friends','Invita amici'):'')+nav('radioNext','radio',stations[prefs.station||0])+(!run?nav('map','map',padActive?'Mappa (Select)':'Mappa'):'')+nav('camera','cam','Visuale')+nav('full','fullscreen','Schermo intero')+nav('pause','pause','Pausa')
  else if(screen==='film')s+=nav('title','close','Salta',true)+nav('full','fullscreen','Schermo intero')
  else if(screen!=='title')s+=nav('spotifyToggle','radio','Spotify')+nav('mute',prefs.mute?'mute':'sound',prefs.mute?'Attiva audio':'Silenzia')+nav('full','fullscreen','Schermo intero')
@@ -218,7 +218,7 @@ function show(next,focus){
    '<div class="tally">'+metric('Tempo',clock(sim.time))+metric('Giro veloce',clock(lapBest))+metric('Record',clock(prefs.best[run.id]))+'</div>'+
    (solo?'':standing.map((id,i)=>'<div class="row '+(id===0?'you':'')+'"><b>'+(i+1)+'°</b>'+names[id]+'<b>'+(cup?scores[id]+' pt':id===0?clock(sim.time):'')+'</b></div>').join(''))+
    buttons(cup&&!last?'next':'again',cup&&!last?'Prossima':'Riprova','title','Menu'))
- }else if(next==='film'){film=0;app.load(null,prefs.paint,data.chosen)}
+ }else if(next==='trailer'){window.__rec=1;return show('film')}else if(next==='film'){film=0;app.load(null,prefs.paint,data.chosen)}
  menu.innerHTML=html
  if($('#atlas'))atlas()
  if($('#route'))map($('#route'),tracks[mode==='cup'?0:selected])
@@ -1020,11 +1020,15 @@ const introCaps=[
 let introOn=false,ictx=null,inext=0,ibeat=0
 function introStart(){
  introOn=true;ibeat=0
- try{ictx=new AudioContext();const g=ictx.createGain();g.gain.value=.9*(prefs.mute?0:1);const comp=ictx.createDynamicsCompressor();g.connect(comp).connect(ictx.destination);ictx.out=g;inext=ictx.currentTime+.1}catch{}
+ try{ictx=new AudioContext();const g=ictx.createGain();g.gain.value=.9*(prefs.mute?0:1);const comp=ictx.createDynamicsCompressor();g.connect(comp).connect(ictx.destination);ictx.out=g;inext=ictx.currentTime+.1
+  if(window.__rec){window.__rec=0;const cv=document.querySelector('canvas'),dst=ictx.createMediaStreamDestination();comp.connect(dst)
+   const st=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]),rec=new MediaRecorder(st,{mimeType:'video/webm',videoBitsPerSecond:8e6}),parts=[]
+   rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'video/webm'}));a.download='Riviera Rebels trailer.webm';a.click()}
+   rec.start();ictx.rec=rec}}catch{}
  let cap=document.getElementById('introCap');if(!cap){cap=document.createElement('div');cap.id='introCap';document.body.append(cap)}
  cap.classList.add('on')
 }
-function introStop(){document.getElementById('introPic')?.classList.remove('on');introOn=false;try{ictx?.close()}catch{};ictx=null;document.getElementById('introCap')?.classList.remove('on')}
+function introStop(){try{ictx?.rec?.stop()}catch{};document.getElementById('introPic')?.classList.remove('on');introOn=false;try{ictx?.close()}catch{};ictx=null;document.getElementById('introCap')?.classList.remove('on')}
 function note(t,f,d,type,vol,dist){const o=ictx.createOscillator(),g=ictx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);let n=o;if(dist){const w=ictx.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*6)}w.curve=c;o.connect(w);n=w}n.connect(g).connect(ictx.out);o.start(t);o.stop(t+d+.05)}
 function kick(t){const o=ictx.createOscillator(),g=ictx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(1.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ictx.out);o.start(t);o.stop(t+.4)}
 function snare(t){const b=ictx.createBuffer(1,ictx.sampleRate*.2,ictx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=ictx.createBufferSource(),g=ictx.createGain(),h=ictx.createBiquadFilter();h.type='highpass';h.frequency.value=1200;s.buffer=b;g.gain.value=.55;s.connect(h).connect(g).connect(ictx.out);s.start(t)}
