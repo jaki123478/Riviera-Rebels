@@ -78,6 +78,8 @@ kbd{font:700 .96em Cond,Arial;display:inline-block;padding:.18em .5em;background
 #rpm{min-width:12em;margin:.4em 0 .45em;mask-image:repeating-linear-gradient(90deg,black 0 3.45%,transparent 3.45% 4.21%)}
 #tank{display:flex;gap:.52em;align-items:center;color:var(--mint);font-size:.94em}
 #tank div{flex:1}
+#introPic{position:fixed;right:4vw;top:19vh;width:34vw;max-width:560px;border:3px solid #fff;border-radius:6px;box-shadow:0 18px 50px #000a;z-index:40;opacity:0;transform:translateY(14px) rotate(1.5deg);transition:opacity .6s,transform .6s;pointer-events:none}
+#introPic.on{opacity:1;transform:none}
 #fuel{display:flex;gap:.52em;align-items:center;color:#ffd23e;font-size:.94em;margin-top:.3em}
 #fuel div{flex:1;transform:skewX(-19deg);background:#121427ab;height:.4em;position:relative;overflow:hidden}
 #fuel i{position:absolute;inset:0;background:#ffd23e;transform-origin:left}

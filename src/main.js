@@ -857,6 +857,7 @@ window.addEventListener('mousedown',e=>{if(e.button===0&&e.target.tagName==='CAN
 const phoneApps=[['📞 Chiama','call'],['📷 Fotocamera','cam'],['🖼️ Rivagram','social'],['🗺️ Mappa','map'],['💼 Missioni','job'],['📻 Radio','radio'],['✖ Chiudi','close']]
 let phoneSel=0,phoneView='home',call=null,feedSel=0
 const feed=JSON.parse(localStorage.getItem('rivagram')||'[]')
+if(!feed.length)feed.push(...[[hfNight,'rivanova_city',128],[hfCentro,'centro_rn',64],[hfFuel,'benzina_faro',21],[hfCover,'riviera_rebels',507]].map(([img,by,likes],i)=>({by,img,likes,at:Date.now()-i*36e5})))
 const saveFeed=()=>{try{localStorage.setItem('rivagram',JSON.stringify(feed.slice(0,30)))}catch{}}
 const nick=()=>prefs.nick||'Pilota 07'
 window.phoneNet=window.phoneNet||{}
@@ -992,6 +993,16 @@ function closeWheel(apply){
  bar();sim?.tell('RADIO · '+stations[s.i],1.8)
 }
 // ===== Intro lunga con brano tutto suo (sintetizzato, potente: cassa, basso distorto, synth) e spiegazione del gioco =====
+// Immagini generate con Higgsfield: cartoline dell'intro e primi post di Rivagram
+import hfCover from './assets/hf/copertina.jpg'
+import hfNight from './assets/hf/lungomare_notte.jpg'
+import hfCentro from './assets/hf/centro.jpg'
+import hfFuel from './assets/hf/benzinaio.jpg'
+import hfCops from './assets/hf/polizia_scena.jpg'
+import hfGiulietta from './assets/hf/giulietta_polizia_ref.jpg'
+import hfHeist from './assets/hf/rapina.jpg'
+import hfSunset from './assets/hf/tramonto.jpg'
+const introPics={0:hfCover,5:hfNight,11:hfCentro,17:hfFuel,23:hfHeist,29:hfCops,35:hfGiulietta,53:hfSunset,58:hfCover}
 const INTRO_LEN=62
 const introCaps=[
  [0,'MIDNIGHT REBELS','Benvenuto a Riva Nova'],
@@ -1013,7 +1024,7 @@ function introStart(){
  let cap=document.getElementById('introCap');if(!cap){cap=document.createElement('div');cap.id='introCap';document.body.append(cap)}
  cap.classList.add('on')
 }
-function introStop(){introOn=false;try{ictx?.close()}catch{};ictx=null;document.getElementById('introCap')?.classList.remove('on')}
+function introStop(){document.getElementById('introPic')?.classList.remove('on');introOn=false;try{ictx?.close()}catch{};ictx=null;document.getElementById('introCap')?.classList.remove('on')}
 function note(t,f,d,type,vol,dist){const o=ictx.createOscillator(),g=ictx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);let n=o;if(dist){const w=ictx.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*6)}w.curve=c;o.connect(w);n=w}n.connect(g).connect(ictx.out);o.start(t);o.stop(t+d+.05)}
 function kick(t){const o=ictx.createOscillator(),g=ictx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(1.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ictx.out);o.start(t);o.stop(t+.4)}
 function snare(t){const b=ictx.createBuffer(1,ictx.sampleRate*.2,ictx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=ictx.createBufferSource(),g=ictx.createGain(),h=ictx.createBiquadFilter();h.type='highpass';h.frequency.value=1200;s.buffer=b;g.gain.value=.55;s.connect(h).connect(g).connect(ictx.out);s.start(t)}
@@ -1022,7 +1033,9 @@ function introTick(t){
  if(!introOn)introStart()
  const cap=document.getElementById('introCap')
  const c=[...introCaps].reverse().find(x=>t>=x[0])
- if(c&&cap.dataset.k!==String(c[0])){cap.dataset.k=c[0];cap.innerHTML='<b>'+c[1]+'</b><span>'+c[2]+'</span>';cap.style.animation='none';cap.offsetWidth;cap.style.animation=''}
+ if(c&&cap.dataset.k!==String(c[0])){cap.dataset.k=c[0];cap.innerHTML='<b>'+c[1]+'</b><span>'+c[2]+'</span>';cap.style.animation='none';cap.offsetWidth;cap.style.animation=''
+  let pic=document.getElementById('introPic');if(!pic){pic=document.createElement('img');pic.id='introPic';document.body.append(pic)}
+  const src=introPics[c[0]];pic.classList.remove('on');if(src){pic.src=src;pic.offsetWidth;pic.classList.add('on')}}
  if(!ictx)return
  const step=60/140/2 // 140 BPM, ottavi
  while(inext<ictx.currentTime+.25){
