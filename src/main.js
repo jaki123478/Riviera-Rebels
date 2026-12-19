@@ -471,6 +471,7 @@ document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
  else if(k==='KeyM')action('mute')
  else if(k==='KeyN'){if(!e.repeat){nDown=performance.now();clearTimeout(nTimer);nTimer=setTimeout(()=>openWheel('kb'),220)}}
  else if(k==='KeyK')action('helmet')
+ else if(k==='KeyH'&&screen==='drive'){prefs.lights=!prefs.lights;sim.tell(prefs.lights?'FARI ACCESI':'FARI SPENTI',1.2);sound.effect('click')}
  else if(screen==='film')action('title')
  else if(screen==='drive'){
   if(k==='KeyC')action('camera')
@@ -570,6 +571,7 @@ function pad(dt){
   if(wheelOn()&&wheelBy==='pad'){const ax=gamepad.axes[2]||0,ay=gamepad.axes[3]||0;if(Math.hypot(ax,ay)>.45)wheelAim(Math.atan2(ay,ax));if(!holdL)closeWheel(true);previousPad=btn;return}
   if(!run&&sim.parked&&(gamepad?.buttons[7]?.value||0)>.5&&sim.fire())sound.effect('crash')
   if(!run&&pressed(4))action('open')
+  if(pressed(15)){prefs.lights=!prefs.lights;sim.tell(prefs.lights?'FARI ACCESI':'FARI SPENTI',1.2);sound.effect('click')}
   if(!run&&sim.parked&&pressed(1))action('hitPed')
   if(!run&&pressed(8))action('map')
   if(!run&&sim.friends&&pressed(10))action('invite')
@@ -756,8 +758,8 @@ function dashboard(){
  hint.hidden=sim.time>hintUntil
  if(!hint.hidden){
   const text=sim.parked?(padActive?'LS Muovi|RS Guarda|RT Spara|Y Sali|↑ Telefono':'WASD Muovi|Q Spara|E Sali|SHIFT Corri|SPAZIO Salta')
-   :padActive?(city?'RT Gas|LT Freno|Y Scendi|RB Visuale|↑ Telefono':'RT/LT Pedali|X Drift|A Nitro|RB Visuale')
-   :city?'WASD Guida|C Visuale|N Radio|TAB Mappa':'↑ Gas|←→ Sterza|SPAZIO Drift|SHIFT Nitro'
+   :padActive?(city?'RT Gas|LT Freno|Y Scendi|RB Visuale|→ Fari|↑ Telefono':'RT/LT Pedali|X Drift|A Nitro|RB Visuale')
+   :city?'WASD Guida|E Scendi|H Fari|N Radio|P Telefono':'↑ Gas|←→ Sterza|SPAZIO Drift|SHIFT Nitro'
   if(hint.dataset.tip!==text){
    hint.dataset.tip=text
    hint.innerHTML=text.split('|').map(v=>v.replace(/^(\S+)/,'<kbd>$1</kbd>')).join('　')

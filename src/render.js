@@ -227,6 +227,10 @@ export function engine(canvas){
   if(player&&playerKey===nextKey)return
   if(player)scene.remove(player.root)
   player=getHero(bodyKind,paint%paints.length)
+  // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
+  {const beams=[];for(const s of [-1,1]){const sp=new T.SpotLight(0xfff4e0,0,60,.42,.5,1.6);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);player.root.add(sp,sp.target);beams.push(sp)}
+   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
+   player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);lamp.emissiveIntensity=on?4:0}}
   playerKey=nextKey
   scene.add(player.root)
  }
@@ -241,7 +245,9 @@ export function engine(canvas){
    road.material.userData.mirror.value=buffer.texture
    if(!track){
     for(let i=0;i<32;i++){
-     const model=realCar(trafficPalette[i%trafficPalette.length]).root
+     // traffico vario: berline, SUV, station wagon, coupé... solo ogni tanto una Ferrari
+     const paintC=trafficPalette[(i*7)%trafficPalette.length]
+     const model=i%6===0?realCar(paintC).root:coupe(paintC,false,1+i%5).root
      showCars.push(model);others.add(model)
     }
    }
@@ -358,7 +364,7 @@ export function engine(canvas){
   const inside=!show&&!foot&&camMode===2&&!back&&!orbit
   // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
   player.root.visible=true
-  avatar.root.visible=foot
+  avatar.root.visible=foot||!!(sim?.doorAnim&&sim.doorAnim.t<sim.doorAnim.dur)
   business.visible=!area&&!show
 
   if(business.visible){
@@ -411,7 +417,19 @@ export function engine(canvas){
   beacon.visible=!!target
   if(target){beacon.position.set(target.x,3,target.z);beacon.lookAt(cam)}
 
+  player?.lights?.(!!settings.lights)
+  // scesa/salita animata: dal sedile (lato guida) al marciapiede, scavalcando la portiera della spider
+  const da=sim?.doorAnim,doorOn=!!(da&&da.t<da.dur)
+  if(doorOn){
+   da.t+=dt;const k=Math.min(1,da.t/da.dur),car=sim.parked||sim
+   const seat=V(-.37,0,.15).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z))
+   const p=da.in?k:1-k,x=da.fx+(seat.x-da.fx)*p,z=da.fz+(seat.z-da.fz)*p
+   avatar.root.visible=true
+   avatar.pose(x,z,da.in?Math.atan2(seat.x-da.fx,da.fz-seat.z):car.a-Math.PI/2*(1-k),1.3,Math.sin(Math.PI*Math.min(1,p*1.6))*.45,dt,false,0)
+   if(da.in&&k>=1)avatar.root.visible=false
+  }
   if(foot){
+   if(!doorOn)
    avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0)
    const inRoom=sim.inside>=0?places[sim.inside]:null

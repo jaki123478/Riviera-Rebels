@@ -121,6 +121,8 @@ export function progress(s,dt,data,store){
 export function interact(s){
  if(s.parked){
   if(Math.hypot(s.x-s.parked.x,s.z-s.parked.z)>5.2){s.tell('AVVICINATI ALL’AUTO');return}
+  // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
+  s.doorAnim={t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}
   Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')
  }else{
   if(Math.abs(s.v)>4){s.tell('FERMATI PER SCENDERE');return}
@@ -131,6 +133,7 @@ export function interact(s){
    if(footAllowed(x,z)){s.x=x;s.z=z;break}
   }
   s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
+  s.doorAnim={t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a}
   s.tell('A PIEDI')
  }
  s.fx('click')
