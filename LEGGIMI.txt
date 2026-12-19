@@ -1,0 +1,79 @@
+MIDNIGHT REBELS  /  RIVA NOVA                         Edizione Windows
+
+Per iniziare
+Per giocare con amici, speditevi "Amici.zip" ed estraetelo su ogni PC.
+Aprite il file HTML in Chrome o Edge e scegliete Gioca con amici.
+1. Chi ospita seleziona Crea invito e invia il codice MR1 in privato.
+2. L'amico seleziona Ho un invito, incolla MR1 e sceglie Genera risposta.
+3. Rimanda il codice MR2 a chi ospita, che lo incolla e preme Collega.
+Per un altro amico usate il pulsante con due persone in alto durante la guida.
+Fino a 8 giocatori in guida libera. Non serve l'EXE. Su reti diverse
+lasciate Internet attivo. I codici possono contenere indirizzi IP.
+Alcune reti bloccano i collegamenti diretti. La modalità LAN Windows
+per gruppi più grandi richiede invece l'EXE contenuto nel pacchetto Windows.
+
+Apri "Midnight Rebels.html" in Chrome o Edge per giocare offline.
+Servono WebGL 2 e accelerazione grafica. Il primo comando attiva l'audio.
+Se il gioco rallenta, seleziona Opzioni > Grafica > Leggera.
+
+Per installare il gioco su Windows 10 o 11
+Copia "Installa Midnight Rebels.exe" sul PC di destinazione e avvialo.
+Il programma, senza firma digitale, contiene tutto il gioco. Richiede
+.NET Framework 4.8, Microsoft Edge WebView2 Runtime e WebGL 2. Usa Installa e gioca.
+23: Il launcher stile Store apre il gioco in una finestra dedicata WebView2,
+24: sincronizza i profili locali tra offline e LAN senza sovrascriverli con Ripara,
+25: e crea la cartella MidnightRebels.RivaNova in LocalAppData con collegamento
+26: nel menu Start del tuo utente (nessun dato personale toccato, zero permessi admin).
+27: Per rimuoverlo chiudi il programma ed elimina quella cartella e il collegamento.
+
+Stanza privata per la guida libera
+1. Collega i PC alla stessa rete privata di fiducia. Il PC che ospita
+   seleziona l'indirizzo Wi-Fi o Ethernet e preme Ospita stanza.
+2. Invia il codice completo agli amici. Sugli altri PC apri lo stesso EXE,
+   incolla il codice e seleziona Entra. Mantieni aperte le finestre del programma.
+3. Il gioco si apre nel browser. Tocca un tasto per l'audio. Se esci al menu
+   scegli Entra in stanza per tornare alla guida condivisa.
+4. Disconnetti chiude il collegamento. Se chi ospita esce, la stanza si chiude.
+Il server usa la porta TCP 38767 sulla rete privata e la 38768 in locale.
+Usa solo reti fidate. La sessione non è cifrata. Non aprire porte su Internet.
+Il numero 100 indica il limite logico della stanza. La fluidità dipende da rete e PC.
+Auto e piloti si vedono sulla mappa. I veicoli degli amici non si scontrano.
+Gare, crediti, proprietà e consegne sono individuali. Il traffico civile è offline.
+
+Comandi
+Frecce / WASD     Gas, freno, retromarcia e sterzo. A piedi muoviti e ruota.
+E                 Scendi da fermo o risali vicino alla vettura
+F                 Apri un negozio o accetta una consegna nel cerchio
+Tab               Mappa, viaggio rapido e annullamento della consegna
+Shift             Nitro o corsa a piedi
+Spazio            Derapata o salto
+C / V             Cambia visuale / guarda indietro. Due volte C per l'abitacolo
+K                 Indossa o togli il Casco 07 (mostra volto, occhiali e capelli)
+N                 Cambia stazione Radio FM (Riviera, Notte Club, Chill, Spotify)
+H                 Clacson / saluta i passanti
+Mouse             Trascina per guardarti attorno
+R                 Riposiziona la vettura
+Esc / M           Pausa e indietro / audio
+Frecce e Invio    Seleziona e conferma nei menu
+
+Controller standard
+Stick sinistro per sterzare o muoverti a piedi. Destro per guardarti attorno.
+RT accelera, LT frena e fa retromarcia. La pressione regola la potenza.
+A attiva il nitro o la corsa. X derapa o salta. Y cambia visuale.
+Due volte Y dalla prima visuale per l'abitacolo. A piedi Y ricentra la vista.
+Premi lo stick destro per riposizionare l'auto o ricentrare la vista a piedi.
+Premi lo stick sinistro in una sessione Amici per riaprire gli inviti.
+RB entra ed esce dall'auto. LB interagisce. Select apre la mappa.
+Start apre la pausa. Croce direzionale, A e B per i menu.
+
+Vita in città
+Inizi con 3.000 crediti. Apri la mappa e seleziona Riva Motors, poi Vai qui.
+Premi F. Scorri i modelli con le frecce e conferma su Compra.
+Da Corrieri Nova scegli una consegna e attraversa in ordine gli anelli verdi.
+I gettoni e le gare fruttano altri crediti. Le attività acquistate generano
+una rendita ogni 90 secondi di gioco attivo in città. Tutti i 7 negozi hanno
+interni 3D esplorabili a piedi; vicino ai cittadini premi F per parlare.
+Collisioni e guida pericolosa attivano pattuglie, posti di blocco ed elicotteri
+fino a 7 stelle: esci dal cono visivo, entra nei locali o rivernicia al Garage 73
+per seminarli. Dal menu Profili crei salvataggi locali separati con nickname
+esportabili in JSON (gli account online richiedono un backend HTTPS dedicato).

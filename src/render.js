@@ -1,0 +1,510 @@
+import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {V,clearGroup,glowMap,texture} from './geo.js'
+import {human} from './human.js'
+import {giulietta} from './giulietta.js'
+import {coupe,smoothTraffic,policeCar,policeHeli} from './car.js'
+import {city,course} from './world.js'
+import {realCar} from './realcar.js'
+import {Drive,allowed} from './free.js'
+import {atmosphere} from './light.js'
+import {finish} from './finish.js'
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
+import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js'
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
+import {pilot,pedestrian} from './pilot.js'
+import {interior} from './cockpit.js'
+import {smooth} from './lan.js'
+import {places,models,navpoint} from './town.js'
+import {paints,clamp,mix,delta} from './race.js'
+
+function buildInteriors(group){
+ const glassMat=new T.MeshPhysicalMaterial({color:0x8ec8ff,roughness:.08,metalness:.1,transparent:true,opacity:.24,side:T.DoubleSide})
+ const frameMat=new T.MeshStandardMaterial({color:0x16192b,roughness:.35,metalness:.55})
+ const wallMat=new T.MeshStandardMaterial({color:0x23243b,roughness:.65})
+ const ceilingMat=new T.MeshStandardMaterial({color:0x171829,roughness:.7})
+ const clerks=[],turntables=[]
+
+ for(const [idx,p] of places.entries()){
+  const room=new T.Group()
+  const wX=p.x1-p.x0,wZ=p.z1-p.z0,midX=(p.x0+p.x1)*.5,midZ=p.z,h=4.2
+  const hueCol=new T.Color(p.hue)
+  const floorMat=new T.MeshStandardMaterial({color:idx===4?0x19122e:idx===5?0x1b2b2b:0x272538,roughness:.28,metalness:.22})
+  const neonMat=new T.MeshBasicMaterial({color:hueCol})
+  const propMat=new T.MeshStandardMaterial({color:hueCol,roughness:.32,metalness:.25})
+
+  // Floor, ceiling, back wall & side glass walls
+  const floor=new T.Mesh(new T.BoxGeometry(wX,0.14,wZ),floorMat)
+  floor.position.set(midX,.05,midZ);floor.receiveShadow=true;room.add(floor)
+  const ceil=new T.Mesh(new T.BoxGeometry(wX+.3,.18,wZ+.3),ceilingMat)
+  ceil.position.set(midX,h,midZ);room.add(ceil)
+  const backX=p.dir>0?p.x1:p.x0,frontX=p.dir>0?p.x0:p.x1
+  const backWall=new T.Mesh(new T.BoxGeometry(.22,h,wZ),wallMat)
+  backWall.position.set(backX,h*.5,midZ);room.add(backWall)
+
+  // Glowing ceiling LED strips
+  for(const zOff of [-3.4,0,3.4]){
+   const led=new T.Mesh(new T.BoxGeometry(wX*.76,.05,.18),neonMat)
+   led.position.set(midX,h-.11,midZ+zOff);room.add(led)
+  }
+  // Side glass walls & front doorway frame (4.4m wide central walk-in opening!)
+  for(const s of [-1,1]){
+   const sideGlass=new T.Mesh(new T.PlaneGeometry(wX,h-.2),glassMat)
+   sideGlass.position.set(midX,h*.5,midZ+s*(wZ*.5));room.add(sideGlass)
+   const post=new T.Mesh(new T.BoxGeometry(.22,h,.22),frameMat)
+   post.position.set(frontX,h*.5,midZ+s*(wZ*.5));room.add(post)
+   const doorPost=new T.Mesh(new T.BoxGeometry(.2,h,.2),frameMat)
+   doorPost.position.set(frontX,h*.5,midZ+s*2.25);room.add(doorPost)
+   const frontPane=new T.Mesh(new T.PlaneGeometry((wZ*.5)-2.35,h-.3),glassMat)
+   frontPane.rotation.y=Math.PI/2;frontPane.position.set(frontX,h*.5,midZ+s*(2.25+((wZ*.5)-2.25)*.5));room.add(frontPane)
+  }
+  const lintel=new T.Mesh(new T.BoxGeometry(.28,.32,wZ+.24),frameMat)
+  lintel.position.set(frontX,h-.12,midZ);room.add(lintel)
+  const trim=new T.Mesh(new T.BoxGeometry(.32,.09,wZ+.26),neonMat)
+  trim.position.set(frontX,h+.04,midZ);room.add(trim)
+
+  // Service counter & live 3D Shopkeeper NPC inside
+  const counterX=backX-p.dir*1.45,counterZ=idx===0?midZ+3.4:midZ
+  const counter=new T.Mesh(new RoundedBoxGeometry(1.1,1.08,idx===0?3.4:4.4,3,.08),frameMat)
+  counter.position.set(counterX,.58,counterZ);room.add(counter)
+  const counterTop=new T.Mesh(new RoundedBoxGeometry(1.18,.08,idx===0?3.48:4.48,2,.03),propMat)
+  counterTop.position.set(counterX,1.14,counterZ);room.add(counterTop)
+
+  const clerk=pedestrian(21+idx*3)
+  const clerkX=backX-p.dir*.68,clerkYaw=p.dir>0?Math.PI/2:-Math.PI/2
+  clerk.pose(clerkX,counterZ,clerkYaw,0,0,.016,0)
+  room.add(clerk.root)
+  clerks.push({clerk,x:clerkX,z:counterZ,yaw:clerkYaw,shop:idx})
+
+  // Distinct themed 3D interior props per business
+  if(idx===0){
+   // Riva Motors Showroom: illuminated turntable platform + display 07 Hypercar inside!
+   const podium=new T.Mesh(new T.CylinderGeometry(2.35,2.5,.16,32),frameMat)
+   podium.position.set(midX,.16,midZ-1.4);room.add(podium)
+   const halo=new T.Mesh(new T.RingGeometry(2.25,2.42,36),neonMat)
+   halo.rotation.x=-Math.PI/2;halo.position.set(midX,.25,midZ-1.4);room.add(halo)
+   const displayCar=coupe(0x1348b8,false,1)
+   displayCar.root.scale.setScalar(.76)
+   displayCar.root.position.set(midX,.24,midZ-1.4)
+   room.add(displayCar.root)
+   turntables.push(displayCar.root)
+  }else if(idx===1){
+   // Corrieri Nova: stacked express cargo parcels
+   for(let k=0;k<4;k++){
+    const crate=new T.Mesh(new RoundedBoxGeometry(.85,.72,.85,2,.05),k%2?propMat:wallMat)
+    crate.position.set(midX,.44+(k>2?.72:0),midZ-3.4+(k%3)*1.05);room.add(crate)
+   }
+  }else if(idx===2){
+   // Bar Corallo: bar stools & espresso machine
+   const machine=new T.Mesh(new RoundedBoxGeometry(.52,.48,.76,3,.06),new T.MeshStandardMaterial({color:0xd8dce4,metalness:.85,roughness:.18}))
+   machine.position.set(counterX,1.4,counterZ-.8);room.add(machine)
+   for(const sz of [-1.5,0,1.5]){
+    const stool=new T.Mesh(new T.CylinderGeometry(.24,.22,.74,18),propMat)
+    stool.position.set(counterX-p.dir*1.05,.42,midZ+sz);room.add(stool)
+   }
+  }else if(idx===3){
+   // Garage 73: hydraulic lift posts & stacked racing slicks
+   for(const sz of [-2.4,2.4]){
+    const lift=new T.Mesh(new RoundedBoxGeometry(.32,3.4,.32,2,.03),propMat)
+    lift.position.set(midX,1.75,midZ+sz);room.add(lift)
+   }
+   for(let t=0;t<3;t++){
+    const tire=new T.Mesh(new T.TorusGeometry(.36,.14,14,24),frameMat)
+    tire.rotation.x=Math.PI/2;tire.position.set(midX+p.dir*1.2,.24+t*.28,midZ-4.2);room.add(tire)
+   }
+  }else if(idx===4){
+   // Club Aurora: glowing dancefloor tiles & DJ console
+   for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){
+    const tile=new T.Mesh(new T.PlaneGeometry(1.15,1.15),new T.MeshBasicMaterial({color:(ix+iz)%2?0xff4ad8:0x42fff2}))
+    tile.rotation.x=-Math.PI/2;tile.position.set(midX-p.dir*.5+ix*1.25,.13,midZ+iz*1.25);room.add(tile)
+   }
+  }else if(idx===5){
+   // Banca Riviera: security glass teller screen & brushed steel circular vault door
+   const shield=new T.Mesh(new T.PlaneGeometry(.05,1.2),glassMat)
+   shield.scale.z=4.2;shield.position.set(counterX,1.75,midZ);room.add(shield)
+   const vault=new T.Mesh(new T.CylinderGeometry(1.25,1.25,.22,28),new T.MeshStandardMaterial({color:0xb8c4d0,metalness:.88,roughness:.2}))
+   vault.rotation.z=Math.PI/2;vault.position.set(backX-p.dir*.12,1.9,midZ+3.6);room.add(vault)
+  }else if(idx===6){
+   // Armeria Faro: armor vest mannequins
+   for(const sz of [-3.5,3.5]){
+    const stand=new T.Mesh(new T.CylinderGeometry(.32,.38,1.35,18),propMat)
+    stand.position.set(midX,.8,midZ+sz);room.add(stand)
+   }
+  }
+
+  // Exterior illuminated sign & entry ring
+  const tex=texture(512,128,c=>{
+   c.fillStyle='#101328';c.fillRect(0,0,512,128);c.fillStyle=p.hue;c.font='italic 900 78px Cond';c.textAlign='center'
+   c.fillText(p.sign,256,88,480);c.fillRect(0,118,512,10)
+  })
+  const sign=new T.Sprite(new T.SpriteMaterial({map:tex}))
+  sign.position.set(frontX-p.dir*.3,4.85,p.z);sign.scale.set(6.2,1.55,1);room.add(sign)
+  const ring=new T.Mesh(new T.RingGeometry(2.8,3.2,40),new T.MeshBasicMaterial({color:p.hue,side:T.DoubleSide}))
+  ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.07,p.z);room.add(ring)
+
+  group.add(room)
+ }
+ return {clerks,turntables}
+}
+
+export function engine(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,2300)
+ const reflected=new T.PerspectiveCamera(),buffer=new T.WebGLRenderTarget(440,248)
+ let road
+ const scenery=new T.Group(),others=new T.Group()
+ scene.add(scenery,others)
+ const updateSky=atmosphere(scene,renderer)
+ // Pipeline cinematografica: occlusione ambientale, bloom, antialiasing SMAA, tonemapping ACES
+ const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}))
+ const ao=new GTAOPass(scene,camera,1,1);ao.output=GTAOPass.OUTPUT.Default;ao.updateGtaoMaterial({radius:.6,distanceFallOff:1,thickness:1});ao.blendIntensity=.85
+ const bloom=new UnrealBloomPass(new T.Vector2(1,1),.32,.55,.92)
+ composer.addPass(new RenderPass(scene,camera));composer.addPass(ao);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new SMAAPass())
+ const draw=(world,view)=>{composer.render();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
+
+ // Cache hero car meshes by (bodyKind, paintIndex) so all 18 models have distinct smooth 3D carrozzerie
+ const heroCache=new Map()
+ function getHero(bodyKind,paintIdx){
+  const key=bodyKind*16+paintIdx
+  if(!heroCache.has(key))heroCache.set(key,realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
+  return heroCache.get(key)
+ }
+ const foes=paints.map((p,i)=>realCar(p,coupe(p,false,i%6)))
+ const trafficPalette=[0x18223d,0xe64631,0xd8e0ec,0xe89b25,0x6d529e,0x1d628a,0x2a7c6f,0xc93b5b]
+ const trafficPrototypes=trafficPalette.map((col,i)=>smoothTraffic(col,i%4))
+
+ const parade=new Drive(()=>{})
+ const cab=interior(),avatar=human(null),network=new T.Group(),business=new T.Group(),peers=[]
+ scene.add(avatar.root,network,business)
+
+ const {clerks,turntables}=buildInteriors(business)
+ const beacon=new T.Mesh(new T.TorusGeometry(4,.22,12,36),new T.MeshBasicMaterial({color:0x42ffdb}))
+ business.add(beacon)
+
+ // 16 distinct civilian pedestrians + 6 police cruisers/interceptors + 2 police helicopters
+ const walkers=Array.from({length:16},(_,i)=>{const p=human([0xe85d44,0x2788a8,0xf3d7a8,0x495f8c,0xd68936,0x7d4c73,0x357a64,0xc94a58][i%8],.94+(i%5)*.03,i%2?'woman':'man');business.add(p.root);return p})
+ // Volanti: Alfa Romeo Giulietta Polizia di Stato con sportello che si apre quando l'agente scende
+ const copMeshes=Array.from({length:6},()=>{const g=giulietta();g.root.visible=false;business.add(g.root);return {root:g.root,flash:(t,v,turn,dt,open)=>g.drive(t,v,turn,dt,open)}})
+ // Agenti a piedi (12) e traccianti dei colpi con lampo di volata
+ const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
+ const officerMeshes=Array.from({length:12},()=>{const p=human(0x1c2c55);p.root.visible=false;business.add(p.root);return p})
+ const tracerGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(48*6),3))
+ const tracers=new T.LineSegments(tracerGeo,new T.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}))
+ tracers.frustumCulled=false;business.add(tracers)
+ const flashes=Array.from({length:12},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
+ const heliMeshes=Array.from({length:2},()=>{
+  const h=policeHeli();h.root.visible=false;business.add(h.root);return h
+ })
+
+ const slotOf=new Map(),freeSlots=[]
+ let player,playerKey=-1,change,area,showCars=[],orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
+ const puffs=[],smokeTex=glowMap()
+ for(let n=0;n<40;n++){
+  const spray=new T.Sprite(new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false}))
+  scene.add(spray);puffs.push({spray,life:0})
+ }
+ function resize(q=quality,shadows=cfgShadows,reflect=cfgReflect){
+  quality=q;cfgShadows=shadows;cfgReflect=reflect
+  camera.aspect=innerWidth/innerHeight
+  // nitidezza: mai sotto la risoluzione nativa dello schermo
+  const px=Math.max(1,Math.min(devicePixelRatio,2))*Math.max(1,q)
+  renderer.setPixelRatio(px);renderer.setSize(innerWidth,innerHeight,false)
+  composer.setPixelRatio(px);composer.setSize(innerWidth,innerHeight)
+  renderer.shadowMap.enabled=shadows&&q>.75
+  camera.updateProjectionMatrix()
+ }
+ resize()
+ window.addEventListener('resize',()=>resize())
+
+ function ensurePlayer(paint=0,modelIdx=0){
+  const bodyKind=models[modelIdx]?.body??0
+  const nextKey=bodyKind*16+(paint%paints.length)
+  if(player&&playerKey===nextKey)return
+  if(player)scene.remove(player.root)
+  player=getHero(bodyKind,paint%paints.length)
+  playerKey=nextKey
+  scene.add(player.root)
+ }
+
+ function load(track,paint=0,modelIdx=0){
+  ensurePlayer(paint,modelIdx)
+  if(area!==track){
+   clearGroup(scenery);others.clear();showCars=[]
+   area=track
+   change=track?course(scenery,track):city(scenery)
+   road=scenery.children.find(o=>o.material?.userData?.mirror)
+   road.material.userData.mirror.value=buffer.texture
+   if(!track){
+    for(let i=0;i<32;i++){
+     const model=realCar(trafficPalette[i%trafficPalette.length]).root
+     showCars.push(model);others.add(model)
+    }
+   }
+  }
+  slotOf.clear();freeSlots.length=0;for(let i=showCars.length-1;i>=0;i--)freeSlots.push(i)
+  for(const f of foes)others.remove(f.root)
+  if(track)for(let i=1;i<foes.length;i++)others.add(foes[(paint+i)%6].root)
+  orbit=0;orbitY=0;lastCamera=null
+  puffs.forEach(f=>{f.spray.visible=false;f.life=0})
+ }
+
+ // Segni di frenata/derapata: 1800 impronte di gomma scure sull'asfalto, le più vecchie lasciano posto alle nuove
+ // Texture gomma: bordi sfumati e battistrada leggero, ripetuta lungo la striscia (niente quadretti)
+ const tread=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=64;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,0,64,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.25,'rgba(255,255,255,.85)');gr.addColorStop(.75,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.25)';for(let y=0;y<64;y+=8)g.fillRect(0,y,64,3);const t=new T.CanvasTexture(cv);return t})()
+ const MARKS=4000,markMesh=new T.InstancedMesh(new T.PlaneGeometry(.26,1).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x0b0b0c,roughness:.95,alphaMap:tread,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),MARKS)
+ markMesh.count=0;markMesh.frustumCulled=false;markMesh.receiveShadow=true;scene.add(markMesh)
+ let markIdx=0;const markM=new T.Matrix4(),markQ=new T.Quaternion(),markS=V(1,1,1),lastMark=[null,null]
+ function skid(on){
+  if(!on||!player||area){lastMark[0]=lastMark[1]=null;return}
+  ;[-1,1].forEach((side,k)=>{
+   const w=V(side*.8,.018,1.3).applyQuaternion(player.root.quaternion).add(player.root.position);w.y=.018
+   const prev=lastMark[k];if(prev&&prev.distanceTo(w)<.12)return
+   const dir=prev?Math.atan2(w.x-prev.x,w.z-prev.z):-player.root.rotation.y
+   if(prev&&prev.distanceTo(w)>2){lastMark[k]=w;return}
+   const len=prev?prev.distanceTo(w):.12
+   markQ.setFromAxisAngle(V(0,1,0),dir);markS.set(1,1,len)
+   markM.compose(prev?w.clone().lerp(prev,.5):w,markQ,markS)
+   markMesh.setMatrixAt(markIdx,markM);markIdx=(markIdx+1)%MARKS;markMesh.count=Math.max(markMesh.count,markIdx||MARKS)
+   markMesh.instanceMatrix.needsUpdate=true;lastMark[k]=w
+  })
+ }
+ function particles(p,dt,active,crash){
+  skid(active)
+  for(const m of puffs){
+   if(m.life<=0){m.spray.visible=false;continue}
+   m.life-=dt;m.spray.position.addScaledVector(m.dir,dt)
+   const size=(1.03-m.life)*m.size
+   m.spray.scale.set(size,size*.73,1)
+   m.spray.material.opacity=Math.max(0,m.life)*.58
+  }
+  if(active||crash)for(const side of [-1,1]){
+   const m=puffs.find(o=>o.life<=0)
+   if(!m)break
+   m.spray.visible=true;m.life=.86
+   m.spray.material.color.set(crash?0xff9634:0xd9bfd1)
+   m.spray.position.copy(V(side,.3,1.6).applyQuaternion(player.root.quaternion).add(p))
+   m.size=crash?.55:3.5
+   m.dir=V((Math.random()-.5)*4,crash?Math.random()*5:1.04,(Math.random()-.5)*3)
+  }
+ }
+
+ function render(view,sim,settings,time,dt,camMode,back,brake,film){
+  ensurePlayer(settings.paint??0,settings.model??0)
+  const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
+  const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
+  const driver=show?parade:sim
+  if(show)parade.step(dt,{steer:0})
+  change(driver.time,driver.collected)
+  let {v,turn,drift,boost,shock}=driver
+  let pos,angle,pitch=0,fov=54,aim,cam
+  if(show){
+   const garage=view==='garage'
+   const f=intro?film:time
+   const sweep=Math.sin(f*.26)
+   angle=garage?0:1.14+sweep*.065
+   pos=V(5,.01,33)
+   let a=garage?-time*.38+orbit:.48+sweep*.073
+   let dist=(garage?6.55:5.94)/Math.max(.61,wide)
+   let rise=garage?1.92+orbitY:1.38+Math.sin(f*.31)*.126
+   let shift=ratio<1?0:garage?1.69:1.55
+   let lift=ratio<1?1.5:.94
+   fov=garage?43:43+Math.max(0,(1.6-ratio)*21)
+   if(intro){
+    shift=0;angle=0
+    // Intro lunga: 5 riprese da 12 s che si ripetono con angoli diversi
+    const fm=film%12,shot=Math.floor(film/12)%5
+    pos.z=91-fm*13.8;v=13.8
+    a=fm<4?-1.03+.16*fm:fm<8?.81-(fm-4)*.21:0
+    rise=fm<4?1.32:fm<8?1.7:2.55
+    dist=fm<4?5.8:fm<8?7:7.45
+    lift=fm<8?.83:1.32;fov=fm<8?45:50
+    if(shot%2)a=-a;if(shot===2){rise*=1.8;dist*=1.5;fov+=8}if(shot===3){rise=.7;dist=4.4;fov=58}if(shot===4){a+=Math.sin(fm*.5)*1.2}
+   }
+   cam=pos.clone().add(V(-Math.sin(a)*dist,rise,Math.cos(a)*dist))
+   aim=pos.clone().add(V(-Math.cos(a)*shift,lift,-Math.sin(a)*shift))
+  }else{
+   const p=area?area.sample(sim.s,sim.x):{x:sim.x,z:sim.z,a:sim.a,y:0,pitch:0}
+   pos=V(p.x,p.y+.008,p.z);pitch=p.pitch
+   angle=p.a+(area?turn*(drift?.31:.067):0)
+   const fixed=settings.calm
+   let target=p.a+(area?delta(area.sample(sim.s+9).a,p.a)*.37:0)
+   lastCamera=lastCamera==null?target:lastCamera+delta(target,lastCamera)*(1-Math.exp(-dt*12))
+   const a=lastCamera+orbit+(back?Math.PI:0)
+   const hood=camMode===2&&!back&&!orbit
+   const dist=hood?-1.26:camMode===1?10:8.37
+   const h=hood?1.22:camMode===1?4.18:2.22
+   const shake=fixed?0:shock*.12
+   const focus=hood?21:camMode===1?9.5:7
+   cam=pos.clone().add(V(-Math.sin(a)*dist,h+orbitY-pitch*dist*Math.cos(a-p.a),Math.cos(a)*dist))
+   aim=pos.clone().add(V(Math.sin(a)*focus,(hood?.66:camMode===1?.79:1.46)+pitch*focus*Math.cos(a-p.a),-Math.cos(a)*focus))
+   if(!area&&!hood){
+    for(let j=1;j<=16;j++){
+     const q=pos.clone().lerp(cam,j/16)
+     if(!allowed(q.x,q.z)&&Math.min(Math.abs(q.x-124*Math.round(q.x/124)),Math.abs(q.z-124*Math.round(q.z/124)))>16){
+      cam.lerpVectors(pos,cam,(j-1)/16);cam.y=Math.max(cam.y,2.4);break
+     }
+    }
+   }
+   cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake
+   fov=(hood?66:49)+(fixed?0:Math.abs(v)*.095+(boost?5:0))+Math.max(0,1.2-ratio)*30
+  }
+
+  const foot=!show&&!!sim.parked
+  const inside=!show&&!foot&&camMode===2&&!back&&!orbit
+  // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
+  player.root.visible=true
+  avatar.root.visible=foot
+  business.visible=!area&&!show
+
+  if(business.visible){
+   turntables.forEach(t=>{t.rotation.y=time*.55})
+   clerks.forEach(c=>{
+    const greet=sim.inside===c.shop?1:0
+    c.clerk.pose(c.x,c.z,c.yaw,0,0,dt,greet)
+   })
+   if(sim.peds){
+    walkers.forEach((w,i)=>{
+     const p=sim.peds[i]
+     if(!p){w.root.visible=false;return}
+     w.root.visible=true
+     w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,0,dt,p.wave)
+    })
+   }
+   if(sim.cops){
+    copMeshes.forEach((m,i)=>{
+     const c=sim.cops[i]
+     m.root.visible=!!c?.active
+     if(!m.root.visible)return
+     m.root.position.set(c.x,.012,c.z)
+     m.root.rotation.y=-c.a
+     m.flash(time+i*.3,c.v,c.turn,dt,(sim.officers||[]).some(o=>o.car===i&&o.active))
+    })
+   }
+   if(sim.officers){
+    sim.officers.forEach((o,i)=>{
+     const m=officerMeshes[i];m.root.visible=o.active
+     if(!o.active)return
+     m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
+     if(o.down>0){m.root.rotation.x=-Math.PI/2;m.root.position.y=.25}else{m.root.rotation.x=0;m.root.position.y=0}
+     const f=flashes[i];f.visible=o.fire>0
+     if(f.visible)f.position.set(o.x+Math.sin(o.a)*.7,1.35,o.z-Math.cos(o.a)*.7)
+    })
+    const arr=tracerGeo.attributes.position.array;let k=0
+    for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,s.y,s.z,s.tx,1.1,s.tz],k);k+=6}
+    arr.fill(0,k);tracerGeo.attributes.position.needsUpdate=true;tracerGeo.setDrawRange(0,k/3)
+   }
+   if(sim.helis){
+    heliMeshes.forEach((m,i)=>{
+     const h=sim.helis[i]
+     m.root.visible=!!h?.active
+     if(m.root.visible)m.update(time+i,h.x,h.y,h.z,-h.a,h.tx,h.tz)
+    })
+   }
+  }
+
+  const target=business.visible&&navpoint(sim)
+  beacon.visible=!!target
+  if(target){beacon.position.set(target.x,3,target.z);beacon.lookAt(cam)}
+
+  if(foot){
+   avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)
+   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0)
+   const inRoom=sim.inside>=0?places[sim.inside]:null
+   const d=inRoom?1.88:3.05
+   const maxH=inRoom?2.85:5
+   let cx=sim.x-Math.sin(a)*d,cz=sim.z+Math.cos(a)*d
+   if(inRoom){
+    cx=clamp(cx,inRoom.x0+.32,inRoom.x1-.32)
+    cz=clamp(cz,inRoom.z0+.35,inRoom.z1-.35)
+   }
+   cam.set(cx,clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH),cz)
+   aim.set(sim.x,1.15+sim.jump*.5,sim.z)
+   pos=V(sim.parked.x,.01,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=inRoom?60:56
+  }
+
+  player.root.position.copy(pos);player.root.rotation.set(pitch,-angle,0,'YXZ')
+  if(inside){
+   player.root.updateMatrixWorld(true)
+   cam=V(-.37,1.06,.18).applyMatrix4(player.root.matrixWorld)
+   aim=V(-.37,1.0,-8).applyMatrix4(player.root.matrixWorld)
+   fov=70+Math.abs(v)*.06
+  }
+
+  const online=!show&&!area&&sim.people
+  network.visible=!!online
+  if(online){
+   let n=0
+   for(const peer of online.values()){
+    smooth(peer,dt)
+    if(Math.hypot(peer.x-sim.x,peer.z-sim.z)>270&&Math.hypot(peer.px-sim.x,peer.pz-sim.z)>130)continue
+    if(!peers[n]){
+     const actor=pilot(true)
+     network.add(actor.root);peers.push({actor,car:null})
+    }
+    const o=peers[n++]
+    if(o.paint!==peer.paint){
+     if(o.car)network.remove(o.car)
+     o.paint=peer.paint;o.car=trafficPrototypes[o.paint%trafficPrototypes.length].clone();network.add(o.car)
+    }
+    o.car.visible=true;o.car.position.set(peer.X,.015,peer.Z);o.car.rotation.y=-peer.A
+    o.actor.root.visible=!!peer.foot
+    if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,peer.jump,dt,false)
+   }
+   while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}
+  }
+
+  player.drive(v,turn,drift,brake,boost,dt)
+  if(area){
+   const paint=settings.paint??0
+   for(let i=1;i<foes.length;i++){
+    const f=sim.foes[i-1],model=foes[(paint+i)%6]
+    model.root.visible=!!f&&!f.finish
+    if(!model.root.visible)continue
+    const p=area.sample(f.s,f.x)
+    model.root.position.set(p.x,p.y+.01,p.z);model.root.rotation.set(p.pitch,-p.a,0,'YXZ')
+    model.drive(f.v,0,false,false,false,dt)
+   }
+  }else{
+   let n=0
+   // Spawn stabile: le auto più vicine tengono sempre lo stesso modello (niente cambi di colore o scatti)
+   const near=driver.traffic.map(t=>[t,Math.hypot(t.x-pos.x,t.z-pos.z)])
+    .filter(([t,d])=>d<246&&!(show&&Math.abs(t.x-pos.x)<5&&Math.abs(t.z-pos.z)<14))
+    .sort((a,b)=>a[1]-b[1]).slice(0,showCars.length).map(e=>e[0])
+   const keep=new Set(near)
+   for(const [t,slot] of slotOf)if(!keep.has(t)){slotOf.delete(t);freeSlots.push(slot)}
+   for(const t of near)if(!slotOf.has(t))slotOf.set(t,freeSlots.pop())
+   showCars.forEach(m=>m.visible=false)
+   for(const [t,slot] of slotOf){const m=showCars[slot];m.visible=true;m.position.set(t.x,.012,t.z);m.rotation.y=-t.a}
+   n=showCars.length
+  }
+
+  particles(pos,dt,drift||brake&&v>23,shock>.34)
+  camera.position.copy(cam);camera.lookAt(aim)
+  camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
+  updateSky(camera,time,pos)
+  scenery.userData.cull(camera)
+  const reflect=!area&&cfgReflect&&quality>.75&&(sim?.inside??-1)<0
+  road.material.userData.strength.value=reflect?.88:0
+  if(reflect){
+   road.visible=false
+   reflected.copy(camera)
+   reflected.position.y=-cam.y
+   reflected.lookAt(aim.x,-aim.y,aim.z)
+   renderer.setRenderTarget(buffer)
+   renderer.shadowMap.autoUpdate=false
+   renderer.render(scene,reflected)
+   renderer.setRenderTarget(null)
+   renderer.shadowMap.autoUpdate=true
+   road.visible=true
+  }
+  if(quality>.75)draw(scene,camera,boost&&!settings.calm,time)
+  else renderer.render(scene,camera)
+  // (il vecchio cruscotto disegnato a parte non serve più)
+ }
+ return {renderer,scene,load,render,resize,rotate:(dx,dy)=>{orbit+=dx*.007;orbitY=clamp(orbitY+dy*.01,-.64,4)},center:()=>{orbit=0;orbitY=0}}
+}

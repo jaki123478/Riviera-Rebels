@@ -1,0 +1,191 @@
+import {gear} from './race.js'
+
+const hz=n=>440*Math.pow(2,(n-69)/12)
+// Radio italiane vere in diretta (stream MP3 ufficiali, servono internet attivo)
+export const live=[['RTL 102.5','https://streamingv2.shoutcast.com/rtl-1025'],['Radio 105','https://icy.unitedradio.it/Radio105.mp3'],['Virgin Radio','https://icy.unitedradio.it/Virgin.mp3'],['Radio Kiss Kiss','https://ice07.fluidstream.net/KissKiss.mp3'],['RDS','https://icstream.rds.radio/rds']]
+export const stations=['Riviera FM','Notte Club','Costa Chill','Spotify / Esterna',...live.map(l=>l[0])]
+let player=null
+
+export function audio(prefs){
+ let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain
+ let musicTime=0,tick=0,mode='menu',lastGear=1,hot=false,smoothRpm=.2,lastGas=0
+ const connect=(node,dest)=>{node.connect(dest);return node}
+ function gain(bus,value){const a=connect(ctx.createGain(),bus);a.gain.value=value;return a}
+ function osc(bus,type,f){const a=connect(ctx.createOscillator(),bus);a.type=type;a.frequency.value=f;return a}
+ function low(bus,type,frequency,q=.65){const t=connect(ctx.createBiquadFilter(),bus);t.type=type;t.frequency.value=frequency;t.Q.value=q;return t}
+ function tune(p,v,t=.045){p.setTargetAtTime(v,ctx.currentTime,t)}
+ function begin(){
+  if(ctx){if(ctx.state==='suspended')ctx.resume();return}
+  if(!window.AudioContext)return
+  ctx=new AudioContext()
+  const ceiling=connect(ctx.createDynamicsCompressor(),ctx.destination)
+  ceiling.threshold.value=-11;ceiling.ratio.value=8;ceiling.knee.value=6;ceiling.attack.value=.003;ceiling.release.value=.2
+  master=gain(ceiling,0);volume=gain(master,0)
+  music=gain(volume,.68);lead=gain(music,.3);fx=gain(master,.54)
+  motor=gain(fx,0)
+  // Dual-stage exhaust formant & lowpass filter for organic multi-cylinder engine timbre
+  formant=low(motor,'peaking',230,1.4);formant.gain.value=5.5
+  filter=low(formant,'lowpass',520,1.15)
+  const periodic=ctx.createPeriodicWave(
+   Float32Array.from([0,.12,.08,.04,.02,0,0,0,0,0,0,0,0,0,0,0,0]),
+   Float32Array.from([0,.62,.94,.38,.52,.28,.36,.16,.21,.10,.11,.07,.05,.04,.03,.02,.01])
+  )
+  engine=osc(filter,'sawtooth',42);engine.setPeriodicWave(periodic);engine.start()
+  sub=osc(gain(filter,.46),'triangle',21);sub.start()
+  whine=osc(gain(filter,.21),'sawtooth',86);whine.start()
+
+  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
+  const raw=noise.getChannelData(0)
+  for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1
+  const stream=ctx.createBufferSource();stream.buffer=noise;stream.loop=true
+  air=gain(fx,0);skid=gain(fx,0);rush=gain(fx,0);heliGain=gain(fx,0)
+  stream.connect(low(air,'lowpass',920));stream.connect(low(skid,'bandpass',1480,4.8))
+  stream.connect(low(rush,'bandpass',720,1.2));stream.connect(low(heliGain,'lowpass',190,3.2))
+  stream.start()
+  const tire=osc(gain(skid,.085),'triangle',980);tire.start()
+  // Italian two-tone police siren oscillator
+  sirenGain=gain(fx,0)
+  siren=osc(low(sirenGain,'lowpass',1800),'square',587);siren.start()
+
+  sync();musicTime=ctx.currentTime+.04
+  setInterval(sequence,45)
+  sequence()
+ }
+ function sync(){
+  if(!ctx)return
+  const st=prefs.station||0
+  tune(master.gain,prefs.mute?0:.8)
+  tune(volume.gain,st>=3?0:(prefs.music??.65)**2)
+  const url=!prefs.mute&&st>=4?live[st-4]?.[1]:null
+  if(url){
+   if(!player){player=new Audio();player.preload='none'}
+   if(player.dataset.url!==url){player.dataset.url=url;player.src=url}
+   player.volume=Math.min(1,(prefs.music??.65)**2*1.3)
+   if(player.paused)player.play().catch(()=>{})
+  }else if(player&&!player.paused){player.pause();player.removeAttribute('src');player.load();player.dataset.url=''}
+  tune(fx.gain,(prefs.fx??.74)**2)
+ }
+ function note(bus,type,f,level,t,d,end=0,attack=.012){
+  const env=gain(bus,0),o=osc(env,type,f)
+  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(level,t+attack)
+  env.gain.exponentialRampToValueAtTime(.00001,t+d)
+  if(end){o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d*.8)}
+  o.start(t);o.stop(t+d+.03)
+ }
+ function hiss(bus,level,t,d,freq){
+  const env=gain(bus,0),src=connect(ctx.createBufferSource(),low(env,'bandpass',freq))
+  src.buffer=noise;env.gain.setValueAtTime(level,t);env.gain.exponentialRampToValueAtTime(.00001,t+d)
+  src.start(t,Math.random());src.stop(t+d+.02)
+ }
+ // 3 Distinct Original FM Radio Stations (0: Riviera FM Italo-Synth, 1: Notte Club Electro-Bass, 2: Costa Chill Sunset)
+ const stationData=[
+  {bpm:[104,124],roots:[38,34,41,36,38,34,31,33],chords:[[57,60,65],[53,57,62],[57,60,65],[55,60,64],[57,62,65],[58,62,65],[55,58,62],[57,61,64]],hook:[0,1,2,1,0,2,1,2,1,2,0,1,2,0,2,1]},
+  {bpm:[118,132],roots:[36,36,39,41,36,36,34,39],chords:[[60,63,67],[60,63,67],[63,67,70],[65,68,72],[60,63,67],[60,63,67],[58,62,65],[63,67,70]],hook:[0,0,2,1,0,2,2,1,0,1,2,0,2,1,0,2]},
+  {bpm:[88,96],roots:[40,36,43,38,40,36,33,38],chords:[[59,64,67],[55,60,64],[59,62,67],[57,62,66],[59,64,67],[55,60,64],[57,60,64],[57,62,66]],hook:[2,1,0,1,2,0,1,0,2,1,0,2,1,0,1,2]}
+ ]
+ function sequence(){
+  if(ctx.state!=='running')return
+  if(musicTime<ctx.currentTime)musicTime=ctx.currentTime+.01
+  const stIdx=prefs.station||0
+  if(stIdx>=3){musicTime=ctx.currentTime+.1;return}
+  const st=stationData[stIdx%3]
+  while(musicTime<ctx.currentTime+.22){
+   const t=musicTime,n=tick%16,b=Math.floor(tick/16)%8,ch=st.chords[b],fast=mode==='drive'
+   const beat=60/(fast?st.bpm[1]:st.bpm[0])/4
+   if(n===0||n===8)for(const m of ch){
+    note(music,'triangle',hz(m),.055,t,beat*13,0,.13)
+    note(music,'sine',hz(m)*.997,.042,t,beat*11,0,.17)
+   }
+   if(n%2===0){
+    const freq=hz(st.roots[b]+(n%8===6?12:0))
+    note(music,stIdx===1?'sawtooth':'triangle',freq,stIdx===1?.15:.22,t,.34)
+    note(music,'sine',freq/2,.095,t,.31)
+   }
+   if(n%(fast||stIdx===1?4:8)===0)note(music,'sine',165,.38,t,.26,38,.004)
+   if((n===4||n===12)&&stIdx!==2){
+    hiss(music,.18,t,.25,2560);note(music,'triangle',184,.09,t,.13,109)
+   }
+   if(n%4===2||fast&&n%2)hiss(music,n%4===2?.075:.028,t,.09,7800)
+   if(n%2===0||fast&&stIdx!==2){
+    const f=hz(ch[st.hook[n]]+12+(n===14&&b%2===1?12:0))
+    note(lead,stIdx===2?'sine':'triangle',f,.092,t,.34)
+    note(lead,'sine',f,.028,t+beat*3,.37)
+   }
+   musicTime+=beat;tick++
+  }
+ }
+
+ function effect(type){
+  if(!ctx)return
+  const t=ctx.currentTime
+  if(type==='crash'){
+   hiss(fx,.88,t,.35,510+Math.random()*240)
+   note(fx,'triangle',115,.36,t,.29,31)
+   tune(music.gain,.23,.01);music.gain.setTargetAtTime(.8,t+.25,.13)
+  }else if(type==='boost'){
+   hiss(fx,.42,t,.82,2410);note(fx,'sine',91,.17,t,.62,514)
+  }else if(type==='shift'){
+   // Turbo wastegate flutter + crisp mechanical clutch thump
+   hiss(fx,.11,t,.14,1850);note(fx,'triangle',110,.075,t,.12,52)
+  }else if(type==='burble'){
+   hiss(fx,.15,t,.09,320+Math.random()*180);note(fx,'triangle',78,.08,t,.08,42)
+  }else if(type==='horn'){
+   note(fx,'sawtooth',392,.16,t,.28,0,.008);note(fx,'sawtooth',493.88,.14,t,.28,0,.008)
+  }else if(type==='finish'||type==='lap'||type==='pass'){
+   const seq=type==='finish'?[62,65,69,72,74,81]:type==='lap'?[67,74,79]:[62,69]
+   seq.forEach((v,i)=>note(fx,'triangle',hz(v),.21,t+i*.084,.52))
+  }else if(type==='go'||type==='tick'){
+   note(fx,'sine',type==='go'?1046:523,.27,t,type==='go'?.59:.22)
+  }else note(fx,'sine',type==='focus'?530:690,.09,t,.11,type==='focus'?651:1150,.003)
+ }
+
+ function update(next,v,gas,drift,boost,sirenDist=999,hasHeli=false){
+  if(!ctx)return
+  if(next!==mode){
+   mode=next
+   tune(music.gain,next==='pause'?.28:.89,.23)
+  }
+  const driving=mode==='drive'
+  const [g,targetRpm]=gear(Math.abs(v))
+  if(g!==lastGear&&driving){
+   effect('shift')
+   smoothRpm*=.78 // Natural RPM drop across gear shift
+  }
+  // Exhaust decel crackle/burble on throttle lift at high RPM
+  if(driving&&lastGas>.5&&!gas&&smoothRpm>.68&&Math.random()<.35)effect('burble')
+  lastGas=gas?1:0
+  lastGear=g
+  smoothRpm+=(targetRpm-smoothRpm)*.16
+  const intensity=driving&&(Math.abs(v)>37||boost)
+  if(intensity!==hot){hot=intensity;tune(lead.gain,hot?.94:.43,.44)}
+
+  // Distinct engine harmonics per car class (V6, Turbo-4, V8, V12)
+  const motorType=[0,3,2,1,1,2][(prefs.model||0)%6]
+  const baseHz=[26,30,22,34][motorType]
+  const spanHz=[76,84,68,104][motorType]
+  const vib=Math.sin(ctx.currentTime*31)*.38
+  const rev=baseHz+smoothRpm*spanHz+(gas?5.5:0)+vib
+  const mVol=(prefs.engineVol??.85)
+  tune(engine.frequency,rev,.035)
+  tune(sub.frequency,rev*(motorType===2?.5:.75),.035)
+  tune(whine.frequency,rev*(motorType===3?3.01:2.01),.035)
+  tune(formant.frequency,180+smoothRpm*310,.05)
+  tune(filter.frequency,220+smoothRpm*(gas?1280:620),.045)
+  tune(motor.gain,driving?(gas?.21:.105)*mVol:0,.04)
+  tune(air.gain,driving?Math.abs(v)*.0022:0)
+  tune(skid.gain,driving&&drift?.52:0)
+  tune(rush.gain,driving&&boost?.35:0)
+
+  // Police two-tone Italian siren (Hi-Lo 660/495 Hz) scaled by patrol distance
+  const sGain=driving&&sirenDist<135?Math.max(0,(1-sirenDist/135)**2)*.075:0
+  tune(sirenGain.gain,sGain,.08)
+  if(sGain>.002){
+   const hi=Math.floor(ctx.currentTime*2.3)%2===0
+   tune(siren.frequency,hi?659:494,.018)
+  }
+  // Helicopter rotor blade thump
+  const pulse=.5+.5*Math.sin(ctx.currentTime*68)
+  tune(heliGain.gain,driving&&hasHeli?.08+.06*pulse:0,.04)
+ }
+ return {begin,sync,effect,update,suspend:()=>ctx?.suspend(),get context(){return ctx}}
+}

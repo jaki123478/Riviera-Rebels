@@ -1,0 +1,156 @@
+import {allowed} from './free.js'
+const D=124
+import {clamp,mod} from './race.js'
+
+export const models=[
+ {name:'Veloce R/89',price:0,accel:1,max:66,turn:1,color:0xfff5da,body:0,motor:0},
+ {name:'Fulmine RS 07',price:2600,accel:1.26,max:71,turn:1.14,color:0x1445a8,body:1,motor:3},
+ {name:'Tempesta GT',price:5500,accel:1.38,max:79,turn:1.07,color:0xff5b34,body:2,motor:2}
+]
+const catalogue=[
+ ['Saetta 16',4,1],['Bora Turbo',4,1],['Levante V8',2,2],['Notte S',0,0],['Faro 4',4,1],
+ ['Vortice GT',2,2],['Stella 92',0,0],['Sirena R',3,2],['Corallo T',3,0],['Lampo V6',3,0],
+ ['Orsa RS',5,2],['Flusso X',5,1],['Marea 4S',5,2],['Brina GT',2,3],['Aquila V12 07',1,3]
+]
+for(const [i,[name,body,motor]] of catalogue.entries()){
+ models.push({name,price:1600+i*370,accel:1+i*.025,max:62+i*1.6,turn:1.16-i*.012,body,motor})
+}
+
+export const places=[
+ {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},
+ {name:'Corrieri Nova',x:7,z:-81,sx:0,dir:1,depth:4.6,type:'job',sign:'MISSIONI',hue:'#ffb13e'},
+ {name:'Bar Corallo',x:-D-6,z:-D-31,sx:-D,dir:-1,depth:6.6,type:'property',sign:'BAR',hue:'#ffa1e3',cost:1400,rent:160},
+ {name:'Garage 73',x:-3*D-6,z:43,sx:-3*D,dir:-1,depth:6.6,type:'property',sign:'GARAGE',hue:'#ffa1e3',cost:2900,rent:340},
+ {name:'Club Aurora',x:-6*D-6,z:153,sx:-6*D,dir:-1,depth:6.6,type:'property',sign:'CLUB',hue:'#ffa1e3',cost:4800,rent:620},
+ {name:'Banca Riviera',x:-D+8,z:49,sx:-D,dir:1,depth:6.6,type:'bank',sign:'BANCA',hue:'#61ffbe'},
+ {name:'Armeria Faro',x:-2*D+8,z:49,sx:-2*D,dir:1,depth:6.6,type:'gear',sign:'ARMERIA',hue:'#ff9450'}
+].map(p=>{
+ const inner=p.sx+p.dir*10.4,back=p.sx+p.dir*(10.6+p.depth)
+ return {...p,x0:Math.min(inner,back),x1:Math.max(inner,back),z0:p.z-6.2,z1:p.z+6.2,cx:p.sx+p.dir*(10.5+p.depth*.72),cz:p.z}
+})
+
+export const pedQuotes=[
+ 'Che tramonto su Riva Nova! Occhio alle pattuglie sul Lungomare.',
+ 'Bella quella tuta 07! Da Riva Motors è arrivata la nuova serie V12.',
+ 'Se hai le stelle addosso, entra al Garage 73 o nei locali per seminarli!',
+ 'I gettoni dorati ricaricano tutto il nitro in un colpo solo.',
+ 'Al Passo del Sole serve derapare stretto per battere il record.',
+ 'Il Club Aurora a Borgo Alto rende benissimo ogni novanta secondi!'
+]
+
+export function insideShop(x,z){
+ return places.findIndex(p=>x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1)
+}
+
+export function footAllowed(x,z){
+ if(insideShop(x,z)>=0)return true
+ return x>=-7*D-14.2&&x<=14.2&&z>=-6*D-14.2&&z<=5*D+14.2&&
+  (Math.abs(x-Math.round(x/D)*D)<=14.4||Math.abs(z-Math.round(z/D)*D)<=14.4)
+}
+
+export const jobs=[
+ {name:'Caffè espresso',reward:1150,seconds:65,path:[[-D,-D],[-D-6,-D-31]]},
+ {name:'Pezzi di ricambio',reward:1850,seconds:92,path:[[0,-D],[-2*D,-D],[-3*D,-D],[-3*D-6,43]]},
+ {name:'Notte al club',reward:2850,seconds:125,path:[[0,-2*D],[-4*D,-2*D],[-6*D,-2*D],[-6*D,153]]}
+]
+export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false})
+export const cr=n=>Math.floor(n).toLocaleString('it-IT')+' CR'
+export function nearest(sim){
+ const inside=insideShop(sim.x,sim.z)
+ if(inside>=0)return inside
+ return places.findIndex(p=>Math.hypot(p.x-sim.x,p.z-sim.z)<10.5||Math.hypot(p.cx-sim.x,p.cz-sim.z)<8.5)
+}
+export function nearestPed(sim){
+ if(!sim.parked||!sim.peds)return null
+ let best=3.4,hit=null
+ for(const p of sim.peds){
+  const d=Math.hypot(p.x-sim.x,p.z-sim.z)
+  if(d<best){best=d;hit=p}
+ }
+ return hit
+}
+export function navpoint(s){
+ if(s.job){
+  const [x,z]=jobs[s.job.id].path[s.job.node]
+  return {x,z,name:'Consegna',dist:Math.hypot(x-s.x,z-s.z)}
+ }
+ if(s.destination!=null){
+  const p=places[s.destination]
+  return {...p,dist:Math.hypot(p.x-s.x,p.z-s.z)}
+ }
+}
+export function transaction(data,what,i){
+ if(what==='car'){
+  const car=models[i]
+  if(!data.owned.includes(i)){
+   if(data.credits<car.price)return false
+   data.credits-=car.price;data.owned.push(i)
+  }
+  data.chosen=i;return true
+ }
+ const p=places[i]
+ if(!p?.cost||data.shops.includes(i)||data.credits<p.cost)return false
+ data.credits-=p.cost;data.shops.push(i)
+ return true
+}
+export function progress(s,dt,data,store){
+ if(data.coins.length!==s.collected.size){
+  data.coins=[...s.collected];data.credits+=350;store()
+  s.tell(data.coins.length===12?'CITTÀ COMPLETATA!  +350 CR':'GETTONE  +350 CR')
+ }
+ if(data.shops.length){
+  data.income+=dt
+  if(data.income>=90){
+   const n=data.shops.reduce((a,i)=>a+places[i].rent,0)
+   data.credits+=n;data.income=0;store();s.tell('RENDITA  +'+cr(n))
+  }
+ }
+ const target=navpoint(s)
+ if(s.job){
+  const conf=jobs[s.job.id]
+  s.job.time-=dt
+  if(s.job.time<=0){s.job=null;s.tell('TEMPO SCADUTO');s.fx('crash')}
+  else if(target.dist<11){
+   if(++s.job.node===conf.path.length){
+    s.job=null;data.jobs++;data.credits+=conf.reward;store()
+    s.tell('CONSEGNA  +'+cr(conf.reward),3);s.fx('finish')
+   }else{s.tell('TAPPA RAGGIUNTA');s.fx('lap')}
+  }
+ }else if(target&&target.dist<10){s.destination=null;s.tell(target.name)}
+}
+export function interact(s){
+ if(s.parked){
+  if(Math.hypot(s.x-s.parked.x,s.z-s.parked.z)>5.2){s.tell('AVVICINATI ALL’AUTO');return}
+  Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')
+ }else{
+  if(Math.abs(s.v)>4){s.tell('FERMATI PER SCENDERE');return}
+  s.parked={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false}
+  s.look=s.a;s.tilt=0;s.heldJump=false
+  for(const side of [-1,1]){
+   const x=s.x+side*Math.cos(s.a)*2.1,z=s.z+side*Math.sin(s.a)*2.1
+   if(footAllowed(x,z)){s.x=x;s.z=z;break}
+  }
+  s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
+  s.tell('A PIEDI')
+ }
+ s.fx('click')
+}
+export function walking(s,dt,i){
+ const wrap=a=>mod(a+Math.PI,2*Math.PI)-Math.PI
+ const side=i.side||0,forward=i.forward||((+i.gas||0)-(+i.brake||0))
+ const length=Math.min(1,Math.hypot(side,forward))
+ s.look=wrap((s.look??s.a)+((i.steer||0)*2.7+(i.pan||0)*3.3)*dt)
+ s.tilt=clamp((s.tilt||0)+(i.pitch||0)*dt*1.95,-.61,1.3)
+ const yaw=s.look+Math.atan2(side,forward)
+ if(length||i.steer)s.a=wrap(s.a+wrap(yaw-s.a)*(1-Math.exp(-dt*15)))
+ const speed=length*(i.boost?7.8:2.6)
+ const oldX=s.x,oldZ=s.z
+ const x=s.x+Math.sin(yaw)*speed*dt,z=s.z-Math.cos(yaw)*speed*dt
+ if(footAllowed(x,s.z)&&Math.hypot(x-s.parked.x,s.z-s.parked.z)>1.65)s.x=x
+ if(footAllowed(s.x,z)&&Math.hypot(s.x-s.parked.x,z-s.parked.z)>1.65)s.z=z
+ s.inside=insideShop(s.x,s.z)
+ s.walk=Math.hypot(s.x-oldX,s.z-oldZ)/dt
+ if(i.drift&&!s.jump&&!s.heldJump){s.up=5.1;s.fx('focus')}
+ s.heldJump=i.drift;s.up-=dt*12;s.jump=clamp(s.jump+s.up*dt,0,1.4)
+ if(!s.jump)s.up=0
+}

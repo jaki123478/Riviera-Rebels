@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#141429">
+<title>Midnight Rebels — Riva Nova</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="game" aria-label="Midnight Rebels, simulazione 3D"></canvas>
+<div id="shade"></div>
+<div id="hud" hidden>
+ <div id="stats"></div>
+ <div id="center"></div>
+ <div id="notice"></div>
+ <div id="map"><canvas id="radar" width="370" height="370"></canvas><div id="district"></div></div>
+ <div id="dial"><span id="gear"></span><strong id="speed">0</strong><small>KM/H</small>
+   <div id="rpm"><i></i></div><div id="tank"><b>NITRO</b><div><i></i></div></div>
+ </div>
+ <div id="hint"></div>
+ <div id="events"></div>
+ <div id="touch">
+  <div class="tLeft">
+   <button data-key="ArrowLeft" aria-label="Sinistra">‹</button>
+   <button data-key="ArrowRight" aria-label="Destra">›</button>
+  </div>
+  <div class="tRight">
+   <button id="tDrift" data-key="Space">DRIFT</button>
+   <button id="tBoost" data-key="ShiftLeft">N₂O</button>
+   <button id="tBrake" data-key="ArrowDown">FRENO</button>
+   <button id="tGas" data-key="ArrowUp">GAS</button>
+  </div>
+ </div>
+</div>
+<main id="menu"></main>
+<nav id="actions"></nav>
+<dialog id="room" aria-labelledby="crew">
+ <div class="kicker">Guida libera · 8 posti</div><h2 id="crew">Gioca con <em>amici</em></h2>
+ <div id="step"></div>
+ <textarea id="code" aria-label="Codice da inviare" readonly hidden></textarea>
+ <textarea id="incoming" aria-label="Codice ricevuto" placeholder="Incolla il codice ricevuto" maxlength="24500" spellcheck="false" hidden></textarea>
+ <div id="roomButtons"></div>
+ <div id="status" role="status"></div>
+ <label><input type="checkbox" checked> Internet · Usa il servizio STUN di Google</label>
+ <p>Condividi i codici solo con amici fidati. Possono contenere il tuo indirizzo IP. Su alcune reti la connessione diretta può fallire.</p>
+ <form><button>Torna alla guida</button></form>
+</dialog>
+<aside id="spotifyDock" hidden>
+ <div class="spHead"><b>Radio Spotify</b><button type="button" data-act="closeSpotify" aria-label="Chiudi">✕</button></div>
+ <div class="spRow">
+  <input id="spInput" type="url" placeholder="Incolla link playlist/brano Spotify" spellcheck="false">
+  <button type="button" data-act="loadSpotify">Carica</button>
+ </div>
+ <iframe id="spFrame" title="Spotify Player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+</aside>
+<div id="loading"><h2>Midnight <em>Rebels</em></h2><span>Preparazione della città…</span></div>
+<script>/*CODE*/</script>
+</body></html>

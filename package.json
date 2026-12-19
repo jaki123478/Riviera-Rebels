@@ -1,0 +1,17 @@
+{
+  "name": "midnight-rebels-costa-rossa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "three": "0.180.0",
+    "esbuild": "0.25.10",
+    "playwright-core": "1.55.0",
+    "@fontsource/barlow-condensed": "5.2.6",
+    "@fontsource/barlow": "5.2.6"
+  }
+}

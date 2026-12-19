@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "Prompt.md",
+  "assets": [
+    {
+      "id": "copertina",
+      "path": "copertina.png",
+      "status": "reference only",
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Imagegen",
+        "license": "Subject to applicable service terms, not distributed inside game",
+        "prompt_or_source_record": "Prompt.md"
+      },
+      "technical": {
+        "dimensions": "1672x941",
+        "alpha": false
+      },
+      "verification": {
+        "technical_checks_passed": true
+      }
+    },
+    {
+      "id": "riviera",
+      "path": "riviera.png",
+      "status": "reference only",
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Imagegen",
+        "license": "Subject to applicable service terms, not distributed inside game",
+        "prompt_or_source_record": "Prompt.md"
+      },
+      "technical": {
+        "dimensions": "2022x778",
+        "alpha": false
+      },
+      "verification": {
+        "technical_checks_passed": true
+      }
+    },
+    {
+      "id": "metropoli",
+      "path": "metropoli.png",
+      "status": "reference only",
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Imagegen",
+        "license": "Subject to applicable service terms, not distributed inside game",
+        "prompt_or_source_record": "Prompt.md"
+      },
+      "technical": {
+        "dimensions": "1672x941",
+        "alpha": false
+      },
+      "verification": {
+        "technical_checks_passed": true
+      }
+    }
+  ],
+  "runtime": {
+    "source": "src/*.js, procedural 3D geometry and generated audio",
+    "licenses": "Three.js MIT, Barlow and Barlow Condensed OFL. License texts in HTML."
+  }
+}
