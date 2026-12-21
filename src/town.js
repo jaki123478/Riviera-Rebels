@@ -155,8 +155,8 @@ export function walking(s,dt,i){
  const speed=length*(i.boost?7.8:2.6)
  const oldX=s.x,oldZ=s.z
  const x=s.x+Math.sin(yaw)*speed*dt,z=s.z-Math.cos(yaw)*speed*dt
- if(footAllowed(x,s.z)&&Math.hypot(x-s.parked.x,s.z-s.parked.z)>1.65)s.x=x
- if(footAllowed(s.x,z)&&Math.hypot(s.x-s.parked.x,z-s.parked.z)>1.65)s.z=z
+ if(footAllowed(x,s.z))s.x=x
+ if(footAllowed(s.x,z))s.z=z
  s.inside=insideShop(s.x,s.z)
  s.walk=Math.hypot(s.x-oldX,s.z-oldZ)/dt
  if(i.drift&&!s.jump&&!s.heldJump){s.up=5.1;s.fx('focus')}

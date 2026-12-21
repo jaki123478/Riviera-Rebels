@@ -273,7 +273,7 @@ function action(id,dir=1){
   if(ped){
    ped.scared=4.5
    const dx=ped.x-sim.x,dz=ped.z-sim.z,l=Math.hypot(dx,dz)||1
-   ped.x+=dx/l*1.6;ped.z+=dz/l*1.6;ped.a=Math.atan2(dx,-dz)
+   ped.a=Math.atan2(dx,-dz);if(!ped.down){ped.down=3.2;ped.kx=dx/l*3.4;ped.kz=dz/l*3.4;ped.up=1.3;ped.y=.02}
    sound.effect('crash')
    // Una spinta non basta per la polizia: arriva solo con spari, investimenti, omicidi e rapine
   }else sound.effect('focus')

@@ -1,10 +1,11 @@
-import {brandCar,gt3Car} from './brandcar.js'
+import {brandCar,gt3Car,carsReady} from './brandcar.js'
+import {FLEET} from './crash.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
-import {human} from './human.js'
+import {human,civilians,peopleReady} from './human.js'
 import {giulietta} from './giulietta.js'
-import {coupe,smoothTraffic,policeCar,policeHeli} from './car.js'
+import {coupe,policeHeli} from './car.js'
 import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive,allowed} from './free.js'
@@ -178,12 +179,23 @@ export function engine(canvas){
   if(!heroCache.has(key))heroCache.set(key,bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
   return heroCache.get(key)
  }
- const foes=paints.map((p,i)=>i===2?gt3Car(p):realCar(p,coupe(p,false,i%6)))
- const trafficPalette=[0x18223d,0xe64631,0xd8e0ec,0xe89b25,0x6d529e,0x1d628a,0x2a7c6f,0xc93b5b]
- const trafficPrototypes=trafficPalette.map((col,i)=>smoothTraffic(col,i%4))
+ // avversari: sei auto diverse tra loro e diverse dalla tua
+ const foes=['porsche','mustang','audir8','e36','dodge','m3e30'].map((k,i)=>brandCar(k,k==='audir8'||k==='dodge'?null:[0xf2c230,0x9c1420,0,0x1c4fa8,0,0xe8eaee][i]))
+ // colori di carrozzeria comuni per strada
+ const street=[0xe9ebee,0x15171b,0x9aa0a8,0x1d3a6e,0x8f1a1f,0x4d545c,0xc9c2b0,0x24503c,0x2f7fb8,0xd8a51e]
+ const trafficCars=new Map()
+ function trafficCar(t){
+  if(!trafficCars.has(t.id)){
+   const [kind]=FLEET[t.kind],m=brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(t.id*7+t.kind*3)%street.length]).root
+   const stop=new T.MeshStandardMaterial({color:0x400000,emissive:0xff1a10,emissiveIntensity:.45})
+   for(const s of [-1,1]){const l=new T.Mesh(new T.PlaneGeometry(.26,.07),stop);l.position.set(s*(t.hw-.3),kind==='sprinter'?1:.78,t.hl-.02);m.add(l)}
+   m.userData.stop=stop;m.visible=false;others.add(m);trafficCars.set(t.id,m)
+  }
+  return trafficCars.get(t.id)
+ }
 
  const parade=new Drive(()=>{})
- const cab=interior(),avatar=human(null),network=new T.Group(),business=new T.Group(),peers=[]
+ const cab=interior(),avatar=human(null),pilotIn=human(null),network=new T.Group(),business=new T.Group(),peers=[]
  scene.add(avatar.root,network,business)
 
  const {clerks,turntables}=buildInteriors(business)
@@ -191,12 +203,14 @@ export function engine(canvas){
  business.add(beacon)
 
  // 16 distinct civilian pedestrians + 6 police cruisers/interceptors + 2 police helicopters
- const walkers=Array.from({length:16},(_,i)=>{const p=human([0xe85d44,0x2788a8,0xf3d7a8,0x495f8c,0xd68936,0x7d4c73,0x357a64,0xc94a58][i%8],.94+(i%5)*.03,i%2?'woman':'man');business.add(p.root);return p})
+ const walkers=Array.from({length:16},(_,i)=>{const p=human(null,.97+(i*7%5)*.015,civilians[i%civilians.length]);business.add(p.root);return p})
  // Volanti: Alfa Romeo Giulietta Polizia di Stato con sportello che si apre quando l'agente scende
  const copMeshes=Array.from({length:6},()=>{const g=giulietta();g.root.visible=false;business.add(g.root);return {root:g.root,flash:(t,v,turn,dt,open)=>g.drive(t,v,turn,dt,open)}})
  // Agenti a piedi (12) e traccianti dei colpi con lampo di volata
  const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
- const officerMeshes=Array.from({length:12},()=>{const p=human(0x1c2c55);p.root.visible=false;business.add(p.root);return p})
+ // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
+ const squad=['police_male_01','police_male_03','police_male_06','police_male_07','police_male_03','police_male_06','police_male_07','police_male_01','police_male_02','police_female_01','police_female_01','police_male_02']
+ const officerMeshes=Array.from({length:12},(_,i)=>{const p=human(null,1,squad[i]);p.root.visible=false;business.add(p.root);return p})
  const tracerGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(48*6),3))
  const tracers=new T.LineSegments(tracerGeo,new T.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}))
  tracers.frustumCulled=false;business.add(tracers)
@@ -219,8 +233,10 @@ export function engine(canvas){
    for(const z of [-2.4,2.4]){add(new T.BoxGeometry(.8,1.7,1),red,1.2,.85,z);add(new T.BoxGeometry(.04,.36,.6),dark,.79,1.3,z,false)}
    add(new T.BoxGeometry(.22,5.6,.22),white,2.6,2.8,8.4);add(new T.PlaneGeometry(3,.75),signMat,2.6,5.9,8.4,false)
   }}
- const slotOf=new Map(),freeSlots=[]
- let player,playerKey=-1,change,area,showCars=[],orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
+ let warm=false
+ // il controllo errori degli shader ferma il gioco ad ogni nuovo materiale
+ renderer.debug.checkShaderErrors=false
+ let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  const puffs=[],smokeTex=glowMap()
  // scintille negli urti: schegge luminose con gravità (colore oltre 1 → le prende il bloom)
  const sparkMat=new T.MeshBasicMaterial({color:new T.Color().setRGB(5,3,.9)}),sparkGeo=new T.BoxGeometry(.035,.035,.24)
@@ -259,25 +275,13 @@ export function engine(canvas){
  function load(track,paint=0,modelIdx=0){
   ensurePlayer(paint,modelIdx)
   if(area!==track){
-   clearGroup(scenery);others.clear();showCars=[]
+   clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery)
    road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=buffer.texture
-   if(!track){
-    for(let i=0;i<32;i++){
-     // traffico vario: berline, SUV, station wagon, coupé... Ferrari, BMW e Porsche fatte in Blender
-     const paintC=trafficPalette[(i*7)%trafficPalette.length]
-     const model=i%6===0?realCar(paintC).root:i%6===1?brandCar('bmw',paintC).root:i%6===2?brandCar('porsche',paintC).root:i%6===3?brandCar('dodge',paintC).root:coupe(paintC,false,1+i%5).root
-     // luci posteriori: deboli sempre accese, forti quando l'auto frena o è ferma
-     const stop=new T.MeshStandardMaterial({color:0x400000,emissive:0xff1a10,emissiveIntensity:.45})
-     for(const s of [-1,1]){const l=new T.Mesh(new T.PlaneGeometry(.34,.09),stop);l.position.set(s*.6,.78,2.2);model.add(l)}
-     model.userData.stop=stop
-     showCars.push(model);others.add(model)
-    }
-   }
+   trafficCars.clear()
   }
-  slotOf.clear();freeSlots.length=0;for(let i=showCars.length-1;i>=0;i--)freeSlots.push(i)
   for(const f of foes)others.remove(f.root)
   if(track)for(let i=1;i<foes.length;i++)others.add(foes[(paint+i)%6].root)
   orbit=0;orbitY=0;lastCamera=null
@@ -401,7 +405,7 @@ export function engine(canvas){
   const inside=!show&&!foot&&camMode===2&&!back&&!orbit
   // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
   player.root.visible=true
-  avatar.root.visible=foot||!!(sim?.doorAnim&&sim.doorAnim.t<sim.doorAnim.dur)
+  avatar.root.visible=foot
   business.visible=!area&&!show
 
   if(business.visible){
@@ -413,9 +417,10 @@ export function engine(canvas){
    if(sim.peds){
     walkers.forEach((w,i)=>{
      const p=sim.peds[i]
-     if(!p){w.root.visible=false;return}
+     if(!p||p.x<-790){w.root.visible=false;return}
+     w.style.fall=p.down>1?1:0
      w.root.visible=true
-     w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,0,dt,p.wave)
+     w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
    }
    if(sim.cops){
@@ -432,8 +437,8 @@ export function engine(canvas){
     sim.officers.forEach((o,i)=>{
      const m=officerMeshes[i];m.root.visible=o.active
      if(!o.active)return
+     m.style.fall=o.down>0?1:0;m.style.aim=o.down>0||o.walk?0:1
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
-     if(o.down>0){m.root.rotation.x=-Math.PI/2;m.root.position.y=.25}else{m.root.rotation.x=0;m.root.position.y=0}
      const f=flashes[i];f.visible=o.fire>0
      if(f.visible)f.position.set(o.x+Math.sin(o.a)*.7,1.35,o.z-Math.cos(o.a)*.7)
     })
@@ -455,16 +460,46 @@ export function engine(canvas){
   if(target){beacon.position.set(target.x,3,target.z);beacon.lookAt(cam)}
 
   player?.lights?.(!!settings.lights)
-  // scesa/salita animata: dal sedile (lato guida) al marciapiede, scavalcando la portiera della spider
-  const da=sim?.doorAnim,doorOn=!!(da&&da.t<da.dur)
-  if(doorOn){
-   da.t+=dt;const k=Math.min(1,da.t/da.dur),car=sim.parked||sim
-   const seat=V(-.37,0,.15).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z))
-   const p=da.in?k:1-k,x=da.fx+(seat.x-da.fx)*p,z=da.fz+(seat.z-da.fz)*p
-   avatar.root.visible=true
-   avatar.pose(x,z,da.in?Math.atan2(seat.x-da.fx,da.fz-seat.z):car.a-Math.PI/2*(1-k),1.3,Math.sin(Math.PI*Math.min(1,p*1.6))*.45,dt,false,0)
-   if(da.in&&k>=1)avatar.root.visible=false
+  // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
+  const da=sim?.doorAnim,tr=v=>T.MathUtils.smoothstep(v,0,1);let doorOn=false,open=0
+  if(da&&!da.done){
+   const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),SX=-.37,SZ=.25,OX=-1.42,OZ=.3
+   if(!da.path){
+    // dal punto in cui sei fino allo sportello, girando dietro l'auto se arrivi dal lato passeggero
+    const p=V(da.fx-car.x,0,da.fz-car.z).applyAxisAngle(V(0,1,0),car.a)
+    da.path=[[p.x,p.z]];if(da.in){if(p.x>-.9){if(p.z<2.7)da.path.push([Math.max(p.x,1.5),2.8]);da.path.push([-1.5,2.8])}da.path.push([OX,OZ])}
+    da.len=da.path.slice(1).map((q,i)=>Math.hypot(q[0]-da.path[i][0],q[1]-da.path[i][1]));da.walk=da.len.reduce((a,b)=>a+b,0)/2.9
+    da.dur=da.in?da.walk+2:2.25;da.lock=true
+   }
+   da.t+=dt;const t=da.t-(da.in?da.walk:0)
+   let x=OX,z=OZ,a=car.a+Math.PI/2,sit=0,walk=0,reach=0
+   if(da.in){
+    open=tr((t+.25)/.5)*(1-tr((t-1.35)/.5));doorOn=true
+    if(t<0){
+     let d=da.t*2.9,i=0;while(i<da.len.length-1&&d>da.len[i])d-=da.len[i++]
+     const [p,q]=[da.path[i],da.path[i+1]],k=Math.min(1,d/(da.len[i]||1));x=p[0]+(q[0]-p[0])*k;z=p[1]+(q[1]-p[1])*k
+     a=car.a+Math.atan2(q[0]-p[0],p[1]-q[1]);walk=2.9
+    }else{reach=tr(t/.2)*(1-tr((t-.3)/.25));sit=tr((t-.45)/.75);x=OX+(SX-OX)*sit;z=OZ+(SZ-OZ)*sit;a=car.a+Math.PI/2*(1-tr((t-.35)/.5))}
+    avatar.style.wheel=true
+   }else{
+    open=tr(t/.45)*(1-tr((t-1.6)/.5));doorOn=t<1.75
+    const k=tr((t-.4)/.8);sit=1-k;x=SX+(OX-SX)*k;z=SZ+(OZ-SZ)*k
+    a=car.a-Math.PI/2*tr((t-.3)/.5)+Math.PI*tr((t-1.15)/.35);reach=tr((t-1.35)/.2)*(1-tr((t-1.65)/.1));avatar.style.wheel=false
+    // da qui in poi comandi tu, dal punto in cui il personaggio si trova davvero
+    if(!doorOn&&da.lock){da.lock=false;const p=put(OX,OZ);sim.x=p.x;sim.z=p.z;sim.a=a}
+   }
+   if(doorOn){
+    const p=put(x,z);avatar.root.visible=true;avatar.style.sit=sit;avatar.style.reach=reach
+    avatar.pose(p.x,p.z,a,walk,0,dt)
+   }
+   if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false}
   }
+  if(!doorOn){avatar.style.sit=0;avatar.style.reach=0}
+  if(player.door)player.door.rotation.y=-1.12*open
+  // il pilota si vede seduto al volante quando guidi
+  if(pilotIn.root.parent!==player.root)player.root.add(pilotIn.root)
+  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show
+  if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.gt3?.36:.4;pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
    avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)
@@ -504,7 +539,7 @@ export function engine(canvas){
     const o=peers[n++]
     if(o.paint!==peer.paint){
      if(o.car)network.remove(o.car)
-     o.paint=peer.paint;o.car=trafficPrototypes[o.paint%trafficPrototypes.length].clone();network.add(o.car)
+     o.paint=peer.paint;o.car=brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
     }
     o.car.visible=true;o.car.position.set(peer.X,.015,peer.Z);o.car.rotation.y=-peer.A
     o.actor.root.visible=!!peer.foot
@@ -525,20 +560,26 @@ export function engine(canvas){
     model.drive(f.v,0,false,false,false,dt)
    }
   }else{
-   let n=0
    // Spawn stabile: le auto più vicine tengono sempre lo stesso modello (niente cambi di colore o scatti)
    const near=driver.traffic.map(t=>[t,Math.hypot(t.x-pos.x,t.z-pos.z)])
     .filter(([t,d])=>d<246&&!(show&&Math.abs(t.x-pos.x)<5&&Math.abs(t.z-pos.z)<14))
-    .sort((a,b)=>a[1]-b[1]).slice(0,showCars.length).map(e=>e[0])
-   const keep=new Set(near)
-   for(const [t,slot] of slotOf)if(!keep.has(t)){slotOf.delete(t);freeSlots.push(slot)}
-   for(const t of near)if(!slotOf.has(t))slotOf.set(t,freeSlots.pop())
-   showCars.forEach(m=>m.visible=false)
-   for(const [t,slot] of slotOf){const m=showCars[slot];m.visible=true;m.position.set(t.x,.012,t.z);m.rotation.y=-t.a
-    if(m.userData.stop)m.userData.stop.emissiveIntensity=t.throttle<.92||t.stun>0?3.2:.45}
-   n=showCars.length
+    .sort((a,b)=>a[1]-b[1]).slice(0,32).map(e=>e[0])
+   for(const m of trafficCars.values())m.visible=false
+   // una sola auto nuova per fotogramma: niente scatti quando si entra in città
+   let made=0
+   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);m.visible=true;m.position.set(t.x,.012,t.z);m.rotation.y=-t.a
+    m.userData.stop.emissiveIntensity=t.throttle<.92||t.free?3.2:.45}
   }
 
+  // Appena i modelli sono pronti (di solito nel menu) prepara gli shader della città in sottofondo,
+  // così entrando in guida il gioco non si blocca
+  if(!area&&!warm&&peopleReady()&&carsReady()&&player.root){
+   warm=true
+   for(let k=0;k<FLEET.length;k++){const t=driver.traffic.find(t=>t.kind===k);if(t)trafficCar(t)}
+   const was=business.visible,rt=renderer.getRenderTarget();business.visible=true
+   renderer.setRenderTarget(composer.renderTarget1);renderer.compileAsync(scene,camera).catch(()=>{})
+   renderer.setRenderTarget(rt);business.visible=was
+  }
   particles(pos,dt,drift||brake&&v>23,shock>.34)
   camera.position.copy(cam);camera.lookAt(aim)
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()

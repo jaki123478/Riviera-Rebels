@@ -1,5 +1,6 @@
 import {clamp,mix,mod,delta} from './race.js'
 import {walking,insideShop} from './town.js'
+import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D]]
 export function allowed(x,z){
@@ -22,6 +23,9 @@ export class Drive{
     const lane=i*D,off=n%2?7.8:3.1,v=12+mod(i*13+n*7+sign,9)
     const s=!axis&&i===0?[-29,-168,-494][n]+(sign<0?14:0):(axis?XL:N)+mod((i*97+sign*193+n*(axis?278:413)),axis?-XL:S-N)
     const t={axis,lane,off,sign,s,v,throttle:1,style:(Math.abs(i)+n)%4}
+    // ogni auto ha il suo modello, con misure e massa vere
+    t.id=this.traffic.length;t.kind=(t.id*5+Math.floor(t.id/14))%FLEET.length
+    const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m
     this.traffic.push(Object.assign(t,trafficPos(t)))
    }
   }
@@ -148,7 +152,29 @@ export class Drive{
     }
     p.placed=true;p.scared=0
    }
+   // investito: vola via, resta a terra e poi si rialza
+   if(p.down>0){
+    p.down-=dt;p.curSpeed=0;p.up-=dt*9.8;p.y=Math.max(0,p.y+p.up*dt);if(!p.y)p.up=0
+    const nx=p.x+p.kx*dt,nz=p.z+p.kz*dt,ok=(x,z)=>Math.abs(x-Math.round(x/D)*D)<=14.2||Math.abs(z-Math.round(z/D)*D)<=14.2
+    if(ok(nx,nz)){p.x=nx;p.z=nz}else p.kx=p.kz=0
+    const k=Math.exp(-dt*(p.y>0?.3:3.2));p.kx*=k;p.kz*=k
+    if(p.down<=0){p.down=0;p.scared=4}
+    continue
+   }
    const dist=Math.hypot(p.x-this.x,p.z-this.z)
+   if(!this.parked&&dist<4){
+    const v=Math.abs(this.v),q={x:p.x,z:p.z}
+    if(pushOut(q,{x:this.x,z:this.z,a:this.a,...PLAYER},.25)){
+     if(v>3.5){
+      const s=Math.sign(this.v),fx=Math.sin(this.a)*s,fz=-Math.cos(this.a)*s
+      p.down=4.5+Math.min(3,v*.08);p.kx=fx*v*.75+(q.x-p.x)*2;p.kz=fz*v*.75+(q.z-p.z)*2;p.up=Math.min(6.5,1.2+v*.17);p.y=.02
+      this.v*=.95;this.fx('crash');this.shock=Math.max(this.shock,clamp(v/70,.08,.32))
+      if(v>7)this.escalate(1,'INVESTIMENTO PEDONE')
+      continue
+     }
+     p.x=q.x;p.z=q.z
+    }
+   }
    p.scared=Math.max(0,p.scared-dt)
    p.wave=Math.max(0,p.wave-dt)
    if(!this.parked&&dist<7.5&&(Math.abs(this.v)>12||horn)){
@@ -157,10 +183,6 @@ export class Drive{
     const nx=p.x+(awayX/len)*dt*5.8,nz=p.z+(awayZ/len)*dt*5.8
     if(Math.abs(nx-Math.round(nx/D)*D)<=14.2||Math.abs(nz-Math.round(nz/D)*D)<=14.2){p.x=nx;p.z=nz}
     p.a=Math.atan2(awayX,-awayZ)
-    // Only trigger police if player actually hits pedestrian directly at speed
-    if(dist<1.85&&Math.abs(this.v)>11&&!this.hitPed){
-     this.hitPed=2.5;this.fx('crash');this.escalate(1,'INVESTIMENTO PEDONE')
-    }
     continue
    }
    if(this.parked&&dist<3.6){
@@ -195,7 +217,7 @@ export class Drive{
    // girata morbida verso la direzione di marcia
    const want=p.axis?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?Math.PI:0)
    p.a+=delta(want,p.a)*Math.min(1,dt*5)
-  }  this.hitPed=Math.max(0,(this.hitPed||0)-dt)
+  }
  }
  updatePolice(dt){
   if(!this.stars){
@@ -277,16 +299,11 @@ export class Drive{
      if(allowed(c.x+ox/od*push,c.z+oz/od*push)){c.x+=ox/od*push;c.z+=oz/od*push}
     }
    }
-   // Patrol collision with player vehicle
-   if(!this.parked&&d<4.3){
-    const awayX=this.x-c.x,awayZ=this.z-c.z,len=Math.hypot(awayX,awayZ)||1
-    // è la volante a spostarsi, non sei tu a essere spinto ogni fotogramma
-    if(allowed(c.x-awayX/len*.5,c.z-awayZ/len*.5)){c.x-=awayX/len*.5;c.z-=awayZ/len*.5}
-    c.v=Math.min(c.v,0)
-    if(this.shock<.15&&Math.hypot(this.v-c.v,2)>5){
-     this.fx('crash');this.shock=.3;this.v*=.85;c.v=0
-     if(this.stars&&this.stars<7&&Math.abs(this.v)>14)this.escalate(1,'SPERONAMENTO POLIZIA')
-    }
+   // contraccolpo di un urto: la volante sbanda e poi riprende
+   if(c.kx||c.kz||c.kw){
+    if(allowed(c.x+c.kx*dt,c.z+c.kz*dt)){c.x+=c.kx*dt;c.z+=c.kz*dt}
+    c.a+=c.kw*dt;const k=Math.exp(-dt*3);c.kx*=k;c.kz*=k;c.kw*=k
+    if(Math.abs(c.kx)+Math.abs(c.kz)+Math.abs(c.kw)<.05)c.kx=c.kz=c.kw=0
    }
   }
 
@@ -319,10 +336,52 @@ export class Drive{
   const trapped=minD<10.5&&(this.parked?this.walk<1.6:Math.abs(this.v)<2.8)
   this.arrest=trapped?this.arrest+dt:Math.max(0,this.arrest-dt*2)
  }
+ // Urti veri tra te, il traffico e le volanti: impulso, rotazione e attrito secondo massa e punto di contatto
+ crashes(near,cops){
+  const P=this.parked?null:{x:this.x,z:this.z,a:this.a,...PLAYER,w:this.spin||0,
+   vx:Math.sin(this.a)*this.v+Math.cos(this.a)*this.vx,vz:-Math.cos(this.a)*this.v+Math.sin(this.a)*this.vx,ref:this,you:true}
+  const lane=t=>{const v=t.free||t.throttle===0?0:t.v*t.throttle;return [Math.sin(t.a)*v,-Math.cos(t.a)*v]}
+  const wrap=t=>{const [vx,vz]=t.free?[t.free.vx,t.free.vz]:lane(t);return {x:t.x,z:t.z,a:t.a,hw:t.hw,hl:t.hl,m:t.m,vx,vz,w:t.free?t.free.w:0,ref:t}}
+  const C=cops.map(c=>({x:c.x,z:c.z,a:c.a,...COP,vx:Math.sin(c.a)*c.v+(c.kx||0),vz:-Math.cos(c.a)*c.v+(c.kz||0),w:c.kw||0,ref:c,cop:true}))
+  const movers=[...(P?[P]:[]),...C],T=near.filter(t=>t.free||movers.some(m=>Math.abs(m.x-t.x)+Math.abs(m.z-t.z)<9)).map(wrap)
+  // un'auto che scivola può colpirne altre: tamponamenti a catena
+  for(const t of near)if(!T.some(o=>o.ref===t)&&T.some(o=>o.ref.free&&Math.abs(o.x-t.x)+Math.abs(o.z-t.z)<9))T.push(wrap(t))
+  const all=[...movers,...T]
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+   const A=all[i],B=all[j],c=contact(A,B)
+   if(!c)continue
+   const hit=collide(A,B,c)
+   // separa i due corpi in proporzione alla massa, senza finire fuori strada
+   const share=B.m/(A.m+B.m),d=c.depth+.01
+   for(const [o,k] of [[A,-share*d],[B,(1-share)*d]]){
+    const x=o.x+c.nx*k,z=o.z+c.nz*k
+    if(allowed(x,z)){o.x=x;o.z=z}
+   }
+   for(const o of [A,B]){
+    o.hit=true
+    if(!o.you&&!o.cop&&!o.ref.free&&(hit>.8||o.ref.throttle===0))o.ref.free={vx:0,vz:0,w:0}
+    if(!o.you&&!o.cop&&o.ref.free?.k!=null)o.ref.free={vx:0,vz:0,w:0}
+   }
+   if(A.you&&hit>1){
+    if(hit>2.5&&this.shock<.12){this.fx('crash');this.shock=clamp(hit/34,.12,.62)}
+    if(B.cop&&hit>7&&this.stars&&this.stars<7)this.escalate(1,'SPERONAMENTO POLIZIA')
+   }
+  }
+  for(const o of all){
+   if(!o.hit)continue
+   const r=o.ref,s=Math.sin(o.a),k=Math.cos(o.a),lon=o.vx*s-o.vz*k,lat=o.vx*k+o.vz*s
+   r.x=o.x;r.z=o.z
+   if(o.you){this.v=lon;this.vx=clamp(lat,-14,14);this.spin=clamp(o.w,-3.2,3.2)}
+   else if(o.cop){r.v=lon;r.kx=k*lat;r.kz=s*lat;r.kw=clamp(o.w,-3,3)}
+   else if(r.free){r.free.vx=o.vx;r.free.vz=o.vz;r.free.w=o.w;r.free.rest=0}
+   else{r.s=r.axis?o.x:o.z;Object.assign(r,trafficPos(r))}
+  }
+ }
  step(dt,input){
   this.time+=dt;this.ttl-=dt;this.lock=Math.max(0,this.lock-dt);this.shock=Math.max(0,this.shock-dt)
   this.crimeWait=Math.max(0,(this.crimeWait||0)-dt);this.punch=Math.max(0,(this.punch||0)-dt)
-  const {gas:pedal,brake,steer}=this.parked?{gas:false,brake:false,steer:0}:input
+  if(this.doorAnim?.lock)input={}
+  const {gas:pedal=false,brake=false,steer=0}=this.parked?{gas:false,brake:false,steer:0}:input
   // benzina: a secco il motore tossisce e spinge pochissimo, quanto basta per arrivare al benzinaio
   if(this.fuel==null)this.fuel=100
   const gas=this.fuel>0?pedal:pedal*.2
@@ -354,7 +413,6 @@ export class Drive{
    this.spin=(this.spin||0)+sideSign*nf*clamp(hit/9,0,3.2)
    if(!this.shock||hit>8){this.shock=clamp(hit/36,.12,.62);this.crashCut=hit;if(hit>3)this.fx('crash')}
   }
-  const bump=(v)=>{if(!this.shock&&Math.abs(this.v)>4){this.fx('crash');this.shock=.46;this.v*=v;this.vx=0}}
   this.a+=(this.spin||0)*dt;this.spin=(this.spin||0)*Math.exp(-dt*3.2)
   if(allowed(this.x+dx*dt,this.z))this.x+=dx*dt
   else impact(dx,Math.sign(dx*dz||1)*(this.v>=0?1:-1),Math.abs(dx)>Math.abs(dz))
@@ -362,45 +420,57 @@ export class Drive{
   else impact(dz,-Math.sign(dx*dz||1)*(this.v>=0?1:-1),Math.abs(dz)>Math.abs(dx))
   this.meters+=Math.abs(this.v)*dt
   const cycle=Math.floor(this.time/9)%2
-  const carRef=this.parked||this
+  const near=this.traffic.filter(t=>Math.abs(t.x-this.x)<260&&Math.abs(t.z-this.z)<260),cops=this.cops.filter(c=>c.active)
+  const car=this.parked||this
+  // ostacoli che un automobilista vede davanti a sé: auto, volanti, la tua macchina, pedoni
+  const seen=[...near,...cops.map(c=>({x:c.x,z:c.z,...COP})),{x:car.x,z:car.z,...PLAYER},...this.peds.map(p=>({x:p.x,z:p.z,hl:.4,hw:.4}))]
+  if(this.parked)seen.push({x:this.x,z:this.z,hl:.5,hw:.5})
   for(const t of this.traffic){
    const dir=t.axis?t.sign:-t.sign,lo=t.axis?XL:N,hi=t.axis?0:S
+   const active=near.includes(t)
+   if(t.free){
+    if(!active){t.free=null;t.throttle=1;Object.assign(t,trafficPos(t));continue}
+    t.throttle=0
+    if(t.free.k==null){
+     // ferma dopo l'urto: aspetta qualche secondo, poi rientra in corsia se la strada è libera
+     t.free.rest=slide(t,dt,allowed)?(t.free.rest||0)+dt:0
+     if(t.free.rest>3.5){
+      const s=(t.axis?t.x:t.z)+dir*7,lane=trafficPos({...t,s})
+      if(!seen.some(o=>o!==t&&Math.hypot(o.x-lane.x,o.z-lane.z)<6)){t.s=s;t.free.from={x:t.x,z:t.z,a:t.a};t.free.k=0;t.free.vx=t.free.vz=t.free.w=0}
+      else t.free.rest=1.5
+     }
+    }else{
+     t.free.k+=dt/2.6
+     if(t.free.k>=1){t.free=null;Object.assign(t,trafficPos(t))}else comeBack(t,t.free.k,trafficPos(t))
+    }
+    continue
+   }
    const toStop=mod(-dir*t.s,D)
    const red=cycle!==t.axis&&toStop>=15&&toStop<32
-   // Smart traffic lookahead: stop smoothly behind player car or pedestrian on road so AI never blindly rams player!
-   const ahead=(t.axis?(carRef.x-t.x):(carRef.z-t.z))*dir
-   const lat=Math.abs(t.axis?(carRef.z-t.z):(carRef.x-t.x))
-   const blockedByPlayer=lat<2.8&&ahead>0&&ahead<19
-   const next=blockedByPlayer?clamp((ahead-6.5)/11,0,1):red?clamp((toStop-15)/16,0,1):1
-   t.throttle=mix(t.throttle,next,1-Math.exp(-dt*(blockedByPlayer?11:5)))
-   const prev=t.s
-   if(t.stun>0){t.stun-=dt;t.throttle=0}
-   if(t.knock){t.s+=t.knock*dt;t.knock*=Math.exp(-dt*2.5);if(Math.abs(t.knock)<.2)t.knock=0}
+   let next=red?clamp((toStop-15)/16,0,1):1
+   if(active)for(const o of seen){
+    if(o===t)continue
+    const ahead=(t.axis?o.x-t.x:o.z-t.z)*dir,lat=Math.abs(t.axis?o.z-t.z:o.x-t.x)
+    if(ahead<=0||ahead>26||lat>t.hw+o.hw+.35)continue
+    next=Math.min(next,clamp((ahead-t.hl-Math.max(o.hl,o.hw)-1.8)/13,0,1))
+   }
+   t.throttle=mix(t.throttle,next,1-Math.exp(-dt*(next<t.throttle?9:2.2)))
+   if(next===0&&t.throttle<.04)t.throttle=0
    t.s+=t.v*dir*dt*t.throttle
    if(t.s>hi+9||t.s<lo-9)t.s=dir>0?lo-9:hi+9
    Object.assign(t,trafficPos(t))
-   if(t.yaw){t.a+=t.yaw;if(!t.stun)t.yaw*=Math.exp(-dt*.8)}
-   const xx=this.x-t.x,zz=this.z-t.z
-   if(!this.parked&&Math.abs(xx)+Math.abs(zz)<7&&Math.abs(xx*Math.cos(t.a)+zz*Math.sin(t.a))<2.05&&Math.abs(xx*Math.sin(t.a)-zz*Math.cos(t.a))<4.15){
-    if(dir*(t.axis?xx:zz)>0&&Math.abs(this.v)<t.v+4){
-     // AI car came from behind player: AI stops without blaming player!
-     t.s=prev;t.throttle=0;Object.assign(t,trafficPos(t))
-    }else{
-     // Urto tra auto di massa simile: si scambiano quantità di moto, l'NPC viene spinto e gira
-     const fwdX=Math.sin(this.a),fwdZ=-Math.cos(this.a)
-     const laneX=t.axis?dir:0,laneZ=t.axis?0:dir
-     const rel=Math.hypot(dx-laneX*t.v,dz-laneZ*t.v)
-     const lateral=(xx*fwdZ-zz*fwdX)
-     t.knock=(dx*laneX+dz*laneZ)*.55;t.throttle=0;t.stun=1.6+rel*.06
-     t.yaw=(t.yaw||0)+clamp(-lateral*rel*.025,-1.4,1.4)
-     this.v*=rel>18?.35:.6;this.vx=0
-     this.spin=(this.spin||0)+clamp(lateral*rel*.02,-2.4,2.4)
-     if(!this.shock){this.shock=clamp(rel/34,.15,.62);this.fx('crash')}
-     if(allowed(this.x-dx*dt*1.5,this.z-dz*dt*1.5)){this.x-=dx*dt*1.5;this.z-=dz*dt*1.5}
-    }
+  }
+  this.crashes(near,cops)
+  if(this.parked){
+   walking(this,dt,input)
+   // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
+   this.bruise=Math.max(0,(this.bruise||0)-dt)
+   if(this.jump<1.1){
+    pushOut(this,{x:this.parked.x,z:this.parked.z,a:this.parked.a,...PLAYER})
+    for(const t of near)if(Math.abs(t.x-this.x)+Math.abs(t.z-this.z)<8&&pushOut(this,t)){const v=t.free?Math.hypot(t.free.vx,t.free.vz):t.v*t.throttle;if(v>4&&!this.bruise){this.bruise=1;this.damage(v*2.2)}}
+    for(const c of cops)if(Math.abs(c.x-this.x)+Math.abs(c.z-this.z)<8)pushOut(this,{x:c.x,z:c.z,a:c.a,...COP})
    }
   }
-  if(this.parked)walking(this,dt,input)
   else this.inside=-1
   this.updatePeds(dt,input.horn)
   this.updatePolice(dt)

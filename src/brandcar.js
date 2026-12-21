@@ -1,8 +1,6 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js'
+import {glb as loader} from './draco.js'
 import {motion} from './realcar.js'
-import dracoJs from 'three/examples/jsm/libs/draco/gltf/draco_decoder.js'
 // Auto del traffico:
 // - BMW: modellata in Blender per questo gioco
 // - Porsche 911 Carrera 4S: "(FREE) Porsche 911 Carrera 4S" di Karol Miklas (Sketchfab), CC-BY-SA-4.0
@@ -12,11 +10,24 @@ import porscheUrl from './assets/cars/free_porsche_911_carrera_4s.glb'
 import dodgeUrl from './assets/cars/dodge_challenger.glb'
 // - LC-GT3: auto originale del progetto LibreCorsa, AGPL-3.0-or-later (vedi CREDITI.md)
 import lcUrl from './assets/cars/lc_gt3.glb'
+// - auto di tutti i giorni: modelli CC-BY (autori e link in CREDITI.md), alleggeriti con tools/car_convert.py
+import punto from './assets/cars/city/punto.glb'
+import cinquecento from './assets/cars/city/cinquecento.glb'
+import logan from './assets/cars/city/logan.glb'
+import e36 from './assets/cars/city/e36.glb'
+import m3e30 from './assets/cars/city/m3e30.glb'
+import mercedes_e from './assets/cars/city/mercedes_e.glb'
+import classeg from './assets/cars/city/classeg.glb'
+import sprinter from './assets/cars/city/sprinter.glb'
+import audir8 from './assets/cars/city/audir8.glb'
+import audiq7 from './assets/cars/city/audiq7.glb'
+import evoque from './assets/cars/city/evoque.glb'
+import mustang from './assets/cars/city/mustang.glb'
 
-const draco=new DRACOLoader();draco.setDecoderConfig({type:'js'});draco._loadLibrary=()=>Promise.resolve(dracoJs)
-const loader=new GLTFLoader().setDRACOLoader(draco)
 // lunghezza in metri e rotazione per avere il muso verso -Z
-const SPEC={bmw:[bmwUrl,4.7,-Math.PI/2],porsche:[porscheUrl,4.5,Math.PI],dodge:[dodgeUrl,5,Math.PI],gt3:[lcUrl,4.75,Math.PI]}
+const SPEC={bmw:[bmwUrl,4.7,-Math.PI/2],porsche:[porscheUrl,4.5,Math.PI],dodge:[dodgeUrl,5,Math.PI],gt3:[lcUrl,4.75,Math.PI],
+ punto:[punto,3.77,Math.PI],cinquecento:[cinquecento,2.97,Math.PI],logan:[logan,4.25,Math.PI],e36:[e36,4.43,Math.PI],m3e30:[m3e30,4.35,Math.PI],mercedes_e:[mercedes_e,4.74,Math.PI],classeg:[classeg,4.66,Math.PI],sprinter:[sprinter,5.9,Math.PI],audir8:[audir8,4.43,Math.PI],audiq7:[audiq7,5.05,Math.PI],evoque:[evoque,4.36,Math.PI],mustang:[mustang,4.61,Math.PI]}
+export const carsReady=()=>Object.keys(SPEC).every(k=>protos[k])
 const protos={},waiting={}
 for(const [k,[url,len,rot]] of Object.entries(SPEC)){
  waiting[k]=[]
@@ -52,6 +63,7 @@ export function gt3Car(paint){
    if(o.isMesh&&o.material.name==='body_paint_accent'){o.material=o.material.clone();o.material.color.set(0x15171c)}
    if(o.isMesh&&o.material.name==='lc_headlight_lens'){o.material=o.material.clone();o.material.emissive.set(0xfff2d6);o.material.emissiveIntensity=car.on?4:0;car.lamps=o.material}
   })
+  car.door=m.getObjectByName('door_l')
   for(const n of ['wheel_lf','wheel_rf','wheel_lr','wheel_rr']){const w=m.getObjectByName(n);w.rotation.order='YXZ';wheels.push(w)}
   body.add(m)
  }
@@ -59,11 +71,35 @@ export function gt3Car(paint){
  return car
 }
 
+// Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
+const PAINT={bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04'}
+const tins={}
+function painted(kind,mat,color){
+ const id=kind+color;if(tins[id])return tins[id]
+ const m=mat.clone(),img=mat.map?.image
+ if(!img){m.color.set(color);m.roughness=Math.min(m.roughness,.35);return tins[id]=m}
+ const c=document.createElement('canvas');c.width=img.width;c.height=img.height
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0)
+ const d=x.getImageData(0,0,c.width,c.height),a=d.data,k=[color>>16&255,color>>8&255,color&255]
+ // tinta dominante della carrozzeria originale
+ let n=0,avg=[0,0,0];for(let i=0;i<a.length;i+=16){const hi=Math.max(a[i],a[i+1],a[i+2]),lo=Math.min(a[i],a[i+1],a[i+2]);if(hi>70&&hi-lo>hi*TINT[kind]){avg[0]+=a[i];avg[1]+=a[i+1];avg[2]+=a[i+2];n++}}
+ if(n){avg=avg.map(v=>v/n);const base=Math.max(...avg),dir=avg.map(v=>v/base)
+  for(let i=0;i<a.length;i+=4){
+   const hi=Math.max(a[i],a[i+1],a[i+2])||1,far=Math.abs(a[i]/hi-dir[0])+Math.abs(a[i+1]/hi-dir[1])+Math.abs(a[i+2]/hi-dir[2])
+   const w=(1-T.MathUtils.smoothstep(far,.3,.6))*T.MathUtils.smoothstep(hi,35,80),v=hi/base
+   for(let j=0;j<3;j++)a[i+j]=Math.min(255,a[i+j]*(1-w)+k[j]*v*w)
+  }}
+ x.putImageData(d,0,0)
+ const t=new T.CanvasTexture(c),o=mat.map;t.flipY=o.flipY;t.colorSpace=o.colorSpace;t.wrapS=o.wrapS;t.wrapT=o.wrapT;t.channel=o.channel;t.anisotropy=4
+ m.map=t;return tins[id]=m
+}
+const TINT={punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
+
 export function brandCar(kind,paint){
  const root=new T.Group()
  const attach=()=>{
   const m=protos[kind].clone(true)
-  if(kind!=='dodge')m.traverse(o=>{if(o.isMesh&&o.material?.name==='paint'){o.material=o.material.clone();o.material.color.set(paint)}})
+  if(paint!=null)m.traverse(o=>{if(o.isMesh&&o.material?.name===PAINT[kind])o.material=painted(kind,o.material,paint)})
   root.add(m)
  }
  protos[kind]?attach():waiting[kind].push(attach)

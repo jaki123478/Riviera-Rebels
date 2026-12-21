@@ -18,6 +18,7 @@ const waiting=[]
 loader.load(carUrl,g=>{
  proto=g.scene
  proto.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
+ splitDoor(proto)
  // Ombra di contatto morbida sotto l'auto (ambient occlusion precalcolata)
  const ao=new T.Mesh(new T.PlaneGeometry(.655*4,1.3*4),new T.MeshBasicMaterial({map:new T.TextureLoader().load(aoUrl),blending:T.MultiplyBlending,toneMapped:false,transparent:true,premultipliedAlpha:true}))
  ao.rotation.x=-Math.PI/2;ao.renderOrder=2;ao.position.y=.01;proto.add(ao)
@@ -44,6 +45,34 @@ export function motion(body,wheels,dir=1){
  }
 }
 
+// Stacca la portiera sinistra dalla Ferrari: ogni pezzo del modello interamente contenuto nel vano porta
+// (pannello, specchietto, pelle, maniglia) passa a un gruppo incernierato davanti
+const DOOR=[-1.2,.2,-.78,-.6,1.02,.62]
+function splitDoor(scene){
+ scene.updateMatrixWorld(true)
+ const inv=scene.matrixWorld.clone().invert(),door=new T.Group(),hinge=new T.Vector3(-.9,0,-.7),list=[]
+ door.name='door_l';door.position.copy(hinge)
+ scene.traverse(o=>{if(o.isMesh&&!/wheel|tire|rim|brake|centre|nuts|steering|carpet|interior_light/.test(o.name)&&!/^wheel/.test(o.parent.name))list.push(o)})
+ for(const o of list){
+  const g=o.geometry,P=g.attributes.position,I=g.index;if(!I)continue
+  const M=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),n=P.count,up=new Int32Array(n).map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i}
+  // vertici coincidenti (cuciture) e triangoli uniscono i pezzi
+  const seen=new Map(),v=new T.Vector3(),pos=new Float32Array(n*3)
+  for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(M).toArray(pos,i*3);const k=Math.round(v.x*2e4)+'_'+Math.round(v.y*2e4)+'_'+Math.round(v.z*2e4),j=seen.get(k);if(j==null)seen.set(k,i);else up[find(i)]=find(j)}
+  for(let i=0;i<I.count;i+=3){const a=find(I.getX(i));up[find(I.getX(i+1))]=a;up[find(I.getX(i+2))]=a}
+  const box=new Map()
+  for(let i=0;i<n;i++){const r=find(i);let b=box.get(r);if(!b)box.set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let c=0;c<3;c++){b[c]=Math.min(b[c],pos[i*3+c]);b[c+3]=Math.max(b[c+3],pos[i*3+c])}}
+  const isDoor=b=>b[0]>DOOR[0]&&b[1]>DOOR[1]&&b[2]>DOOR[2]&&b[3]<DOOR[3]&&b[4]<DOOR[4]&&b[5]<DOOR[5]&&b[2]<.55
+  const yes=[],no=[]
+  for(let i=0;i<I.count;i+=3)(isDoor(box.get(find(I.getX(i))))?yes:no).push(I.getX(i),I.getX(i+1),I.getX(i+2))
+  if(!yes.length)continue
+  const a=g.clone(),b=g.clone();a.setIndex(yes);b.setIndex(no);o.geometry=b
+  const m=new T.Mesh(a,o.material);m.name=o.name+'_door';m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow
+  m.applyMatrix4(new T.Matrix4().makeTranslation(-hinge.x,-hinge.y,-hinge.z).multiply(M));door.add(m)
+ }
+ scene.add(door)
+}
+
 // Stessa interfaccia di coupe(): {root, drive}
 export function realCar(paint,fallback){
  const root=new T.Group(),body=new T.Group()
@@ -55,12 +84,16 @@ export function realCar(paint,fallback){
   const m=proto.clone(true)
   const paintMat=new T.MeshPhysicalMaterial({color:paint,metalness:1,roughness:.45,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.3})
   m.getObjectByName('body').material=paintMat
+  const bd=m.getObjectByName('body_door');if(bd)bd.material=paintMat
+  const td=m.getObjectByName('trim_door');if(td)td.material=rimMat
+  car.door=m.getObjectByName('door_l')
   for(const n of ['rim_fl','rim_fr','rim_rr','rim_rl','trim'])m.getObjectByName(n).material=rimMat
   m.getObjectByName('glass').material=glass
   // Ordine YXZ: prima sterza (asse Y), poi gira sul proprio asse (X) senza traballare
   for(const n of ['wheel_fl','wheel_fr','wheel_rl','wheel_rr']){const w=m.getObjectByName(n);w.rotation.order='YXZ';wheels.push(w)}
   body.add(m);body.visible=true
  }
+ const car={root,drive:motion(body,wheels),door:null}
  proto?attach():waiting.push(attach)
- return {root,drive:motion(body,wheels)}
+ return car
 }
