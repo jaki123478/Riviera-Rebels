@@ -5,13 +5,19 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone,retargetClip} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
 import womanUrl from './assets/people/Michelle.glb'
-import manUrl from './assets/people/readyplayer.me.glb'
 
 const loader=new GLTFLoader(),lib={},waiting=[]
-let pending=3
+let pending=2
 const done=()=>{if(--pending===0)waiting.splice(0).forEach(f=>f())}
-loader.load(animUrl,g=>{g.scene.traverse(o=>{if(o.isSkinnedMesh&&!lib.srcMesh)lib.srcMesh=o});lib.clips=g.animations.filter(a=>a.name!=='TPose');lib.rest={};g.scene.traverse(o=>{if(o.isBone)lib.rest[o.name.replace(/^mixamorig:?/,'')]=o.quaternion.clone()});done()})
-for(const [k,u] of [['woman',womanUrl],['man',manUrl]])loader.load(u,g=>{
+function measure(scene){scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}})
+ scene.updateMatrixWorld(true);let top=null,foot=Infinity;const p=new T.Vector3()
+ scene.traverse(o=>{if(o.isBone){o.getWorldPosition(p);if(/HeadTop_End$/.test(o.name))top=p.y;if(/(Toe|Foot)/.test(o.name))foot=Math.min(foot,p.y)}})
+ const h=top!=null&&isFinite(foot)?(top-foot)*1.02:1.75
+ return {scene,h,y:isFinite(foot)?foot-h*.03:0}}
+loader.load(animUrl,g=>{g.scene.traverse(o=>{if(o.isSkinnedMesh&&!lib.srcMesh)lib.srcMesh=o});lib.clips=g.animations.filter(a=>a.name!=='TPose');lib.rest={};g.scene.traverse(o=>{if(o.isBone)lib.rest[o.name.replace(/^mixamorig:?/,'')]=o.quaternion.clone()})
+ // uomo: modello con animazioni proprie, nessun retarget = niente pose storte
+ lib.man=measure(g.scene);lib.man.native=true;done()})
+for(const [k,u] of [['woman',womanUrl]])loader.load(u,g=>{
  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}})
  // altezza misurata dallo scheletro (la bounding box delle mesh skinnate può essere in scala sbagliata)
  g.scene.updateMatrixWorld(true);let top=null,foot=Infinity;const p=new T.Vector3()
@@ -26,6 +32,7 @@ for(const [k,u] of [['woman',womanUrl],['man',manUrl]])loader.load(u,g=>{
 const cache={}
 function clipsFor(model,kind){
  if(cache[kind])return cache[kind]
+ if(lib[kind].native)return cache[kind]=lib.clips.map(c=>{const r=c.clone();r.tracks=r.tracks.filter(t=>!(t.name.endsWith('.position')&&/Hips/.test(t.name)));return r})
  // il retarget modifica le ossa del modello che usa (scala x100 sulle anche = donna gigante):
  // lo faccio su una copia usa e getta, mai su una persona visibile
  const tmp=clone(lib[kind].scene);tmp.updateMatrixWorld(true)
@@ -54,7 +61,7 @@ export function human(tint=null,height=1,kind='man'){
   if(tint!=null)m.traverse(o=>{if(o.isMesh&&!/skin|body|head|eye|teeth|hair/i.test(o.name+(o.material?.name||''))){o.material=o.material.clone();o.material.color=new T.Color(tint).lerp(new T.Color(0xffffff),.45)}})
   model=m;root.add(m)
   // le clip retargettate puntano a .bones[...]: il mixer va sulla SkinnedMesh
-  let sk=null;m.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o});mixer=new T.AnimationMixer(sk||m)
+  let sk=null;m.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o});mixer=new T.AnimationMixer(src.native?m:(sk||m))
   m.traverse(o=>{if(o.isBone&&/(Left|Right)ToeBase$/.test(o.name))toes.push(o)})
   acts=Object.fromEntries(clipsFor(m,kind).map(c=>[c.name,mixer.clipAction(c)]))
   for(const a of Object.values(acts)){a.play();a.setEffectiveWeight(0)}
