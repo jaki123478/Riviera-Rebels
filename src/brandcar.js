@@ -72,9 +72,12 @@ export function gt3Car(paint){
 }
 
 // Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
-const PAINT={bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04'}
+const PAINT={bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
+ aventador:'Body_Colour',delta:'Paint',gallardo:'paint',gtr:'auto',miata:'Material.002',nsx:'Material.003',p930:'Material.001',r34:'Material.001',rx7:'Material.007',s14:'Material.003',sc300:'Material.002',sian:'Body_Color',testarossa:'Material.001',xj220:'body',urus:'body'}
 const tins={}
-function painted(kind,mat,color){
+// Restituisce il materiale ricolorato, o lo stesso se non è vernice
+export function painted(kind,mat,color){
+ if(mat?.name!==PAINT[kind])return mat
  const id=kind+color;if(tins[id])return tins[id]
  const m=mat.clone(),img=mat.map?.image
  if(!img){m.color.set(color);m.roughness=Math.min(m.roughness,.35);return tins[id]=m}
@@ -91,9 +94,9 @@ function painted(kind,mat,color){
   }}
  x.putImageData(d,0,0)
  const t=new T.CanvasTexture(c),o=mat.map;t.flipY=o.flipY;t.colorSpace=o.colorSpace;t.wrapS=o.wrapS;t.wrapT=o.wrapT;t.channel=o.channel;t.anisotropy=4
- m.map=t;return tins[id]=m
+ m.map=t;m.color.set(0xffffff);return tins[id]=m
 }
-const TINT={punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
+const TINT={delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
 
 export function brandCar(kind,paint){
  const root=new T.Group()

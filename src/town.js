@@ -4,16 +4,18 @@ import {clamp,mod} from './race.js'
 
 export const models=[
  {name:'Veloce R/89',price:0,accel:1,max:66,turn:1,color:0xfff5da,body:0,motor:0},
- {name:'Fulmine RS 07',price:2600,accel:1.26,max:71,turn:1.14,color:0x1445a8,body:1,motor:3},
- {name:'Tempesta GT',price:5500,accel:1.38,max:79,turn:1.07,color:0xff5b34,body:2,motor:2}
+ {name:'Fulmine RS 07',price:2600,accel:1.26,max:71,turn:1.14,color:0x1445a8,body:1,kind:'aventador',motor:3},
+ {name:'Tempesta GT',price:5500,accel:1.38,max:79,turn:1.07,color:0xff5b34,body:2,kind:'agera',motor:2}
 ]
 const catalogue=[
  ['Saetta 16',4,1],['Bora Turbo',4,1],['Levante V8',2,2],['Notte S',0,0],['Faro 4',4,1],
  ['Vortice GT',2,2],['Stella 92',0,0],['Sirena R',3,2],['Corallo T',3,0],['Lampo V6',3,0],
  ['Orsa RS',5,2],['Flusso X',5,1],['Marea 4S',5,2],['Brina GT',2,3],['Aquila V12 07',1,3]
 ]
+// il modello 3D di ogni auto, nell'ordine del catalogo
+const kinds=['miata','p930','m3gtr','sc300','delta','r34','rx7','nsx','testarossa','s14','urus','xj220','gallardo','gtr','sian']
 for(const [i,[name,body,motor]] of catalogue.entries()){
- models.push({name,price:1600+i*370,accel:1+i*.025,max:62+i*1.6,turn:1.16-i*.012,body,motor})
+ models.push({name,price:1600+i*370,accel:1+i*.025,max:62+i*1.6,turn:1.16-i*.012,body,motor,kind:kinds[i]})
 }
 // Auto da corsa LC-GT3 (progetto LibreCorsa)
 models.push({name:'LC-GT3',price:2900,accel:1.45,max:80,turn:1.12,body:6,motor:2})

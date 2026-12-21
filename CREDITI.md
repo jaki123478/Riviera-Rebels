@@ -27,3 +27,26 @@ Gli altri modelli, immagini e librerie non rientrano in questa licenza: ognuno m
   - "2015 Audi Q7" di razor24 — https://sketchfab.com/3d-models/65917c52e0b24f1289126128600ed7aa
   - "Range Rover Evoque" di minghauLoh — https://sketchfab.com/3d-models/e0bb09118ab84fe0a0530bd0df2fd74a
   - "1965 Ford Mustang" di David_Holiday — https://sketchfab.com/3d-models/7e93cc22b96a4788897a513374ef4486
+
+# Auto del negozio e volanti (aggiunte il 22/12/2026)
+
+In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), ottenute da Objaverse e modificate con `tools/car_shop.py`: meno poligoni, texture ridotte, ruote e sportello sinistro separati, vernice ricolorabile nel gioco:
+  - "Koenigsegg Agera RS" di RongstadJ — https://sketchfab.com/3d-models/a30e098257254fcfa1323f2841e26d13
+  - "Lamborghini Aventador LP750-4 SV" di Hari — https://sketchfab.com/3d-models/fec3fec276d240f6b8a660e2a7874435
+  - "FREE Lancia Delta HF Integrale evo 2" di TARANTULA — https://sketchfab.com/3d-models/85614131e0dc4613a948472aaa935fc7
+  - "Lamborghini Gallardo 2010" di Artem P — https://sketchfab.com/3d-models/ff0eb2242d0e42eb8b7034b4db639e56
+  - "Custom 2017 Nissan GTR" di Socksthecat — https://sketchfab.com/3d-models/a79151120b524854a958ce46a3b064a8
+  - "BMW M3 Need for speed Most Wanted" di memoov — https://sketchfab.com/3d-models/b6a04764e3ea42cc9021327fdccd45ab
+  - "Mazda Miata MX-5 NA" di Lexyc16 — https://sketchfab.com/3d-models/d51fcd44b74f4daf8012c41e0400c041
+  - "Honda NSX 1990" di Lexyc16 — https://sketchfab.com/3d-models/1cc15628a00a4739a6b6c01128927c8d
+  - "Porsche 911 (930) Turbo 1975" di Lexyc16 — https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136
+  - "Dodge Charger Police" di ALEX .STD — https://sketchfab.com/3d-models/6e9adfb45e3248f6ba3a9ad735b2caab
+  - "2001 Crown Victoria Police Interceptor Game Prop" di 8sianDude — https://sketchfab.com/3d-models/9f30d360cee343efb5a441978ddb57bd
+  - "Nissan Skyline R34 GT-R" di Lexyc16 — https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
+  - "Mazda RX-7 FD" di Lexyc16 — https://sketchfab.com/3d-models/d35ff630df614771b82e7b2f59035b1e
+  - "Nissan 200SX Silvia S14" di Lexyc16 — https://sketchfab.com/3d-models/f2a917a924734a89a020e7f970e55e7c
+  - "Lexus SC300 1993" di Lexyc16 — https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b
+  - "2020 Lamborghini Sian FKP37 [Texture Reupload]" di Hari — https://sketchfab.com/3d-models/f59fafa2f66841988cd35a089c3067ca
+  - "Ferrari Testarossa" di Lexyc16 — https://sketchfab.com/3d-models/82b38bec977044be82822ce598abafc6
+  - "Lamborghini Urus 2018" di Kai Xiang — https://sketchfab.com/3d-models/32964087f5d24c3e90482724ddfc2fef
+  - "Jaguar XJ220 1991" di Comrade1280 — https://sketchfab.com/3d-models/d99bb7b0fc0e4e3c9553246679dd067f

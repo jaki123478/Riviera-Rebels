@@ -4,7 +4,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
 import {human,civilians,peopleReady} from './human.js'
-import {giulietta} from './giulietta.js'
+import {shopCar,patrol} from './shopcar.js'
 import {coupe,policeHeli} from './car.js'
 import {city,course} from './world.js'
 import {realCar} from './realcar.js'
@@ -88,7 +88,7 @@ function buildInteriors(group){
    podium.position.set(midX,.16,midZ-1.4);room.add(podium)
    const halo=new T.Mesh(new T.RingGeometry(2.25,2.42,36),neonMat)
    halo.rotation.x=-Math.PI/2;halo.position.set(midX,.25,midZ-1.4);room.add(halo)
-   const displayCar=coupe(0x1348b8,false,1)
+   const displayCar=shopCar('gallardo',0xfe3f32)
    displayCar.root.scale.setScalar(.76)
    displayCar.root.position.set(midX,.24,midZ-1.4)
    room.add(displayCar.root)
@@ -174,9 +174,9 @@ export function engine(canvas){
 
  // Cache hero car meshes by (bodyKind, paintIndex) so all 18 models have distinct smooth 3D carrozzerie
  const heroCache=new Map()
- function getHero(bodyKind,paintIdx){
-  const key=bodyKind*16+paintIdx
-  if(!heroCache.has(key))heroCache.set(key,bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
+ function getHero(model,paintIdx){
+  const bodyKind=model?.body??0,key=(model?.kind||bodyKind)+'/'+paintIdx
+  if(!heroCache.has(key))heroCache.set(key,model?.kind?shopCar(model.kind,paints[paintIdx%paints.length]):bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
   return heroCache.get(key)
  }
  // avversari: sei auto diverse tra loro e diverse dalla tua
@@ -205,7 +205,7 @@ export function engine(canvas){
  // 16 distinct civilian pedestrians + 6 police cruisers/interceptors + 2 police helicopters
  const walkers=Array.from({length:16},(_,i)=>{const p=human(null,.97+(i*7%5)*.015,civilians[i%civilians.length]);business.add(p.root);return p})
  // Volanti: Alfa Romeo Giulietta Polizia di Stato con sportello che si apre quando l'agente scende
- const copMeshes=Array.from({length:6},()=>{const g=giulietta();g.root.visible=false;business.add(g.root);return {root:g.root,flash:(t,v,turn,dt,open)=>g.drive(t,v,turn,dt,open)}})
+ const copMeshes=Array.from({length:6},(_,i)=>{const g=patrol(i%3===2?'pol_charger2':'pol_crown');g.root.visible=false;business.add(g.root);return g})
  // Agenti a piedi (12) e traccianti dei colpi con lampo di volata
  const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
@@ -259,14 +259,13 @@ export function engine(canvas){
  window.addEventListener('resize',()=>resize())
 
  function ensurePlayer(paint=0,modelIdx=0){
-  const bodyKind=models[modelIdx]?.body??0
-  const nextKey=bodyKind*16+(paint%paints.length)
+  const model=models[modelIdx],nextKey=(model?.kind||model?.body||0)+'/'+(paint%paints.length)
   if(player&&playerKey===nextKey)return
   if(player)scene.remove(player.root)
-  player=getHero(bodyKind,paint%paints.length)
+  player=getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
   {const beams=[];for(const s of [-1,1]){const sp=new T.SpotLight(0xfff4e0,0,60,.42,.5,1.6);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);player.root.add(sp,sp.target);beams.push(sp)}
-   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});if(!player.gt3)for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
+   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});if(!player.gt3&&!player.kind)for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
    player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);lamp.emissiveIntensity=on?4:0;player.on=on;if(player.lamps)player.lamps.emissiveIntensity=on?4:0}}
   playerKey=nextKey
   scene.add(player.root)
@@ -498,8 +497,8 @@ export function engine(canvas){
   if(player.door)player.door.rotation.y=-1.12*open
   // il pilota si vede seduto al volante quando guidi
   if(pilotIn.root.parent!==player.root)player.root.add(pilotIn.root)
-  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show
-  if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.gt3?.36:.4;pilotIn.pose(-.37,.25,0,0,0,dt)}
+  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!player.kind||!!player.seat)
+  if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
    avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)
