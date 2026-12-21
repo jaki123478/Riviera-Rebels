@@ -19,6 +19,14 @@ for(const [k,[url,len,rot]] of Object.entries(SPEC)){
  waiting[k]=[]
  loader.load(url,g=>{
   const s=g.scene;s.rotation.y=rot
+  // Togli i piani d'ombra piatti e giganti inclusi nei modelli Sketchfab (falserebbero la scala)
+  s.updateMatrixWorld(true)
+  const meshes=[];s.traverse(o=>{if(o.isMesh)meshes.push(o)})
+  const dims=meshes.map(o=>new T.Box3().setFromObject(o).getSize(new T.Vector3()))
+  const big=Math.max(...dims.map(d=>Math.max(d.x,d.y,d.z)))
+  meshes.forEach((o,i)=>{const v=dims[i].toArray().sort((a,b)=>b-a)
+   // piano piatto oppure "tappeto" quadrato grande quanto la scena: non è l'auto
+   if(o.material?.name==='Material'||(v[2]<v[0]*.01&&v[0]>big*.6)||(v[0]>big*.9&&v[1]>big*.8))o.removeFromParent()})
   s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
   // scala e appoggia a terra: lunghezza reale, centrata
   const wrap=new T.Group();wrap.add(s);wrap.updateMatrixWorld(true)
@@ -34,7 +42,7 @@ export function brandCar(kind,paint){
  const root=new T.Group()
  const attach=()=>{
   const m=protos[kind].clone(true)
-  if(kind==='bmw')m.traverse(o=>{if(o.isMesh&&o.material?.name==='paint'){o.material=o.material.clone();o.material.color.set(paint)}})
+  if(kind!=='dodge')m.traverse(o=>{if(o.isMesh&&o.material?.name==='paint'){o.material=o.material.clone();o.material.color.set(paint)}})
   root.add(m)
  }
  protos[kind]?attach():waiting[kind].push(attach)
