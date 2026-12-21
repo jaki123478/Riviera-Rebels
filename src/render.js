@@ -265,7 +265,7 @@ export function engine(canvas){
     for(let i=0;i<32;i++){
      // traffico vario: berline, SUV, station wagon, coupé... Ferrari, BMW e Porsche fatte in Blender
      const paintC=trafficPalette[(i*7)%trafficPalette.length]
-     const model=i%6===0?realCar(paintC).root:i%6===1?brandCar('bmw',paintC).root:i%6===2?brandCar('porsche',paintC).root:coupe(paintC,false,1+i%5).root
+     const model=i%6===0?realCar(paintC).root:i%6===1?brandCar('bmw',paintC).root:i%6===2?brandCar('porsche',paintC).root:i%6===3?brandCar('dodge',paintC).root:coupe(paintC,false,1+i%5).root
      // luci posteriori: deboli sempre accese, forti quando l'auto frena o è ferma
      const stop=new T.MeshStandardMaterial({color:0x400000,emissive:0xff1a10,emissiveIntensity:.45})
      for(const s of [-1,1]){const l=new T.Mesh(new T.PlaneGeometry(.34,.09),stop);l.position.set(s*.6,.78,2.2);model.add(l)}
