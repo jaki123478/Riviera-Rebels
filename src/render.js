@@ -1,4 +1,4 @@
-import {brandCar} from './brandcar.js'
+import {brandCar,gt3Car} from './brandcar.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
@@ -164,6 +164,9 @@ export function engine(canvas){
  // Pipeline cinematografica: occlusione ambientale, bloom, antialiasing SMAA, tonemapping ACES
  const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}))
  const ao=new GTAOPass(scene,camera,1,1);ao.output=GTAOPass.OUTPUT.Default;ao.updateGtaoMaterial({radius:.6,distanceFallOff:1,thickness:1});ao.blendIntensity=.85
+ // fumo, spruzzi e bagliori non devono fare ombra: altrimenti compaiono come rettangoli neri
+ const aoHide=ao._overrideVisibility.bind(ao)
+ ao._overrideVisibility=()=>{aoHide();scene.traverse(o=>{if(o.visible&&(o.isSprite||(o.isMesh&&o.material.transparent&&o.material.depthWrite===false&&!o.children.length))){o.visible=false;ao._visibilityCache.push(o)}})}
  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.35,.4,1.0) // solo fari, lampeggianti e stop
  composer.addPass(new RenderPass(scene,camera));composer.addPass(ao);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new SMAAPass())
  const draw=(world,view)=>{composer.render();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
@@ -172,10 +175,10 @@ export function engine(canvas){
  const heroCache=new Map()
  function getHero(bodyKind,paintIdx){
   const key=bodyKind*16+paintIdx
-  if(!heroCache.has(key))heroCache.set(key,realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
+  if(!heroCache.has(key))heroCache.set(key,bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
   return heroCache.get(key)
  }
- const foes=paints.map((p,i)=>realCar(p,coupe(p,false,i%6)))
+ const foes=paints.map((p,i)=>i===2?gt3Car(p):realCar(p,coupe(p,false,i%6)))
  const trafficPalette=[0x18223d,0xe64631,0xd8e0ec,0xe89b25,0x6d529e,0x1d628a,0x2a7c6f,0xc93b5b]
  const trafficPrototypes=trafficPalette.map((col,i)=>smoothTraffic(col,i%4))
 
@@ -247,8 +250,8 @@ export function engine(canvas){
   player=getHero(bodyKind,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
   {const beams=[];for(const s of [-1,1]){const sp=new T.SpotLight(0xfff4e0,0,60,.42,.5,1.6);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);player.root.add(sp,sp.target);beams.push(sp)}
-   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
-   player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);lamp.emissiveIntensity=on?4:0}}
+   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});if(!player.gt3)for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
+   player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);lamp.emissiveIntensity=on?4:0;player.on=on;if(player.lamps)player.lamps.emissiveIntensity=on?4:0}}
   playerKey=nextKey
   scene.add(player.root)
  }

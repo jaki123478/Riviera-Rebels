@@ -15,6 +15,8 @@ const catalogue=[
 for(const [i,[name,body,motor]] of catalogue.entries()){
  models.push({name,price:1600+i*370,accel:1+i*.025,max:62+i*1.6,turn:1.16-i*.012,body,motor})
 }
+// Auto da corsa LC-GT3 (progetto LibreCorsa)
+models.push({name:'LC-GT3',price:2900,accel:1.45,max:80,turn:1.12,body:6,motor:2})
 
 export const places=[
  {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},

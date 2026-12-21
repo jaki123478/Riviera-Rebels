@@ -27,6 +27,23 @@ loader.load(carUrl,g=>{
 const glass=new T.MeshPhysicalMaterial({color:0xffffff,metalness:.25,roughness:0,transmission:1,thickness:.1})
 const rimMat=new T.MeshStandardMaterial({color:0xd8d8d8,metalness:1,roughness:.32})
 
+// Movimento comune: ruote, rollio e beccheggio. dir=-1 se il modello è girato di 180° dentro body
+export function motion(body,wheels,dir=1){
+ let roll=0,pitch=0,lastV=0,spin=0,steer=0
+ return function drive(v,turn,drift,brake,nitro,dt){
+  if(dt<=0)return
+  const acc=T.MathUtils.clamp((v-lastV)/dt,-14,14);lastV=v // limite: un urto non deve impennare l'auto
+  // Raggio ruota 0.34 m: giri realistici; sterzo morbido e ridotto ad alta velocità
+  spin=(spin+v*dt/.34)%(Math.PI*2)
+  steer+=((turn*.42/(1+Math.abs(v)/25))-steer)*Math.min(1,dt*9)
+  wheels.forEach((w,i)=>{w.rotation.x=-spin*dir;w.rotation.y=i<2?-steer:0})
+  roll+=((-turn*Math.min(Math.abs(v)/30,1)*.045)-roll)*Math.min(1,dt*6)
+  pitch+=((-acc*.0022+(brake?.012:0))-pitch)*Math.min(1,dt*5)
+  // muso verso -z: in curva a destra si inclina a sinistra, in frenata il muso scende
+  body.rotation.set(-pitch,0,-roll)
+ }
+}
+
 // Stessa interfaccia di coupe(): {root, drive}
 export function realCar(paint,fallback){
  const root=new T.Group(),body=new T.Group()
@@ -45,17 +62,5 @@ export function realCar(paint,fallback){
   body.add(m);body.visible=true
  }
  proto?attach():waiting.push(attach)
- let roll=0,pitch=0,lastV=0,spin=0,steer=0
- function drive(v,turn,drift,brake,nitro,dt){
-  if(dt<=0)return
-  const acc=(v-lastV)/dt;lastV=v
-  // Raggio ruota 0.34 m: giri realistici; sterzo morbido e ridotto ad alta velocità
-  spin=(spin+v*dt/.34)%(Math.PI*2)
-  steer+=((turn*.42/(1+Math.abs(v)/25))-steer)*Math.min(1,dt*9)
-  wheels.forEach((w,i)=>{w.rotation.x=spin;w.rotation.y=i<2?steer:0})
-  roll+=((-turn*Math.min(Math.abs(v)/30,1)*.045)-roll)*Math.min(1,dt*6)
-  pitch+=((-acc*.0022+(brake?.012:0))-pitch)*Math.min(1,dt*5)
-  body.rotation.set(pitch,0,roll)
- }
- return {root,drive}
+ return {root,drive:motion(body,wheels)}
 }

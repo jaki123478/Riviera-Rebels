@@ -194,7 +194,7 @@ function show(next,focus){
  }else if(next==='store'){
   if(shop===0)app.load(null,[0,5,1,3,4,2][item%6],item)
   const p=places[shop],owned=data.shops.includes(shop),car=models[item],has=data.owned.includes(item),job=jobs[item]
-  const bodyNames=['Coupé GT','Hypercar 07','Berlinetta V12','Spider Aperta','Rally Turbo','Sport SUV']
+  const bodyNames=['Coupé GT','Hypercar 07','Berlinetta V12','Spider Aperta','Rally Turbo','Sport SUV','GT3 da corsa']
   const text=shop===0?choice('item','Auto',car.name)+'<p class="info">'+bodyNames[car.body||0]+' · '+Math.round(car.max*3.6)+' km/h · Accel. '+Math.round(car.accel*100)+'% · '+(has?'Nel garage':cr(car.price))+'</p>':
    shop===1?choice('item','Consegna',job.name)+'<p class="info">'+job.seconds+' secondi · Segui gli anelli verdi per guadagnare '+cr(job.reward)+'.</p>':
    '<p class="info">'+(owned?'Attività acquistata':'Costo '+cr(p.cost))+' · Rendita '+cr(p.rent)+' ogni 90 secondi di guida libera.</p>'
