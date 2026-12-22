@@ -10,8 +10,8 @@ import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE} from './hills.js'
 
 const UP={direction:{x:0,y:1,z:0}}
 const PINE={type:'evergreen',bark:{type:'pine'},branch:{levels:1,angle:{1:108},children:{0:64},force:{...UP,strength:-.003},gnarliness:{0:.05,1:.08},length:{0:50,1:21},radius:{0:1,1:.3},sections:{0:7,1:4},segments:{0:7,1:3},start:{1:.2},taper:{0:.7,1:.7},twist:{0:0,1:0}},leaves:{type:'pine',billboard:'double',angle:39,count:17,start:.06,size:2.5,sizeVariance:.25}}
-const OAK={type:'deciduous',bark:{type:'oak',textureScale:{x:1,y:6}},branch:{levels:3,angle:{1:54,2:58,3:32},children:{0:6,1:4,2:3},force:{...UP,strength:-.01},gnarliness:{0:.03,1:-.1,2:-.15,3:.09},length:{0:33,1:12,2:12.4,3:7.2},radius:{0:1.4,1:.9,2:.69,3:1.1},sections:{0:7,1:4,2:3,3:1},segments:{0:7,1:4,2:3,3:3},start:{1:.4,2:.06,3:.12},taper:{0:.73,1:.42,2:.69,3:.75},twist:{0:-.23,1:.42,2:0,3:0}},leaves:{type:'oak',billboard:'double',angle:42,count:13,start:.1,size:3.6,sizeVariance:.6}}
-const make=(o,x)=>{const j=structuredClone(o);for(const [k,v] of Object.entries(x)){let q=j;const p=k.split('.');for(const n of p.slice(0,-1))q=q[n];q[p.at(-1)]=v}return j}
+export const OAK={type:'deciduous',bark:{type:'oak',textureScale:{x:1,y:6}},branch:{levels:3,angle:{1:54,2:58,3:32},children:{0:6,1:4,2:3},force:{...UP,strength:-.01},gnarliness:{0:.03,1:-.1,2:-.15,3:.09},length:{0:33,1:12,2:12.4,3:7.2},radius:{0:1.4,1:.9,2:.69,3:1.1},sections:{0:7,1:4,2:3,3:1},segments:{0:7,1:4,2:3,3:3},start:{1:.4,2:.06,3:.12},taper:{0:.73,1:.42,2:.69,3:.75},twist:{0:-.23,1:.42,2:0,3:0}},leaves:{type:'oak',billboard:'double',angle:42,count:13,start:.1,size:3.6,sizeVariance:.6}}
+export const make=(o,x)=>{const j=structuredClone(o);for(const [k,v] of Object.entries(x)){let q=j;const p=k.split('.');for(const n of p.slice(0,-1))q=q[n];q[p.at(-1)]=v}return j}
 // h = altezza in metri, color = tinta delle foglie
 const KINDS=[
  {o:make(PINE,{seed:13977}),h:15,bark:'pine',leaf:'pine',color:0xa9b98f},

@@ -12,13 +12,13 @@ const skin=await page.evaluate(async src=>{
 },'data:image/png;base64,'+read('art/pilota.png').toString('base64'))
 await browser.close()
 import {readFileSync as read, writeFileSync,statSync} from 'node:fs'
-const script=(await build({entryPoints:['src/main.js'],bundle:true,minify:true,write:false,target:'es2021',legalComments:'inline',loader:{'.hdr':'dataurl','.jpg':'dataurl','.glb':'dataurl','.png':'dataurl','.bin':'dataurl'},define:{},plugins:[{name:'draco',setup(b){b.onLoad({filter:/draco_decoder\.js$/},a=>({contents:read(a.path,'utf8'),loader:'text'}))}}]})).outputFiles[0].text
+const script=(await build({entryPoints:['src/main.js'],bundle:true,minify:!process.env.NOMIN,write:false,target:'es2021',legalComments:'inline',loader:{'.hdr':'dataurl','.jpg':'dataurl','.glb':'dataurl','.png':'dataurl','.bin':'dataurl'},define:{},plugins:[{name:'draco',setup(b){b.onLoad({filter:/draco_decoder\.js$/},a=>({contents:read(a.path,'utf8'),loader:'text'}))}}]})).outputFiles[0].text
 const font=(name,w,style,family)=>'@font-face{font-display:swap;font-family:'+family+';font-weight:'+w+';font-style:'+style+';src:url(data:font/woff2;base64,'+read('node_modules/@fontsource/'+name+'/files/'+name+'-latin-'+w+'-'+style+'.woff2').toString('base64')+') format("woff2")}'
 const fonts=font('barlow-condensed',900,'italic','Cond')+font('barlow-condensed',700,'normal','Cond')+font('barlow',600,'normal','Base')
 const copyright=['three','@fontsource/barlow','@fontsource/barlow-condensed'].map(m=>read('node_modules/'+m+'/LICENSE','utf8')).join('\n')
 const html=read('src/index.html','utf8').replace('/*STYLE*/',()=>fonts+read('src/style.css','utf8')).replace('/*CODE*/',()=>script.replaceAll('</script','<\\/script'))
-writeFileSync('Midnight Rebels.html',html.replace('PILOT_SKIN_URL',skin)+'\n<!--\n'+copyright+'\n-->')
-console.log('Midnight Rebels.html',statSync('Midnight Rebels.html').size,'bytes')
+writeFileSync(process.env.USCITA||'Midnight Rebels.html',html.replace('PILOT_SKIN_URL',skin)+'\n<!--\n'+copyright+'\n-->')
+console.log(process.env.USCITA||'Midnight Rebels.html',statSync(process.env.USCITA||'Midnight Rebels.html').size,'bytes')
 
 const coverB64=statSync('qa/pilot-0.jpg',{throwIfNoEntry:false})?read('qa/pilot-0.jpg').toString('base64'):''
 const epicHtml=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

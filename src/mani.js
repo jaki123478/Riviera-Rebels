@@ -43,9 +43,16 @@ function watch(){
  * hub: gruppo fermo col centro sull'asse del volante (x destra, y in alto lungo il piano, z verso chi guida)
  * turn: gruppo dentro hub che gira col volante. O = {R raggio, rho spessore, w profondità del centro del tubo, phi altezza delle mani}
  */
+/** protezioni rigide dei guanti da moto: nocche e falangi, dal lato opposto alla manopola */
+function armor(group,C,r,n,t,pos,o){
+ const hard=new T.MeshPhysicalMaterial({color:0x0b0b0d,roughness:.34,metalness:.1,clearcoat:.7,clearcoatRoughness:.25}),red=new T.MeshStandardMaterial({color:0x8f1512,roughness:.5}),ball=new T.SphereGeometry(1,20,14)
+ const plate=(p,d,w,l,h,m)=>{const up=p.clone().sub(C);up.addScaledVector(t,-up.dot(t)).addScaledVector(d,-up.dot(d)).normalize();const q=new T.Mesh(ball,m),x=d.clone().cross(up).normalize();q.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,up,d));q.position.copy(p).addScaledVector(up,.0088);q.scale.set(w,h,l);group.add(q)}
+ for(const f of FING){const a=pos[f+'-finger-phalanx-proximal'],b=pos[f+'-finger-phalanx-intermediate'],c=pos[f+'-finger-phalanx-distal'];if(!a||!b||!c)continue;const k=f==='pinky'?.82:1,d=b.clone().sub(a).normalize(),e=c.clone().sub(b).normalize()
+  plate(a.clone().addScaledVector(d,.001),d,.0098*k,.0125*k,.0052,hard);plate(a.clone().lerp(b,.6),d,.0068*k,.0105*k,.0036,hard);plate(b.clone().lerp(c,.5),e,.006*k,.0075*k,.003,red)}
+}
 export function hands(hub,turn,O){
  const skin=new T.MeshPhysicalMaterial({color:0xc58a66,roughness:.52,vertexColors:true,bumpMap:grain(),bumpScale:.35,sheen:.35,sheenRoughness:.5,sheenColor:new T.Color(0x7a2f1c)}),bare=skin.clone(),cloth=new T.MeshStandardMaterial({color:0x15161a,roughness:.72,bumpMap:grain(),bumpScale:.8})
- bare.vertexColors=false
+ bare.vertexColors=false;if(O.glove){skin.vertexColors=false;skin.bumpScale=bare.bumpScale=1.1}
  const sides=[]
  for(const [url,o] of [[leftUrl,-1],[rightUrl,1]])if(!O.side||O.side===o)glb.loadAsync(url).then(g=>{
   const mesh=g.scene.getObjectByProperty('isSkinnedMesh',true),bones=Object.fromEntries(mesh.skeleton.bones.map(b=>[b.name,b])),inv=mesh.skeleton.boneInverses,bind={},rot={}
@@ -60,6 +67,8 @@ export function hands(hub,turn,O){
      const t=bind[f+'tip'],d=t.clone().sub(bind[f+'phalanx-distal']).normalize(),u=q.copy(p).sub(t).dot(d);const side=q.addScaledVector(d,-u).length();if(f!=='thumb-'&&n.dot(back0)>.62&&u>-.0125&&u<.0035&&side<.0095)nail=1}
     const c=nail?[1.24,1.16,1.12]:[1+r*.07,1-r*.13,1-r*.15];C.set(c,i*3)}
    mesh.geometry.setAttribute('color',new T.BufferAttribute(C,3))}
+  // guanto: la pelle conciata è più spessa della mano
+  if(O.glove){const P=mesh.geometry.attributes.position,N=mesh.geometry.attributes.normal;for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)+N.getX(i)*.0013,P.getY(i)+N.getY(i)*.0013,P.getZ(i)+N.getZ(i)*.0013)}
   mesh.material=skin;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true
   const group=new T.Group();group.add(g.scene);g.scene.traverse(q=>{if(q!==mesh&&!q.isBone&&q!==g.scene){q.position.set(0,0,0);q.quaternion.identity();q.scale.setScalar(1)}});turn.add(group)
   // assi sul volante: r verso l'esterno, t lungo la corona verso l'alto, z verso chi guida
@@ -79,14 +88,19 @@ export function hands(hub,turn,O){
     put(N[i],p,q);p=p.clone().addScaledVector(d,len);if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))
    }
   }
-  // pollice disteso sulla faccia davanti della corona, verso l'alto
-  {const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],dirs=O.thumb||[[.55,-.62,-.3],[.86,-.5,-.12],[.95,-.2,-.24]];let p=world(N[0])
+  if(O.glove)armor(group,C,r,n,t,pos,o)
+  // in moto il pollice passa sotto la manopola e la chiude; in auto è disteso sulla faccia davanti della corona
+  if(O.wrap){const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],slide=[.62,.3,-.05];let p=world(N[0])
+   for(let i=0;i<3;i++){const D=p.clone().sub(C),s=D.dot(t),len=L(N[i],N[i+1]),ds=len*slide[i],flat=Math.sqrt(len*len-ds*ds),want=O.rho+[.0145,.0125,.0105][i],rad=Math.hypot(D.dot(n),D.dot(r)),cos=(rad*rad+want*want-flat*flat)/(2*rad*want),be=Math.atan2(D.dot(n),D.dot(r))+(cos>=1?0:Math.acos(Math.max(-1,cos)))
+    const d=C.clone().addScaledVector(r,Math.cos(be)*want).addScaledVector(n,Math.sin(be)*want).addScaledVector(t,s+ds).sub(p).normalize();put(N[i],p,turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i]));p=p.clone().addScaledVector(d,len);if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))}}
+  else{const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],dirs=O.thumb||[[.55,-.62,-.3],[.86,-.5,-.12],[.95,-.2,-.24]];let p=world(N[0])
    dirs.forEach(([u,v,w],i)=>{const d=V().addScaledVector(t,u).addScaledVector(r,v).addScaledVector(n,w).normalize();put(N[i],p,turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i]));p=p.clone().addScaledVector(d,L(N[i],N[i+1]));if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))})}
   // avambraccio con manica, orologio al polso sinistro
   const arm=new T.Group();hub.add(arm);const fore=sleeve([[-.014,.0225,.0165],[.0,.0268,.0205],[.012,.0276,.0232],[.05,.0278,.0236],[.08,.0345,.0265],[.15,.0415,.034],[.3,.046,.041]],bare),cuff=sleeve([[.062,.034,.0265],[.057,.0385,.0305],[.061,.0412,.0335],[.078,.0425,.0348],[.086,.0412,.0338],[.093,.0425,.0352],[.16,.05,.0445],[.34,.064,.058]],cloth);arm.add(fore,cuff)
-  if(o<0){const w=watch();w.position.z=.031;arm.add(w)}
+  if(O.glove){const strap=sleeve([[.028,.03,.0255],[.029,.0315,.027],[.047,.0322,.0277],[.048,.0305,.026]],new T.MeshStandardMaterial({color:0x26262b,roughness:.85})),tab=new T.Mesh(new T.BoxGeometry(.017,.0035,.0175),new T.MeshStandardMaterial({color:0x8f1512,roughness:.6}));tab.position.set(.008,.0272,.038);tab.rotation.z=-.22;arm.add(strap,tab)}
+  if(o<0&&!O.glove){const w=watch();w.position.z=.031;arm.add(w)}
   for(const m of [fore,cuff])m.receiveShadow=true
-  sides.push({o,arm,cuff,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:arm.children[2]})
+  sides.push({o,arm,cuff,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:O.glove?null:arm.children[2]})
  }).catch(e=>console.warn('mani',e))
  const X=V(),Y=V(),Z=V(),M=new T.Matrix4(),w=V(),e=V()
  return {skin,bare,cloth,sides,

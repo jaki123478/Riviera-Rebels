@@ -192,7 +192,9 @@ export function rivieraIn(open,dry,renderer){
  const leaves=[-1,1].map(s=>{const g=new T.Group(),v=new T.Mesh(pl(1.96,2.96),k.M.glass);v.userData.noAO=true;g.add(v);for(const x of [-.96,.96]){const o=new T.Mesh(bx(.07,3,.07),k.M.ferro);o.position.x=x;g.add(o)}for(const y of [-1.47,1.47]){const o=new T.Mesh(bx(1.98,.08,.07),k.M.ferro);o.position.y=y;g.add(o)}for(const z of [-.09,.09]){const o=new T.Mesh(rb(.05,1.3,.05,.02),k.I.acciaio);o.position.set(-s*.8,-.1,z);g.add(o)}g.position.set(PORTA.x+s,Y+1.52,11.9);Z.porte.add(g);return [g,s]})
  const flags=drappi(Z[D2])
  // moto vere: quelle lontane sono pezzi uniti, quella vicina a te è completa di sterzo, lancette, luci e motore
- const nuova=(kind,x,y,z,g,shade)=>{const c=rideMesh(kind),o=new T.Group();o.position.set(x,y,z);o.rotation.y=g*Math.PI/180;Z.moto.add(o);c.ready.then(()=>{c.mostra(0,false);const f=o.userData.f=fuso(c,shade);o.add(f.vicino,f.lontano)});return o}
+ // le moto si preparano una alla volta, la prima volta che ci si avvicina
+ const attesa=[];let lavoro=false;const avanti=()=>{const f=attesa.shift();if(f)f().catch(e=>console.warn('moto',e)).then(()=>setTimeout(avanti,30))}
+ const nuova=(kind,x,y,z,g,shade)=>{const o=new T.Group();o.position.set(x,y,z);o.rotation.y=g*Math.PI/180;Z.moto.add(o);attesa.push(()=>{const c=rideMesh(kind);c.kind=kind;return c.ready.then(()=>{c.mostra(0,false);const f=o.userData.f=fuso(c,shade);o.add(f.vicino,f.lontano)})});return o}
  /** vicino tutta intera, da lontano alleggerita, spenta quando al suo posto c'è quella viva */
  const taglia=(o,l,viva)=>{const f=o.userData.f;if(f){f.vicino.visible=!viva&&l<6.5;f.lontano.visible=!viva&&l>=6.5}}
  const list=MOTO_ESPOSTE.map(([kind,x,z,g],i)=>({kind,i,o:nuova(kind,x,Y+PEDANA,z,g),live:null})),scena=MOTO_SCENA.map(([kind,x,z,y,g,out])=>({out,o:nuova(kind,x,y?Y+y:.279,z,g,!!out)}))
@@ -203,6 +205,7 @@ export function rivieraIn(open,dry,renderer){
  const [dx,dz]=place(p,PORTA.x,12);let gap=0,was=-1,ultima=null
  return (sim,time,dt=0,eye)=>{
   const cam=eye?.position,n=Math.min(1,Math.max(0,cityGlow.value/1.2)),x=cam?.x??sim?.x??1e4,z=cam?.z??sim?.z??0,d=Math.hypot(p.u-x,p.z-z),[lx,lz]=local(p,x,z),inside=Math.abs(lx)<24&&lz>-18&&lz<12
+  if(d<420&&!lavoro){lavoro=true;avanti()}
   if(Math.abs(n-was)>.004){was=n;k.B.glow(n)}
   Z[D2].visible=d<1100;const near=d<230;for(const g of [Z[IN],Z[GR],Z.porte])g.visible=near;Z.moto.visible=d<150;if(!near)return
   for(const f of flags){const a=f.g.attributes.position,b=f.base;for(let i=0;i<a.count;i++){const u=b[i*3],v=b[i*3+1];a.array[i*3]=u*.93;a.array[i*3+2]=Math.sin(time*3.1-u*4.2+v*.7+f.i*2)*u*.17+Math.sin(time*1.7+f.i)*u*.12}a.needsUpdate=true;if((f.t=(f.t||0)+1)%3===0)f.g.computeVertexNormals()}

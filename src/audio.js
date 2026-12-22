@@ -8,6 +8,7 @@ export const live=[['RTL 102.5','https://streamingv2.shoutcast.com/rtl-1025'],['
 export const stations=['Riviera FM','Notte Club','Costa Chill','Spotify / Esterna',...live.map(l=>l[0])]
 let player=null,look=0
 
+import {sacra} from './sacra.js'
 export function audio(prefs){
  let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain,rainGain
  let musicTime=0,tick=0,mode='menu',lastGear=1,hot=false,smoothRpm=.2,lastGas=0
@@ -23,7 +24,7 @@ export function audio(prefs){
   const ceiling=connect(ctx.createDynamicsCompressor(),ctx.destination)
   ceiling.threshold.value=-11;ceiling.ratio.value=8;ceiling.knee.value=6;ceiling.attack.value=.003;ceiling.release.value=.2
   master=gain(ceiling,0);volume=gain(master,0)
-  music=gain(volume,.68);lead=gain(music,.3);fx=gain(master,.54)
+  music=gain(volume,.68);lead=gain(music,.3);fx=gain(master,.54);api.sacra=sacra(ctx,fx)
   motor=gain(fx,0)
   // Dual-stage exhaust formant & lowpass filter for organic multi-cylinder engine timbre
   formant=low(motor,'peaking',230,1.4);formant.gain.value=5.5

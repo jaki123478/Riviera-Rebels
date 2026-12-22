@@ -31,6 +31,8 @@ import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoule
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
+import {passoSacro,suonaOrgano,suonaCampane} from './sacra.js'
+import {rito as funzione} from './chiesa.js'
 import {connect,lan} from './lan.js'
 import {friends} from './friends.js'
 let crew
@@ -120,7 +122,7 @@ window.addEventListener('pagehide',()=>{quitLAN?.();save()})
 let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film=0,time=0,prev=0,carry=0
 let scores,standing,record,lapBest,roundDone,gamepad,previousPad=[],zone=4
 const districts=[['Lungomare',5,48],['Torri del Sole',-D+5,-D-48],['Borgo Alto',-6*D+5,200],['Centro',-3*D+5,75]]
-let padActive=false,touchActive=isMobile,looking=false,hintUntil=0
+let padActive=false,touchActive=isMobile,looking=false,detto=false,hintUntil=0
 const menuHint=()=>padActive?'<span><kbd>✚</kbd> Scegli</span><span><kbd>'+key(0)+'</kbd> Conferma</span><span><kbd>'+key(1)+'</kbd> Indietro</span>':touchActive?'':'<span><kbd>↑</kbd><kbd>↓</kbd> Scegli</span><span><kbd>INVIO</kbd> Conferma</span>'
 function setInputMode(mode){
  // a schermo ci sono sempre i tasti del controller; quelli della tastiera solo quando la usi davvero (tasto premuto o clic)
@@ -202,7 +204,7 @@ function bar(){
 /** negozi dove si comprano auto: Riva Motors (0) e il salone di lusso, ognuno con il suo listino */
 const salone=()=>shop===0||places[shop]?.type==='prestige'||places[shop]?.type==='moto'&&desk!=='moto',listino=()=>shop===0?models.map((_,i)=>i).filter(i=>!models[i].lusso&&!models[i].moto):places[shop]?.type==='moto'?MOTORI:LUSSO
 function show(next,focus){
- if(looking){app.center();looking=false}
+ if(looking&&screen==='garage'){app.center();looking=false}
  if(screen==='store'&&salone()&&next!=='store')app.load(null,prefs.paint,data.chosen)
  document.body.classList.toggle('showroom',next==='store'&&(salone()||desk==='moto'))
  if(next!=='store'){giocata.vista=null;mostra.idx=-1;mostra.on=false}
@@ -366,6 +368,11 @@ function useSpot(q){
  case 'train':
   {const pays=place.type==='gym'&&!sim.story;if(pays&&data.credits<20){sim.tell('SERVONO 20 CR',2);break}
   const no=liftStart(sim,data,q.move,pose());if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
+ case 'candela':if(pay(5)){data.candele=(data.candele||0)+1;sim.hp=Math.min(100,sim.hp+5);sound.effect('click');save();sim.tell('CANDELA ACCESA · -5 CR',2.2)}break
+ case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell('TI SEGNI CON L’ACQUA SANTA',2);break
+ case 'organo':{const t=suonaOrgano(sound);sim.tell(t?'ORGANO · '+t.toUpperCase():'ACCENDI L’AUDIO PER SENTIRE L’ORGANO',3.2);break}
+ case 'campane':sim.tell(suonaCampane(sound)?'SUONANO LE CAMPANE DI SAN NICOLA':'LE CAMPANE STANNO GIÀ SUONANDO',2.6);break
+ case 'prete':{const v=['LA PORTA È SEMPRE APERTA, ANCHE PER CHI CORRE TROPPO','VAI PIANO, FIGLIOLO: LA RIVIERA È BELLA ANCHE LENTA','SE HAI PESI SUL CUORE, LASCIALI QUI','GRAZIE DELLA VISITA. PORTA PACE LÀ FUORI'];if(sim.stars)sim.tell('DON LUCA: QUI NIENTE ARMI. COSTITUISCITI, TI ACCOMPAGNO IO',3.4);else{sim.hp=100;bodyOf(data).energia=100;sim.tell('DON LUCA: '+v[Math.floor(Math.random()*v.length)],3.6);save()}break}
  case 'store':desk=q.desk||places[shop].type;show('store');break
  case 'legacy':desk='';show('store');break
  case 'moto':desk='moto';Object.assign(mostra,{idx:q.n,on:false,gas:0,inq:0});giocata.vista=mostra.inquadra?.()||null;show('store');break
@@ -775,7 +782,7 @@ canvas.onpointermove=e=>{
  if(screen==='drive'&&sim?.parked&&!run){lookBy(e.clientX-drag[0],e.clientY-drag[1],.0042);drag=[e.clientX,e.clientY];return}
  app.rotate(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]
 }
-canvas.onlostpointercapture=()=>{drag=null;if(screen==='drive')app.center()}
+canvas.onlostpointercapture=()=>{drag=null}
  for(const el of document.querySelectorAll('[data-key]')){
  el.onpointerdown=e=>{e.preventDefault();if(e.pointerType==='touch')setInputMode('touch');el.setPointerCapture(e.pointerId);held.set(e.pointerId,el.dataset.key);el.classList.add('down')}
  el.onlostpointercapture=e=>{held.delete(e.pointerId);el.classList.remove('down')}
@@ -864,11 +871,10 @@ function pad(dt){
  else if(right)change(1)
  if(!drag&&!inRoom()&&(screen==='garage'||(screen==='drive'&&!sim.parked))&&(axis(2)||axis(3))){
   app.rotate(axis(2)*dt*465,axis(3)*dt*195)
+  // la visuale resta dove la lasci: R3 la rimette dietro al veicolo
+  if(!looking&&screen==='drive'&&!detto){detto=true;sim?.tell(key(11,'C')+' · RIMETTI LA VISUALE AL CENTRO',2.6)}
   looking=true
- }else if(looking&&!drag){
-  if(screen!=='garage')app.center()
-  looking=false
- }
+ }else if(!drag)looking=screen==='garage'&&looking
  previousPad=btn
 }
 function input(){
@@ -1172,6 +1178,7 @@ function step(dt){
  const preview=screen==='store'&&salone()
  const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista||screen==='result'||screen==='options'&&origin==='pause'
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
+ if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt)}
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  if(still)return
  const view=preview?'garage':giocata.vista?'drive':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
@@ -1191,7 +1198,7 @@ async function boot(){
   if(lan)start(null)
   else show('title')
   step(0)
-  $('#loading').hidden=true
+  const via=()=>app.pronta?$('#loading').hidden=true:setTimeout(via,60);via()
   app.renderer.setAnimationLoop(loop)
  }catch(err){
   console.error(err);$('#loading span').textContent='Avvio 3D non riuscito. Usa Chrome o Edge con WebGL 2 e accelerazione grafica attiva.'

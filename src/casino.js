@@ -1,5 +1,6 @@
 // Casinò Sanremo: palazzo belle époque sulla terrazza, scalone, giardino e viale. Solo misure, quote e ostacoli (la grafica sta in sanremo.js).
 // Coordinate locali come i distributori: X lungo la strada, Z verso la strada, origine al centro dell'isolato.
+import {quotaChiesa} from './chiesa.js'
 const D=124
 /** altezza della terrazza sul viale; scalone esterno e scala interna [Z in basso, Z in alto, mezza larghezza] */
 export const TERRA=2.4,FUORI=[26.8,20.4,7],DENTRO=[2,8,4]
@@ -35,6 +36,7 @@ export const CASINO={kind:'casino',road:0,dir:-1,z:434,sx:0,u:-D/2,gates:[[-26,-
  plants:[-40,-33,-26,-19,-12,-5,2,9,16,23,30,37].map((x,i)=>[x,-43.7,4,.6+i%3*.1])}
 /** quota del suolo dentro l'isolato (scalone, terrazza, scala interna), o null dove il terreno è quello normale */
 export function rialzo(x,z){
+ const c=quotaChiesa(x,z);if(c!=null)return c
  const X=CASINO.z-z,Z=x-CASINO.u;if(X<-7.2||X>7.2||Z>FUORI[0]||Z<DENTRO[0])return null
  if(Z>=FUORI[1])return .28+TERRA*(FUORI[0]-Z)/(FUORI[0]-FUORI[1])
  if(Z>=DENTRO[1])return .28+TERRA

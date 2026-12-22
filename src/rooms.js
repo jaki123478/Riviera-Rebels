@@ -7,6 +7,7 @@ import {PLAZAS,CAFE} from './distributori.js'
 import {MONACO,SALONE,STANZA,ESPOSTE,GIOSTRA} from './concessionario.js'
 import {CASINO,STANZA as SANREMO} from './casino.js'
 import {RIVIERA,STANZA as MOTOSALA,MOTO_ESPOSTE} from './motosalone.js'
+import {CHIESA,SANNICOLA} from './chiesa.js'
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
 
@@ -188,6 +189,8 @@ ROOMS.push({name:'Riviera Moto',type:'moto',sign:'RIVIERA MOTO',hue:'#ff4a3c',ro
  people:[[25.6,-15.8,'P','male_adult_06',1],[16.4,16,'-','male_adult_14',0],[6.6,-2.2,'F','male_adult_04',0],[14.6,-12.2,'F','female_adult_14',0]],
  spots:[...MOTO_ESPOSTE.flatMap(([kind,X,Z,g],n)=>{const a=g*Math.PI/180,r=n?1.02:2.05;return (n?[[-1,-.35],[1,-.35],[-1,.6],[1,.6]]:[[-1,0],[1,0],[0,-1],[0,1],[.7,.7],[-.7,.7]]).map(([u,v])=>{const x=n?u*r:u*r,z=n?v:v*r;return {d:12-Z-(-x*Math.sin(a)+z*Math.cos(a)),w:-X-(x*Math.cos(a)+z*Math.sin(a)),act:'moto',n,car:kind,label:'Avvia il motore, guarda e compra'}})}),
   {d:23.2,w:-3.5,act:'legacy',label:'Parla con la consulente · tutte le moto'}]})
+// San Nicola al Mare: chiesa in centro (grafica in navata.js)
+ROOMS.push({name:'San Nicola al Mare',type:'chiesa',sign:'SAN NICOLA',hue:'#e8c46a',road:CHIESA.road,dir:CHIESA.dir,...SANNICOLA,hall:1,items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
@@ -196,7 +199,7 @@ for(const r of ROOMS)for(const i of r.items)if(i.m==='chain'){delete i.m;i.chain
 /** Posto in città di una stanza: il rettangolo interno, il punto dove si ferma l'auto e il banco */
 export function placeOf(r,D){
  const sx=r.road*D,a=sx+r.dir*(r.face||FACE),b=a+r.dir*(r.depth||DEPTH),c=r.counter||[6,0],half=r.half||HALF
- return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:r.depth||DEPTH,x:sx+r.dir*((r.face||FACE)-9.3),z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-half,z1:r.z+half,cx:a+r.dir*c[0],cz:r.z+c[1]}
+ return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:r.depth||DEPTH,x:sx+r.dir*(r.sosta??(r.face||FACE)-9.3),z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-half,z1:r.z+half,cx:a+r.dir*c[0],cz:r.z+c[1]}
 }
 /** coordinate locali -> città */
 export const at=(p,d,w)=>[p.sx+p.dir*((p.room?.face||FACE)+d),p.z+w]

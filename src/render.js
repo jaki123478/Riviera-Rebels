@@ -24,17 +24,12 @@ import {effects,flashMap} from './effects.js'
 import {marks} from './segni.js'
 import {lamps} from './fari.js'
 import {dissolveAll} from './dissolve.js'
+import {posto} from './posto.js'
 import {rideMesh,float,wake,policeHeli,barriers} from './rideshop.js'
 import {dent,mend} from './dents.js'
 import {headPool} from './fascio.js'
 import {RIDES as VEHICLES} from './rides.js'
 import {finish} from './finish.js'
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
-import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js'
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {ARMS} from './arms.js'
 import {occupant,DRIVERS,PATROL} from './guidatori.js'
 import {pilot} from './pilot.js'
@@ -45,12 +40,15 @@ import {buildRooms} from './interiors.js'
 import {stationsIn,wayside} from './stazione.js'
 import {monacoIn} from './monaco.js'
 import {rivieraIn} from './riviera.js'
+import {chiesaIn} from './navata.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra} from './cantiere.js'
+import {pellicola} from './pellicola.js'
+import {flusso,spezza,regola,risparmia,sorveglia} from './flusso.js'
 import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
-import {places,models,navpoint,tinta,stations} from './town.js'
+import {places,models,navpoint,tinta,stations,insideShop} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
 
 function buildInteriors(group){
@@ -133,7 +131,7 @@ function buildInteriors(group){
 }
 
 export function engine(canvas){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,2300)
@@ -143,15 +141,12 @@ export function engine(canvas){
  const scenery=new T.Group(),others=new T.Group()
  scene.add(scenery,others)
  const updateSky=atmosphere(scene,renderer)
- // Pipeline cinematografica: occlusione ambientale, bloom, antialiasing SMAA, tonemapping ACES
- const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}))
- const ao=new GTAOPass(scene,camera,1,1);ao.output=GTAOPass.OUTPUT.Default;ao.updateGtaoMaterial({radius:.6,distanceFallOff:1,thickness:1});ao.blendIntensity=.85
- // fumo, spruzzi e bagliori non devono fare ombra: altrimenti compaiono come rettangoli neri
- const aoHide=ao._overrideVisibility.bind(ao)
- ao._overrideVisibility=()=>{aoHide();scene.traverse(o=>{if(o.visible&&(o.isSprite||o.userData.noAO||(o.isMesh&&o.material.transparent&&o.material.depthWrite===false&&!o.children.length))){o.visible=false;ao._visibilityCache.push(o)}})}
- const bloom=new UnrealBloomPass(new T.Vector2(1,1),.35,.4,1.0) // solo fari, lampeggianti e stop
- composer.addPass(new RenderPass(scene,camera));composer.addPass(ao);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new SMAAPass())
- const draw=(world,view)=>{composer.render();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
+ // immagine finale: scena, ombre di contatto, bagliori, colore e bordi in pochi passaggi leggeri (pellicola.js)
+ const lastra=pellicola(renderer,scene,camera),flow=flusso(renderer,scene,camera,()=>lastra.bersaglio)
+ risparmia()
+ const autoQ=regola(null,s=>{autoScala=s;misura()},d=>{flow.cfg.dettaglio=d})
+ let autoScala=1
+ const draw=()=>{lastra.disegna();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
 
  // Cache hero car meshes by (bodyKind, paintIndex) so all 18 models have distinct smooth 3D carrozzerie
  const heroCache=new Map()
@@ -267,7 +262,7 @@ export function engine(canvas){
  // Stazioni di servizio (stazione.js): qui la parte al coperto, dove non nevica
  const fuelGroup=new T.Group();scene.add(fuelGroup)
  let fuelTick=null
- let dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
+ let fianco=0,camY=NaN,camP=0,stringe=1,pronta=null,attesa0=null,giri=0,stretto=0,agio=3.05,dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
  const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
   // in campagna l'auto si inclina anche di lato
@@ -277,14 +272,16 @@ export function engine(canvas){
  renderer.debug.checkShaderErrors=false
  const mates={}
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
+ /** la scena si disegna alla scala scelta dalla qualità e da quella automatica; lo schermo resta alla risoluzione piena */
+ function misura(){lastra.cfg.scala=Math.max(.5,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
  function resize(q=quality,shadows=cfgShadows,reflect=cfgReflect){
   quality=q;cfgShadows=shadows;cfgReflect=reflect
   camera.aspect=innerWidth/innerHeight
   // nitidezza: mai sotto la risoluzione nativa dello schermo
-  const px=Math.max(1,Math.min(devicePixelRatio,2))*Math.max(1,q)
+  const px=Math.max(1,Math.min(devicePixelRatio,2))
   renderer.setPixelRatio(px);renderer.setSize(innerWidth,innerHeight,false)
-  composer.setPixelRatio(px);composer.setSize(innerWidth,innerHeight)
-  renderer.shadowMap.enabled=shadows&&q>.75
+  lastra.cfg.campioni=q>1.1?4:q>.75?2:0;lastra.cfg.ombre=q>.75;misura()
+  renderer.shadowMap.enabled=shadows&&q>.7
   camera.updateProjectionMatrix()
  }
  resize()
@@ -338,8 +335,8 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
-   dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
   }
@@ -400,6 +397,7 @@ export function engine(canvas){
  }
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
+  const inizio=performance.now()
   ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);spareCar(!area&&sim?.traffic?sim:null,settings)
   const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
   const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
@@ -443,21 +441,27 @@ export function engine(canvas){
    const fixed=settings.calm
    // la telecamera segue dove va l'auto, non solo dove punta il muso: in derapata si vede il fianco
    const slide=!area&&Math.abs(v)>5?Math.atan2(sim.vx||0,Math.abs(v))*.6:0
-   let target=p.a+(area?delta(area.sample(sim.s+9).a,p.a)*.37:slide)
-   lastCamera=lastCamera==null?target:lastCamera+delta(target,lastCamera)*(1-Math.exp(-dt*(area?12:7.5)))
+   // visuale stabile: sterzate, dossi e piega arrivano alla telecamera già smussati (in moto ancora di più)
+   const moto=player.type==='moto';fianco+=((area?0:slide)*(moto?.3:1)-fianco)*Math.min(1,dt*3.2)
+   let target=p.a+(area?delta(area.sample(sim.s+9).a,p.a)*.37:fianco)
+   lastCamera=lastCamera==null?target:lastCamera+delta(target,lastCamera)*(1-Math.exp(-dt*(area?12:moto?5.6:7.5)))
+   if(!(Math.abs(pos.y-camY)<1.2)||!dt){camY=pos.y;camP=pitch}camY+=(pos.y-camY)*(area?1:Math.min(1,dt*7));camP+=(pitch-camP)*(area?1:Math.min(1,dt*3))
+   const base=pos.clone().setY(camY)
    pull+=((area||fixed?0:clamp((sim.ax||0)*.045,-.42,.5))-pull)*Math.min(1,dt*4)
    const a=lastCamera+orbit+(back?Math.PI:0)
-   const hood=camMode===2&&!back&&!orbit
+   const hood=camMode===2&&!back
    const far=player.kind==='motoscafo'?1.65:player.type==='boat'?.85:player.type?.68:1
    const dist=hood?-1.26:((camMode===1?10:8.37)+pull)*far
    const h=hood?1.22:(camMode===1?4.18:2.22)*(far>1?1.5:1)+(sailing?.6:0)
    const shake=fixed?0:shock*.12
    const focus=hood?21:camMode===1?9.5:7
-   cam=pos.clone().add(V(-Math.sin(a)*dist,h+orbitY-pitch*dist*Math.cos(a-p.a),Math.cos(a)*dist))
-   aim=pos.clone().add(V(Math.sin(a)*focus,(hood?.66:camMode===1?.79:1.46)+pitch*focus*Math.cos(a-p.a),-Math.cos(a)*focus))
+   cam=base.clone().add(V(-Math.sin(a)*dist,h+orbitY-camP*dist*Math.cos(a-p.a),Math.cos(a)*dist))
+   aim=base.clone().add(V(Math.sin(a)*focus,(hood?.66:camMode===1?.79:1.46)+camP*focus*Math.cos(a-p.a),-Math.cos(a)*focus))
    if(!area&&!hood){
     const lx=cam.x-pos.x,lz=cam.z-pos.z,l=Math.hypot(lx,lz)||1,free=ray(pos.x,pos.z,lx/l,lz/l,l+.5,false,'car')-.5
-    if(free<l){cam.lerpVectors(pos.clone().setY(pos.y+1.2),cam,Math.max(.12,free/l));cam.y=Math.max(cam.y,pos.y+1.9)}
+    // un muro o un palo dietro avvicina la telecamera in fretta, poi torna indietro piano: niente salti
+    const vuole=free<l?Math.max(.12,free/l):1;stringe=dt?stringe+(vuole-stringe)*Math.min(1,dt*(vuole<stringe?15:2.4)):vuole
+    if(stringe<.995){cam.lerpVectors(base.clone().setY(camY+1.2),cam,stringe);cam.y=Math.max(cam.y,camY+Math.min(1.9,h))}
     if(cam.x<-880)cam.y=Math.max(cam.y,ground(cam.x,cam.z)+.9)
    }
    cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake
@@ -465,7 +469,7 @@ export function engine(canvas){
   }
 
   const foot=!show&&!!sim.parked
-  const inside=!show&&!foot&&camMode===2&&!back&&!orbit
+  const inside=!show&&!foot&&camMode===2&&!back
   // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
   player.root.visible=true
   avatar.root.visible=foot
@@ -473,7 +477,7 @@ export function engine(canvas){
 
   // completo comprato da Moda Levante
   const kind=heroKind(settings),wear=kind+'/'+(settings.outfit||0)
-  if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
+  if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);h.root.userData.persona=1;o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
   lit=null
   if(business.visible){
    fuelTick?.(sim,time,dt);lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)
@@ -563,6 +567,10 @@ export function engine(canvas){
   // aloni sui fanali veri e proiettori davanti al paraurti: la luce non finisce più sul cofano
   if(player?.glow){player.glow.set({head:player.on?1:0,tail:player.on?1:0,brake:!foot&&!show&&!!brake});const f=player.glow.at?.f;if(f&&beams[0].userData.on!==player){beams[0].userData.on=player;beams.forEach((b,i)=>{b.position.set((i?1:-1)*f[0],f[1],f[2]-.12);b.target.position.set((i?1:-1)*1.2,.95,f[2]-12)})}}else beams[0].userData.on=null
   player?.lights?.(!!settings.lights||!!sim&&sim.x<-880&&cityGlow.value>.55) // fuori città, col buio, si accendono da soli
+  // posto di guida misurato sul tetto vero dell'auto: vale per chi guida, per il passeggero e per la salita e la discesa
+  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(player.kind||playerKey.split('/')[0]),.37,.22,.96)}
+  if(player?.prova>0)player.prova--
+  const fit=player?.fit||{x:.37,z:.25,y:.4,k:1,tetto:1.4},basso=clamp((1.52-fit.tetto)/.36,0,1),siedi=(h,x,k=1)=>{h.root.scale.setScalar(k);h.style.seat=fit.y/k}
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
   const da=sim?.doorAnim,tr=v=>T.MathUtils.smoothstep(v,0,1);let doorOn=false,open=0
   const still=()=>Object.assign(avatar.style,{armed:0,aim:0,phone:0,talk:0,eat:0,lift:0,fall:0})
@@ -575,7 +583,7 @@ export function engine(canvas){
    avatar.pose(p.x,p.z,car.a,0,0,dt)
    if(!da.in&&da.go&&da.t>.95||da.t>=da.dur){da.done=true;da.lock=false;doorOn=false;st.astride=st.swing=st.casco=0;if(!da.in)sim.a=car.a;sim.fx?.('step')}
   }else if(da&&!da.done){
-   const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),SX=-.37,SZ=.25,OX=-1.42,OZ=.3
+   const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),SX=-fit.x,SZ=fit.z,OX=-1.42,OZ=.3
    if(!da.path){
     // dal punto in cui sei fino allo sportello, girando dietro l'auto se arrivi dal lato passeggero
     const p=V(da.fx-car.x,0,da.fz-car.z).applyAxisAngle(V(0,1,0),car.a)
@@ -593,39 +601,40 @@ export function engine(canvas){
      let d=da.t*2.9,i=0;while(i<da.len.length-1&&d>da.len[i])d-=da.len[i++]
      const [p,q]=[da.path[i],da.path[i+1]],k=Math.min(1,d/(da.len[i]||1));x=p[0]+(q[0]-p[0])*k;z=p[1]+(q[1]-p[1])*k
      a=car.a+Math.atan2(q[0]-p[0],p[1]-q[1]);walk=2.9
-    }else{reach=tr(t/.2)*(1-tr((t-.3)/.25));sit=tr((t-.45)/.7);rise=Math.sin(Math.PI*sit)*.8;x=OX+(SX-OX)*sit;z=OZ+(SZ-OZ)*sit;a=car.a+Math.PI/2*(1-tr((t-.35)/.5))}
+    }else{reach=tr(t/.2)*(1-tr((t-.3)/.25));sit=tr((t-.4)/.62);const dentro=tr((t-.45-.3*basso)/.66);rise=Math.max(Math.sin(Math.PI*sit)*.8,basso*tr((t-.45)/.3)*(1-tr((dentro-.72)/.28)));x=OX+(SX-OX)*dentro;z=OZ+(SZ-OZ)*dentro;a=car.a+(basso>.2?-Math.PI/2*tr(t/.35):Math.PI/2*(1-tr(t/.5)))*(1-tr((dentro-.35)/.65))}
     st.wheel=t>1.1
    }else{
     // 1 maniglia e spinta allo sportello · 2 gambe fuori girandosi sul sedile · 3 si china e si alza · 4 un passo indietro e chiude
     open=tr((t-.18)/.5)*(1-tr((t-2.02)/.42));doorOn=true
-    const turn=tr((t-.42)/.55),up=tr((t-.98)/.58),back=tr((t-1.52)/.5)
-    sit=1-up;rise=Math.sin(Math.PI*clamp((t-.8)/.86,0,1));st.wheel=t<.12
-    x=mix(mix(SX,SX-.24,turn),-1.28,up);z=mix(mix(SZ,SZ+.04,turn),.42,up);x=mix(x,-1.5,back);z=mix(z,1.02,back)
+    // nelle auto basse si resta seduti e chini finché la testa non è fuori dal tetto, poi ci si alza
+    const turn=tr((t-.36)/.5),fuori=tr((t-.8)/.6),up=tr((t-.98-.34*basso)/.58),back=tr((t-1.52-.3*basso)/.5)
+    sit=1-up;rise=Math.max(Math.sin(Math.PI*clamp((t-.8)/(.86+.34*basso),0,1)),basso*tr((t-.36)/.34)*(1-tr((t-1.36)/.5)));st.wheel=t<.12
+    x=mix(mix(SX,SX-.2,turn),-1.28,fuori);z=mix(mix(SZ,SZ+.04,turn),.42,fuori);x=mix(x,-1.5,back);z=mix(z,1.02,back)
     a=car.a-Math.PI/2*turn+(Math.PI/2+.42)*back;walk=t>1.55&&t<1.98?1.1:0
     reach=t<1?tr(t/.16)*(1-tr((t-.5)/.2)):tr((t-1.9)/.16)*(1-tr((t-2.36)/.18))
     // chi ha fretta si avvia appena è in piedi: lo sportello si chiude da solo
-    if(da.lock&&(t>=2.5||da.go&&t>1.6)){da.lock=false;const p=put(x,z);sim.x=p.x;sim.z=p.z;sim.a=a}
+    if(da.lock&&(t>=2.5||da.go&&t>1.6+.3*basso)){da.lock=false;const p=put(x,z);sim.x=p.x;sim.z=p.z;sim.a=a}
     if(!da.lock)doorOn=false
    }
    st.rise=doorOn?rise:0
-   if(doorOn){const p=put(x,z);still();avatar.root.visible=true;st.astride=0;st.sit=sit;st.reach=reach;avatar.pose(p.x,p.z,a,walk,0,dt)}
+   if(doorOn){const p=put(x,z);still();avatar.root.visible=true;st.astride=0;st.sit=sit;st.reach=reach;siedi(avatar,0,mix(1,fit.k,sit));avatar.pose(p.x,p.z,a,walk,0,dt)}
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false}
   }
   if(!doorOn)avatar.style.rise=avatar.style.swing=0
-  if(!doorOn){avatar.style.sit=0;avatar.style.reach=0}
+  if(!doorOn){avatar.style.sit=0;avatar.style.reach=0;avatar.root.scale.setScalar(1)}
   if(player.door)player.door.rotation.y=-1.12*open
   // il pilota si vede seduto al volante quando guidi
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
-  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!player.kind||!!player.seat||!!player.rider)
+  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!!player.fit||!!player.rider)
   pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&player.kind!=='acqua'?1:0;pilotIn.style.tuta=pilotIn.style.astride&&/^(m1000|panigale|gsxr|r3|desmo|h2r|supersport)$/.test(player.kind)?1:0;pilotIn.style.grip=player.grip;pilotIn.style.grips=player.grips||null;pilotIn.style.peg=player.peg;
   if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.tuck=0;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
-  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
+  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;siedi(pilotIn,0,fit.k);pilotIn.pose(-fit.x,fit.z,0,0,0,dt)}
   // il partner seduto accanto a te, o dietro in moto
   {const m=sim?.mate,on=!!m?.riding&&pilotIn.root.visible;let k=on?m.skin:null
    for(const n in mates)mates[n].root.visible=n===k
-   if(on){const h=mates[k]??=human(null,1,k),st=h.style;if(h.root.parent!==nest)nest.add(h.root);h.root.visible=true;st.sit=1;st.casco=player.rider&&player.kind!=='motoscafo'&&player.kind!=='acqua'?1:0
+   if(on){const h=mates[k]??=human(null,1,k),st=h.style;h.root.userData.persona=1;if(h.root.parent!==nest)nest.add(h.root);h.root.visible=true;st.sit=1;st.casco=player.rider&&player.kind!=='motoscafo'&&player.kind!=='acqua'?1:0
     if(player.rider&&player.kind!=='motoscafo'){const [x,y,z]=player.rider;st.astride=1;st.lean=(player.lean||0)*.7+.12;st.seat=y+.07;st.grip=[.17,y+.2,z-.02];st.peg=[.2,y-.4,z+.3];h.pose(x,z+.36,0,0,0,dt)}
-    else{st.astride=0;st.seat=player.rider?player.rider[1]:player.seat?.[0]??(player.gt3?.36:.4);h.root.scale.setScalar(player.seat?.[1]??1);h.pose(player.rider?-player.rider[0]:.37,player.rider?player.rider[2]:.25,0,0,0,dt)}}}
+    else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);h.pose(player.rider?-player.rider[0]:fit.x,player.rider?player.rider[2]:fit.z,0,0,0,dt)}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
   const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:0;avatar.style.seat=act?.kind==='bench'?.5:.47;avatar.style.lift=act&&act.kind!=='relax'&&act.kind!=='toast'?act.kind:null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
@@ -639,32 +648,28 @@ export function engine(canvas){
    aimCam+=((sim.armed>0?.3+.7*(sim.raise||0):sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*9);zoomIn+=((sim.aiming?1:0)*(sim.raise||0)-zoomIn)*Math.min(1,dt*10)
    {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position);f.scale.setScalar(sim.arms?.gun==='pompa'?.8:.5);f.material.rotation=Math.random()*6.28;if(f.visible&&dt>0)fx.puff('gun',f.position.x,f.position.y,f.position.z,Math.sin(sim.a)*1.6,.3,-Math.cos(sim.a)*1.6)}
    const inRoom=sim.inside>=0?places[sim.inside]:null
-   const tight=inRoom&&!inRoom.room?.hall,d=(tight?1.88:3.05)-aimCam*(tight?.3:1)-zoomIn*(tight?.1:.45)
-   const maxH=tight?2.85:5
+   stretto+=((inRoom&&!inRoom.room?.hall?1:0)-stretto)*(1-Math.exp(-(dt||.016)*2.6));const d=mix(3.05,1.98,stretto)-aimCam*mix(1,.3,stretto)-zoomIn*mix(.45,.1,stretto),maxH=mix(5,2.85,stretto)
    let cx=sim.x-Math.sin(a)*d,cz=sim.z+Math.cos(a)*d
    // spalla destra quando miri; la telecamera non entra mai nei muri
    cx+=Math.cos(a)*.8*aimCam;cz+=Math.sin(a)*.8*aimCam
-   if(!inRoom||inRoom.room){const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3);if(free<l){cx=sim.x+lx/l*free;cz=sim.z+lz/l*free}}
-   if(inRoom){
-    cx=clamp(cx,inRoom.x0+.32,inRoom.x1-.32)
-    cz=clamp(cz,inRoom.z0+.35,inRoom.z1-.35)
-   }
+   {const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.min(l,Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3));agio=Math.abs(agio-free)>6?free:agio+(free-agio)*(1-Math.exp(-(dt||.016)*(free<agio?15:4.5)));const q=Math.min(l,agio);cx=sim.x+lx/l*q;cz=sim.z+lz/l*q}
    const cg=cx<-880||rialzo(cx,cz)!=null?ground(cx,cz)+.45:-9
-   cam.set(cx,Math.max(cg,gy+clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH)),cz)
+   cam.set(cx,Math.max(cg,gy+clamp(mix(1.66,1.52,stretto)+orbitY+(sim.tilt||0),.52,maxH)),cz)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
-   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);avatar.root.visible=false}
+   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);avatar.root.visible=!!giocata.vista.io}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
    else{const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1];lean=s[2]}
-   pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=(inRoom?60:56)-zoomIn*17
+   pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=56+4*stretto-zoomIn*17
   }
 
   player.root.position.copy(pos);player.root.rotation.set(!show&&player.type==='boat'?nose:pitch,-angle,show||area?0:lean,'YXZ')
   if(inside){
    player.root.updateMatrixWorld(true)
    const eye=player.eye||[-.37,1.06,.18];cam=V(...eye).applyMatrix4((player.bank||player.root).matrixWorld)
-   aim=V(eye[0],eye[1]-(player.type?player.down||1:.06),-8).applyMatrix4((player.bank||player.root).matrixWorld)
+   // dall'interno la levetta gira la testa, a 360 gradi, e lo sguardo resta dove lo lasci
+   {const l=8+eye[2],g=Math.max(-3.2,Math.min(3.2,orbitY*1.6));aim=V(eye[0]+Math.sin(orbit)*l,eye[1]-(player.type?player.down||1:.06)*Math.max(.15,Math.cos(orbit))-g,eye[2]-Math.cos(orbit)*l).applyMatrix4((player.bank||player.root).matrixWorld)}
    fov=70+Math.abs(v)*.06
   }
 
@@ -735,11 +740,11 @@ export function engine(canvas){
   if(!area&&!warm&&peopleReady()&&carsReady()&&player.root){
    warm=true
    for(let k=0;k<FLEET.length;k++){const t=driver.traffic.find(t=>t.kind===k);if(t)trafficCar(t)}
-   const was=business.visible,rt=renderer.getRenderTarget();business.visible=true
-   renderer.setRenderTarget(composer.renderTarget1);renderer.compileAsync(scene,camera).catch(()=>{})
-   renderer.setRenderTarget(rt);business.visible=was
+   const was=business.visible;business.visible=true
+   business.visible=was
   }
   particles(pos,dt,player.type!=='boat'&&(drift||brake&&v>23),shock>.34,show?null:sim,v)
+  if(giocata.vista&&!foot){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim)}
   camera.position.copy(cam);camera.lookAt(aim)
   // guarda l'orologio: gli occhi scendono sul polso
   polsoK+=((sim?.polso&&!show&&!area&&(foot||inside)?1:0)-polsoK)*Math.min(1,(dt||.016)*6);if(polsoK<.003)polsoK=0
@@ -752,8 +757,9 @@ export function engine(canvas){
   // piano vicino il più lontano possibile: in fondo alla strada i colori non sfarfallano più uno sull'altro
   camera.near=inside||polsoK>.2?.05:(sim?.inside??-1)>=0||show?.08:foot?.16:.35
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
-  updateSky(camera,time,pos,view==='drive'?dt:0,!area,(sim?.inside??-1)>=0);if(sim)sim.rain=area?0:Math.max(season.now===3?0:weather.rain,season.cover*.62)
+  updateSky(camera,time,pos,view==='drive'?dt:0,!area,!show&&insideShop(cam.x,cam.z)>=0);if(sim)sim.rain=area?0:Math.max(season.now===3?0:weather.rain,season.cover*.62)
   fx.step(dt,camera,atmosphere.key)
+  flow.cfg.arrivo??=a=>{for(let p=a;p;p=p.parent)if(p===scenery){dress(a);return}}
   // i pezzi del paesaggio che arrivano dopo prendono anche loro la neve
   if((dressT-=dt||.016)<0){dressT=1.2;dress(scenery)}
   // fuori città non ci sono lampioni: i fari illuminano davvero la strada
@@ -762,19 +768,28 @@ export function engine(canvas){
    const list=[];if(night>.35&&!area&&!show&&sim)for(const t of [...sim.cops.filter(c=>c.active&&!c.burnt&&!c.broken).map(c=>({x:c.x,z:c.z,a:c.a,l:2.1})),...driver.traffic.filter(t=>!t.ko&&!t.burnt&&t.x>-880&&Math.hypot(t.x-pos.x,t.z-pos.z)<130).sort((p,q)=>Math.hypot(p.x-pos.x,p.z-pos.z)-Math.hypot(q.x-pos.x,q.z-pos.z)).slice(0,12).map(t=>({x:t.x,z:t.z,a:t.a,l:t.hl-.1}))])list.push(t)
    pool.traffic(list,night>.35?3.4*night:0)}
  scenery.userData.cull(camera,inside&&!!player.cabin);if(!area)scenery.userData.land?.(camera,time)
-  scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;const hall=!area&&sim?.inside>=0&&places[sim.inside].room?.hall;ocean.visible=(sim?.inside??-1)<0||!!hall
+  scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;const hall=!area&&sim?.inside>=0&&places[sim.inside].room?.hall;ocean.visible=(sim?.inside??-1)<0||!!hall||insideShop(cam.x,cam.z)<0
   waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)
+  // primo disegno: tutti gli shader si compilano insieme in parallelo, poi si disegna
+  if(!pronta){
+   attesa0??=performance.now();if(flow.primo(performance.now()/1e3)||performance.now()-attesa0>14000){pronta=true;sorveglia()}
+   return
+  }
+  // le posizioni si calcolano una volta sola, poi valgono per specchi, riflessi e immagine finale
+  scene.matrixWorldAutoUpdate=false;scene.updateMatrixWorld();camera.updateMatrixWorld();giri++
+  flow.giro(performance.now()/1e3)
   // lo specchio serve alla strada bagnata in città e al lago in campagna
   const lake=!area&&scenery.userData.lake,byLake=!!lake&&cfgReflect&&quality>.75&&Math.hypot(cam.x-LAKE.x,cam.z-LAKE.z)<430&&pos.x<-890,level=byLake?LAKE.y:0
   waterUniforms.mirrorOn.value=byLake?1:0
   if(inside&&player.cabin?.glass){road.material.userData.strength.value=0;player.cabin.glass.draw(renderer,scene,camera,[player.cabin.hub,player.cabin.dash.root])}
   const reflect=!area&&cfgReflect&&(pos.x>-890&&soaked.value>.02||byLake)&&quality>.75&&(sim?.inside??-1)<0
   road.material.userData.strength.value=reflect&&!byLake?.88:0
-  if(reflect){
+  // il riflesso è sfocato e mosso dall'acqua: basta aggiornarlo un fotogramma sì e uno no, con quello che sta vicino
+  if(reflect&&(giri%2||byLake)){
    road.visible=ocean.visible=false;if(lake)lake.visible=false
-   reflected.copy(camera)
-   reflected.position.y=2*level-cam.y
-   reflected.lookAt(aim.x,2*level-aim.y,aim.z)
+   reflected.copy(camera);if(!byLake)reflected.far=190
+   reflected.position.y=2*level-cam.y;reflected.updateProjectionMatrix()
+   reflected.lookAt(aim.x,2*level-aim.y,aim.z);reflected.updateMatrixWorld()
    renderer.setRenderTarget(buffer)
    renderer.shadowMap.autoUpdate=false
    renderer.render(scene,reflected)
@@ -787,7 +802,8 @@ export function engine(canvas){
   if(lucido){
    for(const f of specchio.floors)f.visible=false
    const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible);for(const o of via)o.visible=false
-   reflected.copy(camera);reflected.position.y=2*.284-cam.y;reflected.lookAt(aim.x,2*.284-aim.y,aim.z);sopra(reflected,.29)
+   const fy=(specchio.floors.find(f=>f.parent.visible&&f.userData.dentro)?.userData.quota??.28)+.004
+   reflected.copy(camera);reflected.position.y=2*fy-cam.y;reflected.lookAt(aim.x,2*fy-aim.y,aim.z);sopra(reflected,fy+.006)
    const cielo=scene.background;if(!cielo&&scene.fog)scene.background=scene.fog.color
    specchio.on.value=0;renderer.setRenderTarget(buffer);renderer.shadowMap.autoUpdate=false;renderer.render(scene,reflected);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
    for(const f of specchio.floors)f.visible=true
@@ -795,9 +811,9 @@ export function engine(canvas){
    scene.background=cielo
    specchio.map.value=buffer.texture;specchio.on.value=1
   }
-  if(quality>.75)draw(scene,camera,boost&&!settings.calm,time)
-  else renderer.render(scene,camera)
+  draw();autoQ.passo(performance.now()-inizio,view==='drive')
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
- return {renderer,scene,camera,load,render,resize,rotate:(dx,dy)=>{orbit+=dx*.007;orbitY=clamp(orbitY+dy*.01,-.64,4)},center:()=>{orbit=0;orbitY=0}}
+ pilotIn.root.userData.persona=avatar.root.userData.persona=1
+ return {get pronta(){return !!pronta},flow,lastra,autoQ,get mezzo(){return player},get io(){return avatar},get pilota(){return pilotIn},renderer,scene,camera,load,render,resize,rotate:(dx,dy)=>{orbit=delta(orbit+dx*.007,0);orbitY=clamp(orbitY+dy*.01,-.64,4)},center:()=>{orbit=0;orbitY=0}}
 }

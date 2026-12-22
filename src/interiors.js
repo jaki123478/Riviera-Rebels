@@ -5,6 +5,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {texture} from './geo.js'
 import {glb} from './draco.js'
 import {resident} from './human.js'
+import {paramenti} from './vesti.js'
 import {places} from './town.js'
 import {DEPTH,HALF,at,heading} from './rooms.js'
 import {shopCar} from './shopcar.js'
@@ -141,7 +142,7 @@ export function buildRooms(group,clerks,renderer){
   }))).catch(e=>console.warn('arredi',p.name,e))
   const clerk=resident(R.clerk||'female_adult_01')
   if(R.counter){const [x,z]=at(p,R.counter[0]+1,R.counter[1]);g.add(clerk.root);clerks.push({clerk,x,z,yaw:heading(p,'P'),shop:idx})}
-  for(const [d,w,f,kind,sit] of R.people||[]){const h=resident(kind),[x,z]=at(p,d,w);h.style.sit=sit?1:0;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
+  for(const [d,w,f,kind,sit,veste] of R.people||[]){const h=resident(kind);if(veste==='prete')paramenti(h.root);const [x,z]=at(p,d,w);h.style.sit=sit?1:0;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
   indoorAll(g,sala,R.luxe?.62:.9,R.luxe?.16:.4)
   rooms.push({g,near,p,idx,people,spin,swing:0})
  }

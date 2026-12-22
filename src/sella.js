@@ -30,6 +30,8 @@ const SADDLE={
  h2r:{eye:[0,1.37,.16],down:1.6,grip:[.32,.815,-.475,.0165],dials:[[-.01,.95,-.63,.044,'g',.45]],tft:[.062,.95,-.627,.06,.036,.45],gloves:true},
  m1000:{eye:[0,1.33,.24],down:1.55,grip:[.295,.868,-.345,.02],tft:[0,1.022,-.47,.152,.09,.3],glass:{mesh:'specchio',box:[[.2,1.05,-.53],[.44,1.16,-.48]]},gloves:true}
 }
+// direzione vera di ogni manopola, misurata sul modello: quanto torna indietro e quanto scende verso l'esterno (radianti), e correzione del centro
+const ASSE={vespa:[.43,-.11],classica:[.5,0],nc:[.354,.091,.0047,-.0097],mt09:[.267,0,0,-.0054],xdiavel:[.387,0,.0053,-.001],roadking:[.578,-.207,.0045,.001],hdfxt:[.5,-.08],fatboy:[.6,-.15],cb750:[.468,.008,0,.012],supersport:[.462,-.152,.0047,.0154],gsxr:[.525,-.329,-.0015,.006],panigale:[.448,-.251,.0105,-.004],r3:[.4,-.25],desmo:[.438,-.369,-.005,-.0056],monster:[.25,0],africa:[.3,0],h2r:[.429,-.34],m1000:[.488,-.266,.006,-.0124]}
 /** scocca nera con bordo smussato e schermo acceso */
 function tablet(w,h,map){
  const r=.009,W=w/2+.0075,H=h/2+.0075,s=new T.Shape(),q=new T.Group();s.moveTo(-W+r,-H);s.lineTo(W-r,-H);s.quadraticCurveTo(W,-H,W,-H+r);s.lineTo(W,H-r);s.quadraticCurveTo(W,H,W-r,H);s.lineTo(-W+r,H);s.quadraticCurveTo(-W,H,-W,H-r);s.lineTo(-W,-H+r);s.quadraticCurveTo(-W,-H,-W+r,-H)
@@ -68,7 +70,7 @@ export function saddle(car){
  const S=SADDLE[car.kind];if(!S)return null
  const body=car.bank,root=new T.Group();body.add(root);car.eye=S.eye;car.down=S.down
  const chrome=new T.MeshStandardMaterial({color:0xd2d6da,metalness:1,roughness:.12}),dash=quadro(car),posto=car.bars&&!car.fissa?car.bars:body
- const [gx,gy,gz,gr]=S.grip,grips=[-1,1].map(o=>{const hub=new T.Group(),turn=new T.Group();hub.position.set(o*gx,gy,gz);hub.rotation.z=o*Math.PI/2;hub.add(turn);(car.bars||root).add(hub);return {o,hub,turn,arm:hands(hub,turn,{R:0,rho:gr,w:0,phi:0,elbow:[.05,-.1,.34],eye:[S.eye[1]-gy,o*gx,S.eye[2]-gz],lay:[-.93,.2,-.22],thumb:[[.42,-.62,-.66],[.72,-.42,-.55],[.9,.05,-.42]],side:o})}})
+ const [gx,gy,gz,gr]=S.grip,grips=[-1,1].map(o=>{const hub=new T.Group(),turn=new T.Group();const [yw=0,pt=0,dy=0,dz=0]=ASSE[car.kind]||[],V3=(x,y,z)=>new T.Vector3(x,y,z),Q=new T.Quaternion().setFromUnitVectors(V3(o,0,0),V3(o*Math.cos(pt)*Math.cos(yw),Math.sin(pt),Math.cos(pt)*Math.sin(yw))).multiply(new T.Quaternion().setFromAxisAngle(V3(0,0,1),o*Math.PI/2)),el=V3(o*.13,.03,.33).applyQuaternion(Q.clone().invert());hub.position.set(o*gx,gy+dy,gz+dz);hub.quaternion.copy(Q);hub.add(turn);(car.bars||root).add(hub);return {o,hub,turn,arm:hands(hub,turn,{R:0,rho:gr,w:0,phi:0,elbow:[o*el.x,el.y,el.z],glove:!!S.gloves,wrap:true,eye:[S.eye[1]-gy,o*gx,S.eye[2]-gz],lay:[-.93,.2,-.22],thumb:[[.42,-.62,-.66],[.72,-.42,-.55],[.9,.05,-.42]],side:o})}})
  // specchi
  const G=S.glass||{},src=G.mesh&&(()=>{let m=null;body.traverse(o=>{if(o.isMesh&&o.material.name===G.mesh)m=o});return m})(),flip=([a,b])=>[[-b[0],a[1],a[2]],[-a[0],b[1],b[2]]]
  if(G.made)for(const o of [-1,1]){const stem=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[o*.2,.965,-.3],[o*.215,1.03,-.325],[o*.27,1.12,-.345],[o*G.c[0],1.165,G.c[2]-.012]].map(p=>new T.Vector3(...p))),24,.0048,10),chrome),bowl=new T.Mesh(new T.SphereGeometry(G.w/2+.004,32,16,0,Math.PI*2,0,Math.PI/2).rotateX(-Math.PI/2),chrome);bowl.scale.z=.42;bowl.position.set(o*G.c[0],G.c[1],G.c[2]-.001);for(const m of [stem,bowl]){m.castShadow=true;body.add(m)}}

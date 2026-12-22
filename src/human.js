@@ -219,6 +219,9 @@ function surface(o,cloth,eyes,kind){
    roughnessFactor=mix(mix(roughness,uLegR,vPart.y),.46,vPart.z);
    roughnessFactor=mix(roughnessFactor,.61,skinAmount);
    micro=mix(.26,.06,skinAmount);
+   #ifdef GUANTI
+    float pelle=smoothstep(.3,.55,vPart.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0105,.0105,.012),pelle);skinAmount*=1.-pelle;roughnessFactor=mix(roughnessFactor,.5,pelle);micro=mix(micro,.2,pelle);
+   #endif
    `)+`
    roughnessFactor+=(grainTex.a-.5)*micro*.85;
    diffuseColor.rgb*=1.+(grainTex.a-.5)*micro*.34;`)
@@ -501,10 +504,13 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  }
  const at=new T.Vector3(),el=new T.Vector3(),mid=new T.Vector3(),fw=new T.Vector3(),FW=new T.Vector3(0,0,-1),inv=new T.Matrix4()
  // casco integrale (style.casco) e tuta di pelle nera (style.tuta) per chi guida la moto
- let cap=null,dressed=0;const worn=[]
+ let cap=null,dressed=0,guanti=0;const worn=[],infilati=[]
  function rider(){
   if(style.casco&&!cap){cap=helmet();root.add(cap)}
   if(cap){cap.visible=!!style.casco;if(cap.visible&&B.Head){root.updateWorldMatrix(true,false);B.Head.updateWorldMatrix(true,false);root.getWorldQuaternion(capR).invert();B.Head.getWorldQuaternion(cap.quaternion).premultiply(capR).multiply(capRest);B.Head.getWorldPosition(cap.position);root.worldToLocal(cap.position);cap.position.add(capV.set(0,.088,-.022).applyQuaternion(cap.quaternion))}}
+  // chi guida la moto senza tuta porta comunque i guanti di pelle
+  const mani=style.casco&&!style.tuta?1:0
+  if(mani!==guanti){guanti=mani;if(mani)model.traverse(o=>{if(o.isMesh&&o.material.map&&/body/.test(o.material.name)&&!/head/.test(o.material.name)){const m=o.material.clone();m.defines={...m.defines,GUANTI:''};m.onBeforeCompile=o.material.onBeforeCompile;m.customProgramCacheKey=o.material.customProgramCacheKey;infilati.push([o,o.material,m]);o.material=m}});else{for(const [o,was,m] of infilati){if(o.material===m)o.material=was;m.dispose()}infilati.length=0}}
   if(!!style.tuta!==!!dressed){
    dressed=style.tuta
    if(dressed)model.traverse(o=>{if(o.isMesh&&/body/.test(o.material.name)&&!/head/.test(o.material.name)){const m=o.material.clone();m.map=m.normalMap=null;m.color.setHex(0x0e0f11);m.roughness=.46;m.metalness=.04;m.onBeforeCompile=o.material.onBeforeCompile;m.customProgramCacheKey=o.material.customProgramCacheKey;worn.push([o,o.material]);o.material=m}})
@@ -738,6 +744,8 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   else if(style.sit>0&&B.Hips){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y
    model.position.y+=T.MathUtils.lerp(stand,style.seat,style.sit)-h
+   // mentre ci si alza o ci si siede i piedi restano appoggiati a terra, mai sotto l'asfalto
+   if(!style.astride&&(style.sit<1||style.rise>.01)&&B.LeftFoot){root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();for(const s of ['Left','Right']){B[s+'Foot'].getWorldPosition(tp).applyMatrix4(inv);if(tp.y<.1){limb(s+'UpLeg',s+'Leg',s+'Foot',[tp.x,.1,tp.z],new T.Vector3((s==='Left'?-1:1)*.25,.6,-1));point(s+'Foot',s+'ToeBase',V3(1,-.42,(s==='Left'?-1:1)*.12),1)}}}
    // in moto: mani sulle manopole e piedi sulle pedane, misurati sul modello
    if(style.astride)for(const s of ['Left','Right']){const o=s==='Left'?-1:1
     if(style.grip){const g=style.grips?.[o<0?0:1],[x,y,z]=g||[o*style.grip[0],style.grip[1],style.grip[2]];limb(s+'Arm',s+'ForeArm',s+'Hand',[x,y,z],new T.Vector3(o*.75,-.7,.25));point(s+'Hand',s+'HandMiddle1',V3(.8,-.6,-o*.12),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=s+'Hand'+f;point(h+1,h+2,V3(.35,-1,0),1);point(h+2,h+3,V3(-.9,-.5,0),1)}}

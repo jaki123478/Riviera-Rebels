@@ -117,14 +117,16 @@ function smalto(){
 }
 /** unisce i vertici vicini (passo in metri): la stessa forma con molti meno triangoli, per quando è lontana */
 function sfoltita(g,passo){
- const P=g.attributes.position,N=g.attributes.normal,m=new Map(),to=new Uint32Array(P.count),I=g.index.array,out=[],q=x=>Math.round(x/passo)
- for(let i=0;i<P.count;i++){const k=q(P.getX(i))+','+q(P.getY(i))+','+q(P.getZ(i))+','+(N.getX(i)>.35?1:N.getX(i)<-.35?2:0)+(N.getY(i)>.35?1:N.getY(i)<-.35?2:0)+(N.getZ(i)>.35?1:N.getZ(i)<-.35?2:0);let v=m.get(k);if(v===undefined)m.set(k,v=i);to[i]=v}
+ const P=g.attributes.position,N=g.attributes.normal,m=new Map(),to=new Uint32Array(P.count),I=g.index.array,out=[],q=x=>Math.round(x/passo)+512,s=x=>x>.35?1:x<-.35?2:0
+ for(let i=0;i<P.count;i++){const k=((q(P.getX(i))*1024+q(P.getY(i)))*1024+q(P.getZ(i)))*27+s(N.getX(i))*9+s(N.getY(i))*3+s(N.getZ(i));let v=m.get(k);if(v===undefined)m.set(k,v=i);to[i]=v}
  for(let i=0;i<I.length;i+=3){const a=to[I[i]],b=to[I[i+1]],c=to[I[i+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}
  const used=new Map(),idx=out.map(v=>used.get(v)??(used.set(v,used.size),used.size-1)),r=new T.BufferGeometry();for(const n of Object.keys(g.attributes)){const a=g.attributes[n],z=a.itemSize,F=new Float32Array(used.size*z);let w=0;for(const v of used.keys()){for(let j=0;j<z;j++)F[w*z+j]=a.array[v*z+j];w++}r.setAttribute(n,new T.BufferAttribute(F,z))}
  r.setIndex(idx);return r
 }
+const fusi=new Map()
 /** mezzo fermo in pochissimi disegni: {vicino, lontano} = due gruppi, il secondo sfoltito */
 export function fuso(car,shade,passo=.016){
+ const pronti=car.kind&&fusi.get(car.kind);if(pronti)return pronti.map((l,j)=>{const g=new T.Group();for(const [q,m] of l){const o=new T.Mesh(q,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;o.matrixAutoUpdate=false;g.add(o)}g.visible=!j;return g}).reduce((v,g,j)=>(v[j?'lontano':'vicino']=g,v),{})
  const root=car.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),W=new T.Color(1,1,1)
  root.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return
   const m=o.material,a=o.geometry.attributes,n=a.position.count,solo=!m.map&&!m.transparent&&!m.normalMap&&m.isMeshStandardMaterial&&!(m.emissiveIntensity>0&&m.emissive&&m.emissive.r+m.emissive.g+m.emissive.b>.01),g=new T.BufferGeometry()
@@ -134,5 +136,6 @@ export function fuso(car,shade,passo=.016){
   else{put('uv',2,(i,j)=>a.uv?a.uv.getComponent(i,j):0);if(a.color&&m.vertexColors)put('color',3,(i,j)=>a.color.getComponent(i,j))}
   g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));const M=solo?smalto():m;(by.get(M)||by.set(M,[]).get(M)).push(g)})
  const vicino=new T.Group(),lontano=new T.Group();for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;for(const [to,q] of [[vicino,g],[lontano,sfoltita(g,passo)]]){const o=new T.Mesh(q,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;o.matrixAutoUpdate=false;to.add(o)}}
+ if(car.kind)fusi.set(car.kind,[vicino,lontano].map(g=>g.children.map(o=>[o.geometry,o.material])))
  lontano.visible=false;return {vicino,lontano}
 }
