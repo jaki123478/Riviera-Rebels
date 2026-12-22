@@ -1,0 +1,96 @@
+// Mani e avambracci di chi guida, visti da dentro l'auto. Le dita avvolgono davvero la corona del volante:
+// ogni falange viene appoggiata sul tubo, partendo dalle nocche. Modello: WebXR generic hand (Amazon, licenza MIT).
+import * as T from 'three'
+import {glb} from './draco.js'
+import leftUrl from './assets/mani/left.glb'
+import rightUrl from './assets/mani/right.glb'
+const V=(x,y,z)=>new T.Vector3(x,y,z),FING=['index','middle','ring','pinky'],SEG=['phalanx-proximal','phalanx-intermediate','phalanx-distal','tip']
+const smooth=T.MathUtils.smoothstep
+let pores=null
+/** grana della pelle: pieghe e pori leggeri */
+function grain(){
+ if(pores)return pores
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),d=x.createImageData(256,256);let s=7;const r=()=>(s=s*16807%2147483647)/2147483647
+ for(let i=0;i<d.data.length;i+=4){const v=118+r()*46;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
+ x.putImageData(d,0,0);x.globalAlpha=.16;x.strokeStyle='#2a2a2a';for(let i=0;i<520;i++){const a=r()*256,b=r()*256,k=r()*6.28;x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(k)*9,b+Math.sin(k)*9);x.stroke()}
+ pores=new T.CanvasTexture(c);pores.wrapS=pores.wrapT=T.RepeatWrapping;pores.repeat.set(5,5);return pores
+}
+/** Tubo con sezioni ellittiche: rings = [[distanza lungo z, mezza larghezza x, mezzo spessore y]] */
+function sleeve(rings,mat,seg=26){
+ const P=[],U=[],I=[];rings.forEach(([z,a,b],i)=>{for(let k=0;k<=seg;k++){const t=k/seg*Math.PI*2;P.push(Math.cos(t)*a,Math.sin(t)*b,z);U.push(k/seg*3,z*9)}if(i)for(let k=0;k<seg;k++){const o=(i-1)*(seg+1)+k,p=o+seg+1;I.push(o,p,o+1,o+1,p,p+1)}})
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals()
+ const m=new T.Mesh(g,mat);mat.side=T.DoubleSide;return m
+}
+function watch(){
+ const g=new T.Group(),steel=new T.MeshStandardMaterial({color:0xc4c8cc,metalness:1,roughness:.22}),strap=new T.MeshStandardMaterial({color:0x17120f,roughness:.62})
+ g.add(sleeve([[-.011,.0325,.0245],[-.009,.034,.026],[.009,.0345,.0265],[.011,.033,.025]],strap))
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#0d1220';x.arc(128,128,128,0,7);x.fill();x.strokeStyle='#e8ecf0';for(let i=0;i<60;i++){const a=i/60*6.2832,b=i%5?112:98;x.lineWidth=i%5?2:7;x.beginPath();x.moveTo(128+Math.cos(a)*b,128+Math.sin(a)*b);x.lineTo(128+Math.cos(a)*120,128+Math.sin(a)*120);x.stroke()}
+ for(const [a,l,w] of [[-1,62,9],[.6,92,6]]){x.lineWidth=w;x.beginPath();x.moveTo(128,128);x.lineTo(128+Math.cos(a)*l,128+Math.sin(a)*l);x.stroke()}
+ const face=new T.CanvasTexture(c);face.colorSpace=T.SRGBColorSpace
+ const head=new T.Group();const cs=new T.Mesh(new T.CylinderGeometry(.0205,.0215,.0095,40),steel);cs.position.y=.029;const bz=new T.Mesh(new T.TorusGeometry(.0185,.0024,12,40).rotateX(Math.PI/2),steel);bz.position.y=.0342
+ const dl=new T.Mesh(new T.CircleGeometry(.0172,36).rotateX(-Math.PI/2),new T.MeshStandardMaterial({map:face,roughness:.12,metalness:.1}));dl.position.y=.0343;const cr=new T.Mesh(new T.CylinderGeometry(.0028,.0028,.006,14).rotateZ(Math.PI/2),steel);cr.position.set(-.024,.029,0);for(const o of [cs,bz,dl,cr])o.position.y-=.0245;head.add(cs,bz,dl,cr);g.add(head);
+ /** quadrante girato attorno al polso verso chi guida */
+ g.userData.face=f=>{head.position.set(-Math.sin(f)*.0325,Math.cos(f)*.0245,0);head.rotation.z=f};g.userData.face(0);return g
+}
+/**
+ * hub: gruppo fermo col centro sull'asse del volante (x destra, y in alto lungo il piano, z verso chi guida)
+ * turn: gruppo dentro hub che gira col volante. O = {R raggio, rho spessore, w profondità del centro del tubo, phi altezza delle mani}
+ */
+export function hands(hub,turn,O){
+ const skin=new T.MeshPhysicalMaterial({color:0xc58a66,roughness:.52,vertexColors:true,bumpMap:grain(),bumpScale:.35,sheen:.35,sheenRoughness:.5,sheenColor:new T.Color(0x7a2f1c)}),bare=skin.clone(),cloth=new T.MeshStandardMaterial({color:0x15161a,roughness:.72,bumpMap:grain(),bumpScale:.8})
+ bare.vertexColors=false
+ const sides=[]
+ for(const [url,o] of [[leftUrl,-1],[rightUrl,1]])glb.loadAsync(url).then(g=>{
+  const mesh=g.scene.getObjectByProperty('isSkinnedMesh',true),bones=Object.fromEntries(mesh.skeleton.bones.map(b=>[b.name,b])),inv=mesh.skeleton.boneInverses,bind={},rot={}
+  mesh.skeleton.bones.forEach((b,i)=>{const m=inv[i].clone().invert();bind[b.name]=V().setFromMatrixPosition(m);rot[b.name]=new T.Quaternion().setFromRotationMatrix(m)})
+  // colore: nocche e punte più rosate, unghie chiare
+  const mid=bind['middle-finger-phalanx-proximal'],h0=mid.clone().sub(bind.wrist).normalize(),a0=bind['index-finger-phalanx-proximal'].clone().sub(bind['pinky-finger-phalanx-proximal']);a0.addScaledVector(h0,-a0.dot(h0)).normalize()
+  const back0=h0.clone().cross(a0).multiplyScalar(o>0?1:-1) // lato del dorso
+  {const P=mesh.geometry.attributes.position,N=mesh.geometry.attributes.normal,C=new Float32Array(P.count*3),p=V(),n=V(),q=V()
+   if(new T.Vector3(0,0,0).add(bind['thumb-tip']).sub(mid).dot(back0)>0)back0.negate()
+   for(let i=0;i<P.count;i++){p.fromBufferAttribute(P,i).applyMatrix4(mesh.bindMatrix);n.fromBufferAttribute(N,i);let r=0,nail=0
+    for(const f of [...FING.map(f=>f+'-finger-'),'thumb-']){for(const s of f==='thumb-'?['phalanx-distal']:['phalanx-proximal','phalanx-intermediate','phalanx-distal']){q.copy(bind[f+s]);r=Math.max(r,(1-smooth(p.distanceTo(q),.006,.02))*Math.max(0,n.dot(back0)*.6+.4))}
+     const t=bind[f+'tip'],d=t.clone().sub(bind[f+'phalanx-distal']).normalize(),u=q.copy(p).sub(t).dot(d);const side=q.addScaledVector(d,-u).length();if(f!=='thumb-'&&n.dot(back0)>.62&&u>-.0125&&u<.0035&&side<.0095)nail=1}
+    const c=nail?[1.24,1.16,1.12]:[1+r*.07,1-r*.13,1-r*.15];C.set(c,i*3)}
+   mesh.geometry.setAttribute('color',new T.BufferAttribute(C,3))}
+  mesh.material=skin;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true
+  const group=new T.Group();group.add(g.scene);g.scene.traverse(q=>{if(q!==mesh&&!q.isBone&&q!==g.scene){q.position.set(0,0,0);q.quaternion.identity();q.scale.setScalar(1)}});turn.add(group)
+  // assi sul volante: r verso l'esterno, t lungo la corona verso l'alto, z verso chi guida
+  const al=o>0?O.phi:Math.PI-O.phi,r=V(Math.cos(al),Math.sin(al),0),t=V(-Math.sin(al)*o,Math.cos(al)*o,0),n=V(0,0,1),C=V(r.x*O.R,r.y*O.R,O.w)
+  const L=(a,b)=>bind[a].distanceTo(bind[b])
+  // il palmo appoggia davanti e fuori, il polso resta più basso e più vicino a chi guida
+  const h=V().addScaledVector(n,-.8).addScaledVector(t,.5).addScaledVector(r,-.12).normalize(),a=t.clone().addScaledVector(h,-t.dot(h)).normalize(),R=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(h,a,h.clone().cross(a)).multiply(new T.Matrix4().makeBasis(h0,a0,h0.clone().cross(a0)).transpose()))
+  const root=C.clone().addScaledVector(r,O.rho+.0165).addScaledVector(n,.006).sub(mid.clone().sub(bind.wrist).applyQuaternion(R))
+  const pos={},put=(name,p,q)=>{pos[name]=p;const b=bones[name],par=b.parent;b.position.copy(p);b.quaternion.copy(q);if(par?.isBone){b.position.sub(par.position).applyQuaternion(par.quaternion.clone().invert());b.quaternion.premultiply(par.quaternion.clone().invert())}}
+  const world=name=>bind[name].clone().sub(bind.wrist).applyQuaternion(R).add(root),turnTo=(from,to,name)=>new T.Quaternion().setFromUnitVectors(from.clone().applyQuaternion(R).normalize(),to.clone().normalize()).multiply(R).multiply(rot[name])
+  for(const k in bind)put(k,world(k),R.clone().multiply(rot[k]))
+  for(const f of FING){
+   const N=SEG.map(s=>f+'-finger-'+s),p0=world(N[0]),D=p0.clone().sub(C),s=D.dot(t);let be=Math.atan2(-D.dot(n),D.dot(r)),rad=Math.hypot(D.dot(n),D.dot(r)),p=p0
+   for(let i=0;i<3;i++){
+    const len=L(N[i],N[i+1]),want=O.rho+[.0115,.0095,.008][i],cos=(rad*rad+want*want-len*len)/(2*rad*want);be+=cos>=1?0:Math.acos(Math.max(-1,cos));rad=want
+    const e=C.clone().addScaledVector(r,Math.cos(be)*rad).addScaledVector(n,-Math.sin(be)*rad).addScaledVector(t,s*.94),d=e.sub(p).normalize(),q=turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i])
+    put(N[i],p,q);p=p.clone().addScaledVector(d,len);if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))
+   }
+  }
+  // pollice disteso sulla faccia davanti della corona, verso l'alto
+  {const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],dirs=[[.55,-.62,-.3],[.86,-.5,-.12],[.95,-.2,-.24]];let p=world(N[0])
+   dirs.forEach(([u,v,w],i)=>{const d=V().addScaledVector(t,u).addScaledVector(r,v).addScaledVector(n,w).normalize();put(N[i],p,turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i]));p=p.clone().addScaledVector(d,L(N[i],N[i+1]));if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))})}
+  // avambraccio con manica, orologio al polso sinistro
+  const arm=new T.Group();hub.add(arm);const fore=sleeve([[-.014,.0225,.0165],[.0,.0268,.019],[.03,.029,.0205],[.08,.0345,.0265],[.15,.0415,.034],[.3,.046,.041]],bare),cuff=sleeve([[.062,.034,.0265],[.057,.0385,.0305],[.061,.0412,.0335],[.078,.0425,.0348],[.086,.0412,.0338],[.093,.0425,.0352],[.16,.05,.0445],[.34,.064,.058]],cloth);arm.add(fore,cuff)
+  if(o<0){const w=watch();w.position.z=.031;arm.add(w)}
+  for(const m of [fore,cuff])m.receiveShadow=true
+  sides.push({o,arm,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:arm.children[2]})
+ }).catch(e=>console.warn('mani',e))
+ const X=V(),Y=V(),Z=V(),M=new T.Matrix4(),w=V(),e=V()
+ return {skin,bare,cloth,sides,
+  /** gira gli avambracci: dal polso, che segue il volante, al gomito che accompagna */
+  tick(){
+   for(const s of sides){
+    const z=turn.rotation.z;w.copy(s.wrist).applyAxisAngle(Z.set(0,0,1),z)
+    e.set(s.o*O.elbow[0],O.elbow[1],O.elbow[2]).add(X.copy(w).sub(s.wrist).multiplyScalar(.42))
+    Z.copy(e).sub(w).normalize();Y.copy(s.back).applyAxisAngle(X.set(0,0,1),z);Y.addScaledVector(Z,-Y.dot(Z)).normalize();X.copy(Y).cross(Z);M.makeBasis(X,Y,Z);s.arm.quaternion.setFromRotationMatrix(M);s.arm.position.copy(w)
+    if(s.watch){e.set(...O.eye).sub(w);s.watch.userData.face(Math.atan2(-e.dot(X),e.dot(Y))*.72)}
+   }
+  },
+  dress(tone,sleeve,woman){skin.color.setHex(tone);bare.color.setHex(tone);cloth.color.setHex(sleeve);for(const s of sides)if(s.watch)s.watch.scale.setScalar(woman?.86:1)}}
+}

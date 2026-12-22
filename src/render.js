@@ -12,6 +12,7 @@ import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
 import {atmosphere,weather,cityGlow,soaked} from './light.js'
+import {cabin} from './abitacolo.js'
 import {sea,waterUniforms} from './water.js'
 import {skyUniforms} from './light.js'
 const waterTime=skyUniforms.time
@@ -691,6 +692,11 @@ export function engine(canvas){
   }
   if(foot&&player.rest)player.rest(sim.parked.down);else player.drive(v,turn,drift,brake,boost,dt,!area&&!show&&sim?.ay!=null?sim:null)
   {const on=!show&&!area&&!foot&&player.type==='boat',q=VEHICLES[player.kind]?.size;wakes(on,driver.x,driver.z,driver.a,v,q?.hw||1,q?.hl||1,clock0(),dt)}
+  // abitacolo: volante e mani, strumenti e specchietti (solo le auto con il volante separato)
+  if(player.door&&player.cabin===undefined)player.cabin=cabin(player)
+  if(sim)sim.cabin=inside&&!!player.cabin
+  if(player.cabin&&!foot){const c=player.cabin,k=wear+'/'+(settings.sex||'m');if(c.worn!==k){c.worn=k;const f=settings.sex==='f';c.arms.dress(f?0xd09a78:0xc08763,OUTFITS[settings.outfit||0]?.[1]??0x17181c,f)}
+   const go=!show&&!area?navpoint(sim):null;c.tick({on:inside,steer:player.drive.steer||0,dt,sim:show?parade:sim,info:{gas:!show&&!!sim.gas,night:cityGlow.value,where:go?.name||(!area&&sim?.zone)||'',dist:go?.dist||0,odo:12458,crash:shock>.5,near:!foot,lights:!!player.on,brake:!!brake,hand:!!drift}})}
   if(area){
    const paint=settings.paint??0
    for(let i=1;i<foes.length;i++){
@@ -735,12 +741,13 @@ export function engine(canvas){
   if((dressT-=dt||.016)<0){dressT=1.2;dress(scenery)}
   // fuori città non ci sono lampioni: i fari illuminano davvero la strada
  for(const l of beams)l.intensity=player.on?(pos.x<-880?420:60):0
- scenery.userData.cull(camera);if(!area)scenery.userData.land?.(camera,time)
+ scenery.userData.cull(camera,inside&&!!player.cabin);if(!area)scenery.userData.land?.(camera,time)
   scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;ocean.visible=(sim?.inside??-1)<0
   waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)
   // lo specchio serve alla strada bagnata in città e al lago in campagna
   const lake=!area&&scenery.userData.lake,byLake=!!lake&&cfgReflect&&quality>.75&&Math.hypot(cam.x-LAKE.x,cam.z-LAKE.z)<430&&pos.x<-890,level=byLake?LAKE.y:0
   waterUniforms.mirrorOn.value=byLake?1:0
+  if(inside&&player.cabin){road.material.userData.strength.value=0;player.cabin.glass.draw(renderer,scene,camera,[player.cabin.hub,player.cabin.dash.root])}
   const reflect=!area&&cfgReflect&&(pos.x>-890&&soaked.value>.02||byLake)&&quality>.75&&(sim?.inside??-1)<0
   road.material.userData.strength.value=reflect&&!byLake?.88:0
   if(reflect){

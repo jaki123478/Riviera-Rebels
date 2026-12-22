@@ -39,6 +39,7 @@ export function motion(body,wheels,dir=1){
   // Raggio ruota 0.34 m: giri realistici; sterzo morbido e ridotto ad alta velocità
   spin=(spin+v*dt/.34)%(Math.PI*2)
   steer+=((turn*.42/(1+Math.abs(v)/25))-steer)*Math.min(1,dt*9)
+  drive.steer=steer
   wheels.forEach((w,i)=>{w.rotation.x=-spin*dir;w.rotation.y=i<2?-steer:0})
   // molle e ammortizzatori: il corpo si appoggia, supera di poco e torna
   const lean=g?-g.ay*.0036:-turn*Math.min(Math.abs(v)/30,1)*.045,dive=g?-g.ax*.0029:-acc*.0022+(brake?.012:0),h=Math.min(dt,.033)

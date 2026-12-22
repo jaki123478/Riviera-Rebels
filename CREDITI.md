@@ -111,3 +111,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Voci
 - Le voci dei personaggi sono sintetiche, generate con intelligenza artificiale (Supertonic 3, licenza OpenRAIL-M, https://github.com/supertone-inc/supertonic) tramite tools/registra_voci.py. Nessuna voce di persona reale è stata copiata.
+
+## Interni delle auto
+- Mani di chi guida: "WebXR generic hand" di Amazon, licenza MIT (testo in src/assets/mani/LICENSE.md) — https://github.com/immersive-web/webxr-input-profiles

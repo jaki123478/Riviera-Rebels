@@ -976,6 +976,7 @@ function dashboard(){
  const peer=city?nearPeer():null,spot=city?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
  const btn=city?'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
+ document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
  {const h=city&&sim.heist,e=$('#heist');e.hidden=!h;if(h){e.classList.toggle('off',!h.held);e.style.setProperty('--k',Math.min(100,h.t/h.need*100)+'%');const t=(h.held?'Riempie il borsone · ':'Tienilo sotto tiro! · ')+cr(h.took);if(e.firstChild?.data!==t)e.innerHTML=t+'<i></i>'}}
  $('#center').textContent=wait>0?Math.ceil(wait):run&&sim.time<.72?'VIA!':''
@@ -989,6 +990,7 @@ function dashboard(){
  const fuel=(sim.fuel??100)/100,fb=$('#fuel');fb.hidden=!!run;fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
  const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
  $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
+ sim.zone=$('#district').textContent.split(' · ')[0]
  const hint=$('#hint')
  hint.hidden=sim.time>hintUntil
  if(!hint.hidden){
@@ -1048,7 +1050,7 @@ function step(dt){
  if(screen==='film'){film+=dt;introTick(film);if(film>=INTRO_LEN){show('title')}}else if(introOn)introStop()
  const drive=screen==='drive'&&!document.getElementById('room').open
  if(document.getElementById('room').open)return
- const cmd=input()
+ const cmd=input();if(sim)sim.gas=(cmd.gas||cmd.throttle||0)>.1
  if(sim&&!run){sim.phone=phoneOpen()&&!!sim.parked?(phoneView==='call'?2:1):0;const on=drive&&sim.armed>0&&!!sim.parked&&(sim.raise||0)>.55;if(on){const r=(9+Math.min(42,spread(sim,ARMS[sim.arms.gun])*430)).toFixed(0);if($('#cross').dataset.r!==r){$('#cross').dataset.r=r;$('#cross').style.setProperty('--r',r+'px')}}if(drive&&sim.parked&&ARMS[sim.arms.gun].auto&&sim.armed>0&&(trigger||keys.has('KeyQ')))sim.fire();if($('#cross').hidden===on)$('#cross').hidden=!on}else $('#cross').hidden=true
  {const c=$('#cross'),m=!run&&sim?sim.killMark>0?'2':sim.hitMark>0?'1':'':'';if(c.dataset.hit!==m)c.dataset.hit=m;const o=!run&&sim?.over||'';if(c.dataset.over!==o)c.dataset.over=o}
   chat.tick()

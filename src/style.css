@@ -328,3 +328,7 @@ body.phone #sub{display:none}
 #lobby label{display:flex;gap:10px;align-items:center;flex:1}#lobby input{flex:1;min-width:120px;padding:.65em;border:1px solid #ffffff2e;border-radius:3px;background:#252640;color:#fff;font:600 15px Base,sans-serif;user-select:text}
 #lobby .note{min-height:1.4em;color:#ffd23e;font:600 14px Base,sans-serif}
 #phone .apps.contacts,#phone .apps.races,#phone .apps.online,#phone .apps.jobs{max-height:360px;overflow-y:auto;scrollbar-width:none;flex-shrink:1;min-height:0}
+
+/* dentro l'auto parla il cruscotto: niente tachimetro sovrapposto, e la mappa lascia libero lo specchietto sinistro */
+body.cabina:not([data-input=touch]) #dial{display:none}
+body.cabina:not([data-input=touch]) #map{left:auto;right:3.3vw}

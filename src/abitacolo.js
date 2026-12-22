@@ -1,0 +1,43 @@
+// Abitacolo della Ferrari visto da dentro: volante che gira con le mani, strumenti e specchietti. Misure prese dal modello.
+import * as T from 'three'
+import {hands} from './mani.js'
+import {gauges} from './strumenti.js'
+import {mirrors} from './specchi.js'
+import {texture} from './geo.js'
+// stemma al centro del volante: cavallo rampante stilizzato su fondo giallo, col tricolore in alto
+function badge(){return texture(256,256,c=>{c.fillStyle='#f4c60e';c.fillRect(0,0,256,256);[['#0b8a3c',0],['#f2f2f2',1],['#c8201c',2]].forEach(([k,i])=>{c.fillStyle=k;c.fillRect(66+i*41.5,26,42,17)})
+ c.fillStyle='#0c0b09';c.translate(128,140);c.beginPath();c.moveTo(-6,78);c.bezierCurveTo(-4,58,-16,48,-22,34);c.bezierCurveTo(-32,12,-20,-6,-6,-20);c.bezierCurveTo(2,-32,4,-46,-2,-60);c.lineTo(8,-74);c.lineTo(12,-84);c.lineTo(18,-74);c.bezierCurveTo(28,-68,38,-58,44,-48);c.lineTo(38,-40);c.lineTo(24,-46);c.bezierCurveTo(26,-32,26,-22,24,-14);c.bezierCurveTo(38,-22,50,-26,62,-20);c.lineTo(56,-4);c.lineTo(50,-6);c.lineTo(52,-14);c.bezierCurveTo(42,-14,32,-6,24,2);c.bezierCurveTo(38,2,48,6,56,16);c.lineTo(48,28);c.lineTo(43,25);c.lineTo(46,17);c.bezierCurveTo(36,12,24,14,14,18);c.bezierCurveTo(10,30,16,40,24,46);c.lineTo(16,66);c.lineTo(22,76);c.lineTo(10,78);c.lineTo(8,64);c.lineTo(10,50);c.bezierCurveTo(2,46,-2,44,-6,42);c.bezierCurveTo(0,54,6,62,2,72);c.lineTo(6,80);c.closePath();c.fill()
+ c.beginPath();c.moveTo(-26,24);c.bezierCurveTo(-46,22,-52,2,-42,-14);c.bezierCurveTo(-36,-26,-46,-34,-52,-38);c.bezierCurveTo(-34,-40,-26,-26,-32,-12);c.bezierCurveTo(-36,0,-32,8,-22,10);c.closePath();c.fill()})}
+export const CABIN={
+ axis:[-.346,.799,-.346],tilt:.349, // centro del volante e inclinazione del suo piano (20°)
+ rim:{R:.169,rho:.0165,w:-.0155,phi:.17,elbow:[.235,-.1,.33],eye:[-.024,.065,.584]},
+ lock:1.45,  // quanto gira al massimo il volante, in radianti
+ ratio:4.2   // giri di volante per ogni grado delle ruote
+}
+/** null se il modello non ha un volante separato o non è ancora pronto */
+export function cabin(car){
+ const sw=car.root.getObjectByName('steering_wheel');if(!sw)return null
+ let body=sw;while(body.parent!==car.root)body=body.parent
+ const C=CABIN,hub=new T.Group(),turn=new T.Group();hub.position.set(...C.axis);hub.rotation.x=-C.tilt;hub.add(turn);body.add(hub);body.updateWorldMatrix(true,true);turn.attach(sw)
+ const arms=hands(hub,turn,C.rim),dash=gauges(body,{dial:[-.3455,.8215,-.6805],r:.0515,left:[-.4715,.7925,-.6635],right:[-.2195,.7925,-.6635],w:.116,h:.0815,tilt:.171}),door=car.door||body,was=door.rotation.y;door.rotation.y=0
+ const by=n=>body.getObjectByName(n),chrome=by('chrome'),left=by('chrome_door')||chrome
+ {const g=new T.Mesh(new T.CircleGeometry(.0205,40),new T.MeshStandardMaterial({map:badge(),roughness:.3,metalness:.1}));g.position.set(0,0,.0105);turn.add(g)}
+ const glass=mirrors(body,[
+  {mesh:chrome,box:[[-.126,1.063,-.302],[.112,1.119,-.27]],n:[-.133,.015,.991],from:[0,1.12,2.35],dir:[0,-.035,1],fov:11.5,w:640,h:160,hide:true},
+  {mesh:left,box:[[-1.118,.806,-.464],[-.945,.917,-.38]],n:[.441,.013,.897],from:[-1.04,.92,-.4],dir:[-.13,-.045,1],fov:21,w:384,h:240},
+  {mesh:chrome,box:[[.945,.806,-.464],[1.118,.917,-.38]],n:[-.441,.012,.897],from:[1.04,.92,-.4],dir:[.13,-.045,1],fov:21,w:384,h:240}])
+ door.rotation.y=was
+ // pelle e plastiche nere, come nella vera: solo dentro l'abitacolo
+ const dark=new Map();body.traverse(o=>{if(o.isMesh&&/^(leather|interior_light|interior_dark|steering_leather|steering_column|plastic_gray|carpet)(_door)?$/.test(o.name)&&o.material.color){if(!dark.has(o.material)){const m=o.material.clone();m.color.multiplyScalar(/leather/.test(o.name)?.3:.42);dark.set(o.material,m)}o.userData.day=o.material;o.userData.dark=dark.get(o.material)}})
+ const lining=[];body.traverse(o=>{if(o.userData.dark)lining.push(o)})
+ let theta=0,inside=null
+ return {hub,turn,arms,dash,glass,body,
+  /** s = {on: visuale interna, steer: angolo delle ruote, dt, sim, info} */
+  tick({on,steer,dt,sim,info}){
+   theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta
+   if(on!==inside){inside=on;for(const o of lining)o.material=on?o.userData.dark:o.userData.day;for(const s of arms.sides)s.group.visible=s.arm.visible=on}
+   for(const s of arms.sides)s.group.visible=s.arm.visible=on
+   dash.root.visible=true;if(on||info.near)dash.tick(sim,dt,info);if(on)arms.tick()
+   if(!on)glass.show(false)
+  }}
+}
