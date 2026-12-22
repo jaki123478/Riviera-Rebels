@@ -8,6 +8,7 @@ import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
 let bad=0;const ok=(n,c,x='')=>{console.log(c?'ok ':'NO ',n,x);if(!c)bad++}
+{let q=20261222;Math.random=()=>(q=q*48271%2147483647)/2147483647}
 const mk=()=>{const d=new Drive(()=>{});for(const p of d.peds){p.placed=true;p.x=-800;p.z=-700}d.updatePeds=()=>{};return d}
 const E=(d,t)=>.5*1450*(d.v**2+d.vx**2)+.5*t.m*((t.free?.vx||0)**2+(t.free?.vz||0)**2)
 // tamponamento di un'auto ferma
@@ -103,6 +104,8 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  ok('storia e contratti completabili',done===STORY.length+6,done);ok('armi in premio',data.arms.own.length===4&&!!data.ending,data.ending)}
 // sparatoria vera: tre nemici avanzano, sparano e si possono abbattere
 {const d=mk();d.traffic=[];d.parked={x:-124,z:-300,a:0};d.x=-124;d.z=-290;const data={story:2,credits:0,arms:d.arms};d.story={m:STORY[2],i:1};for(let i=0;i<10;i++)storyStep(d,data,1/120);let hurt=0,T=0
- for(;T<120*60&&d.actors.some(a=>a.foe&&!a.down);T++){const f=d.actors.filter(a=>a.foe&&!a.down).sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0];d.look=Math.atan2(f.x-d.x,d.z-f.z);d.arms.ammo.beretta=99;if(Math.hypot(f.x-d.x,f.z-d.z)<30)d.fire();const h=d.hp;d.step(1/120,{});hurt=Math.max(hurt,h-d.hp);d.hp=Math.max(d.hp,40)}
- ok('sparatoria con la banda',T<120*60&&hurt>0,(T/120).toFixed(1)+' s, colpo piu forte '+hurt.toFixed(1))}
+ // prima 10 s senza rispondere al fuoco: devono avvicinarsi e colpire; poi si risponde
+ for(let i=0;i<1200;i++){const h=d.hp;d.step(1/120,{});hurt+=Math.max(0,h-d.hp);d.hp=100}
+ for(;T<120*60&&d.actors.some(a=>a.foe&&!a.down);T++){const f=d.actors.filter(a=>a.foe&&!a.down).sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0];d.look=Math.atan2(f.x-d.x,d.z-f.z);d.arms.ammo.beretta=99;if(Math.hypot(f.x-d.x,f.z-d.z)<30)d.fire();d.step(1/120,{});d.hp=100}
+ ok('sparatoria con la banda',T<120*60&&hurt>0,(T/120).toFixed(1)+' s, danni in 10 s '+hurt.toFixed(1))}
 console.log(bad?'FALLITI '+bad:'TUTTO OK')
