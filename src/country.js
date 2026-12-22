@@ -6,6 +6,7 @@ import {roadMaterial,cityGlow} from './light.js'
 import {glb} from './draco.js'
 import {woods,grass} from './woods.js'
 import {photo,std,model,clock} from './landkit.js'
+import {lakeWater} from './water.js'
 import {heights,hill,roads,along,rails,houses,parapet,fbm,CHURCH,LAKE,VILLAGE,FLATS,CELL,GX,GZ,NX,NZ,EDGE,HALFROAD} from './hills.js'
 
 // ---- superfici con texture a misura reale ----
@@ -85,7 +86,7 @@ function tarmac(group){
   }
  })
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals()
- const m=new T.Mesh(g,roadMaterial(false));m.receiveShadow=true;group.add(m)
+ const m=new T.Mesh(g,roadMaterial());m.receiveShadow=true;group.add(m)
  group.add(edge.mesh(std({map:photo('roccia_d'),normalMap:photo('roccia_n',false),color:0x9c958a,side:T.DoubleSide,roughness:1}),false))
  group.add(paint.mesh(std({color:0xd9d6cc,roughness:.7,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}),false))
  // guardrail in lamiera a doppia onda
@@ -95,19 +96,6 @@ function tarmac(group){
  const d=new T.Object3D(),R=[bar,post].map(q=>{const i=new T.InstancedMesh(q,steel,rails.length);i.castShadow=true;i.frustumCulled=false;group.add(i);return i})
  // la faccia ondulata guarda verso la strada
  rails.forEach(([x,z,a,y,pitch,e],i)=>{d.position.set(x,y,z);d.rotation.set(e>0?-pitch:pitch,-a+(e>0?Math.PI:0),0,'YXZ');d.updateMatrix();for(const q of R)q.setMatrixAt(i,d.matrix)})
-}
-
-// ---- lago ----
-function lake(group){
- const n=256,wave=texture(n,n,c=>{
-  const im=c.createImageData(n,n),f=(x,y)=>{let h=0;for(const [a,b,k,p] of [[2,1,1,0],[-1,3,.8,1],[4,-2,.5,2],[3,5,.4,4],[-6,2,.3,1.5],[7,6,.22,3],[-5,9,.18,5]])h+=Math.sin((x*a+y*b)/n*6.2832+p)*k;return h}
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++)im.data.set([128+(f(x+1,y)-f(x-1,y))*190,128+(f(x,y+1)-f(x,y-1))*190,255,255],(y*n+x)*4)
-  c.putImageData(im,0,0)
- })
- wave.colorSpace=T.NoColorSpace;wave.wrapS=wave.wrapT=T.RepeatWrapping;wave.repeat.set(26,26)
- const m=new T.Mesh(new T.CircleGeometry(LAKE.r+14,72),new T.MeshPhysicalMaterial({color:0x123a40,roughness:.07,metalness:0,ior:1.33,normalMap:wave,normalScale:new T.Vector2(.22,.22),envMapIntensity:1.3}))
- m.rotation.x=-Math.PI/2;m.position.set(LAKE.x,LAKE.y,LAKE.z);m.receiveShadow=true;group.add(m)
- return t=>wave.offset.set(t*.012%1,t*.007%1)
 }
 
 // ---- borgo e belvedere ----
@@ -190,6 +178,7 @@ function borgo(group){
 /** Aggiunge la campagna alla scena; restituisce l'aggiornamento per fotogramma (telecamera, tempo) */
 export function country(group,renderer){
  const all=new T.Group();group.add(all);land(all);tarmac(all)
- const a=lake(all),b=borgo(all),c=woods(all,renderer),e=grass(all)
- return (cam,t)=>{clock.value=t;a(t);b();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
+ const water=lakeWater(),b=borgo(all),c=woods(all,renderer),e=grass(all)
+ all.add(water);group.userData.lake=water
+ return (cam,t)=>{clock.value=t;b();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
 }

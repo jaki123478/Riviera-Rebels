@@ -4,6 +4,7 @@ import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
 import {country} from './country.js'
+import {fleet} from './boats.js'
 import {EXITS,GAP} from './hills.js'
 import {park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
@@ -105,13 +106,6 @@ function asphalt(group,vertices,uv){
  const mesh=new T.Mesh(g,roadMaterial())
  mesh.receiveShadow=true;group.add(mesh)
 }
-function yacht(b,x,z,h){
- b.box(x,.25,z,2.7,.87,8.4,cream,0,true)
- b.box(x,.96,z,1.94,.76,4,0x483954)
- b.box(x,1.44,z,.14+h*.006,h*2,.14,cream)
- b.tri([x,1.42,z-.16],[x,1.42+h,z],[x,1.42,z-3.6],0xf3b599)
- b.tri([x,1.56,z+.23],[x,2+h*.83,z+.15],[x,1.56,z+3.4],0xe8a39b)
-}
 function skyline(group,r){
  const side=new Batch()
  for(let n=0;n<128;n++){
@@ -124,6 +118,7 @@ function skyline(group,r){
  group.add(side.make())
 }
 export function city(group,renderer){
+ const boats=[]
  const r=seeded(1327),b=new Batch(),f=new Batch(),trees=[],lights=[new Batch(),new Batch()]
  const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
  const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
@@ -207,7 +202,7 @@ export function city(group,renderer){
    b.box(15,.66,z,.52,1.12,.52,0xc69387)
    for(let j=1;j<12;j++)b.box(15,.6,z+j*.5,.062,.77,.062,black)
    b.box(15,1.29,z,.41,.26,.41,0xffb856)
-   if(r()<.14)yacht(b,27+r()*45,z,7+r()*8)
+   if(r()<.14)boats.push([32+r()*55,z,.75+r()*.5])
  }
  for(let i=0;i<32;i++){
    const x=36+r()*162,z=-423-r()*220
@@ -229,6 +224,7 @@ export function city(group,renderer){
    coin.userData.y=ground(x,z);coin.position.set(x,2,z);group.add(coin);coins.push(coin)
  }
  group.userData.land=country(group,renderer)
+ group.add(group.userData.boats=fleet(boats))
  return (time,collected)=>{
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})
@@ -236,6 +232,7 @@ export function city(group,renderer){
 }
 
 export function course(group,t){
+ const boats=[]
  const b=new Batch(),f=new Batch(),trees=[],r=seeded(191+t.id),p=t.sample,L=t.L
  const v=[],uv=[]
  const pos=(s,x,y)=>{const a=p(s,x);return [a.x,a.y+y,a.z]}
@@ -282,7 +279,7 @@ export function course(group,t){
        for(const y of [.91,2.07])b.quad(pivot(-k*.66,y),pivot(-k*.08,y),pivot(k*.68,1.49),pivot(0,1.49),0xffad27)
      }
    }
-   if(s%104===0){const q=p(s,48);yacht(b,q.x,q.z,11)}
+   if(s%104===0){const q=p(s,48);boats.push([q.x,q.z,1])}
  }
  for(let i=0;i<24;i++)for(let row=0;row<3;row++)
    band(row*.58,row*.58+.58,(i-12)*.58,(i-11)*.58,.026,.026,(i+row)%2?cream:black)
@@ -297,6 +294,7 @@ export function course(group,t){
    billboard.position.set(...pos(s,0,6.61));billboard.rotation.y=-p(s).a;group.add(billboard)
  }
  asphalt(group,v,uv);group.add(b.make(),f.make(facade()));placeTrees(group,trees)
+ if(boats.length)group.add(group.userData.boats=fleet(boats))
  skyline(group,r)
  return ()=>{}
 }

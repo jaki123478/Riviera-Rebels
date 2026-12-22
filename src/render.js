@@ -10,7 +10,9 @@ import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
-import {atmosphere,weather,cityGlow} from './light.js'
+import {atmosphere,weather,cityGlow,soaked} from './light.js'
+import {sea,waterUniforms} from './water.js'
+import {LAKE} from './hills.js'
 import {finish} from './finish.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
@@ -161,6 +163,7 @@ export function engine(canvas){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,2300)
+ const ocean=sea();scene.add(ocean)
  const reflected=new T.PerspectiveCamera(),buffer=new T.WebGLRenderTarget(440,248)
  let road
  const scenery=new T.Group(),others=new T.Group()
@@ -329,7 +332,7 @@ export function engine(canvas){
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
    road=scenery.children.find(o=>o.material?.userData?.mirror)
-   road.material.userData.mirror.value=buffer.texture
+   road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
   }
   for(const f of foes)others.remove(f.root)
@@ -672,19 +675,24 @@ export function engine(canvas){
   // fuori città non ci sono lampioni: i fari illuminano davvero la strada
  for(const l of beams)l.intensity=player.on?(pos.x<-880?420:60):0
  scenery.userData.cull(camera);if(!area)scenery.userData.land?.(camera,time)
-  const reflect=!area&&cfgReflect&&pos.x>-890&&quality>.75&&(sim?.inside??-1)<0
-  road.material.userData.strength.value=reflect?.88:0
+  scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;ocean.visible=(sim?.inside??-1)<0
+  waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)
+  // lo specchio serve alla strada bagnata in città e al lago in campagna
+  const lake=!area&&scenery.userData.lake,byLake=!!lake&&cfgReflect&&quality>.75&&Math.hypot(cam.x-LAKE.x,cam.z-LAKE.z)<430&&pos.x<-890,level=byLake?LAKE.y:0
+  waterUniforms.mirrorOn.value=byLake?1:0
+  const reflect=!area&&cfgReflect&&(pos.x>-890&&soaked.value>.02||byLake)&&quality>.75&&(sim?.inside??-1)<0
+  road.material.userData.strength.value=reflect&&!byLake?.88:0
   if(reflect){
-   road.visible=false
+   road.visible=ocean.visible=false;if(lake)lake.visible=false
    reflected.copy(camera)
-   reflected.position.y=-cam.y
-   reflected.lookAt(aim.x,-aim.y,aim.z)
+   reflected.position.y=2*level-cam.y
+   reflected.lookAt(aim.x,2*level-aim.y,aim.z)
    renderer.setRenderTarget(buffer)
    renderer.shadowMap.autoUpdate=false
    renderer.render(scene,reflected)
    renderer.setRenderTarget(null)
    renderer.shadowMap.autoUpdate=true
-   road.visible=true
+   road.visible=ocean.visible=true;if(lake)lake.visible=true
   }
   if(quality>.75)draw(scene,camera,boost&&!settings.calm,time)
   else renderer.render(scene,camera)

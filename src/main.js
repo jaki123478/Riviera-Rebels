@@ -372,7 +372,7 @@ function action(id,dir=1){
   if(sim.job){sim.tell('CONSEGNA IN CORSO');break}
   show('store');break
  case 'item':if(places[shop].room){item+=dir;show('store','item');break}
-  item=mod(item+dir,shop===0?models.length:shop===6?armList.length:3);show('store','item');break
+  item=mod(item+dir,shop===0?models.length:shop===6?armList.length:shop===1?jobs.length:3);show('store','item');break
  case 'eat0':case 'eat1':case 'eat2':{
   const m=MENU[desk]?.[id[3]];if(!m)break
   if(sim.hp>=100)sim.tell('SEI SAZIO',1.6);else if(data.credits<m[1])sim.tell('FONDI INSUFFICIENTI');else{data.credits-=m[1];sim.hp=Math.min(100,sim.hp+m[2]);sim.tell(m[0].toUpperCase()+' · SALUTE +'+m[2],2);sound.effect('lap');save()}

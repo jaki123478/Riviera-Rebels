@@ -17,23 +17,22 @@ export const dayClock={t:.735,len:480}
 export const cityGlow={value:.55},duskGlow={value:1}
 /** meteo: rain va da 0 (asciutto) a 1 (temporale); left = secondi al prossimo cambio */
 export const weather={rain:0,want:0,left:110}
+/** acqua rimasta sull'asfalto: sale con la pioggia e si asciuga in circa un minuto e mezzo */
+export const soaked={value:0}
 const rainy={value:0},GREY=new T.Color(0x59626e),DARK=new T.Color(0x0a0c12)
 const smooth=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)}
 const C=h=>new T.Color(h),SUNSET=C(0xffbf89),NOON=C(0xfff3e2),MOON=C(0x8ea6ff),HEMI_DUSK=C(0xfff1e0),HEMI_DAY=C(0xe8f1ff),HEMI_NIGHT=C(0x6a7cc4),FOG_DUSK=C(0xc8a08a),FOG_DAY=C(0xb8c9dc),FOG_NIGHT=C(0x0b0e1a)
-export function atmosphere(scene,renderer){
- maxAniso=renderer.capabilities.getMaxAnisotropy();for(const t of photos){t.anisotropy=maxAniso;t.needsUpdate=true}
- const sky=new T.Mesh(new T.SphereGeometry(1600,48,24),new T.ShaderMaterial({
-  uniforms:{time:{value:0},sun:{value:sun},hdri:{value:null},hasHdri:{value:0},day:{value:0},night:{value:0},rain:rainy},side:T.BackSide,depthWrite:false,
-  vertexShader:`varying vec3 ray;
-  void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform float time;uniform vec3 sun;uniform float day,night,rain;uniform sampler2D hdri;uniform float hasHdri;varying vec3 ray;
+/** stato del cielo, condiviso con l'acqua che lo riflette */
+export const skyUniforms={time:{value:0},sun:{value:sun},day:{value:0},night:{value:0},rain:rainy}
+/** GLSL: colore lineare del cielo nella direzione r; fine=1 aggiunge le stelle */
+export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,rain;
   float hash(vec2 p){vec3 u=fract(vec3(p.xyx)*.1031);u+=dot(u,u.yzx+33.33);return fract((u.x+u.y)*u.z);}
   float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
   float fbm(vec2 p){return noise(p)*.51+noise(p*2.15)*.27+noise(p*4.3)*.14+noise(p*9.4)*.08;}
-  void main(){
-    vec3 r=normalize(ray);float h=max(r.y,0.);
+  vec3 skyAt(vec3 r,float fine){
+    float h=max(r.y,0.);
     float d=distance(sun,r);
-    float side=distance(normalize(r.xz),normalize(sun.xz));
+    float side=distance(normalize(r.xz+1e-5),normalize(sun.xz));
     vec3 c=mix(vec3(1.,.34,.16),vec3(.85,.138,.26),smoothstep(.0,.2,h));
     c=mix(c,vec3(.20,.197,.405),smoothstep(.065,.38,h));
     c=mix(c,vec3(.018,.056,.186),smoothstep(.28,.65,h));
@@ -52,7 +51,7 @@ export function atmosphere(scene,renderer){
     c=mix(c,dc,day);
     vec3 nc=mix(vec3(.07,.08,.16),vec3(.008,.012,.035),smoothstep(0.,.45,h));
     nc=mix(nc,vec3(.04,.045,.07),layer*.6);
-    nc+=vec3(step(.9975,hash(floor(r.xz/(h+.15)*300.)))*smoothstep(.04,.25,h)*(1.-layer));
+    if(fine>.5)nc+=vec3(step(.9975,hash(floor(r.xz/(h+.15)*300.)))*smoothstep(.04,.25,h)*(1.-layer));
     vec3 moon=normalize(vec3(-sun.x,max(.35,-sun.y),-sun.z));
     nc=mix(nc,vec3(.92,.93,1.),1.-smoothstep(.028,.031,distance(r,moon)));nc+=vec3(.12,.14,.22)*exp(-distance(r,moon)*9.);
     c=mix(c,nc,night);
@@ -60,19 +59,19 @@ export function atmosphere(scene,renderer){
     c=mix(c,(vec3(.33,.36,.41)*(1.-night*.86))*(.7+.6*fbm(uv*.7+time*.02))*(1.-.25*day*h),rain*.93);
     float ridge=(fbm(r.xz*9.)*.095+.019)*smoothstep(.05,.46,side);
     c=mix(c,mix(mix(vec3(.37,.19,.32)+vec3(.4,.13,.06)*exp(-side*3.),vec3(.33,.4,.47),day),vec3(.025,.028,.05),night),1.-smoothstep(ridge-.002,ridge,h));
-    if(r.y<.0){
-      vec2 s=r.xz/(-r.y+.007);
-      float glint=noise(s*vec2(9.,42.)+time*.65)*.46+noise(s*vec2(2.,19.)-time*.52)*.54;
-      c=mix(vec3(.29,.169,.31),vec3(.03,.07,.17),smoothstep(.0,.22,-r.y));
-      c+=(glint-.4)*.17;
-      c+=vec3(1.,.38,.074)*exp(-side*4.)*(.25+glint);
-      c+=vec3(1.,.65,.24)*smoothstep(.38,.66,glint-side*1.6)*exp(-side*4.);
-      c=mix(c,vec3(.05,.17,.29)+(glint-.4)*.1,day*.85);
-      c=mix(c,vec3(.008,.014,.035)+(glint-.4)*.025,night);
-    }
-    vec3 lin=pow(max(c,vec3(0.)),vec3(2.2));
-    if(hasHdri>.5&&r.y>=-.004){vec2 e=vec2(atan(r.z,r.x)*.1591+.5,asin(clamp(r.y,-1.,1.))*.3183+.5);lin=texture2D(hdri,e).rgb;}
-    gl_FragColor=vec4(lin,1.);
+    return pow(max(c,vec3(0.)),vec3(2.2));
+  }
+`
+export function atmosphere(scene,renderer){
+ maxAniso=renderer.capabilities.getMaxAnisotropy();for(const t of photos){t.anisotropy=maxAniso;t.needsUpdate=true}
+ const sky=new T.Mesh(new T.SphereGeometry(1600,48,24),new T.ShaderMaterial({
+  uniforms:skyUniforms,side:T.BackSide,depthWrite:false,
+  vertexShader:`varying vec3 ray;
+  void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:SKY+`varying vec3 ray;
+  void main(){
+    vec3 r=normalize(ray);r.y=max(r.y,.004);
+    gl_FragColor=vec4(skyAt(normalize(r),1.),1.);
     #include <colorspace_fragment>
   }`
  }))
@@ -84,7 +83,6 @@ export function atmosphere(scene,renderer){
  new RGBELoader().load(skyUrl,hdr=>{
   hdr.mapping=T.EquirectangularReflectionMapping
   const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(hdr).texture;pm.dispose()
-  sky.material.uniforms.hdri.value=hdr;sky.material.uniforms.hasHdri.value=0
  })
  scene.add(sky)
  const key=new T.DirectionalLight(0xffbf89,3.55)
@@ -105,7 +103,7 @@ export function atmosphere(scene,renderer){
  drops.frustumCulled=false;scene.add(drops)
  return (cam,time,pos,dt,town=true,indoor=false)=>{
    if(dt&&town){weather.left-=dt;if(weather.left<=0){weather.want=weather.want?0:.6+Math.random()*.4;weather.left=weather.want?70+Math.random()*60:170+Math.random()*160}weather.rain+=Math.sign(weather.want-weather.rain)*Math.min(Math.abs(weather.want-weather.rain),dt/9)}
-   const wet=rainy.value=town?weather.rain:0;drops.visible=wet>.02&&!indoor
+   const wet=rainy.value=town?weather.rain:0;soaked.value=town?Math.max(wet,soaked.value-(dt||0)/90):0;drops.visible=wet>.02&&!indoor
    if(drops.visible){const u=drops.material.uniforms;u.time.value=time%1000;u.cam.value.copy(cam.position)}
    sky.position.copy(cam.position);sky.material.uniforms.time.value=time
    // avanza l'ora e muove il sole: sorge dalla parte della città, tramonta sul mare
@@ -118,7 +116,7 @@ export function atmosphere(scene,renderer){
    const moonUp=sun.y<-.02,ld=moonUp?V(-sun.x,Math.max(.35,-sun.y),-sun.z).normalize():sun
    key.intensity=moonUp?.5*night:3.55*Math.min(1,Math.max(0,sun.y*7+.25))*(1-day*.1)
    key.color.copy(moonUp?MOON:SUNSET.clone().lerp(NOON,day))
-   key.target.position.copy(pos);key.position.copy(pos).addScaledVector(ld,70)
+   atmosphere.key=key;key.target.position.copy(pos);key.position.copy(pos).addScaledVector(ld,70)
    hemi.intensity=.55*dusk+.95*day+.16*night;hemi.color.copy(HEMI_DUSK.clone().lerp(HEMI_DAY,day).lerp(HEMI_NIGHT,night))
    fill.intensity=.35*dusk+.3*day+.04*night
    scene.fog.color.copy(FOG_DUSK.clone().lerp(FOG_DAY,day).lerp(FOG_NIGHT,night))
@@ -130,8 +128,7 @@ export function atmosphere(scene,renderer){
  }
 }
 
-/** puddles=false: pozzanghere solo quando piove */
-export function roadMaterial(puddles=true){
+export function roadMaterial(){
  const rand=seeded(88)
  const tex=texture(512,512,c=>{
    const d=c.createImageData(512,512)
@@ -149,16 +146,15 @@ export function roadMaterial(puddles=true){
  // Asfalto fotoscansionato Poly Haven (CC0): colore, normal map e ruvidità reali
  const mat=new T.MeshStandardMaterial({color:0xb8b4b0,roughness:1,metalness:0,map:photo(asphaltUrl,true,'color'),normalMap:photo(asphaltN,false,'normal'),roughnessMap:photo(asphaltR,false,'roughness'),normalScale:new T.Vector2(1.4,1.4),side:T.DoubleSide})
  mat.userData.noise=tex
- mat.customProgramCacheKey=()=>'strada'+puddles
  mat.userData.mirror={value:null}
  mat.userData.strength={value:0}
  mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;')
    shader.uniforms.mirror=mat.userData.mirror
-   shader.uniforms.strength=mat.userData.strength;shader.uniforms.dusk=duskGlow;shader.uniforms.rainy=rainy
+   shader.uniforms.strength=mat.userData.strength;shader.uniforms.dusk=duskGlow;shader.uniforms.rainy=soaked
    const wetFn='float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}float wetAt(vec2 p){float n=vn(p*.045)*.6+vn(p*.13)*.3+vn(p*.5)*.1;return smoothstep(.52,.62,n);}\n'
    shader.fragmentShader='varying vec3 wp; uniform mat4 projectionMatrix; uniform sampler2D mirror; uniform float strength; uniform float dusk; uniform float rainy;\n'+wetFn+shader.fragmentShader
-    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat wet=max(wetAt(wp.xz)*'+(puddles?'1.':'rainy')+',rainy*(.55+.45*wetAt(wp.xz*1.7+9.)));roughnessFactor=mix(roughnessFactor,.08,wet);diffuseColor.rgb*=mix(1.,.55,wet);')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat wet=max(wetAt(wp.xz)*smoothstep(0.,.45,rainy),rainy*(.55+.45*wetAt(wp.xz*1.7+9.)));roughnessFactor=mix(roughnessFactor,.08,wet);diffuseColor.rgb*=mix(1.,.55,wet);')
     .replace('#include <opaque_fragment>',`
      vec3 rd=normalize(wp-cameraPosition);
      float n=texture2D(map,wp.xz*.08).g;
@@ -172,7 +168,7 @@ export function roadMaterial(puddles=true){
      vec2 ripple=(texture2D(map,wp.xz*vec2(.12,.027)).rg-.2);
      suv+=vec2(.006,.17)*ripple;
      vec3 reflectCol=texture2D(mirror,suv).rgb*.42+texture2D(mirror,suv+vec2(.002,.05)).rgb*.33+texture2D(mirror,suv-vec2(.001,.043)).rgb*.25;
-     outgoingLight+=reflectCol*strength*(.12+n*.35+wet*.9)*smoothstep(.0,.5,-rd.y);
+     outgoingLight+=reflectCol*strength*wet*(.9+n*.4)*smoothstep(.0,.5,-rd.y);
      #include <opaque_fragment>`)
  }
  return mat
