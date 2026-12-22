@@ -46,6 +46,11 @@ export function barriers(scene){
   const n={muro:0,cavalletto:0};for(const p of rb.props){let m=made[p.kind][n[p.kind]++];if(!m){m=new T.Group();m.add(b.getObjectByName(p.kind).clone(true));made[p.kind].push(m);scene.add(m)}m.visible=true;m.position.set(p.x,ground(p.x,p.z)+p.y+(p.down?.12:0),p.z);m.rotation.set(-p.tip,-p.a,0,'YXZ')}
  }
 }
+/** Yamaha: nel modello le aste finiscono prima degli specchi. Qui c'è il pezzo che manca, con lo snodo */
+function stems(at){
+ const mat=new T.MeshStandardMaterial({color:0x141416,roughness:.42,metalness:.35}),V=(x,y,z)=>new T.Vector3(x,y,z)
+ for(const o of [-1,1]){const tube=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([V(o*.25,1.178,-.317),V(o*.268,1.204,-.314),V(o*.288,1.22,-.312),V(o*.33,1.229,-.306)]),20,.0068,12),mat),knob=new T.Mesh(new T.SphereGeometry(.0115,20,14),mat);knob.position.set(o*.272,1.208,-.3135);for(const m of [tube,knob]){m.castShadow=true;at.add(m)}}
+}
 /** root = veicolo, bank = parte che si piega in curva (chi guida sta lì dentro) */
 export function rideMesh(kind){
  const R=RIDES[kind],root=new T.Group(),bank=new T.Group(),wheels=[];root.add(bank)
@@ -66,7 +71,7 @@ export function rideMesh(kind){
   },
   /** ferma: moto sul cavalletto (o coricata dopo una caduta) */
   rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;bank.rotation.set(0,0,down?1.33:kind==='vespa'?.06:.13)}else{bank.rotation.set(0,0,0);lean=rise=0}}}
- car.ready=load(kind).then(p=>{const m=p.clone(true);for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
+ car.ready=load(kind).then(p=>{const m=p.clone(true);if(kind==='mt09')stems(bank);for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
  return car
 }
 /** mette una barca sull'acqua: segue le onde vere e si inclina con loro */

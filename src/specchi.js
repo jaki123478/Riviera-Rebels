@@ -12,13 +12,25 @@ function pane(body,mesh,box,n,push){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
  return {g,c,aspect:(x1-x0)/(y1-y0)}
 }
+/** vetro costruito, per i modelli che non ne hanno uno separato: ovale largo w e alto h, girato verso n */
+function oval({c,w,h,tilt=0},n){
+ const g=new T.CircleGeometry(.5,48);g.scale(w,h,1);g.rotateZ(tilt);const P=g.attributes.position,uv=[];for(let i=0;i<P.count;i++)uv.push(.5-P.getX(i)/w,.5+P.getY(i)/h);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),n));g.translate(...c);return {g,aspect:w/h}
+}
+/** cornice lungo il bordo del vetro: senza, su un fondo chiaro lo specchio sembra tagliato */
+function frame(g,r){
+ const P=g.attributes.position,I=g.index,N=I?I.count:P.count,key=i=>P.getX(i).toFixed(4)+P.getY(i).toFixed(4)+P.getZ(i).toFixed(4),E=new Map(),at={};for(let t=0;t<N;t+=3)for(let k=0;k<3;k++){const i=I?I.getX(t+k):t+k,j=I?I.getX(t+(k+1)%3):t+(k+1)%3,a=key(i),b=key(j);if(a===b)continue;at[a]=i;at[b]=j;if(E.has(b+'|'+a))E.delete(b+'|'+a);else E.set(a+'|'+b,[a,b])}
+ const next={};for(const [a,b] of E.values())next[a]=b;const L=[];let a=Object.keys(next)[0];const from=a;while(a&&L.length<400){L.push(V().fromBufferAttribute(P,at[a]));const b=next[a];delete next[a];a=b;if(a===from)break}
+ if(L.length<5)return null;const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(L,true,'centripetal'),Math.max(48,L.length*3),r,8,true),new T.MeshStandardMaterial({color:0x101012,roughness:.4,metalness:.3}));m.castShadow=true;return m
+}
 /** list = [{mesh,box,n,from,dir,fov,w,h,hide}] in coordinate dell'auto */
-export function mirrors(body,list){
+export function mirrors(body,list,car={}){
  const all=[],inView=new T.Frustum(),pv=new T.Matrix4(),ball=new T.Sphere();let tick=0,side=0
  for(const s of list){
-  const n=V(...s.n).normalize(),k=s.mesh&&pane(body,s.mesh,s.box,n,.0016);if(!k)continue
+  const n=V(...s.n).normalize(),k=s.pane?oval(s.pane,n):s.mesh&&pane(body,s.mesh,s.box,n,.0016);if(!k)continue
   const rt=new T.WebGLRenderTarget(s.w,s.h,{type:T.HalfFloatType}),m=new T.Mesh(k.g,new T.MeshBasicMaterial({map:rt.texture,color:new T.Color(.86,.9,.93),side:T.DoubleSide}));m.userData.noAO=true;m.visible=false
-  const p=s.mesh.parent;body.add(m);p.name==='door_l'&&p.attach(m)
+  if(s.rim){const q=frame(k.g,s.rim);if(q){if(s.steel){q.material.color.setHex(0xd2d6da);q.material.metalness=1;q.material.roughness=.12}body.add(q)}}
+  const p=s.mesh?.parent;body.add(m);p?.name==='door_l'&&p.attach(m)
   const cam=new T.PerspectiveCamera(s.fov,k.aspect,.12,2300);all.push({m,rt,cam,s,ready:false})
  }
  const a=V(),b=V()
@@ -32,8 +44,8 @@ export function mirrors(body,list){
    const seen=all.filter(q=>{q.m.geometry.boundingSphere||q.m.geometry.computeBoundingSphere();return inView.intersectsSphere(ball.copy(q.m.geometry.boundingSphere).applyMatrix4(q.m.matrixWorld))});if(!seen.length)return
    const rest=seen.filter(q=>!q.s.hide),mid=seen.find(q=>q.s.hide),q=mid&&(tick%4===0||!rest.length)?mid:rest[side++%rest.length],M=body.matrixWorld,was=hide.map(o=>o.visible),r=body.children.map(o=>o.visible),auto=renderer.shadowMap.autoUpdate
    q.cam.position.copy(a.set(...q.s.from).applyMatrix4(M));q.cam.up.set(0,1,0);q.cam.lookAt(b.set(...q.s.dir).multiplyScalar(20).add(V(...q.s.from)).applyMatrix4(M));q.cam.updateMatrixWorld(true)
-   hide.forEach(o=>o.visible=false);for(const o of all)o.m.visible=false;if(q.s.hide)for(const o of body.children)if(!o.isLight)o.visible=false
+   hide.forEach(o=>o.visible=false);for(const o of all)o.m.visible=false;car.before?.(!!q.s.hide);if(q.s.hide)for(const o of body.children)if(!o.isLight)o.visible=false
    renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(q.rt);renderer.clear();renderer.render(scene,q.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=auto
-   body.children.forEach((o,i)=>o.visible=r[i]);hide.forEach((o,i)=>o.visible=was[i]);q.ready=true;for(const o of all)o.m.visible=o.ready
+   body.children.forEach((o,i)=>o.visible=r[i]);car.after?.();hide.forEach((o,i)=>o.visible=was[i]);q.ready=true;for(const o of all)o.m.visible=o.ready
   }}
 }

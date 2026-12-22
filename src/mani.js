@@ -40,7 +40,7 @@ export function hands(hub,turn,O){
  const skin=new T.MeshPhysicalMaterial({color:0xc58a66,roughness:.52,vertexColors:true,bumpMap:grain(),bumpScale:.35,sheen:.35,sheenRoughness:.5,sheenColor:new T.Color(0x7a2f1c)}),bare=skin.clone(),cloth=new T.MeshStandardMaterial({color:0x15161a,roughness:.72,bumpMap:grain(),bumpScale:.8})
  bare.vertexColors=false
  const sides=[]
- for(const [url,o] of [[leftUrl,-1],[rightUrl,1]])glb.loadAsync(url).then(g=>{
+ for(const [url,o] of [[leftUrl,-1],[rightUrl,1]])if(!O.side||O.side===o)glb.loadAsync(url).then(g=>{
   const mesh=g.scene.getObjectByProperty('isSkinnedMesh',true),bones=Object.fromEntries(mesh.skeleton.bones.map(b=>[b.name,b])),inv=mesh.skeleton.boneInverses,bind={},rot={}
   mesh.skeleton.bones.forEach((b,i)=>{const m=inv[i].clone().invert();bind[b.name]=V().setFromMatrixPosition(m);rot[b.name]=new T.Quaternion().setFromRotationMatrix(m)})
   // colore: nocche e punte più rosate, unghie chiare
@@ -59,7 +59,7 @@ export function hands(hub,turn,O){
   const al=o>0?O.phi:Math.PI-O.phi,r=V(Math.cos(al),Math.sin(al),0),t=V(-Math.sin(al)*o,Math.cos(al)*o,0),n=V(0,0,1),C=V(r.x*O.R,r.y*O.R,O.w)
   const L=(a,b)=>bind[a].distanceTo(bind[b])
   // il palmo appoggia davanti e fuori, il polso resta più basso e più vicino a chi guida
-  const h=V().addScaledVector(n,-.8).addScaledVector(t,.5).addScaledVector(r,-.12).normalize(),a=t.clone().addScaledVector(h,-t.dot(h)).normalize(),R=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(h,a,h.clone().cross(a)).multiply(new T.Matrix4().makeBasis(h0,a0,h0.clone().cross(a0)).transpose()))
+  const lay=O.lay||[-.8,.5,-.12],h=V().addScaledVector(n,lay[0]).addScaledVector(t,lay[1]).addScaledVector(r,lay[2]).normalize(),a=t.clone().addScaledVector(h,-t.dot(h)).normalize(),R=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(h,a,h.clone().cross(a)).multiply(new T.Matrix4().makeBasis(h0,a0,h0.clone().cross(a0)).transpose()))
   const root=C.clone().addScaledVector(r,O.rho+.0165).addScaledVector(n,.006).sub(mid.clone().sub(bind.wrist).applyQuaternion(R))
   const pos={},put=(name,p,q)=>{pos[name]=p;const b=bones[name],par=b.parent;b.position.copy(p);b.quaternion.copy(q);if(par?.isBone){b.position.sub(par.position).applyQuaternion(par.quaternion.clone().invert());b.quaternion.premultiply(par.quaternion.clone().invert())}}
   const world=name=>bind[name].clone().sub(bind.wrist).applyQuaternion(R).add(root),turnTo=(from,to,name)=>new T.Quaternion().setFromUnitVectors(from.clone().applyQuaternion(R).normalize(),to.clone().normalize()).multiply(R).multiply(rot[name])
@@ -73,7 +73,7 @@ export function hands(hub,turn,O){
    }
   }
   // pollice disteso sulla faccia davanti della corona, verso l'alto
-  {const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],dirs=[[.55,-.62,-.3],[.86,-.5,-.12],[.95,-.2,-.24]];let p=world(N[0])
+  {const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],dirs=O.thumb||[[.55,-.62,-.3],[.86,-.5,-.12],[.95,-.2,-.24]];let p=world(N[0])
    dirs.forEach(([u,v,w],i)=>{const d=V().addScaledVector(t,u).addScaledVector(r,v).addScaledVector(n,w).normalize();put(N[i],p,turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i]));p=p.clone().addScaledVector(d,L(N[i],N[i+1]));if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))})}
   // avambraccio con manica, orologio al polso sinistro
   const arm=new T.Group();hub.add(arm);const fore=sleeve([[-.014,.0225,.0165],[.0,.0268,.019],[.03,.029,.0205],[.08,.0345,.0265],[.15,.0415,.034],[.3,.046,.041]],bare),cuff=sleeve([[.062,.034,.0265],[.057,.0385,.0305],[.061,.0412,.0335],[.078,.0425,.0348],[.086,.0412,.0338],[.093,.0425,.0352],[.16,.05,.0445],[.34,.064,.058]],cloth);arm.add(fore,cuff)
@@ -86,9 +86,9 @@ export function hands(hub,turn,O){
   /** gira gli avambracci: dal polso, che segue il volante, al gomito che accompagna */
   tick(){
    for(const s of sides){
-    const z=turn.rotation.z;w.copy(s.wrist).applyAxisAngle(Z.set(0,0,1),z)
+    w.copy(s.wrist).applyQuaternion(turn.quaternion)
     e.set(s.o*O.elbow[0],O.elbow[1],O.elbow[2]).add(X.copy(w).sub(s.wrist).multiplyScalar(.42))
-    Z.copy(e).sub(w).normalize();Y.copy(s.back).applyAxisAngle(X.set(0,0,1),z);Y.addScaledVector(Z,-Y.dot(Z)).normalize();X.copy(Y).cross(Z);M.makeBasis(X,Y,Z);s.arm.quaternion.setFromRotationMatrix(M);s.arm.position.copy(w)
+    Z.copy(e).sub(w).normalize();Y.copy(s.back).applyQuaternion(turn.quaternion);Y.addScaledVector(Z,-Y.dot(Z)).normalize();X.copy(Y).cross(Z);M.makeBasis(X,Y,Z);s.arm.quaternion.setFromRotationMatrix(M);s.arm.position.copy(w)
     if(s.watch){e.set(...O.eye).sub(w);s.watch.userData.face(Math.atan2(-e.dot(X),e.dot(Y))*.72)}
    }
   },

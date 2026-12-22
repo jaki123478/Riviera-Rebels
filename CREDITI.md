@@ -114,3 +114,4 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Interni delle auto
 - Mani di chi guida: "WebXR generic hand" di Amazon, licenza MIT (testo in src/assets/mani/LICENSE.md) — https://github.com/immersive-web/webxr-input-profiles
+- Texture di pelle, alcantara, carbonio e alluminio (`src/assets/interni/`): generate con intelligenza artificiale (Higgsfield) per questo gioco. L'abitacolo delle altre auto è ricavato dagli interni della Ferrari 458 indicata sopra.

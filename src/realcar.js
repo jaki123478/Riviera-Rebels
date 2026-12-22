@@ -15,6 +15,8 @@ const loader=new GLTFLoader().setDRACOLoader(draco)
 
 let proto=null
 const waiting=[]
+/** la 458 caricata: serve anche come base per gli interni delle altre auto */
+export const ferrari=f=>proto?f(proto):waiting.push(()=>f(proto))
 loader.load(carUrl,g=>{
  proto=g.scene
  proto.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})

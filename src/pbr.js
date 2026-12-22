@@ -276,7 +276,7 @@ export function vehicleFinish(root,k,paint){
   if(!role)return
   const local=role==='paint'||role==='gel'||(spec[role]?.[2]&&!o.material.normalMap)
   const id=o.material.id+':'+role+':'+(!local?'':wheel?o.geometry.id:o.matrixWorld.elements.join(','))
-  if(!seen.has(id))seen.set(id,dress(o,k,role,wheel))
+  if(!seen.has(id)){const m=dress(o,k,role,wheel);m.userData.role=role;seen.set(id,m)}
   o.material=seen.get(id)
  })
 }

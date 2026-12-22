@@ -32,7 +32,7 @@ const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
 export function shopCar(kind,paint,ready){
  const root=new T.Group(),body=new T.Group(),wheels=[];root.add(body)
- const car={root,kind,door:null,seat:SEAT[kind]||null,drive:motion(body,wheels,-1)}
+ const car={root,kind,paint,door:null,seat:SEAT[kind]||null,drive:motion(body,wheels,-1)}
  car.ready=load(kind).then(p=>{
   const m=p.clone(true)
   if(paint!=null)m.traverse(o=>{if(o.isMesh)o.material=painted(kind,o.material,new T.Color(paint).getHex())})
