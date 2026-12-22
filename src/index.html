@@ -22,6 +22,7 @@
  <div id="passed" hidden></div>
  <div id="credits" hidden></div>
  <div id="netchat" hidden></div>
+ <div id="vox" hidden></div>
  <div id="standing" hidden></div>
  <div id="lift" hidden></div>
  <div id="map"><div id="turn"></div><canvas id="radar" width="370" height="370"></canvas><div id="district"></div></div>
@@ -47,15 +48,17 @@
 <nav id="actions"></nav>
 <form id="say" hidden><input id="sayIn" maxlength="120" autocomplete="off" placeholder="Scrivi agli amici…" aria-label="Messaggio agli amici"><button>Invia</button><button type="button" id="sayRace">🏁 Gara</button></form>
 <dialog id="room" aria-labelledby="crew">
- <div class="kicker">Guida libera · online fino a 32</div><h2 id="crew">Gioca con <em>amici</em></h2>
+ <div class="kicker">Riva Nova · online fino a 32</div><h2 id="crew">Gioca con <em>amici</em></h2>
+ <div id="lobby" hidden></div>
+ <div id="direct" hidden>
  <div id="step"></div>
  <textarea id="code" aria-label="Codice da inviare" readonly hidden></textarea>
  <textarea id="incoming" aria-label="Codice ricevuto" placeholder="Incolla il codice ricevuto" maxlength="24500" spellcheck="false" hidden></textarea>
- <div id="online" hidden><label>Server <input type="text" maxlength="120" spellcheck="false" autocomplete="off"></label><label>Nome stanza <input type="text" maxlength="16" spellcheck="false" autocomplete="off"></label></div>
  <div id="roomButtons"></div>
  <div id="status" role="status"></div>
  <label><input type="checkbox" checked> Internet · Usa il servizio STUN di Google</label>
  <p>Condividi i codici solo con amici fidati. Possono contenere il tuo indirizzo IP. Su alcune reti la connessione diretta può fallire.</p>
+ </div>
  <form><button>Torna alla guida</button></form>
 </dialog>
 <aside id="spotifyDock" hidden>

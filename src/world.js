@@ -15,7 +15,7 @@ import {felled,park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
 const black=0x25272a,cream=0xffe6bc
 /** palme con la funzione che ogni fotogramma tiene solo quelle in vista */
-function placeTrees(group,trees,more=[]){const tick=[palms(group,trees),...more];group.userData.cull=cam=>tick.forEach(f=>f(cam))}
+function placeTrees(group,trees,more=[]){const tick=[palms(group,trees),...more];group.userData.cull=(cam,all)=>tick.forEach(f=>f(cam,all))}
 /** lampione stradale: palo rastremato, braccio curvo, armatura a LED (led raccoglie i vetri accesi di notte) */
 // chiarore dei lampioni a terra: un alone morbido sotto ogni lampada, acceso di notte
 const pools=[]
@@ -173,7 +173,7 @@ export function city(group,renderer){
  const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
  group.add(f.make(),body,floor,quay,bulbs,signs.make())
  const pillar=new T.LatheGeometry([[.075,0],[.075,.05],[.05,.08],[.045,.13],[.085,.24],[.09,.31],[.06,.44],[.042,.53],[.05,.56],[.07,.6],[.07,.64]].map(p=>new T.Vector2(...p)),12)
- placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,120),strewn(group,railing().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5}),rails,150),...furnish(group)])
+ placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),strewn(group,railing().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5}),rails,220),...furnish(group)])
  const signals=lights.map(a=>a.make());group.add(...signals)
  const coins=[]
  for(const [x,z] of stops){

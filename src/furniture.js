@@ -5,7 +5,7 @@ import {strewn} from './palms.js'
 import {street} from './street.js'
 import {resident} from './human.js'
 const url=n=>{const m=n==='bench'?require('./assets/land/painted_wooden_bench.glb'):n==='distributore'?require('./assets/rooms/distributore.glb'):require('./assets/city/'+n+'.glb');return m.default||m}
-const FAR={bench:110,street_lamp_01:190,outdoor_table_chair_set_01:90,standing_chalkboard_01:80,coffeecart_01:120,distributore:110,water_manhole_cover:70}
+const FAR={bench:150,street_lamp_01:260,outdoor_table_chair_set_01:140,standing_chalkboard_01:110,coffeecart_01:170,distributore:110,water_manhole_cover:70}
 /** Aggiunge l'arredo a group e restituisce le funzioni che lo aggiornano con la telecamera */
 export function furnish(group){
  const ticks=[],by={};for(const q of street())(by[q.m]??=[]).push([q.x,q.y??.265,q.z,q.a+(q.m==='distributore'?Math.PI:0),1])
@@ -22,5 +22,5 @@ export function furnish(group){
  ticks.push(cam=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now
   for(const m of men){const d=Math.hypot(m.q.x-cam.position.x,m.q.z-cam.position.z);if(d<70&&!m.h){m.h=resident(m.q.skin);group.add(m.h.root)}
    if(m.h){m.h.root.visible=d<70;if(d<70){m.h.style.talk=d<9&&now%9000<3500?1:0;m.h.pose(m.q.x-.2,m.q.z-1.45,m.q.a,0,0,dt)}}}})
- return [cam=>{for(const f of ticks)f(cam)}]
+ return [(cam,all)=>{for(const f of ticks)f(cam,all)}]
 }

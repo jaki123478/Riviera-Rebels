@@ -3,6 +3,7 @@ import {open,VIEW,VILLAGE} from './hills.js'
 import {ray} from './solid.js'
 import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
+import {AIM} from './mira.js'
 import {ROOMS,placeOf,spotNear} from './rooms.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 const D=124
@@ -29,8 +30,9 @@ models.push({name:'LC-GT3',price:2900,accel:1.45,max:80,turn:1.12,body:6,motor:2
 // Porsche e Mustang dal progetto Horizon Remade (CC BY, vedi CREDITI.md)
 models.push({name:'Maestrale GT3',price:7900,accel:1.46,max:86,turn:1.13,body:0,motor:1,kind:'gt3rs'},{name:'Puledro 500',price:7200,accel:1.42,max:84,turn:1.02,body:4,motor:2,kind:'gt500'},{name:'Puledro 67',price:4300,accel:1.2,max:74,turn:.98,body:4,motor:2,kind:'fastback'})
 
-// Moto: si comprano come le auto
+// Moto: si comprano come le auto (le nuove in fondo: i salvataggi ricordano il numero)
 models.push(...[['vespa',900],['classica',3400],['nc',5200]].map(([k,price])=>({name:RIDES[k].name,price,...RIDES[k].spec,body:0,motor:1,kind:k,type:'moto',size:RIDES[k].size})))
+models.push(...[['mt09',6900],['m1000',14800]].map(([k,price])=>({name:RIDES[k].name,price,...RIDES[k].spec,body:0,motor:1,kind:k,type:'moto',size:RIDES[k].size})))
 
 export const places=[
  {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},
@@ -156,13 +158,13 @@ export function interact(s){
  if(s.parked){
   const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s),q=boardable(s)
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
-  if(q&&own>1.6){board(s,q);s.fx('click');return}
-  if(t&&own>3.4){steal(s,t);s.fx('click');return}
+  if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):null;board(s,q);s.doorAnim=d;return}
+  if(t&&own>3.4){steal(s,t);return}
   if(own>5.2){s.tell('AVVICINATI A UN VEICOLO FERMO');return}
   if(s.carHp<=0){s.tell('AUTO DISTRUTTA · CHIAMA IL MECCANICO DAL TELEFONO',2.6);return}
   if(s.burn>0){s.tell('STA PER ESPLODERE · ALLONTANATI!',1.6);return}
   // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
-  s.doorAnim=s.vtype==='car'?{t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}:null
+  s.doorAnim=s.vtype==='car'?{t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}:s.vtype==='moto'?saddle(s,true):null
   Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')
  }else{
   if(Math.abs(s.v)>4){s.tell('FERMATI PER SCENDERE');return}
@@ -170,33 +172,42 @@ export function interact(s){
   if(s.vtype==='boat'&&!off){s.tell('ACCOSTA AL PONTILE PER SCENDERE',2);return}
   s.parked={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false}
   s.look=s.a;s.tilt=0;s.heldJump=false
+  const from=s.vtype==='moto'?saddle(s,false):null
   if(off)Object.assign(s,off);else for(const side of [-1,1]){
    const x=s.x+side*Math.cos(s.a)*2.1,z=s.z+side*Math.sin(s.a)*2.1
    if(footAllowed(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),2.6)>2.5){s.x=x;s.z=z;break}
   }
   s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
-  s.doorAnim=off?null:{t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a}
+  s.doorAnim=from||(off?null:{t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a})
   s.tell('A PIEDI')
  }
- s.fx('click')
 }
+/** salire o scendere dalla sella: la gamba scavalca, niente salti di posizione */
+const saddle=(s,up)=>({t:0,dur:up?1.05:1.15,in:up,bike:true,lock:true,fx:s.x,fz:s.z,fa:s.a})
 export function walking(s,dt,i){
  const wrap=a=>mod(a+Math.PI,2*Math.PI)-Math.PI
  const side=i.side||0,forward=i.forward||((+i.gas||0)-(+i.brake||0))
  const length=Math.min(1,Math.hypot(side,forward))
- s.look=wrap((s.look??s.a)+((i.steer||0)*2.7+(i.pan||0)*3.3)*dt)
- s.tilt=clamp((s.tilt||0)+(i.pitch||0)*dt*1.95,-.61,1.3)
+ // mirando lo stick è più dolce vicino al centro: piccole correzioni precise, giri veloci solo a fondo corsa
+ const fine=v=>s.aiming?Math.sign(v)*(Math.abs(v)*.35+Math.abs(v)**3*.65):v,slow=s.aiming?.62*(s.grip??1):1
+ s.look=wrap((s.look??s.a)+((i.steer||0)*2.7+fine(i.pan||0)*3.3*slow)*dt)
+ s.tilt=clamp((s.tilt||0)+fine(i.pitch||0)*dt*1.95*slow,-.61,1.3)
  const yaw=s.look+Math.atan2(side,forward)
- if(length||i.steer)s.a=wrap(s.a+wrap(yaw-s.a)*(1-Math.exp(-dt*15)))
- const speed=length*(i.boost?7.8*(s.fit||1):2.6)
+ if(length||i.steer)s.a=wrap(s.a+wrap(yaw-s.a)*(1-Math.exp(-dt*(i.boost?9:11))))
+ // passo con l'inerzia di una persona: parte e si ferma in due appoggi, non di scatto
+ const top=s.aiming?AIM.slow:(s.raise||0)>.3&&!i.boost?AIM.rush:i.boost?7.4*(s.fit||1):2.05
+ const wx=Math.sin(yaw)*length*top-(s.mx||0),wz=-Math.cos(yaw)*length*top-(s.mz||0),wl=Math.hypot(wx,wz)||1,step=Math.min(wl,(length?i.boost?15:17:22)*dt)
+ s.mx=(s.mx||0)+wx/wl*step;s.mz=(s.mz||0)+wz/wl*step
  const oldX=s.x,oldZ=s.z
- const x=s.x+Math.sin(yaw)*speed*dt,z=s.z-Math.cos(yaw)*speed*dt
- if(footAllowed(x,s.z))s.x=x
- if(footAllowed(s.x,z))s.z=z
+ const x=s.x+s.mx*dt,z=s.z+s.mz*dt
+ if(footAllowed(x,s.z))s.x=x;else s.mx=0
+ if(footAllowed(s.x,z))s.z=z;else s.mz=0
  // con l'arma in pugno il corpo resta rivolto dove miri
- if(s.armed>0&&!(i.boost&&length))s.a=wrap(s.a+wrap((s.aimA??s.look)-s.a)*(1-Math.exp(-dt*14)))
+ if(s.armed>0&&((s.raise||0)>.15||!length))s.a=wrap(s.a+wrap((s.aimA??s.look)-s.a)*(1-Math.exp(-dt*14)))
  s.inside=insideShop(s.x,s.z)
  s.walk=Math.hypot(s.x-oldX,s.z-oldZ)/dt
+ // da che parte cammina rispetto a dove guarda: serve ai passi di lato e all'indietro
+ s.strafe=s.armed>0&&s.walk>.3?wrap(Math.atan2(s.mx,-s.mz)-s.a):0
  if(i.drift&&!s.jump&&!s.heldJump){s.up=5.1;s.fx('focus')}
  s.heldJump=i.drift;s.up-=dt*12;s.jump=clamp(s.jump+s.up*dt,0,1.4)
  if(!s.jump)s.up=0

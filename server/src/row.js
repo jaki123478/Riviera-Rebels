@@ -7,3 +7,7 @@ export function valid(row){
 }
 /** nome stanza: lettere e numeri, massimo 16 */
 export const roomCode=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16)||'RIVIERA'
+/** tipi di lobby: città libera, gare, stanza dove ci si trova a parlare */
+export const KINDS=['libera','gare','ritrovo']
+/** numero di telefono virtuale scritto bene: 07 12 345 */
+export const showTel=t=>String(t||'').replace(/^(\d\d)(\d\d)(\d+)$/,'$1 $2 $3')

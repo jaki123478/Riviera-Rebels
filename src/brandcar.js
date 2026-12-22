@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {glb as loader} from './draco.js'
 import {motion} from './realcar.js'
+import {vehicleFinish,vehiclePaint} from './pbr.js'
 // Auto del traffico:
 // - BMW: modellata in Blender per questo gioco
 // - Porsche 911 Carrera 4S: "(FREE) Porsche 911 Carrera 4S" di Karol Miklas (Sketchfab), CC-BY-SA-4.0
@@ -48,6 +49,7 @@ for(const [k,[url,len,rot]] of Object.entries(SPEC)){
   const k2=len/Math.max(sz.x,sz.z);s.scale.multiplyScalar(k2);wrap.updateMatrixWorld(true)
   const b2=new T.Box3().setFromObject(s),c=b2.getCenter(new T.Vector3())
   s.position.x-=c.x;s.position.z-=c.z;s.position.y-=b2.min.y
+  vehicleFinish(wrap,k,PAINT[k])
   protos[k]=wrap;waiting[k].splice(0).forEach(f=>f())
  },undefined,e=>console.warn('auto non caricata',k,e))
 }
@@ -59,8 +61,8 @@ export function gt3Car(paint){
  const attach=()=>{
   const m=protos.gt3.clone(true)
   m.traverse(o=>{
-   if(o.isMesh&&o.material.name==='body_paint_primary'){o.material=o.material.clone();o.material.color.set(paint)}
-   if(o.isMesh&&o.material.name==='body_paint_accent'){o.material=o.material.clone();o.material.color.set(0x15171c)}
+   if(o.isMesh&&o.material.name==='body_paint_primary'){o.material=vehiclePaint(o.material,paint)}
+   if(o.isMesh&&o.material.name==='body_paint_accent'){o.material=vehiclePaint(o.material,0x15171c)}
    if(o.isMesh&&o.material.name==='lc_headlight_lens'){o.material=o.material.clone();o.material.emissive.set(0xfff2d6);o.material.emissiveIntensity=car.on?4:0;car.lamps=o.material}
   })
   car.door=m.getObjectByName('door_l')
@@ -72,29 +74,52 @@ export function gt3Car(paint){
 }
 
 // Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
-const PAINT={gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
+export const PAINT={gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
  aventador:'Body_Colour',delta:'Paint',gallardo:'paint',gtr:'auto',miata:'Material.002',nsx:'Material.003',p930:'Material.001',r34:'Material.001',rx7:'Material.007',s14:'Material.003',sc300:'Material.002',sian:'Body_Color',testarossa:'Material.001',xj220:'body',urus:'body'}
-const tins={}
+const tinted=new WeakSet(),masks=new WeakMap()
 // Restituisce il materiale ricolorato, o lo stesso se non è vernice
 export function painted(kind,mat,color){
  if(mat?.name!==PAINT[kind])return mat
- const id=kind+color;if(tins[id])return tins[id]
- const m=mat.clone(),img=mat.map?.image
- if(!img){m.color.set(color);m.roughness=Math.min(m.roughness,.35);return tins[id]=m}
+ const m=vehiclePaint(mat,color),o=mat.map
+ if(!o?.image||tinted.has(m))return m
+ const {map,base}=tintMask(kind,o),hex=m.color.getHex()
+ m.color.set(0xffffff);tinted.add(m)
+ if(!map)return m
+ const hook=m.onBeforeCompile,key=m.customProgramCacheKey()
+ m.customProgramCacheKey=()=>key+':tinta'
+ m.onBeforeCompile=s=>{
+  hook.call(m,s)
+  s.uniforms.rrTint={value:new T.Vector3(hex>>16&255,hex>>8&255,hex&255).divideScalar(base)}
+  s.uniforms.rrMask={value:map}
+  s.fragmentShader='uniform sampler2D rrMask;uniform vec3 rrTint;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec2 rrBlend=texture2D(rrMask,vMapUv).rg;
+   vec3 rrRGB=sRGBTransferOETF(diffuseColor).rgb*(1.-rrBlend.r)+rrTint*rrBlend.g;
+   diffuseColor.rgb=sRGBTransferEOTF(vec4(min(rrRGB,vec3(1.)),1.)).rgb;
+  `)
+ }
+ return m
+}
+// Stessa selezione cromatica per tutte le tinte. R = copertura, G = luminosità pesata.
+function tintMask(kind,o){
+ if(masks.has(o))return masks.get(o)
+ const img=o.image
  const c=document.createElement('canvas');c.width=img.width;c.height=img.height
  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0)
- const d=x.getImageData(0,0,c.width,c.height),a=d.data,k=[color>>16&255,color>>8&255,color&255]
+ const d=x.getImageData(0,0,c.width,c.height),a=d.data
  // tinta dominante della carrozzeria originale
  let n=0,avg=[0,0,0];for(let i=0;i<a.length;i+=16){const hi=Math.max(a[i],a[i+1],a[i+2]),lo=Math.min(a[i],a[i+1],a[i+2]);if(hi>70&&hi-lo>hi*TINT[kind]){avg[0]+=a[i];avg[1]+=a[i+1];avg[2]+=a[i+2];n++}}
- if(n){avg=avg.map(v=>v/n);const base=Math.max(...avg),dir=avg.map(v=>v/base)
+ let base=1,map=null
+ if(n){avg=avg.map(v=>v/n);base=Math.max(...avg);const dir=avg.map(v=>v/base)
   for(let i=0;i<a.length;i+=4){
    const hi=Math.max(a[i],a[i+1],a[i+2])||1,far=Math.abs(a[i]/hi-dir[0])+Math.abs(a[i+1]/hi-dir[1])+Math.abs(a[i+2]/hi-dir[2])
-   const w=(1-T.MathUtils.smoothstep(far,.3,.6))*T.MathUtils.smoothstep(hi,35,80),v=hi/base
-   for(let j=0;j<3;j++)a[i+j]=Math.min(255,a[i+j]*(1-w)+k[j]*v*w)
-  }}
- x.putImageData(d,0,0)
- const t=new T.CanvasTexture(c),o=mat.map;t.flipY=o.flipY;t.colorSpace=o.colorSpace;t.wrapS=o.wrapS;t.wrapT=o.wrapT;t.channel=o.channel;t.anisotropy=4
- m.map=t;m.color.set(0xffffff);return tins[id]=m
+   const w=(1-T.MathUtils.smoothstep(far,.3,.6))*T.MathUtils.smoothstep(hi,35,80)
+   a[i]=w*255;a[i+1]=hi*w;a[i+2]=0;a[i+3]=255
+  }
+  x.putImageData(d,0,0)
+  map=new T.CanvasTexture(c);map.flipY=o.flipY;map.wrapS=o.wrapS;map.wrapT=o.wrapT;map.anisotropy=4
+ }
+ const result={map,base};masks.set(o,result);return result
 }
 const TINT={delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
 

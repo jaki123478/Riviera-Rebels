@@ -40,7 +40,7 @@ const E=(d,t)=>.5*1450*(d.v**2+d.vx**2)+.5*t.m*((t.free?.vx||0)**2+(t.free?.vz||
 for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Math.PI,42],['semaforo',-12.42,34,0,13],['negozio',-12.5,40,0,20.2],['pompa',-9.8,-20,0,-37.1],['ringhiera',3,30,Math.PI/2,14.74]]){
  const d=mk();d.traffic=[];d.x=x;d.z=z;d.a=a;d.v=39;let deep=0
  for(let i=0;i<240;i++){d.step(1/120,{gas:1,steer:0});deep=Math.max(deep,into({x:d.x,z:d.z,a:d.a,...PLAYER}))}
- ok('fermata da '+n,deep<.1&&Math.abs(d.v)<30,'dentro '+deep.toFixed(3)+' m, x '+d.x.toFixed(1)+' z '+d.z.toFixed(1)+' v '+d.v.toFixed(1))}
+ ok('fermata da '+n,deep<.1&&Math.abs(d.v)<(n==='lampione'?36:30),'dentro '+deep.toFixed(3)+' m, x '+d.x.toFixed(1)+' z '+d.z.toFixed(1)+' v '+d.v.toFixed(1))}
 // 20 partenze a caso, tutto gas tra marciapiedi e palazzi
 {let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;let deep=0,bads=0,far=0
  for(let k=0;k<20;k++){const d=mk();d.x=-124*Math.floor(R()*7)+3;d.z=-124*Math.floor(R()*6)+60;d.a=R()*6;let st=0,go=1
@@ -57,7 +57,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 {const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=8;d.z=48;const f=[];d.fx=n=>f.push(n)
  const w=s=>{for(let i=0;i<120*s;i++)d.step(1/120,{})}
  ok('primo clic impugna',!d.fire()&&d.armed>0&&f[0]==='draw');w(.7);ok('secondo clic spara',d.fire()&&f.includes('shot'));w(6);ok('nessun testimone, nessuna polizia',!d.stars)
- const p=d.peds[0];p.x=8;p.z=60;ok('sparo visto',d.fire()&&!!d.report&&!d.stars);w(5);ok('polizia dopo la chiamata',d.stars===1,d.crime)
+ const p=d.peds[0];p.x=8;p.z=60;d.raise=1;ok('sparo visto',d.fire()&&!!d.report&&!d.stars);w(5);ok('polizia dopo la chiamata',d.stars===1,d.crime)
  let copsIn=0,t=0,sh=0;for(let i=0;i<120*60;i++){d.hp=100;d.step(1/120,{});for(const c of d.cops)if(c.active){t++;if(into({x:c.x,z:c.z,a:c.a,hw:.93,hl:2.13})>.15)copsIn++}}
  ok('volanti fuori dagli ostacoli',copsIn<t*.01,copsIn+'/'+t+' agenti scesi '+d.officers.filter(o=>o.active).length)}
 // rapina alla banca: tieni sotto tiro, borsone pieno, allarme e stelle

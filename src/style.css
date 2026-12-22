@@ -92,7 +92,8 @@ kbd{font:700 .96em Cond,Arial;display:inline-block;padding:.18em .5em;background
 #district{font-size:.86em}
 #center,#notice{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(45px,9vw,180px);text-shadow:0 .04em 0 #161529,0 0 .26em #ff4f2485;white-space:nowrap}
 #notice{font-size:clamp(17px,2.1vw,48px);top:15%;color:#fff3ca}
-#hint{width:100%;justify-content:center;left:0;gap:.46em}
+#hint{left:19vw;right:23vw;justify-content:center;flex-wrap:wrap;gap:.35em .9em;bottom:2.6vh}
+#hint span{white-space:nowrap}
 #touch{display:none;pointer-events:none}
 #touch>div{display:flex;gap:8px;align-items:end}
 #touch button{padding:0 14px;min-width:56px;height:58px;background:#111429bf;border:1.5px solid #ffffff77;border-radius:12px;touch-action:none;backdrop-filter:blur(6px);font-size:.95em;box-shadow:0 4px 14px #0007}
@@ -233,6 +234,7 @@ body[data-input=kb] #touch,body[data-input=pad] #touch{display:none!important}
 
 /* Pop-up messaggi telefono */
 #phToasts{position:fixed;right:18px;bottom:150px;display:flex;flex-direction:column;gap:8px;z-index:65;pointer-events:none}
+body:has(#phone.on) #ring.on,body:has(#phone.on) #phToasts{right:calc(3vw + 292px)}
 .phToast{display:flex;gap:10px;align-items:center;width:280px;padding:10px 12px;border-radius:14px;background:#0b0e18ee;border:1px solid #5ef2e255;color:#fff;box-shadow:0 10px 30px #0008;animation:tIn .35s cubic-bezier(.2,1.3,.4,1);transition:opacity .4s,transform .4s}
 .phToast.out{opacity:0;transform:translateX(40px)}
 .phToast i{font-style:normal;font-size:22px}.phToast b{font:800 13px Base,sans-serif;color:#5ef2e2}.phToast p{margin:2px 0 0;font-size:12px}
@@ -240,9 +242,13 @@ body[data-input=kb] #touch,body[data-input=pad] #touch{display:none!important}
 @keyframes tIn{from{opacity:0;transform:translateX(60px)}}
 
 /* mirino quando hai la pistola in pugno */
-#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border:2px solid #fffd;border-radius:50%;box-shadow:0 0 4px #000a}
+#cross{--r:16px;position:absolute;left:50%;top:50%;width:calc(var(--r)*2);height:calc(var(--r)*2);transform:translate(-50%,-50%);transition:width .07s,height .07s;border:2px solid #fffd;border-radius:50%;box-shadow:0 0 4px #000a}
 #cross:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ff5a3c}
+#cross[data-over=nemico]{border-color:#ff4a35}#cross[data-over=persona]{border-color:#ffd27a}
 #cross[hidden]{display:none}
+#cross:before{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,#0000 47%,var(--m,#fff) 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,var(--m,#fff) 47% 53%,#0000 53%);-webkit-mask:radial-gradient(circle,#0000 5px,#000 6px);mask:radial-gradient(circle,#0000 5px,#000 6px);transition:opacity .12s}
+#cross[data-hit="1"]:before,#cross[data-hit="2"]:before{opacity:1}
+#cross[data-hit="2"]{--m:#ff4a35}
 
 /* dialogo con i passanti */
 #talk{position:fixed;left:50%;bottom:5vh;transform:translate(-50%,30px);width:min(520px,88vw);padding:12px 16px;background:#0b0d16e8;border-left:4px solid #ffb13e;border-radius:10px;color:#fff;font-family:Base,sans-serif;opacity:0;pointer-events:none;transition:.2s;z-index:55}
@@ -311,3 +317,14 @@ body.phone #sub{display:none}
 #lift.good .bar{box-shadow:0 0 0 3px #2fbf71}#lift.bad .bar{box-shadow:0 0 0 3px #ff5232}#lift small{display:block;margin:8px 0;opacity:.8}#lift button{margin-right:8px;padding:8px 16px;border:0;border-radius:6px;background:#ff5232;color:#fff;font:800 16px Cond,sans-serif;cursor:pointer}#lift button+button{background:#ffffff26}
 .stat{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;margin:4px 0;font-size:13px}.stat i{height:7px;border-radius:4px;background:linear-gradient(90deg,#ff5232 var(--v),#ffffff24 var(--v))}.stat.en i{background:linear-gradient(90deg,#55ffe1 var(--v),#ffffff24 var(--v))}.stat em{position:static;transform:none;font:600 13px Base,sans-serif;color:#fff;text-shadow:none;text-align:right}
 #phone .stats{width:100%;padding:0 6px}#lift .stat{margin:3px 0}
+#vox{position:absolute;left:24px;bottom:calc(42% - 40px);display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:16px;background:#0b0e1acc;color:#fff;font:600 14px Base,sans-serif}#vox[hidden]{display:none}#vox i{width:9px;height:9px;border-radius:50%;background:#8b90a3}#vox i.off{background:none;border:2px solid #8b90a3}#vox i.open{background:#2fbf71}#vox i.on{background:#2fbf71;box-shadow:0 0 0 5px #2fbf7155}#vox b{color:#55ffe1}
+#room:has(#lobby:not([hidden])){width:min(94vw,640px);max-height:90vh;overflow:auto}
+#lobby{display:grid;gap:12px;margin-top:12px}#lobby.busy{opacity:.7;pointer-events:none}#lobby p{margin:0;line-height:1.45}
+#lobby .me{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}#lobby .me b{font:italic 800 26px Cond,sans-serif}#lobby .me span{font:600 15px Base,sans-serif;color:#ffd23e;flex:1}
+#lobby .row{display:flex;gap:8px;flex-wrap:wrap}#lobby button{padding:.7em 1em;font:600 15px Base,sans-serif;cursor:pointer}#lobby button.hot{background:#e34429}
+#lobby .line{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:600 14px Base,sans-serif;color:#d4d5e0}#lobby .line>span:first-child{min-width:44px}
+#lobby .lobbies{display:grid;gap:6px;max-height:34vh;overflow:auto}#lobby .lob{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 14px;background:#1c1e38;border-radius:4px}#lobby .lob div{flex:1;min-width:0}#lobby .lob b{display:block;font:700 17px Base,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lobby .lob small{color:#b9bbce;font:600 13px Base,sans-serif}
+#lobby .seg{display:flex;gap:4px;flex-wrap:wrap}#lobby .seg button.on{background:#e34429}
+#lobby label{display:flex;gap:10px;align-items:center;flex:1}#lobby input{flex:1;min-width:120px;padding:.65em;border:1px solid #ffffff2e;border-radius:3px;background:#252640;color:#fff;font:600 15px Base,sans-serif;user-select:text}
+#lobby .note{min-height:1.4em;color:#ffd23e;font:600 14px Base,sans-serif}
+#phone .apps.contacts,#phone .apps.races,#phone .apps.online,#phone .apps.jobs{max-height:360px;overflow-y:auto;scrollbar-width:none;flex-shrink:1;min-height:0}

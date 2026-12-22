@@ -40,8 +40,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Mazda Miata MX-5 NA" di Lexyc16 — https://sketchfab.com/3d-models/d51fcd44b74f4daf8012c41e0400c041
   - "Honda NSX 1990" di Lexyc16 — https://sketchfab.com/3d-models/1cc15628a00a4739a6b6c01128927c8d
   - "Porsche 911 (930) Turbo 1975" di Lexyc16 — https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136
-  - "Dodge Charger Police" di ALEX .STD — https://sketchfab.com/3d-models/6e9adfb45e3248f6ba3a9ad735b2caab
-  - "2001 Crown Victoria Police Interceptor Game Prop" di 8sianDude — https://sketchfab.com/3d-models/9f30d360cee343efb5a441978ddb57bd
+  - "Alfa Romeo Giulietta QV" di MR.RIP (auto della polizia: livrea, barra luci e proporzioni rifatte con tools/giulietta_polizia) — https://sketchfab.com/3d-models/1593b00458b14ae4a838f392a66d209d
   - "Nissan Skyline R34 GT-R" di Lexyc16 — https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
   - "Mazda RX-7 FD" di Lexyc16 — https://sketchfab.com/3d-models/d35ff630df614771b82e7b2f59035b1e
   - "Nissan 200SX Silvia S14" di Lexyc16 — https://sketchfab.com/3d-models/f2a917a924734a89a020e7f970e55e7c
@@ -106,3 +105,9 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Jetski" di cm21 — https://sketchfab.com/3d-models/d011473f3ea64da28bdc194013480610
   - "Helicopter" di irs1182 — https://sketchfab.com/3d-models/91366449ce6842f784748a914e29d641
   - "Traffic Barricades" di Caboose3d — https://sketchfab.com/3d-models/f11a890c0edc4381a1942b1f368bf7fa
+- Modello CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) modificato con tools/ride_strada.py (Yamaha MT-09; ruote, freni e motore anche per la BMW M 1000 RR, la cui carena e' modellata nello script)
+  - "Three Cylinder Naked Street Bike" di Jamie Hamel-Smith — https://sketchfab.com/3d-models/0897a975845647919728095d117a6255
+- Nomi e marchi delle moto appartengono ai rispettivi proprietari
+
+## Voci
+- Le voci dei personaggi sono sintetiche, generate con intelligenza artificiale (Supertonic 3, licenza OpenRAIL-M, https://github.com/supertone-inc/supertonic) tramite tools/registra_voci.py. Nessuna voce di persona reale è stata copiata.

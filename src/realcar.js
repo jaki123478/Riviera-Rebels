@@ -19,27 +19,31 @@ loader.load(carUrl,g=>{
  proto=g.scene
  proto.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
  splitDoor(proto)
+ vehicleFinish(proto,'458','Body_Color')
  // Ombra di contatto morbida sotto l'auto (ambient occlusion precalcolata)
- const ao=new T.Mesh(new T.PlaneGeometry(.655*4,1.3*4),new T.MeshBasicMaterial({map:new T.TextureLoader().load(aoUrl),blending:T.MultiplyBlending,toneMapped:false,transparent:true,premultipliedAlpha:true}))
- ao.rotation.x=-Math.PI/2;ao.renderOrder=2;ao.position.y=.01;proto.add(ao)
+ const ao=new T.Mesh(new T.PlaneGeometry(.655*4,1.3*4),new T.MeshBasicMaterial({map:new T.TextureLoader().load(aoUrl),blending:T.MultiplyBlending,toneMapped:false,transparent:true,premultipliedAlpha:true,depthWrite:false}))
+ ao.name='contatto';ao.userData.noAO=true
+ ao.rotation.x=-Math.PI/2;ao.renderOrder=2;ao.position.y=.035;proto.add(ao)
  waiting.splice(0).forEach(f=>f())
 })
 
-const glass=new T.MeshPhysicalMaterial({color:0xffffff,metalness:.25,roughness:0,transmission:1,thickness:.1})
-const rimMat=new T.MeshStandardMaterial({color:0xd8d8d8,metalness:1,roughness:.32})
+import {vehicleFinish,vehiclePaint} from './pbr.js'
 
 // Movimento comune: ruote, rollio e beccheggio. dir=-1 se il modello è girato di 180° dentro body
 export function motion(body,wheels,dir=1){
- let roll=0,pitch=0,lastV=0,spin=0,steer=0
- return function drive(v,turn,drift,brake,nitro,dt){
+ let roll=0,pitch=0,rollV=0,pitchV=0,lastV=0,spin=0,steer=0
+ // g = {ax,ay}: accelerazioni vere in m/s² quando si conoscono (auto di chi gioca), altrimenti si stimano
+ return function drive(v,turn,drift,brake,nitro,dt,g){
   if(dt<=0)return
   const acc=T.MathUtils.clamp((v-lastV)/dt,-14,14);lastV=v // limite: un urto non deve impennare l'auto
   // Raggio ruota 0.34 m: giri realistici; sterzo morbido e ridotto ad alta velocità
   spin=(spin+v*dt/.34)%(Math.PI*2)
   steer+=((turn*.42/(1+Math.abs(v)/25))-steer)*Math.min(1,dt*9)
   wheels.forEach((w,i)=>{w.rotation.x=-spin*dir;w.rotation.y=i<2?-steer:0})
-  roll+=((-turn*Math.min(Math.abs(v)/30,1)*.045)-roll)*Math.min(1,dt*6)
-  pitch+=((-acc*.0022+(brake?.012:0))-pitch)*Math.min(1,dt*5)
+  // molle e ammortizzatori: il corpo si appoggia, supera di poco e torna
+  const lean=g?-g.ay*.0036:-turn*Math.min(Math.abs(v)/30,1)*.045,dive=g?-g.ax*.0029:-acc*.0022+(brake?.012:0),h=Math.min(dt,.033)
+  rollV+=((lean-roll)*95-rollV*12)*h;roll+=rollV*h;pitchV+=((dive-pitch)*110-pitchV*12)*h;pitch+=pitchV*h
+  roll=T.MathUtils.clamp(roll,-.09,.09);pitch=T.MathUtils.clamp(pitch,-.07,.07)
   // muso verso -z: in curva a destra si inclina a sinistra, in frenata il muso scende
   body.rotation.set(-pitch,0,-roll)
  }
@@ -82,15 +86,12 @@ export function realCar(paint,fallback){
  const wheels=[]
  const attach=()=>{
   const m=proto.clone(true)
-  const paintMat=new T.MeshPhysicalMaterial({color:paint,metalness:1,roughness:.45,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.3})
-  m.getObjectByName('body').material=paintMat
-  const bd=m.getObjectByName('body_door');if(bd)bd.material=paintMat
-  const td=m.getObjectByName('trim_door');if(td)td.material=rimMat
+  m.traverse(o=>{if(o.isMesh&&o.material.name==='Body_Color')o.material=vehiclePaint(o.material,paint)})
   car.door=m.getObjectByName('door_l')
-  for(const n of ['rim_fl','rim_fr','rim_rr','rim_rl','trim'])m.getObjectByName(n).material=rimMat
-  m.getObjectByName('glass').material=glass
   // Ordine YXZ: prima sterza (asse Y), poi gira sul proprio asse (X) senza traballare
   for(const n of ['wheel_fl','wheel_fr','wheel_rl','wheel_rr']){const w=m.getObjectByName(n);w.rotation.order='YXZ';wheels.push(w)}
+  // l'ombra di contatto resta stesa sull'asfalto: se segue la carrozzeria, in frenata e in curva si stacca e fa una striscia nera
+  const c=m.getObjectByName('contatto');if(c)root.add(c)
   body.add(m);body.visible=true
  }
  const car={root,drive:motion(body,wheels),door:null}

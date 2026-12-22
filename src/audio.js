@@ -1,10 +1,11 @@
 import {gear} from './race.js'
+import {tuner} from './diretta.js'
 
 const hz=n=>440*Math.pow(2,(n-69)/12)
 // Radio italiane vere in diretta (stream MP3 ufficiali, servono internet attivo)
-export const live=[['RTL 102.5','https://streamingv2.shoutcast.com/rtl-1025'],['Radio 105','https://icy.unitedradio.it/Radio105.mp3'],['Virgin Radio','https://icy.unitedradio.it/Virgin.mp3'],['Radio Kiss Kiss','https://ice07.fluidstream.net/KissKiss.mp3'],['RDS','https://icstream.rds.radio/rds']]
+export const live=[['RTL 102.5','https://streamingv2.shoutcast.com/rtl-1025'],['Radio 105','https://icy.unitedradio.it/Radio105.mp3'],['Virgin Radio','https://icy.unitedradio.it/Virgin.mp3'],['Radio Kiss Kiss','https://ice07.fluidstream.net/KissKiss.mp3'],['RDS','https://icstream.rds.radio/rds'],['Radio Monte Carlo','https://icy.unitedradio.it/RMC.mp3'],['Radio Subasio','https://icy.unitedradio.it/Subasio.mp3'],['Radio Zeta','https://streamingv2.shoutcast.com/radio-zeta'],['Radio Freccia','https://streamingv2.shoutcast.com/radiofreccia'],['Radio Paradise','https://stream.radioparadise.com/mp3-128']]
 export const stations=['Riviera FM','Notte Club','Costa Chill','Spotify / Esterna',...live.map(l=>l[0])]
-let player=null
+let player=null,look=0
 
 export function audio(prefs){
  let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain,rainGain
@@ -52,18 +53,16 @@ export function audio(prefs){
   setInterval(sequence,45)
   sequence()
  }
+ /** Livello della radio in diretta: segue il volume scelto e si abbassa quando qualcuno parla */
+ const liveVolume=(k=1)=>Math.min(1,(prefs.music??.65)**2*1.3)*k
  function sync(){
   if(!ctx)return
   const st=prefs.station||0
   tune(master.gain,prefs.mute?0:.8)
   tune(volume.gain,st>=3?0:(prefs.music??.65)**2)
-  const url=!prefs.mute&&st>=4?live[st-4]?.[1]:null
-  if(url){
-   if(!player){player=new Audio();player.preload='none'}
-   if(player.dataset.url!==url){player.dataset.url=url;player.src=url}
-   player.volume=Math.min(1,(prefs.music??.65)**2*1.3)
-   if(player.paused)player.play().catch(()=>{})
-  }else if(player&&!player.paused){player.pause();player.removeAttribute('src');player.load();player.dataset.url=''}
+  const url=!prefs.mute&&st>=4&&(prefs.music??.65)>.01?live[st-4]?.[1]:null
+  if(url&&!player)player=tuner(q=>api.radio?.(q==='aria'?'IN DIRETTA · '+(live[(prefs.station||0)-4]?.[0]||''):'RADIO SENZA SEGNALE · CONTROLLA INTERNET'))
+  if(player){player.el.volume=liveVolume();player.tune(url||'')}
   tune(fx.gain,(prefs.fx??.74)**2)
  }
  function note(bus,type,f,level,t,d,end=0,attack=.012){
@@ -154,6 +153,12 @@ export function audio(prefs){
    hiss(fx,.11,t,.14,1850);note(fx,'triangle',110,.075,t,.12,52)
   }else if(type==='burble'){
    hiss(fx,.15,t,.09,320+Math.random()*180);note(fx,'triangle',78,.08,t,.08,42)
+  }else if(type==='dooropen'){
+   hiss(fx,.16,t,.035,2600);note(fx,'triangle',190,.12,t,.05,90,.002);hiss(fx,.05,t+.05,.32,520)
+  }else if(type==='doorshut'){
+   note(fx,'sine',88,.42,t,.17,46,.002);hiss(fx,.3,t,.07,680);hiss(fx,.12,t+.018,.03,2900)
+  }else if(type==='step'){
+   note(fx,'sine',120,.1,t,.07,60,.002);hiss(fx,.09,t,.06,900)
   }else if(type==='horn'){
    note(fx,'sawtooth',392,.16,t,.28,0,.008);note(fx,'sawtooth',493.88,.14,t,.28,0,.008)
   }else if(type==='finish'||type==='lap'||type==='pass'){
@@ -166,7 +171,9 @@ export function audio(prefs){
 
  function update(next,v,gas,drift,boost,sirenDist=999,hasHeli=false,rain=0){
   if(!ctx)return
-  tune(rainGain.gain,rain*.12)
+  tune(rainGain.gain,rain*.034,.6)
+  // la diretta riparte da sola: ogni tanto controlla che stia suonando davvero
+  if(player&&performance.now()>look){look=performance.now()+400;player.watch(ctx.state==='running')}
   if(next!==mode){
    mode=next
    tune(music.gain,next==='pause'?.28:.89,.23)
@@ -198,7 +205,7 @@ export function audio(prefs){
   tune(formant.frequency,180+smoothRpm*310,.05)
   tune(filter.frequency,220+smoothRpm*(gas?1280:620),.045)
   tune(motor.gain,driving?(gas?.21:.105)*mVol:0,.04)
-  tune(air.gain,driving?Math.abs(v)*.0022:0)
+  tune(air.gain,driving?Math.min(.05,Math.abs(v)*.0012):0)
   tune(skid.gain,driving&&drift?.52:0)
   tune(rush.gain,driving&&boost?.35:0)
 
@@ -213,5 +220,8 @@ export function audio(prefs){
   const pulse=.5+.5*Math.sin(ctx.currentTime*68)
   tune(heliGain.gain,driving&&hasHeli?.08+.06*pulse:0,.04)
  }
- return {begin,sync,effect,update,suspend:()=>ctx?.suspend(),get context(){return ctx}}
+ /** abbassa musica e radio mentre qualcuno parla */
+ function duck(on){if(!ctx)return;tune(volume.gain,(prefs.station||0)>=3?0:(prefs.music??.65)**2*(on?.38:1),.12);if(player)player.el.volume=liveVolume(on?.38:1)}
+ const api={begin(){begin();player?.watch(true)},sync,duck,effect,update,suspend:()=>{ctx?.suspend();player?.watch(false)},get context(){return ctx},radio:null,get live(){return player?.el}}
+ return api
 }

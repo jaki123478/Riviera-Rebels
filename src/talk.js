@@ -1,5 +1,6 @@
 // Finestra di dialogo con i passanti: risposte a voce scelta con tasti 1-6, frecce, mouse o pad.
-import {speakLine} from './voice.js'
+import {speakLine,crowdVoice} from './voice.js'
+import {key,pad} from './tasti.js'
 import {choices,speak,person} from './crime.js'
 /** ctx: {sim(),data,save(),sound,woman(id)} */
 export function dialogue(ctx){
@@ -7,7 +8,7 @@ export function dialogue(ctx){
  let ped=null,line='',sel=0,bye=0
  const list=()=>choices(ctx.sim())
  const draw=()=>{
-  el.innerHTML='<b>'+ped.name+'</b><p></p>'+(bye?'':'<div>'+list().map(([,t],i)=>'<button data-t="'+i+'" class="'+(i===sel?'sel':'')+'"><kbd>'+(i+1)+'</kbd> '+t+'</button>').join('')+'</div>')
+  el.innerHTML='<b>'+ped.name+'</b><p></p>'+(bye?'':'<div>'+list().map(([,t],i)=>'<button data-t="'+i+'" class="'+(i===sel?'sel':'')+'">'+(pad.on?i===sel?'<kbd>'+key(0)+'</kbd> ':'':'<kbd>'+(i+1)+'</kbd> ')+t+'</button>').join('')+'</div>')
   el.querySelector('p').textContent=line
  }
  const close=()=>{const s=ctx.sim();if(s)s.talk=null;ped=null;bye=0;el.classList.remove('on')}
@@ -16,7 +17,7 @@ export function dialogue(ctx){
   const r=speak(s,ped,c[0],ctx.data().credits);line=r.line;sel=i
   if(r.credits){ctx.data().credits+=r.credits;ctx.save()}
   if(r.loot)line+='  (+'+r.loot+' CR)'
-  speakLine(ped.name,r.line,ctx.volume());ctx.sound('click');if(r.end){bye=performance.now()+1700;s.talk=null}
+  const sec=speakLine(ped.name,r.line,ctx.volume(),{crowd:crowdVoice(ctx.woman(ped),ped.id)});ctx.sound('click');if(r.end){bye=performance.now()+Math.max(1700,sec*1000+250);s.talk=null}
   draw()
  }
  el.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)pick(+b.dataset.t)})
@@ -34,7 +35,7 @@ export function dialogue(ctx){
  },true)
  return {
   on:()=>!!ped&&!bye,
-  open(p){const s=ctx.sim();if(p.down||p.scared>0||p.hands>0)return s.tell(p.hands>0?'HA LE MANI ALZATE':'NON VUOLE PARLARE',1.4);person(p,ctx.woman(p));ped=p;s.talk=p.id;sel=0;bye=0;line=p.friend?'Ehi, di nuovo tu! Dimmi.':s.armed>0?'Ehi… metti via quella cosa.':'Sì?';el.classList.add('on');draw()},
+  open(p){const s=ctx.sim();if(p.down||p.scared>0||p.hands>0)return s.tell(p.hands>0?'HA LE MANI ALZATE':'NON VUOLE PARLARE',1.4);person(p,ctx.woman(p));ped=p;s.talk=p.id;sel=0;bye=0;line=p.friend?'Ehi, di nuovo tu! Dimmi.':s.armed>0?'Ehi… metti via quella cosa.':'Sì?';speakLine(p.name,line,ctx.volume(),{crowd:crowdVoice(ctx.woman(p),p.id)});el.classList.add('on');draw()},
   /** chiude se ti allontani, se succede qualcosa o dopo il saluto */
   tick(){if(!ped)return;const s=ctx.sim();if(!s?.parked||Math.hypot(ped.x-s.x,ped.z-s.z)>4.6||ped.down||bye&&performance.now()>bye)close()},
   pad(pressed){const n=list().length;if(pressed(13)){sel=(sel+1)%n;draw()}if(pressed(12)){sel=(sel+n-1)%n;draw()}if(pressed(0))pick(sel);if(pressed(1))close()},

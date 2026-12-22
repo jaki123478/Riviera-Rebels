@@ -11,6 +11,8 @@ export const RIDES={
  nc:{name:'Vento 750',type:'moto',size:{hw:.36,hl:1.1,m:300},spec:{accel:1.5,max:68,turn:1.16},rider:[0,.86,.22],eye:[0,1.5,-.12]},
  classica:{name:'Bisonte 900',type:'moto',size:{hw:.38,hl:1.1,m:320},spec:{accel:1.3,max:60,turn:1.06},rider:[0,.86,.24],eye:[0,1.5,-.1]},
  vespa:{name:'Vespa',type:'moto',size:{hw:.36,hl:.89,m:200},spec:{accel:.72,max:27,turn:1.3},rider:[0,.84,.22],eye:[0,1.45,-.1]},
+ mt09:{name:'Yamaha MT-09',type:'moto',size:{hw:.4,hl:1.05,m:290},spec:{accel:1.62,max:74,turn:1.2},rider:[0,.86,.18],eye:[0,1.5,.08],grip:[.305,1.125,-.185],peg:[.19,.41,.35]},
+ m1000:{name:'BMW M 1000 RR',type:'moto',size:{hw:.4,hl:1.05,m:280},spec:{accel:1.66,max:92,turn:1.12},lean:.62,rider:[0,.88,.36],eye:[0,1.38,-.02],grip:[.29,.985,-.285],peg:[.19,.43,.37]},
  motoscafo:{name:'Motoscafo Marea',type:'boat',size:{hw:1.13,hl:4.9,m:3200},spec:{accel:1,max:31,turn:.8},rider:[.42,1.42,1.25],eye:[.42,2.1,1.05],sink:.52},
  acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3}
 }
@@ -19,7 +21,7 @@ let count=0
 export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind].size,spec:RIDES[kind].spec,type:RIDES[kind].type,fleet:true})
 /** veicolo da un nome arrivato dalla rete, o null se non esiste */
 export const fromLook=(kind,look)=>RIDES[kind]?rideFor(kind,String(look).slice(0,40)):null
-const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],
+const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
  ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2]]
 /** moto parcheggiate in giro e barche ormeggiate */
 export const startFleet=()=>PLACES.map(([k,x,z,a],i)=>({ride:rideFor(k,k+'#'+i),x,z,a,hp:100}))

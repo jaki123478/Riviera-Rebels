@@ -1,5 +1,6 @@
 // Palme: tronco ricurvo ad anelli e fronde pennate con foglioline vere (texture disegnata, ritagliata dall'alfa)
 import * as T from 'three'
+import {dissolve} from './dissolve.js'
 import {seeded,texture} from './geo.js'
 let parts=null
 function build(){
@@ -36,17 +37,17 @@ function build(){
 /** Palme istanziate: trees = [x,y,z,scala,angolo]. Restituisce la funzione che tiene solo quelle in vista */
 export function palms(group,trees){
  const [tg,tm,cg,cm]=parts||build(),make=(g,m)=>{const o=new T.InstancedMesh(g.clone(),m.clone(),Math.max(1,trees.length));o.frustumCulled=false;o.castShadow=o.receiveShadow=true;group.add(o);return o}
- const A=make(tg,tm),B=make(cg,cm);B.userData.noAO=true
+ const A=make(tg,dissolve(tm.clone(),318,42)),B=make(cg,dissolve(cm.clone(),318,42));B.userData.noAO=true
  const o=new T.Object3D(),M=trees.map(([x,y,z,s,a])=>{o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(s);o.updateMatrix();return o.matrix.clone()}),d=new T.Vector3()
- return cam=>{let n=0;cam.getWorldDirection(d)
-  for(let i=0;i<trees.length;i++){const x=trees[i][0]-cam.position.x,z=trees[i][2]-cam.position.z;if(x*x+z*z>57000||x*d.x+z*d.z<-12)continue;A.setMatrixAt(n,M[i]);B.setMatrixAt(n++,M[i])}
+ return (cam,all)=>{let n=0;cam.getWorldDirection(d);if(all)d.set(0,0,0)
+  for(let i=0;i<trees.length;i++){const x=trees[i][0]-cam.position.x,z=trees[i][2]-cam.position.z;if(x*x+z*z>101000||x*d.x+z*d.z<-12)continue;A.setMatrixAt(n,M[i]);B.setMatrixAt(n++,M[i])}
   for(const m of [A,B]){m.count=n;m.instanceMatrix.needsUpdate=true}}
 }
 /** oggetti ripetuti lungo le strade: si disegnano solo entro `far` metri. list = [x,y,z,angolo,scalaX] */
 export function strewn(group,geo,mat,list,far,shadow=true){
- const m=new T.InstancedMesh(geo,mat,Math.min(1600,Math.max(1,list.length)));m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=true;group.add(m)
+ const m=new T.InstancedMesh(geo,dissolve(mat.clone(),far,far*.2),Math.min(1600,Math.max(1,list.length)));m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=true;group.add(m)
  const o=new T.Object3D(),d=new T.Vector3(),M=list.map(([x,y,z,a,k])=>{o.position.set(x,y,z);o.rotation.y=a||0;o.scale.set(k||1,1,1);o.updateMatrix();return o.matrix.clone()});let px=1e9,pz=0,pa=0,pb=0
- return cam=>{cam.getWorldDirection(d);if(Math.abs(cam.position.x-px)+Math.abs(cam.position.z-pz)<4&&d.x*pa+d.z*pb>.985)return
+ return (cam,all)=>{cam.getWorldDirection(d);if(all)d.set(0,0,0);if(Math.abs(cam.position.x-px)+Math.abs(cam.position.z-pz)<4&&(d.x*pa+d.z*pb>.985||all&&!pa&&!pb))return
   px=cam.position.x;pz=cam.position.z;const l=Math.hypot(d.x,d.z)||1;pa=d.x/l;pb=d.z/l;let n=0
   for(let i=0;i<list.length&&n<m.instanceMatrix.count;i++){const x=list[i][0]-px,z=list[i][2]-pz;if(x*x+z*z>far*far||x*pa+z*pb<-14)continue;m.setMatrixAt(n++,M[i])}
   m.count=n;m.instanceMatrix.needsUpdate=true}

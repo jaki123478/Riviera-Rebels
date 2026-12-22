@@ -5,22 +5,24 @@ import {RIDES,JETTY} from './rides.js'
 import {SEA,swellAt} from './water.js'
 import {glowMap} from './geo.js'
 import {letter} from './livery.js'
+import {vehicleFinish} from './pbr.js'
 import eli from './assets/rides/eli.glb'
 import transenne from './assets/rides/transenne.glb'
 import nc from './assets/rides/nc.glb'
 import classica from './assets/rides/classica.glb'
 import vespa from './assets/rides/vespa.glb'
+import mt09 from './assets/rides/mt09.glb'
+import m1000 from './assets/rides/m1000.glb'
 import motoscafo from './assets/rides/motoscafo.glb'
 import acqua from './assets/rides/acqua.glb'
-const URL={nc,classica,vespa,motoscafo,acqua},protos={},WHEEL={nc:.3,classica:.327,vespa:.222}
+const URL={nc,classica,vespa,mt09,m1000,motoscafo,acqua},protos={},WHEEL={nc:.3,classica:.327,vespa:.222,mt09:.305,m1000:.305}
 const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true
- if(/glass/i.test(o.material.name)){const m=o.material;m.transparent=true;m.opacity=.38;m.transmission=0;m.metalness=0;m.roughness=.05;m.depthWrite=false}
- if(k==='motoscafo')o.material.side=T.DoubleSide});return g.scene})
+ if(k==='motoscafo')o.material.side=T.DoubleSide});vehicleFinish(g.scene,k);return g.scene})
 /** elicottero della polizia: rotori veri che girano, faro che ti segue e scritta sulle fiancate */
 export function policeHeli(){
  const root=new T.Group(),disc=new T.Mesh(new T.CircleGeometry(6,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9ab0d0,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));let rotor=null,tail=null
  glb.loadAsync(eli).then(g=>{const m=g.scene;m.rotation.y=Math.PI;m.traverse(o=>{if(o.isMesh){o.castShadow=true;if(o.material.name==='vetro'){o.material.transparent=true;o.material.opacity=.6;o.material.depthWrite=false}}});m.updateMatrixWorld(true)
-  letter(m,[[1.4,1.62,1.5,0,Math.PI/2,0,3.4,.52,2.2,0],[-1.4,1.62,1.5,0,-Math.PI/2,0,2.6,.5,2,0]]);rotor=m.getObjectByName('rotor');tail=m.getObjectByName('coda');disc.position.set(-rotor.position.x,rotor.position.y,-rotor.position.z);root.add(m,disc)}).catch(e=>console.warn('elicottero',e))
+  letter(m,[[1.4,1.62,1.5,0,Math.PI/2,0,3.4,.52,2.2,0],[-1.4,1.62,1.5,0,-Math.PI/2,0,2.6,.5,2,0]]);vehicleFinish(m,'eli');rotor=m.getObjectByName('rotor');tail=m.getObjectByName('coda');disc.position.set(-rotor.position.x,rotor.position.y,-rotor.position.z);root.add(m,disc)}).catch(e=>console.warn('elicottero',e))
  const strobe=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xff2233,blending:T.AdditiveBlending,depthWrite:false}));strobe.position.set(0,.5,0);root.add(strobe)
  const cone=new T.Mesh(new T.ConeGeometry(1,1,28,1,true).translate(0,-.5,0),new T.MeshBasicMaterial({color:0xd8f0ff,transparent:true,opacity:.04,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));cone.userData.noAO=true;const lamp=new T.Group();lamp.add(cone);root.add(lamp)
  const to=new T.Vector3(),down=new T.Vector3(0,-1,0)
@@ -48,21 +50,22 @@ export function barriers(scene){
 export function rideMesh(kind){
  const R=RIDES[kind],root=new T.Group(),bank=new T.Group(),wheels=[];root.add(bank)
  let spin=0,steer=0,lean=0,rise=0
- const car={root,bank,kind,type:R.type,rider:R.rider,eye:R.eye,door:null,seat:null,sink:R.sink||0,
-  drive(v,turn,drift,brake,boost,dt){
+ const car={root,bank,kind,type:R.type,rider:R.rider,lean:R.lean||0,grip:R.grip,peg:R.peg,eye:R.eye,door:null,seat:null,sink:R.sink||0,
+  drive(v,turn,drift,brake,boost,dt,g){
    if(dt<=0)return
    if(R.type==='moto'){
     spin=(spin+v*dt/WHEEL[kind])%(Math.PI*2);steer+=(turn*.45/(1+Math.abs(v)/9)-steer)*Math.min(1,dt*8)
     lean+=(turn*Math.min(1,Math.abs(v)/17)*.62-lean)*Math.min(1,dt*5)
     wheels.forEach((w,i)=>{w.rotation.x=spin;w.rotation.y=i?0:-steer})
-    bank.rotation.set(0,0,-lean)
+    // ruota davanti in aria: la moto ruota sull'appoggio di quella dietro; in staccata su quella davanti
+    const up=g?.wheelie||0,base=R.size.hl*.68;bank.rotation.set(up,0,-lean*(up>.1?.7:1));const h=WHEEL[kind]||.3,q=up>0?base:-base;bank.position.set(0,h*(1-Math.cos(up))+q*Math.sin(up),q-h*Math.sin(up)-q*Math.cos(up))
    }else{
     lean+=(turn*Math.min(1,Math.abs(v)/14)*.24-lean)*Math.min(1,dt*2.4);rise+=(Math.max(0,Math.min(1,v/15)-Math.max(0,v-15)/40)*.11-rise)*Math.min(1,dt*1.6)
     bank.rotation.set(rise,0,-lean)
    }
   },
   /** ferma: moto sul cavalletto (o coricata dopo una caduta) */
-  rest(down){if(R.type==='moto'){lean=0;bank.rotation.set(0,0,down?1.33:kind==='vespa'?.06:.13)}else{bank.rotation.set(0,0,0);lean=rise=0}}}
+  rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;bank.rotation.set(0,0,down?1.33:kind==='vespa'?.06:.13)}else{bank.rotation.set(0,0,0);lean=rise=0}}}
  car.ready=load(kind).then(p=>{const m=p.clone(true);for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
  return car
 }

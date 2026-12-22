@@ -15,7 +15,8 @@ for(const [k,u] of Object.entries({beretta,nove,mp5,pompa,ak}))glb.load(u,g=>{g.
 /** pistola con la canna verso -z e l'origine sull'impugnatura; null finché il modello non è pronto */
 export function pistol(kind='beretta'){
  if(!guns[kind])return null
- const g=new T.Group();g.add(guns[kind].clone());g.kind=kind;return g
+ // le pistole sono in scala con la mano: 22 cm la Beretta
+ const g=new T.Group();g.add(guns[kind].clone());g.kind=kind;if(kind==='beretta'||kind==='nove')g.scale.setScalar(.86);return g
 }
 let sack=null
 /** borsone del bottino, da portare a tracolla sulla schiena */

@@ -17,3 +17,6 @@ media/higgsfield/
 
 # server online
 server/.env*
+
+# giocatori registrati sul server (non vanno su GitHub)
+server/dati/

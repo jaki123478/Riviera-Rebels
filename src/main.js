@@ -5,20 +5,26 @@ import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
 import {audio,stations} from './audio.js'
 import {dialogue} from './talk.js'
+import {key,connected,pad as padInfo} from './tasti.js'
 import {ARMS,armList,buyArm} from './arms.js'
+import {spread} from './mira.js'
 import {route,length,turn} from './gps.js'
 import {storyStep,failStory,mission,STORY} from './story.js'
-import {speakLine,hush} from './voice.js'
+import {speakLine,hush,voices} from './voice.js'
 import {canRob,clerkAt,goHome,stealable} from './crime.js'
 import {boardable} from './rides.js'
 import {season,SEASONS} from './season.js'
 import {Share,COURSES} from './share.js'
+import {Voip,VOICE,VOICE_LABEL} from './voip.js'
+import {conto} from './conto.js'
+import {showTel} from '../server/src/row.js'
 import {weather} from './light.js'
 import {STREET,HEROES,isWoman} from './people.js'
 import {fresh,places,jobs,models,cr,nearest,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
 import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
 import {MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
+import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
 import {connect,lan} from './lan.js'
@@ -62,10 +68,23 @@ const save=()=>{
   const rawActive=JSON.stringify(prefs)
   const rawAll=JSON.stringify(store)
   localStorage.setItem('riva-1',rawActive)
-  localStorage.setItem('riva-profiles',rawAll)
+  localStorage.setItem('riva-profiles',rawAll);cloudSave()
   window.chrome?.webview?.postMessage?.(JSON.stringify({type:'profiles',profiles:store,legacy:prefs}))
  }catch{}
 }
+/** copia dei progressi sul server, al massimo una al minuto e solo se l'hai attivata */
+let cloudAt=0,cloudWait=0
+function cloudSave(now){
+ if(!prefs.cloud||!conto.me)return
+ const left=cloudAt+60000-Date.now();if(!now&&left>0){cloudWait||=setTimeout(()=>{cloudWait=0;cloudSave(true)},left);return}
+ cloudAt=Date.now();conto.upload({town:data,sex:prefs.sex,look:prefs.look,nick:prefs.nick,best:prefs.best}).catch(()=>{})
+}
+const tidy=v=>typeof v==='string'?v.replace(/[<>&"]/g,''):Array.isArray(v)?v.map(tidy):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[tidy(k),tidy(x)])):v
+const cloud={set(v){prefs.cloud=!!v;save()},async restore(){
+ const p=tidy(await conto.download());if(!p?.town||!Number.isFinite(p.town.credits))return 'Sul server non ci sono ancora progressi: li salvo da adesso.'
+ prefs.cloud=false;for(const k of ['sex','look','nick','best'])if(p[k]!=null)prefs[k]=p[k]
+ data={...fresh(),...p.town};prefs.town=data;prefs.cloud=true;cloudAt=Date.now();save();setTimeout(()=>location.reload(),900);return 'Progressi ripresi: riavvio il gioco…'
+}}
 function loadProfile(idx){
  store.active=clamp(idx,0,store.list.length-1)
  const next=store.list[store.active]
@@ -77,7 +96,10 @@ function loadProfile(idx){
  save()
 }
 
-const sound=audio(prefs)
+const sound=audio(prefs);voices(sound.duck)
+sound.radio=t=>{if(screen==="drive")sim?.tell(t,2.4)}
+/** voce tra giocatori: resta spenta finché non la accendi tu */
+const voip=new Voip({signal:(k,d)=>crew?.signal(k,d),me:()=>window.phoneNet.me(),context:()=>{sound.begin();return sound.context||new AudioContext()}})
 let heroNext='title',quitLAN,shop=0,item=0,desk='',stall='',bet=50,hand=null,luck=''
 const BETS=[50,100,250,500,1000],ONS=['rosso','nero','pari','dispari','zero'];let betOn=0
 window.addEventListener('pagehide',()=>{quitLAN?.();save()})
@@ -85,17 +107,20 @@ let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film
 let scores,standing,record,lapBest,roundDone,gamepad,previousPad=[],zone=4
 const districts=[['Lungomare',5,48],['Torri del Sole',-D+5,-D-48],['Borgo Alto',-6*D+5,200],['Centro',-3*D+5,75]]
 let padActive=false,touchActive=isMobile,looking=false,hintUntil=0
+const menuHint=()=>padActive?'<span><kbd>✚</kbd> Scegli</span><span><kbd>'+key(0)+'</kbd> Conferma</span><span><kbd>'+key(1)+'</kbd> Indietro</span>':touchActive?'':'<span><kbd>↑</kbd><kbd>↓</kbd> Scegli</span><span><kbd>INVIO</kbd> Conferma</span>'
 function setInputMode(mode){
- padActive=mode==='pad'
+ // finché un controller è collegato, via cavo o Bluetooth, a schermo ci sono i suoi tasti anche se tocchi tastiera o mouse
+ if(mode==='kb'&&connected())mode='pad'
+ padActive=padInfo.on=mode==='pad'
  touchActive=mode==='touch'
  if(document.body.dataset.input!==mode){
   document.body.dataset.input=mode
   const hint=$('.hintbar')
-  if(hint)hint.innerHTML=padActive?'<span><kbd>✚</kbd> Scegli</span><span><kbd>A</kbd> Conferma</span><span><kbd>B</kbd> Indietro</span>':touchActive?'':'<span><kbd>↑</kbd><kbd>↓</kbd> Scegli</span><span><kbd>INVIO</kbd> Conferma</span>'
+  if(hint)hint.innerHTML=menuHint()
  }
 }
 setInputMode(isMobile?'touch':'kb')
-window.addEventListener('gamepadconnected',e=>{setInputMode('pad');if(screen!=='drive')show(screen);padToast('CONTROLLER COLLEGATO · '+e.gamepad.id.slice(0,38)+(e.gamepad.mapping==='standard'?'':' · mappatura non standard'))})
+window.addEventListener('gamepadconnected',e=>{padInfo.id=e.gamepad.id;document.body.dataset.input='';setInputMode('pad');if(screen!=='drive')show(screen);else{bar();hintUntil=(sim?.time||0)+14}padToast('CONTROLLER COLLEGATO · '+e.gamepad.id.slice(0,38)+(e.gamepad.mapping==='standard'?'':' · mappatura non standard'))})
 // Avviso visibile anche nei menu, per capire subito se il browser vede il controller
 function padToast(t){let d=document.getElementById('padToast');if(!d){d=document.createElement('div');d.id='padToast';d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#0b0f1ee6;color:#5ef2e2;font:700 14px Base,sans-serif;padding:9px 16px;border-radius:8px;z-index:99;pointer-events:none';document.body.append(d)}d.textContent=t;d.style.opacity=1;clearTimeout(d.t);d.t=setTimeout(()=>d.style.opacity=0,5000)}
 window.addEventListener('gamepaddisconnected',()=>{if(![...(navigator.getGamepads?.()||[])].some(g=>g&&g.connected))setInputMode(isMobile?'touch':'kb')})
@@ -144,6 +169,8 @@ function openSpotifyDock(showIt=true){
  const dock=$('#spotifyDock'),frame=$('#spFrame'),inp=$('#spInput')
  if(!dock)return
  dock.hidden=!showIt
+ // chiuso = fermo: il lettore di Spotify non deve suonare sopra la radio
+ if(!showIt&&frame.src&&frame.src!=='about:blank')frame.src='about:blank'
  if(showIt){
   const url=toSpotifyEmbed(prefs.spotifyUrl)||'https://open.spotify.com/embed/playlist/37i9dQZF1DX6GJXiuZRisr?utm_source=generator&theme=0'
   if(frame.src!==url)frame.src=url
@@ -153,7 +180,7 @@ function openSpotifyDock(showIt=true){
 
 function bar(){
  let s=screen==='title'?nav('film','play','Intro',true)+nav('trailer','play','Trailer',true)+nav('profiles','user',prefs.nick||'Profilo',true)+nav('full','fullscreen','Schermo intero'):''
- if(screen==='drive')s+=(sim?.friends?nav('invite','friends','Invita amici'):'')+nav('radioNext','radio',stations[prefs.station||0])+(!run?nav('map','map',padActive?'Mappa (Select)':'Mappa'):'')+nav('camera','cam','Visuale')+nav('full','fullscreen','Schermo intero')+nav('pause','pause','Pausa')
+ if(screen==='drive')s+=(sim?.friends?nav('invite','friends','Invita amici'):'')+nav('radioNext','radio',stations[prefs.station||0])+(!run?nav('map','map',padActive?'Mappa ('+key(8)+')':'Mappa'):'')+nav('camera','cam','Visuale')+nav('full','fullscreen','Schermo intero')+nav('pause','pause','Pausa')
  else if(screen==='film')s+=nav('title','close','Salta',true)+nav('full','fullscreen','Schermo intero')
  else if(screen!=='title')s+=nav('spotifyToggle','radio','Spotify')+nav('mute',prefs.mute?'mute':'sound',prefs.mute?'Attiva audio':'Silenzia')+nav('full','fullscreen','Schermo intero')
  actions.innerHTML=s
@@ -170,7 +197,7 @@ function show(next,focus){
   app.load(null,prefs.paint,data.chosen)
   html=panel('<div class="badge07"><i>07</i> '+(prefs.nick||'Pilota 07')+' · '+cr(data.credits)+'</div><h1>Midnight<em>Rebels</em></h1>'+
    stack(pick('free',lan?'Entra in stanza':'Guida libera','city'),lan?'':pick('friends','Gioca con amici','friends'),pick('races','Gare','race'),pick('garage','Garage','car'),pick('hero','Personaggio','user'),pick('profiles','Profili','user'),pick('options','Opzioni','settings')),'home')+
-   '<div class="hintbar">'+(padActive?'<span><kbd>✚</kbd> Scegli</span><span><kbd>A</kbd> Conferma</span><span><kbd>B</kbd> Indietro</span>':touchActive?'':'<span><kbd>↑</kbd><kbd>↓</kbd> Scegli</span><span><kbd>INVIO</kbd> Conferma</span>')+'</div>'+
+   '<div class="hintbar">'+menuHint()+'</div>'+
    '<div class="footer"><div><small>Riviera italiana</small><b>Riva Nova</b></div>'+icon('sun')+'</div>'
  }else if(next==='hero'){
   const s=prefs.sex==='f'?'f':'m'
@@ -183,7 +210,7 @@ function show(next,focus){
    (data.owned.length>1?choice('ownedCar','Vettura',(ownedIdx+1)+'/'+data.owned.length+' · '+models[data.chosen].name):'')+
    choice('paint','Livrea','<span class="paint" style="background:'+paints[prefs.paint]+'"></span>'+colorNames[prefs.paint])+
    choice('helmet','Pilota 07',prefs.helmet?'Casco 07 attivo':'Volto e occhiali')+
-   '<p class="info">'+(padActive?'Stick destro (RS) per ruotare l’auto':touchActive?'Trascina col dito per ruotare l’auto':'Trascina per ruotare l’auto')+' · '+Math.round(models[data.chosen].max*3.6)+' km/h.</p>'+stack(pick('title','Conferma','go')),'garage')
+   '<p class="info">'+(padActive?'Levetta destra per ruotare l’auto':touchActive?'Trascina col dito per ruotare l’auto':'Trascina per ruotare l’auto')+' · '+Math.round(models[data.chosen].max*3.6)+' km/h.</p>'+stack(pick('title','Conferma','go')),'garage')
  }else if(next==='profiles'){
   html=panel(title('Salvataggi locali separati','<em>Profili</em> Pilota')+
    choice('switchProfile','Profilo attivo',(store.active+1)+'/'+store.list.length+' · '+(prefs.nick||'Pilota 07'))+
@@ -217,7 +244,7 @@ function show(next,focus){
  }else if(next==='store'){
   if(shop===0)app.load(null,[0,5,1,3,4,2][item%6],item)
   const p=places[shop]||{name:stall,room:1},owned=data.shops.includes(shop),car=models[item],has=data.owned.includes(item),job=jobs[item]
-  const looks={aventador:'Hypercar V12',agera:'Hypercar',miata:'Spider',p930:'Coupé classica',m3gtr:'Coupé da corsa',sc300:'Gran turismo',delta:'Rally',r34:'Coupé sportiva',rx7:'Coupé rotativa',nsx:'Sportiva a motore centrale',testarossa:'Berlinetta anni 80',s14:'Coupé da drift',urus:'Super SUV',xj220:'Supercar anni 90',gallardo:'Supercar V10',gtr:'Coupé elaborata',sian:'Hypercar ibrida',gt3rs:'Porsche da pista',gt500:'Muscle car moderna',fastback:'Muscle car del ’67'}
+  const looks={aventador:'Hypercar V12',agera:'Hypercar',miata:'Spider',p930:'Coupé classica',m3gtr:'Coupé da corsa',sc300:'Gran turismo',delta:'Rally',r34:'Coupé sportiva',rx7:'Coupé rotativa',nsx:'Sportiva a motore centrale',testarossa:'Berlinetta anni 80',s14:'Coupé da drift',urus:'Super SUV',xj220:'Supercar anni 90',gallardo:'Supercar V10',gtr:'Coupé elaborata',sian:'Hypercar ibrida',mt09:'Stradale tre cilindri',m1000:'Superbike da pista',gt3rs:'Porsche da pista',gt500:'Muscle car moderna',fastback:'Muscle car del ’67'}
   const text=shop===0?choice('item','Auto',car.name)+'<p class="info">'+(looks[car.kind]||(car.body===6?'GT3 da corsa':'Berlinetta V8'))+' · '+Math.round(car.max*3.6)+' km/h · Accel. '+Math.round(car.accel*100)+'% · '+(has?'Nel garage':cr(car.price))+'</p>':
    shop===1?choice('item','Consegna',job.name)+'<p class="info">'+job.seconds+' secondi · Segui gli anelli verdi per guadagnare '+cr(job.reward)+'.</p>':
    '<p class="info">'+(owned?'Attività acquistata':'Costo '+cr(p.cost))+' · Rendita '+cr(p.rent)+' ogni 90 secondi di guida libera.</p>'
@@ -355,8 +382,8 @@ function action(id,dir=1){
  sound.begin();sound.effect('click')
  switch(id){
  case 'friends':if(!prefs.sex){prefs.sex='m';heroNext='friends';show('hero');break}
-  start(null);crew=friends(sim,prefs);quitLAN=crew.close;bar()
-  new Share(sim,{send:m=>window.phoneNet.send(m),me:()=>window.phoneNet.me(),nick:()=>prefs.nick&&prefs.nick!=='Pilota 07'?prefs.nick:'Pilota '+(window.phoneNet.me()+1),env:{get:()=>[Math.round(dayClock.t*1e4)/1e4,Math.round(weather.rain*100)/100,weather.want,Math.round(weather.left),season.now],set([t,rain,want,left,se]){if(Math.abs(dayClock.t-t)>.002)dayClock.t=t;weather.rain=rain;weather.want=want;weather.left=left+3;sim.sharedSeason=se}}})
+  start(null);crew=friends(sim,prefs,{voip,voice:setVoice,nick,tel:onTel,num:onNum,challenge:c=>sim.share?.challenge(c),cloud});quitLAN=crew.close;bar()
+  new Share(sim,{send:m=>window.phoneNet.send(m),me:()=>window.phoneNet.me(),nick:()=>conto.me&&window.phoneNet.lobby?.()?nick():prefs.nick&&prefs.nick!=='Pilota 07'?prefs.nick:'Pilota '+(window.phoneNet.me()+1),env:{get:()=>[Math.round(dayClock.t*1e4)/1e4,Math.round(weather.rain*100)/100,weather.want,Math.round(weather.left),season.now],set([t,rain,want,left,se]){if(Math.abs(dayClock.t-t)>.002)dayClock.t=t;weather.rain=rain;weather.want=want;weather.left=left+3;sim.sharedSeason=se}}})
   crew.open();break
  case 'invite':keys.clear();held.clear();crew.open();break
  case 'exitcar':if(sim.act){liftStop();break}interact(sim);app.center();hintUntil=sim.time+5;break
@@ -407,6 +434,7 @@ function action(id,dir=1){
  case 'liftStop':if(sim?.act)liftStop();break
  case 'open':
   if(sim?.act){liftHit();break}
+  {const p=nearPeer();if(p){askNumber(p.n);break}}
   if(!run&&nearStation(sim)>=0){action('refuel');break}
   // chi hai davanti viene prima del negozio, se non sei già dentro
   if(sim.parked&&sim.inside<0&&nearestPed(sim)&&!spotHere(sim)){action('talkPed');break}
@@ -474,9 +502,12 @@ function action(id,dir=1){
   break
  case 'radioNext':
  case 'station':
-  prefs.station=mod((prefs.station||0)+dir,stations.length)
+  // se è spenta il primo tocco la riaccende sulla stessa stazione
+  if(prefs.radioOff){prefs.music=prefs.radioOff;prefs.radioOff=0}
+  else if(!(prefs.music>.04))prefs.music=.65
+  else prefs.station=mod((prefs.station||0)+dir,stations.length)
   sound.sync()
-  if(prefs.station===3)openSpotifyDock(true)
+  if(prefs.station===3)openSpotifyDock(true);else if(!$('#spotifyDock').hidden)openSpotifyDock(false)
   if(screen==='drive'){bar();sim?.tell('RADIO · '+stations[prefs.station])}
   else show(screen,'station')
   break
@@ -523,7 +554,7 @@ function action(id,dir=1){
  case 'free':if(!prefs.sex){prefs.sex='m';heroNext='free';show('hero');break}start(null);break
  case 'hero':heroNext=screen==='pause'?'pause':'title';show('hero');break
  case 'heroOk':save();if(heroNext==='free')start(null);else if(heroNext==='friends')action('friends');else show(heroNext);break
- case 'sex-m':case 'sex-f':prefs.sex=id[4];prefs.look=0;save();sound.effect('click');show('hero',id);break
+ case 'sex-m':case 'sex-f':prefs.sex=id[4];prefs.look=0;listPartner(prefs.sex);if(sim)sim.mate=null;save();sound.effect('click');show('hero',id);break
  case 'look-0':case 'look-1':case 'look-2':case 'look-3':prefs.look=+id[5];prefs.outfit=data.outfit=0;save();sound.effect('click');show('hero',id);break
  case 'zone':zone=mod(zone+dir,districts.length);show('map','zone');break
  case 'travel':{
@@ -604,8 +635,8 @@ menu.addEventListener('pointerover',e=>{
  const b=e.target.closest('button')
  if(b&&document.activeElement!==b&&e.pointerType==='mouse'){b.focus({preventScroll:true});sound.effect('focus')}
 })
-let lastKeyAt=0
-document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
+let padRadio=0,mouseAim=false
+document.addEventListener('keydown',e=>{
  if(inRoom()){if(e.code==='Escape')document.activeElement?.blur();return}
  if(!app||e.altKey||e.ctrlKey||e.metaKey)return
  sound.begin()
@@ -627,7 +658,7 @@ document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
  else if(screen==='film')action('title')
  else if(screen==='drive'){
   if(k==='KeyC')action('camera')
-  if(k==='KeyH')sound.effect('horn')
+  if(k==='KeyB'&&!sim?.parked&&!voip.on)sound.effect('horn')
   if(!run&&k==='KeyG')action('hitPed')
   if(!run&&k==='KeyQ'&&sim?.parked)sim.fire()
   if(!run&&k==='KeyE')action('exitcar')
@@ -661,13 +692,19 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){pause();sound.suspend()}else if(sound.context)sound.begin()
 })
 let drag
+/** Gira la visuale a piedi; mirando il movimento è più fine */
+function lookBy(dx,dy,k){const q=k*(sim.aiming?.5:1);sim.look=(sim.look??sim.a)+dx*q;sim.tilt=Math.max(-.61,Math.min(1.3,(sim.tilt||0)+dy*q*1.15))}
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;if(screen!=='drive'||!sim?.parked||run||phoneOpen()||chat.on()){document.exitPointerLock();return}if(Math.abs(e.movementX)<400)lookBy(e.movementX,e.movementY,.0024)})
 canvas.onpointerdown=e=>{
  sound.begin()
  if(screen!=='drive'&&screen!=='garage')return
+ // a piedi il mouse comanda la visuale direttamente, come nei giochi d'azione: Esc lo libera
+ if(e.pointerType==='mouse'&&screen==='drive'&&sim?.parked&&!run&&document.pointerLockElement!==canvas){try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
  drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
- if(!drag)return
+ if(!drag||document.pointerLockElement===canvas)return
+ if(screen==='drive'&&sim?.parked&&!run){lookBy(e.clientX-drag[0],e.clientY-drag[1],.0042);drag=[e.clientX,e.clientY];return}
  app.rotate(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]
 }
 canvas.onlostpointercapture=()=>{drag=null;if(screen==='drive')app.center()}
@@ -695,14 +732,14 @@ function pad(dt){
   const sony=pick.mapping!=='standard'&&/054c|sony|playstation|wireless controller/i.test(pick.id)
   const buttons=sony?raw.map((b,i)=>raw[[1,2,0,3][i]??i]??b):raw
   gamepad={axes:pick.axes,buttons,id:pick.id}
+  if(padInfo.id!==pick.id){padInfo.id=pick.id;document.body.dataset.input='';setInputMode('pad')}
  }
  const btn=gamepad?.buttons.map(b=>b.pressed||(b.value||0)>.5)||[]
  btn[16]=axis(1)<-.55;btn[17]=axis(1)>.55
  btn[18]=axis(0)<-.55;btn[19]=axis(0)>.55
  const pressed=i=>btn[i]&&!previousPad[i]
  if(!gamepad&&padActive)setInputMode(isMobile?'touch':'kb')
- // Con un controller collegato i tasti a schermo restano quelli del pad (salvo tastiera usata da poco)
- if(gamepad&&!padActive&&performance.now()-lastKeyAt>4000)setInputMode('pad')
+ if(gamepad&&!padActive&&!touchActive)setInputMode('pad')
  if(btn.some(Boolean)||axis(0)||axis(1)||axis(2)||axis(3)){
   setInputMode('pad')
   if(!sound.context)sound.begin()
@@ -717,8 +754,10 @@ function pad(dt){
   else if(up||down||left||right)options[mod(i+(up||left?-1:1),options.length)]?.focus()
  }else if(pressed(9)||pressed(1)&&(screen!=='drive'))back()
  else if(screen==='drive'){
-  // Xbox: Y sali/scendi, RB visuale, freccia su telefono, RT spara a piedi
-  if(ringing&&!phoneOpen()){if(pressed(12)){answer();previousPad=btn;return}if(pressed(1)){refuse();previousPad=btn;return}}
+  // Y sali/scendi, RB visuale, freccia su telefono, freccia sinistra radio, a piedi LT mira e RT spara
+  if(sim.act&&!run){if(pressed(12)||pressed(0))action('liftHit');else if(pressed(5)||pressed(1))action('liftStop');previousPad=btn;return}
+  if(sim.share?.invite&&!phoneOpen()&&pressed(12)){sim.share.join();previousPad=btn;return}
+  if((ringing||asking)&&!phoneOpen()){if(pressed(12)){answer();previousPad=btn;return}if(pressed(1)){refuse();previousPad=btn;return}}
   if(phoneOpen()){phonePad(pressed);previousPad=btn;return}
   if(chat.on()){chat.pad(pressed);previousPad=btn;return}
   if(pressed(5))action('camera')
@@ -727,17 +766,18 @@ function pad(dt){
   if(!run&&sim.parked&&pressed(13))sim.swap(1)
   if(!run&&sim.parked&&pressed(15))sim.reload()
   if(!run&&pressed(12)){openPhone();previousPad=btn;return}
-  // Ruota radio: tieni premuta freccia sinistra, scegli con la levetta destra, rilascia per confermare
+  // Radio: un colpo di freccia sinistra la accende o cambia stazione; tenendola premuta si apre la ruota (levetta destra, rilascia per confermare)
   const holdL=!!gamepad?.buttons[14]?.pressed
-  if(holdL&&!wheelOn())openWheel()
+  if(holdL&&!wheelOn()){if(!padRadio)padRadio=performance.now();else if(performance.now()-padRadio>260)openWheel()}
+  if(!holdL&&padRadio){if(!wheelOn())action('radioNext');padRadio=0}
   if(wheelOn()&&wheelBy==='pad'){const ax=gamepad.axes[2]||0,ay=gamepad.axes[3]||0;if(Math.hypot(ax,ay)>.45)wheelAim(Math.atan2(ay,ax));if(!holdL)closeWheel(true);previousPad=btn;return}
   if(!run&&sim.parked&&(gamepad?.buttons[7]?.value||0)>.5)sim.fire()
   if(!run&&pressed(4))action('open')
   if(pressed(15)&&!sim.parked){prefs.lights=!prefs.lights;sim.tell(prefs.lights?'FARI ACCESI':'FARI SPENTI',1.2);sound.effect('click')}
   if(!run&&sim.parked&&pressed(1))action('hitPed')
   if(!run&&pressed(8))action('map')
-  if(!run&&sim.friends&&pressed(10))action('invite')
-  else if(pressed(10))sound.effect('horn')
+  if(!run&&sim.friends&&pressed(10)&&!voip.on)action('invite')
+  else if(pressed(10)&&!sim.parked)sound.effect('horn')
   if(pressed(11)){
    if(sim.parked){sim.look=sim.a;sim.tilt=0}
    else if(run)sim.x=sim.vx=sim.v=0
@@ -766,11 +806,15 @@ function input(){
  const b=i=>!!gamepad?.buttons[i]?.pressed
  const trigger=i=>{const v=Math.max(gamepad?.buttons[i]?.value||0,Number(b(i)));return v>.04?v:0}
  const foot=!!sim?.parked
- const side=Number(down('ArrowRight','KeyD')||b(15)&&!foot)-Number(down('ArrowLeft','KeyA')||b(14))
+ // le frecce del pad sono telefono, radio e fari: si guida con levetta e grilletti. A piedi i grilletti mirano e sparano, non camminano
+ const side=Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'))
  return {steer:side||(foot?0:axis(0)),side:foot?axis(0):0,forward:foot?-axis(1):0,pan:axis(2),pitch:axis(3),
-  gas:down('ArrowUp','KeyW')||b(12)?1:trigger(7),brake:down('ArrowDown','KeyS')||b(13)&&!foot?1:trigger(6),
+  aim:foot&&!wheelOn()&&(trigger(6)>.3||mouseAim),
+  gas:down('ArrowUp','KeyW')?1:foot?0:trigger(7),brake:down('ArrowDown','KeyS')?1:foot?0:trigger(6),
   drift:down('Space')||b(2),boost:down('ShiftLeft','ShiftRight')||b(0),back:down('KeyV')||(!!run&&b(4)),
-  horn:down('KeyH')||(!sim?.friends&&b(10))}
+  // moto: levetta sinistra tirata giù (o X) alza la ruota davanti
+  lift:foot?0:Math.max(axis(1),down('KeyX')?1:0),stick:!!gamepad&&!mouseAim,
+  horn:!voip.on&&down('KeyB')||(!sim?.friends&&b(10))}
 }
 function map(el,track,driver){
  const c=el.getContext('2d'),w=el.width,h=el.height
@@ -929,8 +973,8 @@ function dashboard(){
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.tyres<60&&sim.vtype!=='boat'?m('Gomme',Math.ceil(sim.tyres)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
- const spot=city?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
- const btn=city?'<button data-act="exitcar">'+(padActive?'RB':'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+(padActive?'LB':'R')+' · Fai il pieno</button>':'')+(hall||spot?spot?'<button data-act="open">'+(padActive?'LB':'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+(padActive?'LB':'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+(padActive?'LB':'F')+' · Parla</button><button data-act="hitPed">G · Attacca</button>':''):''
+ const peer=city?nearPeer():null,spot=city?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
+ const btn=city?'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  $('#dial').hidden=!!sim.parked
  {const h=city&&sim.heist,e=$('#heist');e.hidden=!h;if(h){e.classList.toggle('off',!h.held);e.style.setProperty('--k',Math.min(100,h.t/h.need*100)+'%');const t=(h.held?'Riempie il borsone · ':'Tienilo sotto tiro! · ')+cr(h.took);if(e.firstChild?.data!==t)e.innerHTML=t+'<i></i>'}}
@@ -948,12 +992,12 @@ function dashboard(){
  const hint=$('#hint')
  hint.hidden=sim.time>hintUntil
  if(!hint.hidden){
-  const text=sim.parked?(padActive?'LS Muovi|RS Guarda|RT Spara|↓ Arma|→ Ricarica|Y Sali|↑ Telefono':'WASD Muovi|Q Spara|1-4 Arma|R Ricarica|E Sali|SHIFT Corri')
-   :padActive?(city?'RT Gas|LT Freno|Y Scendi|RB Visuale|→ Fari|↑ Telefono':'RT/LT Pedali|X Drift|A Nitro|RB Visuale')
-   :city?'WASD Guida|E Scendi|H Fari|N Radio|P Telefono':'↑ Gas|←→ Sterza|SPAZIO Drift|SHIFT Nitro'
+  const text=sim.parked?(padActive?key(6)+' Mira|'+key(7)+' Spara|'+key(13)+' Arma|'+key(15)+' Ricarica|'+key(0)+' Corri|'+key(3)+' Sali|'+key(14)+' Radio|'+key(12)+' Telefono':'WASD Muovi|DESTRO Mira|Q Spara|1-4 Arma|R Ricarica|E Sali|SHIFT Corri')
+   :padActive?(city?key(7)+' Gas|'+key(6)+' Freno|'+(sim.vtype==='moto'?'L↓ Impenna':key(2)+' Freno a mano')+'|'+key(3)+' Scendi|'+key(5)+' Visuale|'+key(14)+' Radio|'+key(15)+' Fari|'+key(12)+' Telefono':key(7)+' Gas|'+key(6)+' Freno|'+key(2)+' Drift|'+key(0)+' Nitro|'+key(5)+' Visuale|'+key(14)+' Radio')
+   :city?'WASD Guida|E Scendi|'+(sim.vtype==='moto'?'X Impenna':'B Clacson')+'|H Fari|N Radio|P Telefono':'↑ Gas|←→ Sterza|SPAZIO Drift|SHIFT Nitro'
   if(hint.dataset.tip!==text){
    hint.dataset.tip=text
-   hint.innerHTML=text.split('|').map(v=>v.replace(/^(\S+)/,'<kbd>$1</kbd>')).join('　')
+   hint.innerHTML=text.split('|').map(v=>'<span>'+v.replace(/^(\S+)/,'<kbd>$1</kbd>')+'</span>').join('')
   }
  }
  map($('#radar'),run,sim)
@@ -961,11 +1005,13 @@ function dashboard(){
  else for(const id of ['#task','#sub','#ammo','#passed'])$(id).hidden=true
 }
 const setHtml=(id,html)=>{const e=$(id);e.hidden=!html;if(html&&e.now!==html){e.now=html;e.innerHTML=html}}
-let turnAt=0
+let turnAt=0,spoke=false
+/** nome breve di chi è al telefono */
+const caller=c=>c.giver?c.name:c.name.split(' ')[0]
 /** Obiettivo, sottotitoli, munizioni e prossima svolta */
 function cityHud(){
  setHtml('#task',sim.task?(sim.story?'<small>'+sim.story.m.title+'</small> ':'')+'<div>'+sim.task+'</div>'+(sim.timer>0?'<em>'+Math.ceil(sim.timer)+' s</em>':''):'')
- const l=!chat.on()&&sim.lines[0];setHtml('#sub',l?'<b>'+l.who+'</b>'+l.text:'');if(l&&!l.said){l.said=true;speakLine(l.who==='Tu'&&prefs.sex==='f'?'Lei':l.who,l.text,voiceVolume())}
+ const l=!chat.on()&&sim.lines[0];setHtml('#sub',l?'<b>'+l.who+'</b>'+l.text:'');if(l&&!l.said){l.said=true;const sec=speakLine(l.who==='Tu'&&prefs.sex==='f'?'Lei':l.who,l.text,voiceVolume(),{phone:onPhone(l.who)});spoke=true;if(sec)l.t=sec+.3}else if(!l&&spoke){spoke=false;hush()}
  const g=sim.arms.gun;setHtml('#ammo',sim.parked&&sim.armed>0?'<small>'+ARMS[g].name+'</small>'+(sim.reloading>0?'RICARICA…':(sim.arms.mag[g]||0)+' <span>/ '+(sim.arms.ammo[g]||0)+'</span>'):'')
  // titoli di coda alla fine della storia: scorrono mentre la partita va avanti, INVIO li chiude
  if(sim.credits&&!sim.lines.length&&$('#credits').hidden){
@@ -974,16 +1020,24 @@ function cityHud(){
  }
  if(!$('#credits').hidden&&(sim.time>creditsOff||keys.has('Enter')||keys.has('Escape'))){$('#credits').hidden=true;sim.credits=false}
  {const a=sim.act,m=a&&MOVES[a.kind],e=$('#lift');e.hidden=!m
-  if(m){const [l,h]=liftZone(a),key=a.kind+a.reps+a.miss+a.reps;if(e.now!==key){e.now=key;e.innerHTML='<b>'+m.name+'</b><span>'+a.reps+' / '+REPS+(a.miss?' <u>'+'✕'.repeat(a.miss)+'</u>':'')+'</span><div class="bar"><i style="left:'+l*100+'%;width:'+(h-l)*100+'%"></i><s></s></div><div class="stats">'+bodyHtml()+'</div><small>'+(padActive?'↑ spingi · RB basta':'SPAZIO nella zona verde · E smetti')+'</small><button data-act="liftHit">Spingi</button><button data-act="liftStop">Basta</button>'}
+  if(m){const [l,h]=liftZone(a),now=a.kind+a.reps+a.miss+padActive;if(e.now!==now){e.now=now;e.innerHTML='<b>'+m.name+'</b><span>'+a.reps+' / '+REPS+(a.miss?' <u>'+'✕'.repeat(a.miss)+'</u>':'')+'</span><div class="bar"><i style="left:'+l*100+'%;width:'+(h-l)*100+'%"></i><s></s></div><div class="stats">'+bodyHtml()+'</div><small>'+(padActive?key(0)+' nella zona verde · '+key(1)+' smetti':'SPAZIO nella zona verde · E smetti')+'</small><button data-act="liftHit">Spingi</button><button data-act="liftStop">Basta</button>'}
    const s=e.querySelector('s');s.style.left=a.cur*100+'%';e.classList.toggle('good',a.flash>.3);e.classList.toggle('bad',a.flash<-.3)}else e.now=''}
  {const q=sim.share,safe=t=>String(t).replace(/[<>&]/g,'')
-  setHtml('#netchat',q?.players.length?q.chat.map(c=>'<p style="opacity:'+Math.min(1,c.t/2).toFixed(1)+'"><b>'+safe(c.who)+'</b> '+safe(c.text)+'</p>').join('')+(q.invite?'<p class="ask"><b>'+safe(q.invite.nick)+'</b> lancia una gara: '+COURSES[q.invite.c].name+' · <kbd>Y</kbd> partecipa ('+Math.ceil(q.invite.t)+')</p>':''):'')
+  setHtml('#netchat',q?.players.length?q.chat.map(c=>'<p style="opacity:'+Math.min(1,c.t/2).toFixed(1)+'"><b>'+safe(c.who)+'</b> '+safe(c.text)+'</p>').join('')+(q.invite?'<p class="ask"><b>'+safe(q.invite.nick)+'</b> lancia una gara: '+COURSES[q.invite.c].name+' · <kbd>'+key(12,'Y')+'</kbd> partecipa ('+Math.ceil(q.invite.t)+')</p>':''):'')
   setHtml('#standing',q?.race?(q.race.count>0?'<em>'+Math.ceil(q.race.count)+'</em>':'')+q.rank().map((n,i)=>'<p'+(n===q.me()?' class="you"':'')+'><b>'+(i+1)+'°</b> '+safe(n===q.me()?q.nick():q.guest(n).nick)+(q.race.done[n]!=null?' · '+q.race.done[n].toFixed(1)+' s':'')+'</p>').join(''):'')}
  setHtml('#passed',sim.dead>0?'Abbattuto<small>Ti portano in ospedale…</small>':sim.done1?'Missione compiuta<small>'+sim.done1.title+' · +'+cr(sim.done1.reward)+'</small>':'');$('#passed').classList.toggle('bad',sim.dead>0)
  document.body.classList.toggle('dead',sim.dead>0)
  if(sim.time>turnAt||sim.time<turnAt-1){turnAt=sim.time+.2;const nav=navpoint(sim);let t='';if(nav){const r=route(sim.x,sim.z,nav.x,nav.z),q=turn(r);t=(q&&q.dist<260?(q.side==='destra'?'↱ ':'↰ ')+Math.round(q.dist/10)*10+' m · ':'↑ ')+Math.round(nav.dist<40?nav.dist:length(r))+' m'}$('#turn').textContent=t}
 }
 const voiceVolume=()=>prefs.mute?0:prefs.fx
+/** Chi parla è lontano? Allora la sua voce arriva dal telefono */
+function onPhone(who){
+ if(who==='Tu')return false
+ if(call?.npc)return true
+ const near=o=>o&&Math.hypot(o.x-sim.x,o.z-sim.z)<26,m=sim.story?.m
+ if(sim.mate?.name===who||sim.actors.some(near))return false
+ return !(m?.at&&Math.hypot(m.at[0]-sim.x,m.at[1]-sim.z)<26)&&!sim.act&&!(sim.inside>=0)
+}
 /** Un passante ha ripreso tutto: il video finisce su Rivagram */
 function viral(){
  const why=sim.viral;sim.viral=null;if(window.__grab||phoneOpen())return
@@ -995,7 +1049,8 @@ function step(dt){
  const drive=screen==='drive'&&!document.getElementById('room').open
  if(document.getElementById('room').open)return
  const cmd=input()
- if(sim&&!run){sim.phone=phoneOpen()&&!!sim.parked?(phoneView==='call'?2:1):0;const on=drive&&sim.armed>0&&!!sim.parked;if(drive&&sim.parked&&ARMS[sim.arms.gun].auto&&sim.armed>0&&(trigger||keys.has('KeyQ')))sim.fire();if($('#cross').hidden===on)$('#cross').hidden=!on}else $('#cross').hidden=true
+ if(sim&&!run){sim.phone=phoneOpen()&&!!sim.parked?(phoneView==='call'?2:1):0;const on=drive&&sim.armed>0&&!!sim.parked&&(sim.raise||0)>.55;if(on){const r=(9+Math.min(42,spread(sim,ARMS[sim.arms.gun])*430)).toFixed(0);if($('#cross').dataset.r!==r){$('#cross').dataset.r=r;$('#cross').style.setProperty('--r',r+'px')}}if(drive&&sim.parked&&ARMS[sim.arms.gun].auto&&sim.armed>0&&(trigger||keys.has('KeyQ')))sim.fire();if($('#cross').hidden===on)$('#cross').hidden=!on}else $('#cross').hidden=true
+ {const c=$('#cross'),m=!run&&sim?sim.killMark>0?'2':sim.hitMark>0?'1':'':'';if(c.dataset.hit!==m)c.dataset.hit=m;const o=!run&&sim?.over||'';if(c.dataset.over!==o)c.dataset.over=o}
   chat.tick()
  if(drive){
   carry+=dt
@@ -1005,14 +1060,14 @@ function step(dt){
     const n=Math.ceil(wait);wait=Math.max(0,wait-frame)
     if(n!==Math.ceil(wait))sound.effect(wait?'tick':'go')
    }else{
-    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
+    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
      progress(sim,frame,data,save)
      storyStep(sim,data,frame,save)
      if(sim.viral)viral()
      if(sim.eating>0)sim.eating-=frame
-     phoneTick(frame)
+     phoneTick(frame);voiceStep(frame)
      // il bottino diventa tuo solo quando nessuno ti cerca più
      if(sim.dirty>0&&!sim.stars&&!sim.report&&!sim.heist&&!sim.peds.some(p=>p.hands>0)){data.credits+=sim.dirty;sim.tell('BOTTINO AL SICURO  +'+cr(sim.dirty),2.6);sim.dirty=0;sound.effect('lap');save()}
      if(sim.hp<=0&&!(sim.dead>0)){sim.dead=3.2;sim.armed=0;sim.burn=0;closePhone();chat.close();sound.effect('crash')}
@@ -1042,7 +1097,7 @@ function step(dt){
  const preview=screen==='store'&&shop===0
  const still=screen==='pause'||screen==='map'||screen==='store'&&!preview||screen==='result'||screen==='options'&&origin==='pause'
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
- sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(sim.inside>=0?.3:1):0)
+ sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  if(still)return
  const view=preview?'garage':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
  if(sim&&!run)sim.bays=data.shops.some(i=>places[i]?.type==='loft')?bays():[]
@@ -1073,7 +1128,9 @@ boot()
 
 // Sparo col tasto sinistro del mouse quando sei a piedi (solo sul canvas di gioco, non sui menu)
 window.addEventListener('mousedown',e=>{if(e.button===0&&e.target.tagName==='CANVAS'&&sim?.parked&&!run&&screen==='drive'){trigger=true;sim.fire()}})
-window.addEventListener('mouseup',()=>trigger=false);window.addEventListener('blur',()=>trigger=false)
+window.addEventListener('mousedown',e=>{if(e.button===2&&sim?.parked&&!run&&screen==='drive')mouseAim=true})
+window.addEventListener('contextmenu',e=>{if(e.target.tagName==='CANVAS')e.preventDefault()})
+window.addEventListener('mouseup',e=>{if(e.button===2)mouseAim=false;else trigger=false});window.addEventListener('blur',()=>trigger=mouseAim=false)
 window.addEventListener('wheel',e=>{if(screen==='drive'&&!run&&sim?.parked&&!chat.on()&&!phoneOpen()&&performance.now()>wheelWait){wheelWait=performance.now()+180;sim.swap(e.deltaY>0?1:-1)}},{passive:true})
 // clic sulla mappa: segnalino e percorso; clic sul segnalino: lo toglie
 document.addEventListener('click',e=>{
@@ -1090,31 +1147,47 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();$('#loa
 
 
 // ===== Telefono (freccia su del pad o tasto P): avatar, chiamate tra giocatori, fotocamera e social "Rivagram" =====
-const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0'],['Fisico','body','💪','#c2453d']]
+const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0'],['Gare','races','🏁','#c2541f'],['Online','online','🌐','#22808c'],['Fisico','body','💪','#c2453d']]
 /** compare 'Riceve' nella schermata bloccata finché non rispondi: {id,plan,left} */
-let ringing=null,ringIn=25,ringSound=0,delivery=0
+listPartner(prefs.sex)
+let asking=null,ringing=null,ringIn=25,ringSound=0,delivery=0
+const plain=s=>String(s??'').replace(/[<>&"]/g,'')
+/** amici con cui hai scambiato il numero: {tel,nick} */
+const pals=()=>data.amici??=[]
+const pal=t=>pals().find(a=>a.tel===t)
+const rubric=()=>[CONTACTS[0],...pals(),...CONTACTS.slice(1)]
+const person=id=>{const t=String(id).startsWith('tel:')&&id.slice(4),a=t&&pal(t);return contact(id)||{name:plain(a?.nick||showTel(t)||'Sconosciuto'),icon:plain(a?.nick||'?')[0].toUpperCase(),color:'#22808c',role:t?showTel(t):''}}
 const badge=()=>(data.msgs||[]).filter(m=>!m.seen).length
-function message(id,text,quiet){(data.msgs??=[]).unshift({id,text,seen:0});data.msgs.length=Math.min(14,data.msgs.length);if(!quiet)toastMsg(contact(id).name,text);save()}
+function message(id,text,quiet){(data.msgs??=[]).unshift({id,text,seen:0});data.msgs.length=Math.min(14,data.msgs.length);if(!quiet)toastMsg(person(id).name,text);save()}
 /** Elenco dei lavori disponibili: la storia e chi hai conosciuto */
 const jobList=()=>{if(sim.story)return [];const m=mission(data);return [{id:'main',label:m.who[0]+' · '+m.who+': '+m.title},...GIVERS.filter(g=>known(data,g.id)).map(g=>({id:g.id,label:g.letter+' · '+g.name+': '+job(g,data).title}))]}
 function pinGiver(id){const g=giver(id);sim.pin={x:g.at[0],z:g.at[1],name:g.name.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}
 function ringCard(){
  let e=document.getElementById('ring');if(!e){e=document.createElement('div');e.id='ring';document.body.append(e);e.addEventListener('click',x=>{const b=x.target.closest('[data-r]');if(b)b.dataset.r==='1'?answer():refuse()})}
- e.classList.toggle('on',!!ringing);if(ringing){const c=contact(ringing.id);e.innerHTML='<i style="background:'+c.color+'">'+c.icon+'</i><div><small>Chiamata in arrivo</small><b>'+c.name+'</b></div><button data-r="1" class="yes">'+(padActive?'↑':'P')+' · Rispondi</button><button data-r="0" class="no">'+(padActive?'B':'⌫')+' · Rifiuta</button>'}
+ e.classList.toggle('on',!!(ringing||asking));if(!ringing&&asking){const q=asking;e.innerHTML='<i style="background:#22808c">'+plain(q.nick)[0].toUpperCase()+'</i><div><small>'+q.title+'</small><b>'+plain(q.nick)+'</b></div><button data-r="1" class="yes">'+key(12,'P')+' · '+q.yes+'</button><button data-r="0" class="no">'+key(1,'⌫')+' · No</button>'}
+ if(ringing){const c=contact(ringing.id);e.innerHTML='<i style="background:'+c.color+'">'+c.icon+'</i><div><small>Chiamata in arrivo</small><b>'+c.name+'</b></div><button data-r="1" class="yes">'+key(12,'P')+' · Rispondi</button><button data-r="0" class="no">'+key(1,'⌫')+' · Rifiuta</button>'}
 }
 function answer(){
+ if(!ringing&&asking){const q=asking;asking=null;ringCard();return q.run()}
  const {id,plan}=ringing;ringing=null;ringCard();call={id,who:contact(id).name,state:'live',t0:Date.now(),npc:true,errand:plan.errand,giver:plan.giver};if(plan.giver)meet(data,plan.giver)
- phoneView='call';phoneSel=0;openPhone();for(const text of plan.lines)sim.lines.push({who:contact(id).name.split(' ')[0],text,t:1.8+text.length*.055})
+ phoneView='call';phoneSel=0;openPhone();for(const text of plan.lines)sim.lines.push({who:caller(contact(id)),text,t:1.8+text.length*.055})
  if(plan.gift){data.credits+=plan.gift;(data.log??=[]).unshift(['Bonifico da '+contact(id).name,plan.gift]);sim.tell('BONIFICO  +'+cr(plan.gift),3);sound.effect('cash')}
  save()
 }
-function refuse(){const {id,plan}=ringing;if(plan.giver){meet(data,plan.giver);ringing=null;ringCard();message(id,plan.lines[0]+' Mi trovi sulla mappa, lettera '+giver(plan.giver).letter+'.');save();return}
+function refuse(){if(!ringing&&asking){asking=null;ringCard();return}
+ const {id,plan}=ringing;if(plan.giver){meet(data,plan.giver);ringing=null;ringCard();message(id,plan.lines[0]+' Mi trovi sulla mappa, lettera '+giver(plan.giver).letter+'.');save();return}
  ringing=null;ringCard();message(id,'Chiamata persa. '+(plan.errand?'Avevo un lavoro da '+cr(plan.errand.pay)+', richiamami.':'Ti richiamo dopo.'),true)}
 /** chiama un personaggio della rubrica: risponde con frasi sue e, se può, fa qualcosa */
 function dial(id){
- const c=contact(id),say=(...l)=>{for(const text of l)sim.lines.push({who:c.name.split(' ')[0],text,t:1.8+text.length*.055})},pay=n=>data.credits<n?(say('Mi risulta che non hai abbastanza soldi. Servono '+cr(n)+'.'),false):(data.credits-=n,true)
+ const c=contact(id),say=(...l)=>{for(const text of l)sim.lines.push({who:caller(c),text,t:1.8+text.length*.055})},pay=n=>data.credits<n?(say('Mi risulta che non hai abbastanza soldi. Servono '+cr(n)+'.'),false):(data.credits-=n,true)
  call={id,who:c.name,state:'live',t0:Date.now(),npc:true};phoneView='call';phoneSel=0;sound.effect('click')
- if(sim.stars&&id!=='mamma'&&id!=='polizia'){say('Hai la polizia alle calcagna! Richiamami quando si calmano le acque.')}
+ if(id==='partner'){
+  const m=sim.mate,f=partnerOf(prefs.sex).f;call.partner=true
+  if(run||sim.share)say('Adesso no, sei in gara. Dopo ti raggiungo.')
+  else if(m)say(m.mode==='wait'?'Sono ancora qui che ti aspetto. Che facciamo?':'Sono qui con te! Dimmi.')
+  else say(sim.stars?'Sento le sirene… dimmi dove sei e arrivo lo stesso.':sim.story?'Ti serve una mano? Dimmi una parola e arrivo.':'Ehi! Ti raggiungo? Sono '+(f?'pronta':'pronto')+' in un attimo.')
+ }
+ else if(sim.stars&&id!=='mamma'&&id!=='polizia'){say('Hai la polizia alle calcagna! Richiamami quando si calmano le acque.')}
  else if(id==='vera'||id==='nico'){
   if(sim.errand||sim.job||sim.story)say('Finisci quello che stai facendo, poi ne parliamo.')
   else{let n=data.calls||0;for(let k=0;k<12&&!(nextCall(n).id===id&&nextCall(n).errand);k++)n++;const p=nextCall(n);call.errand=p.errand;data.calls=n+1;say(...p.lines)}
@@ -1132,11 +1205,14 @@ function dial(id){
   else if(pay(80)){const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=Math.max(60,sim.carHp??100);sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2});say('Carico la tua auto e te la porto lì, un attimo. Eccola.');sound.effect('lap');save()}
  }
  else if(id==='mamma')say(sim.stars?'Ma sono sirene quelle che sento? Cosa hai combinato?!':sim.hp<50?'Hai una voce… vai subito all’ospedale o mangia qualcosa!':'Che bello sentirti! Tutto bene? Mangi abbastanza?','Quando passi a trovarmi?')
- else if(id==='banca')say('Il suo saldo protetto è di '+Math.floor(data.bank||0)+' crediti.','Può versare e prelevare dall’app Banca del telefono.')
+ else if(id==='banca')say('Ecco il suo saldo protetto: '+Math.floor(data.bank||0)+' crediti.','Può versare e prelevare dall’app Banca del telefono.')
  else if(id==='polizia'){if(sim.stars)say('Sappiamo benissimo dove sei. Costituisciti!');else if(sim.hp<60){if(pay(200)){sim.hp=100;say('Restare in linea… i soccorsi sono arrivati. Ora sta meglio.');sound.effect('lap');save()}}else say('Questo numero è solo per le emergenze. Non lo chiami per scherzo.')}
 }
 /** ogni passo: suoneria, chiamate, consegna della pizza, incarichi in corso */
 function phoneTick(dt){
+ if(asking&&(asking.left-=dt)<=0){asking=null;ringCard()}
+ // telefonate tra giocatori: squillano al massimo venticinque secondi
+ if(call?.tel&&call.state==='ringing'){call.left-=dt;ringSound-=dt;if(ringSound<=0){ringSound=1.7;sound.effect('ring')}if(call.left<=0){tellPeer('chiudi');hangUp('NESSUNA RISPOSTA')}}
  const done=errandStep(sim,dt,data);if(done==='fatto'){sim.tell('INCARICO FATTO · BONIFICO RICEVUTO',3);sound.effect('finish');save()}else if(done==='perso'){sim.tell('INCARICO FALLITO · TROPPO TARDI',3);sound.effect('crash')}
  if(sim.errand&&!sim.story)sim.task='Incarico · '+sim.errand.name.toLowerCase()+' · '+Math.ceil(sim.errand.left)+' s';else if(done)sim.task=''
  if(delivery>0&&(delivery-=dt)<=0){const b=data.food??=[];if(b.length<BAG)b.push(['Margherita',60]);if(b.length<BAG)b.push(['Bibita',12]);message('cibo','Consegnato! Trovi tutto nello zaino. Buon appetito.');save()}
@@ -1147,7 +1223,7 @@ function phoneTick(dt){
   // una telefonata su due è di qualcuno che ha un lavoro per te
   const n=data.calls||0,odd=(data.turn=(data.turn||0)+1)%2===1,plan=odd?giverCall(data):nextCall(n);if(!odd)data.calls=n+1;ringIn=(odd?110:70)+Math.random()*60;ringing={id:plan.id,plan,left:14};ringSound=0;ringCard();save()}
 }
-let phoneSel=0,phoneView='home',call=null,feedSel=0
+let palSel='',peerSel=-1,phoneSel=0,phoneView='home',call=null,feedSel=0
 const feed=JSON.parse(localStorage.getItem('rivagram')||'[]')
 if(!feed.length)feed.push(...[[hfNight,'rivanova_city',128],[hfCentro,'centro_rn',64],[hfFuel,'benzina_faro',21],[hfCover,'riviera_rebels',507]].map(([img,by,likes],i)=>({by,img,likes,at:Date.now()-i*36e5})))
 const saveFeed=()=>{try{localStorage.setItem('rivagram',JSON.stringify(feed.slice(0,30)))}catch{}}
@@ -1155,6 +1231,8 @@ const nick=()=>prefs.nick||'Pilota 07'
 window.phoneNet=window.phoneNet||{}
 window.phoneNet.on=ph=>{
  if(sim?.share?.receive(ph))return
+ ph={...ph,from:plain(ph.from).slice(0,18)||'Amico',text:plain(ph.text).slice(0,160)};if(ph.t==='post'&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph.img||''))return
+ if(window.phoneNet.lobby?.()&&ph.t!=='post'&&ph.t!=='like')return
  if(ph.t==='call'){toastMsg(ph.from,'📞 ti sta chiamando…');call={who:ph.from,state:'ringing',in:true};openPhone();phoneView='call';sound.effect('click');phoneDraw()}
  else if(ph.t==='accept'&&call){call.state='live';call.t0=Date.now();phoneDraw()}
  else if(ph.t==='end'){call=null;sim.tell('CHIAMATA TERMINATA',1.5);if(phoneView==='call')phoneView='home';phoneDraw()}
@@ -1163,12 +1241,56 @@ window.phoneNet.on=ph=>{
  else if(ph.t==='like'){const p=feed.find(f=>f.at===ph.at);if(p){p.likes++;saveFeed();phoneDraw()}}
 }
 const net=x=>window.phoneNet.send?.(x)
+// ===== Numeri, chiamate e inviti tra giocatori =====
+const tellPeer=(t,more={})=>call?.tel&&window.phoneNet.tel?.({to:call.tel,t,...more})
+function hangUp(why){voip.hang();call=null;if(why)sim.tell(why,1.8);if(phoneView==='call'){phoneView='home';phoneSel=0}phoneDraw()}
+/** accende o spegne la voce e avvisa se il microfono non c'è */
+async function setVoice(m){prefs.voce=m;const e=await voip.set(m);if(e){prefs.voce=voip.mode;sim?.tell(e.toUpperCase(),3)}save();phoneDraw()}
+/** giocatore della lobby a due passi da te, con cui non hai ancora scambiato il numero */
+function nearPeer(){if(!sim?.parked||sim.inside>=0||!window.phoneNet.lobby?.()||!sim.share)return null;return sim.share.players.find(p=>p.foot&&!swapped.has(p.n)&&Math.hypot(p.px-sim.x,p.pz-sim.z)<3.2)||null}
+const swapped=new Set()
+function askNumber(n){window.phoneNet.num({t:'chiedi',to:n});swapped.add(n);setTimeout(()=>swapped.delete(n),20000);sim.tell('RICHIESTA INVIATA',2)}
+function onNum(m){
+ if(!m||!sim)return
+ if(m.t==='no')sim.tell('SERVE UN NUMERO: ENTRA DALLA FINESTRA ONLINE',2.6)
+ else if(m.t==='chiede'&&Number.isInteger(m.n)&&!asking){asking={nick:plain(m.nick)||'Pilota',title:'Vuole scambiare il numero',yes:'Va bene',left:18,run:()=>window.phoneNet.num({t:'ok',to:m.n})};ringCard();sound.effect('ring')}
+ else if(m.t==='preso'&&/^07\d{5}$/.test(m.tel)){const a=pal(m.tel),nick=plain(m.nick).slice(0,16)||'Pilota';if(a)a.nick=nick;else if(pals().length<40)pals().push({tel:m.tel,nick});save();toastMsg(nick,'Numero salvato in rubrica: '+showTel(m.tel));phoneDraw()}
+}
+function startCall(a){
+ if(!window.phoneNet.lobby?.())return sim.tell('ENTRA IN UNA LOBBY PER CHIAMARE',2.4)
+ call={tel:a.tel,who:plain(a.nick),state:'ringing',in:false,left:25};ringSound=0;phoneView='call';phoneSel=0;tellPeer('chiama')
+}
+/** messaggi del centralino: il numero di chi scrive lo mette il server, non si può falsificare */
+function onTel(m){
+ const a=pal(m?.from);if(!m||!sim)return
+ if(m.t==='spento'){if(call?.tel===m.from)hangUp('TELEFONO SPENTO');else sim.tell('NON È COLLEGATO ADESSO',2);return}
+ // chi non è in rubrica non può disturbare
+ if(!a){if(m.t==='chiama')window.phoneNet.tel?.({to:m.from,t:'occupato'});return}
+ const mine=call?.tel===m.from
+ if(m.t==='chiama'){if(call||ringing)return window.phoneNet.tel?.({to:m.from,t:'occupato'});call={tel:m.from,who:plain(a.nick),state:'ringing',in:true,left:25};ringSound=0;openPhone();phoneView='call';phoneSel=0;phoneDraw()}
+ else if(m.t==='rispondi'&&mine&&!call.in){call.state='live';call.t0=Date.now();voip.call(m.from,true);phoneDraw()}
+ else if(m.t==='chiudi'&&mine)hangUp('CHIAMATA TERMINATA')
+ else if(m.t==='occupato'&&mine)hangUp('OCCUPATO')
+ else if(m.t==='rtc'&&mine&&call.state==='live')voip.receive('t'+m.from,m.d)
+ else if(m.t==='sms'){const text=plain(m.text).slice(0,160);if(!text)return;message('tel:'+m.from,text);if(mine)call.last=plain(a.nick)+': '+text;phoneDraw()}
+ else if(m.t==='invito'&&/^[A-Z0-9]{1,16}$/.test(m.code||'')&&!asking){asking={nick:plain(a.nick),title:'Ti invita in '+plain(m.nome).slice(0,24),yes:'Entra',left:20,run:()=>window.phoneNet.enter({server:conto.url,code:m.code,tipo:m.tipo}).catch(e=>sim.tell(plain(e.message).toUpperCase(),3))};ringCard();sound.effect('ring')}
+}
+/** voce, distanza e lato da cui si sente ogni giocatore */
+function voiceStep(dt){
+ const l=window.phoneNet.lobby?.(),q=sim?.share;if(!l||!q)return
+ const a=sim.parked?sim.look??sim.a:sim.a,cs=Math.cos(a),sn=Math.sin(a)
+ voip.talk=(keys.has('KeyB')||!!gamepad?.buttons[10]?.pressed)&&!chat.on()
+ voip.step(dt,q.players.map(p=>{const x=(p.foot?p.px:p.X)-sim.x,z=(p.foot?p.pz:p.Z)-sim.z,d=Math.hypot(x,z);return {n:p.n,d,side:d>1.5?(x*cs+z*sn)/d*.8:0,full:l.tipo==='ritrovo'||!!q.race?.list.includes(p.n)}}))
+ const who=q.players.filter(p=>voip.speaking(p.n)).map(p=>plain(p.nick||q.guest(p.n).nick))
+ setHtml('#vox',voip.on?'<i class="'+(voip.state===2?'on':voip.live?'open':voip.mic?'':'off')+'"></i>'+(voip.mic?voip.mode==='premi'?'<kbd>'+key(10,'B')+'</kbd> parla':'Microfono aperto':'Solo ascolto')+(who.length?' · <b>'+who.join(', ')+'</b>':''):'')
+}
 const online=()=>!!window.phoneNet.online?.()
 const quick=['Vieni da me!','Arriva la polizia!','Gara?','Ci vediamo al porto']
 // chat della stanza: T per scrivere, INVIO manda, ESC chiude
 const say=$('#say'),sayIn=$('#sayIn'),sayClose=()=>{sayIn.value='';sayIn.blur();say.hidden=true}
-const sayOpen=()=>{if(!sim?.share)return;if(!sim.share.players.length)return sim.tell('NESSUN AMICO NELLA STANZA',2);keys.clear();held.clear();say.hidden=false;sayIn.focus()}
-say.addEventListener('submit',e=>{e.preventDefault();const t=sayIn.value;if(/^\/gara\b/i.test(t))sim.share.challenge();else sim.share.say(t);sayClose()})
+let sayTo=null
+const sayOpen=to=>{sayTo=to?.tel?to:null;sayIn.placeholder=sayTo?'Messaggio a '+plain(sayTo.nick)+'…':'Scrivi agli amici…';$('#sayRace').hidden=!!sayTo;if(!sim?.share)return;if(!sayTo&&!sim.share.players.length)return sim.tell('NESSUN AMICO NELLA STANZA',2);keys.clear();held.clear();say.hidden=false;sayIn.focus()}
+say.addEventListener('submit',e=>{e.preventDefault();const t=sayIn.value;if(sayTo){if(t.trim())window.phoneNet.tel({to:sayTo.tel,t:'sms',text:t.trim()});return sayClose()}if(/^\/gara\b/i.test(t))sim.share.challenge();else sim.share.say(t);sayClose()})
 sayIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')sayClose()})
 $('#sayRace').addEventListener('click',()=>{sim.share?.challenge();sayClose()})
 function phoneOpen(){return !!document.getElementById('phone')?.classList.contains('on')}
@@ -1186,14 +1308,19 @@ function openPhone(){
 function closePhone(){if(call?.npc)call=null;document.getElementById('phone')?.classList.remove('on');document.body.classList.remove('phone')}
 function items(){
  if(phoneView==='home')return phoneApps.map(a=>a[0])
- if(phoneView==='contacts')return [...CONTACTS.map(c=>c.name),'📡 Amico online','◀ Indietro']
+ if(phoneView==='contacts')return [...rubric().map(c=>c.tel?'👤 '+plain(c.nick):c.name),...(online()&&!window.phoneNet.lobby?.()?['📡 Amico online']:[]),'◀ Indietro']
+ if(phoneView==='pal')return ['📞 Chiama','✏️ Scrivi un messaggio','🌐 Invita nella mia lobby','🗑️ Elimina numero','◀ Indietro']
+ if(phoneView==='races'){const q=sim.share;return [...(q?.invite?['✅ Partecipa · '+COURSES[q.invite.c].name]:[]),...(q&&window.phoneNet.online?.()&&!q.race&&!q.host?COURSES.map(c=>'🏁 '+c.name):[]),...(window.phoneNet.lobby?.()?[]:conto.lobby.filter(l=>l.tipo==='gare'&&l.dentro<l.max).slice(0,3).map(l=>'➡ '+plain(l.nome)+' · '+l.dentro+'/'+l.max)),'🌐 Apri le lobby','◀ Indietro']}
+ if(phoneView==='online')return [...(window.phoneNet.lobby?.()?['🎙️ Voce: '+VOICE_LABEL[voip.mode],...sim.share.players.slice(0,6).map(p=>'👤 '+plain(p.nick||sim.share.guest(p.n).nick)+' · '+Math.round(Math.hypot(p.px-sim.x,p.pz-sim.z))+' m')]:[]),'🌐 Apri le lobby','◀ Indietro']
+ if(phoneView==='peer')return ['📇 Chiedi il numero',voip.muted.has(peerSel)?'🔊 Riattiva la voce':'🔇 Silenzia','◀ Indietro']
  if(phoneView==='body')return ['◀ Indietro']
  if(phoneView==='jobs')return [...jobList().map(j=>j.label),'◀ Indietro']
+ if(phoneView==='call'&&call?.partner)return [...(run||sim.share?[]:sim.mate?[sim.mate.mode==='wait'?'🚶 Seguimi':'✋ Aspettami qui','👋 Vai pure a casa']:['📍 Raggiungimi']),'❌ Riaggancia']
  if(phoneView==='call'&&call?.npc)return call.giver?['✅ Sto arrivando','❌ Più tardi']:call.errand?['✅ Accetto · '+cr(call.errand.pay),'❌ Non posso']:['❌ Riaggancia']
  if(phoneView==='bag')return [...(data.food||[]).map(q=>q[0]+' · salute +'+q[1]),'◀ Indietro']
  if(phoneView==='bank')return ['⬆ Versa 500','⬆ Versa tutto','⬇ Preleva 500','⬇ Preleva tutto','◀ Indietro']
  if(phoneView==='taxi')return [...RIDES.map(n=>{const p=places.find(p=>p.name===n);return n+' · '+cr(fare(sim,p.x,p.z))}),'◀ Indietro']
- if(phoneView==='call')return call?(call.state==='ringing'&&call.in?['✅ Rispondi','❌ Rifiuta']:[...quick.map(q=>'💬 '+q),'❌ Riaggancia']):['📞 Chiama amico','◀ Indietro']
+ if(phoneView==='call')return call?(call.state==='ringing'&&call.in?['✅ Rispondi','❌ Rifiuta']:call.tel&&call.state==='ringing'?['❌ Riaggancia']:[...(call.tel?[voip.mic?'🎙️ Voce: '+VOICE_LABEL[voip.mode]:'🎙️ Accendi il microfono']:[]),...quick.map(q=>'💬 '+q),'❌ Riaggancia']):['📞 Chiama amico','◀ Indietro']
  if(phoneView==='social')return [...(feed[feedSel]?['❤️ Mi piace','▶ Prossima']:[]),'◀ Indietro']
  if(phoneView==='cam')return ['📸 Scatta e pubblica','◀ Indietro']
  return ['◀ Indietro']
@@ -1204,12 +1331,16 @@ function phoneDraw(){
  const body=ph.querySelector('#phBody');let html=''
  if(phoneView==='home'){
   html='<div class="hi"><b>'+String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')+'</b><span>'+(weather.rain>.3?season.now===3?'🌨️ Neve':'🌧️ Pioggia':dayClock.t<.25||dayClock.t>.8?'🌙 Sereno':'☀️ Sereno')+' · Riva Nova</span><em>'+cr(data.credits)+' · Salute '+Math.ceil(sim?.hp??100)+'%'+(sim?.stars?' · '+'★'.repeat(sim.stars):'')+'</em></div>'
- }else if(phoneView==='contacts')html='<b>Rubrica</b>'
+ }else if(phoneView==='contacts')html='<b>Rubrica</b>'+(conto.me?'<div class="info">Il tuo numero '+showTel(conto.me.tel)+'</div>':'')
+ else if(phoneView==='pal'){const a=pal(palSel);html='<div class="face" style="background:#22808c">'+person('tel:'+palSel).icon+'</div><b>'+plain(a?.nick)+'</b><div class="info">'+showTel(palSel)+'</div>'}
+ else if(phoneView==='races')html='<b>Gare</b><div class="info">'+(sim.share?.race?'Sei in gara: '+COURSES[sim.share.race.c].name:sim.share?.host?'Si parte tra '+Math.ceil(sim.share.host.t)+' s · iscritti '+sim.share.host.list.length:sim.share&&window.phoneNet.online?.()?'Scegli il percorso: gli altri della lobby ricevono l’invito e hanno 12 secondi per iscriversi.':'Le gare si corrono con altri giocatori: entra in una lobby.')+'</div>'
+ else if(phoneView==='online'){const l=window.phoneNet.lobby?.();html='<b>'+(l?plain(l.nome):'Online')+'</b><div class="info">'+(l?'Codice '+l.code+' · '+(sim.share.players.length+1)+' giocatori':'Non sei in una lobby')+(conto.me?'<br>Il tuo numero '+showTel(conto.me.tel):'')+'</div>'}
+ else if(phoneView==='peer')html='<b>'+plain(sim.share?.guest(peerSel).nick)+'</b><div class="info">Giocatore nella tua lobby</div>'
  else if(phoneView==='body')html='<b>Fisico</b><div class="stats">'+bodyHtml()+'</div><div class="info">Gambe e fiato: corri più veloce. Petto: incassi meglio. Braccia: pugni più forti.</div>'
  else if(phoneView==='jobs')html='<b>Lavori</b><div class="info">'+(sim.story?'In corso: '+sim.story.m.title:'Chi ti cerca adesso. Scegli e segui il navigatore.')+'</div>'
  else if(phoneView==='call'&&call?.npc){
   const c=contact(call.id),sec=Math.floor((Date.now()-call.t0)/1000);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+'</div>'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')
- }else if(phoneView==='msgs')html='<b>Messaggi</b><div class="list">'+((data.msgs||[]).slice(0,6).map(m=>{const c=contact(m.id);return '<p><i style="background:'+c.color+'">'+c.icon+'</i><span><strong>'+c.name+'</strong>'+m.text+'</span></p>'}).join('')||'<div class="info">Nessun messaggio</div>')+'</div>'
+ }else if(phoneView==='msgs')html='<b>Messaggi</b><div class="list">'+((data.msgs||[]).slice(0,6).map(m=>{const c=person(m.id);return '<p><i style="background:'+c.color+'">'+c.icon+'</i><span><strong>'+c.name+'</strong>'+m.text+'</span></p>'}).join('')||'<div class="info">Nessun messaggio</div>')+'</div>'
  else if(phoneView==='bag')html='<b>Zaino</b><div class="info">'+(data.food?.length?'Scegli cosa mangiare · '+data.food.length+'/'+BAG:'Vuoto. Compra snack nei negozi, nei bar o ai chioschi.')+'</div>'
  else if(phoneView==='bank')html='<b>Banca Riviera</b><div class="info">Conto protetto</div><div class="big">'+cr(data.bank||0)+'</div><div class="info">In tasca '+cr(data.credits)+'</div><div class="list log">'+(data.log||[]).slice(0,3).map(([n,v])=>'<p><span>'+n+'</span><em>'+(v>0?'+':'')+cr(v)+'</em></p>').join('')+'</div>'
  else if(phoneView==='taxi')html='<b>Radio Taxi</b><div class="info">'+(sim.stars?'Nessun tassista viene con la polizia in giro':sim.parked?'Dove andiamo?':'Scendi dall’auto per prendere il taxi')+'</div>'
@@ -1219,7 +1350,7 @@ function phoneDraw(){
   html='<div class="ava" style="background-image:url(&quot;'+skinUrl+'&quot;)"></div><b>'+nick()+'</b><div class="info">'+cr(data.credits)+' · '+(sim?.stars?'★'.repeat(sim.stars)+' RICERCATO':'Nessun mandato')+' · Salute '+Math.ceil(sim?.hp??100)+'%</div>'
  }else if(phoneView==='call'){
   const sec=call?.t0?Math.floor((Date.now()-call.t0)/1000):0
-  html='<div class="ava ring'+(call?.state==='ringing'?' on':'')+'">📞</div><b>'+(call?call.who||'Amico':'Chiamate')+'</b><div class="info">'+(!call?(online()?'Amico online in partita':'Nessun amico collegato · usa "Gioca con amici"'):call.state==='ringing'?(call.in?'Chiamata in arrivo…':'Sto chiamando…'):'In chiamata · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'))+'</div>'+(call?.last?'<div class="bubble">'+call.last+'</div>':'')
+  html='<div class="ava ring'+(call?.state==='ringing'?' on':'')+'">📞</div><b>'+(call?plain(call.who)||'Amico':'Chiamate')+'</b><div class="info">'+(!call?(online()?'Amico online in partita':'Nessun amico collegato · usa "Gioca con amici"'):call.state==='ringing'?(call.in?'Chiamata in arrivo…':'Sto chiamando…'):'In chiamata · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'))+'</div>'+(call?.last?'<div class="bubble">'+call.last+'</div>':'')
  }else if(phoneView==='cam'){
   html='<div class="shot">'+(window.__lastShot?'<img src="'+window.__lastShot+'">':'<span>Inquadra e scatta</span>')+'</div><b>Fotocamera</b>'
  }else if(phoneView==='social'){
@@ -1228,8 +1359,8 @@ function phoneDraw(){
  }
  // ridisegna solo se cambia qualcosa: altrimenti l'animazione dei tasti ripartiva a ogni fotogramma e restavano invisibili
  const all=phoneView==='home'?html+'<div class="grid">'+phoneApps.map((a,i)=>'<button data-i="'+i+'" class="'+(i===phoneSel?'sel':'')+'"><i style="background:'+a[3]+'">'+a[2]+(a[1]==='msgs'&&badge()?'<u>'+badge()+'</u>':'')+'</i>'+a[0]+'</button>').join('')+'</div>':html+'<div class="apps '+phoneView+'">'+items().map((n,i)=>'<button data-i="'+i+'" class="'+(i===phoneSel?'sel':'')+'">'+n+'</button>').join('')+'</div>'
- if(body.now!==all){body.now=all;body.innerHTML=all;if(body.view!==phoneView){body.view=phoneView;body.classList.remove('new');void body.offsetWidth;body.classList.add('new')}}
- ph.querySelector('#phHelp').textContent=padActive?'↑↓ scegli · A apri · B indietro':''+(phoneView==='home'?'Frecce':'↑↓')+' scegli · INVIO apri · ESC indietro'
+ if(body.now!==all){const y=body.querySelector('.apps')?.scrollTop||0;body.now=all;body.innerHTML=all;const list=body.querySelector('.apps');if(list){list.scrollTop=y;list.querySelector('.sel')?.scrollIntoView({block:'nearest'})}if(body.view!==phoneView){body.view=phoneView;body.classList.remove('new');void body.offsetWidth;body.classList.add('new')}}
+ ph.querySelector('#phHelp').textContent=padActive?'✚ scegli · '+key(0)+' apri · '+key(1)+' indietro':''+(phoneView==='home'?'Frecce':'↑↓')+' scegli · INVIO apri · ESC indietro'
 }
 /** titoli del giornale: raccontano quello che hai combinato davvero */
 function headlines(){
@@ -1245,6 +1376,7 @@ function phoneDo(){
   const a=phoneApps[phoneSel][1];phoneSel=0
   if(a==='msgs')(data.msgs||[]).forEach(m=>m.seen=1)
   if(a==='body'){phoneView='body';return phoneDraw()}
+  if(a==='races'||a==='online'){phoneView=a;return phoneDraw()}
   if(a==='job'&&sim.story){closePhone();return sim.tell(sim.task.toUpperCase(),2.5)}
   if(a==='job'){phoneView='jobs';return phoneDraw()}
   if(['contacts','msgs','bag','bank','taxi','sky','news','cam','social'].includes(a)){phoneView=a;feedSel=0;return phoneDraw()}
@@ -1255,7 +1387,27 @@ function phoneDo(){
  }
  if(phoneView==='body')return phoneBack()
  if(phoneView==='jobs'){const j=jobList()[phoneSel];if(!j)return phoneBack();if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
- if(phoneView==='contacts'){if(label.startsWith('📡')){phoneView='call';phoneSel=0;return phoneDraw()}dial(CONTACTS[phoneSel].id);return phoneDraw()}
+ if(phoneView==='contacts'){if(label.startsWith('📡')){phoneView='call';phoneSel=0;return phoneDraw()}const c=rubric()[phoneSel];if(c.tel){palSel=c.tel;phoneView='pal';phoneSel=0}else dial(c.id);return phoneDraw()}
+ if(phoneView==='pal'){
+  const a=pal(palSel);if(!a)return phoneBack()
+  if(phoneSel===0)startCall(a)
+  else if(phoneSel===1){if(!window.phoneNet.lobby?.())sim.tell('ENTRA IN UNA LOBBY PER SCRIVERE',2.4);else{closePhone();return sayOpen(a)}}
+  else if(phoneSel===2){const l=window.phoneNet.lobby?.();if(!l)sim.tell('PRIMA ENTRA IN UNA LOBBY',2.4);else{window.phoneNet.tel({to:a.tel,t:'invito',code:l.code,nome:l.nome,tipo:l.tipo});sim.tell('INVITO MANDATO A '+plain(a.nick).toUpperCase(),2)}}
+  else{data.amici=pals().filter(p=>p!==a);save();phoneView='contacts';phoneSel=0}
+  return phoneDraw()
+ }
+ if(label.startsWith('🌐')){closePhone();return action(sim.friends?'invite':'friends')}
+ if(phoneView==='races'){
+  if(label.startsWith('✅'))sim.share.join()
+  else if(label.startsWith('🏁'))sim.share.challenge(COURSES.findIndex(c=>label.endsWith(c.name)))
+  else if(label.startsWith('➡')){const l=conto.lobby.filter(l=>l.tipo==='gare'&&l.dentro<l.max)[phoneSel];if(l&&crew)window.phoneNet.enter({server:conto.url,code:l.code,tipo:l.tipo}).catch(e=>sim.tell(plain(e.message).toUpperCase(),3))}
+  phoneSel=0;return closePhone()
+ }
+ if(phoneView==='online'){
+  if(label.startsWith('🎙️'))return setVoice(VOICE[(VOICE.indexOf(voip.mode)+1)%VOICE.length])
+  const p=sim.share?.players[phoneSel-1];if(p){peerSel=p.n;phoneView='peer';phoneSel=0}return phoneDraw()
+ }
+ if(phoneView==='peer'){if(phoneSel===0){askNumber(peerSel);return closePhone()}voip.muted.has(peerSel)?voip.muted.delete(peerSel):voip.muted.add(peerSel);return phoneDraw()}
  if(phoneView==='bag'){const r=eatFood(data,phoneSel,sim.hp);sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;sim.eating=3;sound.effect('eat');save();closePhone()}return phoneDraw()}
  if(phoneView==='bank'){sim.tell(move(data,[500,1e12,-500,-1e12][phoneSel]),2);sound.effect('cash');save();return phoneDraw()}
  if(phoneView==='taxi'){
@@ -1266,9 +1418,23 @@ function phoneDo(){
   data.credits-=n;closePhone();nap();pass(.35);const [x,z]=inPlace(p,-3.4,0);Object.assign(sim,{x,z,a:p.dir*Math.PI/2,look:p.dir*Math.PI/2,jump:0,up:0,walk:0,inside:-1});app.center();sim.tell('ARRIVATO · '+p.name.toUpperCase()+'  -'+cr(n),2.6);save();return
  }
  if(phoneView==='call'&&call?.npc){
+  if(call.partner){
+   const f=partnerOf(prefs.sex).f,line=t=>{sim.lines=[{who:partnerOf(prefs.sex).name,text:t,t:1.8+t.length*.055}]}
+   if(label.includes('Raggiungimi')){callPartner(sim,prefs.sex);line('Arrivo, sono dietro l’angolo!');sound.effect('lap')}
+   else if(label.includes('Aspettami')){sim.mate.mode='wait';line('Va bene, ti aspetto qui.')}
+   else if(label.includes('Seguimi')){sim.mate.mode='follow';line('Eccomi, andiamo.')}
+   else if(label.includes('casa')){sendHome(sim);line('Ok, ci sentiamo. Chiamami quando vuoi!')}
+  }
   if(call.giver&&label.startsWith('✅'))pinGiver(call.giver)
   if(call.errand&&label.startsWith('✅')){takeErrand(sim,call.errand);sim.tell('SEGUI IL NAVIGATORE',2.4);sound.effect('lap')}
   call=null;return closePhone()
+ }
+ if(phoneView==='call'&&call?.tel){
+  if(label.startsWith('✅')){call.state='live';call.t0=Date.now();tellPeer('rispondi');voip.call(call.tel,false)}
+  else if(label.startsWith('❌')){tellPeer('chiudi');return hangUp()}
+  else if(label.startsWith('🎙️'))return setVoice(voip.mic?VOICE[(VOICE.indexOf(voip.mode)+1)%VOICE.length]:'aperta')
+  else if(label.startsWith('💬')){const text=label.slice(3);tellPeer('sms',{text});call.last='Tu: '+text}
+  phoneSel=0;return phoneDraw()
  }
  if(phoneView==='call'){
   if(!call){if(!online())return sim.tell('NESSUN AMICO COLLEGATO',2);call={who:'Amico',state:'ringing',in:false};net({t:'call',from:nick()})}
@@ -1305,12 +1471,12 @@ document.addEventListener('keydown',e=>{
  if(document.activeElement===sayIn)return
  if(e.code==='KeyT'&&screen==='drive'&&sim?.share&&!chat.on()&&!phoneOpen()){e.preventDefault();sayOpen();return}
  if(e.code==='KeyY'&&screen==='drive'&&sim?.share?.invite){sim.share.join();return}
- if(ringing&&screen==='drive'&&!chat.on()&&(e.code==='KeyP'||e.code==='Backspace')){e.code==='KeyP'?answer():refuse();e.stopImmediatePropagation();e.preventDefault();return}
+ if((ringing||asking)&&screen==='drive'&&!chat.on()&&(e.code==='KeyP'||e.code==='Backspace')){e.code==='KeyP'?answer():refuse();e.stopImmediatePropagation();e.preventDefault();return}
  if(e.code==='KeyP'&&screen==='drive'){phoneOpen()?closePhone():openPhone();e.stopImmediatePropagation();return}
  if(!phoneOpen())return
  const n=items().length,g=phoneView==='home'?4:1
  // in vivavoce al volante le frecce restano allo sterzo
- if(call?.npc&&!sim.parked&&/^Arrow/.test(e.code))return
+ if((call?.npc||call?.tel)&&!sim.parked&&/^Arrow/.test(e.code))return
  if(e.code==='Escape'||e.code==='Backspace')phoneBack()
  else if(e.code==='ArrowDown'){phoneSel=(phoneSel+g)%n;phoneDraw()}
  else if(e.code==='ArrowUp'){phoneSel=(phoneSel+n-g)%n;phoneDraw()}
@@ -1332,7 +1498,7 @@ function openWheel(by='pad'){
   w.addEventListener('mousemove',e=>{const r=w.getBoundingClientRect();wheelAim(Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2))})
   w.addEventListener('click',()=>closeWheel(true))}
  const it=wheelItems(),n=it.length,R=170
- w.innerHTML='<div class="mid"><b id="rwName"></b><small>'+(by==='pad'?'Levetta destra · rilascia ←':'Mouse · rilascia N')+'</small></div>'+it.map((s,k)=>{const a=k/n*Math.PI*2-Math.PI/2;return '<div class="slot" style="transform:translate('+Math.cos(a)*R+'px,'+Math.sin(a)*R+'px)">'+(s.i===-1?'⏻':s.label.startsWith('Spotify')?'🎧':s.i>=4?'📡':'📻')+'<span>'+s.label+'</span></div>'}).join('')
+ w.innerHTML='<div class="mid"><b id="rwName"></b><small>'+(by==='pad'?'Levetta destra · rilascia '+key(14):'Mouse · rilascia N')+'</small></div>'+it.map((s,k)=>{const a=k/n*Math.PI*2-Math.PI/2;return '<div class="slot" style="transform:translate('+Math.cos(a)*R+'px,'+Math.sin(a)*R+'px)">'+(s.i===-1?'⏻':s.label.startsWith('Spotify')?'🎧':s.i>=4?'📡':'📻')+'<span>'+s.label+'</span></div>'}).join('')
  const cur=prefs.radioOff?n-1:it.findIndex(s=>s.i===(prefs.station||0))
  wheelPick=cur;w.classList.add('on');wheelMark()
 }
@@ -1344,7 +1510,7 @@ function closeWheel(apply){
  if(!apply||wheelPick<0)return
  const s=wheelItems()[wheelPick]
  if(s.i===-1){if(!prefs.radioOff){prefs.radioOff=prefs.music||.6;prefs.music=0}sound.sync();sim?.tell('RADIO OFF',1.5);return}
- if(prefs.radioOff){prefs.music=prefs.radioOff;prefs.radioOff=0}
+ if(prefs.radioOff){prefs.music=prefs.radioOff;prefs.radioOff=0}else if(!(prefs.music>.04))prefs.music=.65
  prefs.station=s.i;sound.sync();if(s.i===3)openSpotifyDock(true)
  bar();sim?.tell('RADIO · '+stations[s.i],1.8)
 }
@@ -1368,10 +1534,10 @@ const introCaps=[
  [23,'RAPINE','Negozi, gioiellerie e banca: entra, prendi il bottino e scappa'],
  [29,'POLIZIA','Arriva solo per crimini veri: spari, investimenti, rapine. Gli agenti scendono e sparano'],
  [35,'A PIEDI','Scendi dall\'auto, corri, salta, combatti. Salute e ospedale se ti abbattono'],
- [41,'TELEFONO','Freccia su / P: chiama il tuo amico, scatta foto e pubblicale su Rivagram'],
- [47,'RADIO','Tieni premuto N o freccia sinistra: ruota con RTL 102.5, Radio 105, Virgin, Kiss Kiss, RDS, Spotify'],
+ [41,'TELEFONO','P, o freccia su col controller: chiama il tuo amico, scatta foto e pubblicale su Rivagram'],
+ [47,'RADIO','N, o freccia sinistra col controller: un colpo cambia stazione, tenuto apre la ruota con tutte le radio'],
  [53,'CON GLI AMICI','“Gioca con amici”: stessa città, chiamate e social insieme'],
- [58,'PRONTO?','Premi INVIO o A per giocare'],
+ [58,'PRONTO?','Premi INVIO, o il tasto in basso del controller'],
 ]
 let introOn=false,ictx=null,inext=0,ibeat=0
 function introStart(){

@@ -1,5 +1,6 @@
 // Mondo condiviso online: ognuno muove la città attorno a sé e la racconta agli altri, così tutti vedono
 // lo stesso traffico, gli stessi passanti e la stessa polizia. Dentro anche nomi, chat e gare. Solo logica.
+import {key,pad} from './tasti.js'
 import {trafficPos} from './free.js'
 import {pushOut} from './crash.js'
 import {fromLook} from './rides.js'
@@ -121,7 +122,7 @@ export class Share{
    if(Math.hypot(g.x-t.x,g.z-t.z)>20){t.x=g.x;t.z=g.z}
    t.x+=(g.x-t.x)*k;t.z+=(g.z-t.z)*k;t.a+=near(t.a,g.a)*k;t.free.vx=g.vx;t.free.vz=g.vz;t.s=g.s;return true
   }
-  t.free=null;g.was=false;const dir=t.path||t.axis?t.sign:-t.sign,v=t.v*dir*dt*g.th
+  t.free=null;g.was=false;const dir=t.sign,v=t.v*dir*dt*g.th
   g.s+=v;t.throttle=g.th;t.s=Math.abs(g.s-t.s)>14?g.s:t.s+v+(g.s-t.s-v)*k
   Object.assign(t,trafficPos(t));return true
  }
@@ -150,7 +151,7 @@ export class Share{
    for(const q of rows(m.q,14,5)){const v=q.map(num);if(Math.hypot(v[0]-s.x,v[1]-s.z)<140){this.draw(...v,false);for(const o of g.officers)if(Math.hypot(o.x-v[0],o.z-v[1])<1.6)o.fire=.07;if(Math.hypot(v[0]-s.x,v[1]-s.z)<80&&!(this.bang>s.time)){this.bang=s.time+.09;s.fx('copshot')}}}
    g.r=Array.isArray(m.r)?m.r:null
    if(Array.isArray(m.e)&&this.players.every(p=>p.n>=n)&&n<this.me()){this.env.set(m.e.slice(0,5).map(num));s.lag=num(m.e[5])-s.time}
-   if(fresh)this.log(g.nick,'è nella tua città · premi T per chat e gare')
+   if(fresh)this.log(g.nick,'è nella tua città · '+(pad.on?key(12)+' telefono per chat e gare':'premi T per chat e gare')+'')
    if(fresh&&this.leads)this.sure({t:'fleet',to:n,l:s.fleet.map(q=>[q.ride.kind,q.ride.look,r1(q.x),r1(q.z),r2(q.a)])})
    return true
   }
@@ -175,13 +176,13 @@ export class Share{
   if(m.t==='fin'){if(this.race?.id===m.i){this.race.done[n]=num(m.s);this.log('Gara',this.guest(n).nick+' al traguardo in '+num(m.s).toFixed(1)+' s')}return true}
   return false
  }
- log(who,text){if(text)this.chat.push({who,text,t:11});if(this.chat.length>6)this.chat.shift()}
+ log(who,text){if(text&&!this.chat.some(c=>c.who===who&&c.text===text&&c.t>4))this.chat.push({who,text,t:11});if(this.chat.length>6)this.chat.shift()}
  say(text){text=clean(text,120);if(!text)return;this.log(this.nick(),text);this.sure({t:'say',x:text})}
  busy(){const s=this.sim;return s.stars?'PRIMA SEMINA LA POLIZIA':s.story||s.job?'FINISCI PRIMA LA MISSIONE':s.vtype==='boat'&&!s.parked?'SCENDI DALLA BARCA':''}
  /** lancia una gara: dodici secondi per iscriversi, poi si parte */
- challenge(){
+ challenge(k){
   if(this.race||this.host)return;const no=this.busy()||(!this.players.length?'NESSUN AMICO NELLA STANZA':'');if(no)return this.sim.tell(no,2)
-  const c=this.won++%COURSES.length,id=Math.random().toString(36).slice(2,8);this.host={id,c,t:12,list:[this.me()]};this.sure({t:'race',i:id,c});this.log('Gara',COURSES[c].name+' · si parte tra 12 secondi')
+  const c=COURSES[k]?k:this.won++%COURSES.length,id=Math.random().toString(36).slice(2,8);this.host={id,c,t:12,list:[this.me()]};this.sure({t:'race',i:id,c});this.log('Gara',COURSES[c].name+' · si parte tra 12 secondi')
  }
  join(){const v=this.invite;if(!v)return;const no=this.busy();if(no)return this.sim.tell(no,2);this.sure({t:'in',i:v.id});this.invite=null;this.sim.tell('ISCRITTO ALLA GARA',2)}
  begin(id,c,list){

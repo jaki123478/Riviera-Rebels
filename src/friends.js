@@ -1,6 +1,8 @@
 import {mod} from './race.js'
 import {fields,valid} from '../server/src/row.js'
-import {join,lastServer} from './online.js'
+import {join} from './online.js'
+import {lobby} from './lobby.js'
+import {conto} from './conto.js'
 
 const max=8
 function snapshot(s,prefs){
@@ -34,13 +36,24 @@ function read(raw,tag){
  return {type:tag==='MR1'?'offer':'answer',sdp}
 }
 
-export function friends(sim,prefs){
+/** `o`: {voip,voice(m),nick(),tel(m),num(m),challenge(c),cloud} per lobby, voce e telefono */
+export function friends(sim,prefs,o){
  const room=document.querySelector('#room'),out=room.querySelector('#code'),input=room.querySelector('#incoming')
  const label=room.querySelector('#step'),status=room.querySelector('#status'),net=room.querySelector('input[type=checkbox]')
  const buttons=room.querySelector('#roomButtons')
  const all=new Map()
  let host=false,me=0,pending=null,active=true,link=null
- const web=room.querySelector('#online'),[server,code]=web.querySelectorAll('input')
+ const direct=room.querySelector('#direct'),voip=o.voip
+ const panel=lobby(room.querySelector('#lobby'),{...o,sim:()=>sim,link:()=>link,enter,leave,direct:()=>{panel.hide();direct.hidden=false;home()},ask:n=>link?.num({t:'chiedi',to:n}),challenge(c){room.close();o.challenge(c)}})
+ function leave(){if(!link)return;for(const k of [...voip.links.keys()])voip.drop(k);voip.muted.clear();link.close();link=null;sim.net=''}
+ /** entra in una lobby, uscendo da quella in cui sei */
+ async function enter(opt){
+  leave()
+  const l=await join(sim,prefs,{...opt,nick:o.nick(),chiave:conto.me?.chiave,row:()=>snapshot(sim,prefs),phone:m=>window.phoneNet?.on?.(m),tel:o.tel,num:o.num,rtc:m=>voip.receive('n'+m.n,m.d),mic:()=>voip.state,info:m=>{Object.assign(link||l0,m);sim.tell((m.nome||'').toUpperCase(),2.4)},ended(){leave();sim.net='';if(active)sim.tell('CONNESSIONE PERSA')}})
+  if(!active)return l.close()
+  link=Object.assign(l,l0);l0={nome:'Lobby '+link.code,tipo:'libera'};if(room.open)room.close();if(prefs.voce&&prefs.voce!=='spenta')o.voice(prefs.voce)
+ }
+ let l0={nome:'Lobby',tipo:'libera'}
  sim.people=new Map();sim.friends=true
  function send(ch,data){
    if(ch?.readyState==='open'&&ch.bufferedAmount<32000)ch.send(JSON.stringify(data))
@@ -55,7 +68,7 @@ export function friends(sim,prefs){
    sim.net='P'+(me+1)+' · '+(sim.people.size+1)+'/'+max
  }
  const timer=setInterval(tick,85)
- window.phoneNet=window.phoneNet||{};window.phoneNet.send=ph=>{if(link)return link.send(ph);const s=JSON.stringify({ph});for(const [,q] of all)if(q.dc?.readyState==='open'&&q.dc.bufferedAmount<200000)q.dc.send(s)};window.phoneNet.me=()=>link?sim.meN||0:me;window.phoneNet.online=()=>link?sim.people.size>0:all.size>0
+ window.phoneNet=window.phoneNet||{};window.phoneNet.send=ph=>{if(link)return link.send(ph);const s=JSON.stringify({ph});for(const [,q] of all)if(q.dc?.readyState==='open'&&q.dc.bufferedAmount<200000)q.dc.send(s)};window.phoneNet.me=()=>link?sim.meN||0:me;window.phoneNet.online=()=>link?sim.people.size>0:all.size>0;window.phoneNet.lobby=()=>link;window.phoneNet.tel=m=>link?(link.tel(m),true):false;window.phoneNet.num=m=>link?.num(m);window.phoneNet.enter=enter;window.phoneNet.leave=leave
  function drop(p){
    if(!p||all.get(p.id)!==p)return
    all.delete(p.id);sim.people.delete(p.id);p.pc.close()
@@ -117,7 +130,6 @@ export function friends(sim,prefs){
    return peer
  }
  function page(message,ops,enter=false,code=''){
-    web.hidden=true
     label.textContent=message;input.hidden=!enter;input.value=''
     out.value=code;out.hidden=!code;status.textContent=''
     buttons.replaceChildren()
@@ -142,18 +154,8 @@ export function friends(sim,prefs){
  }
  function reset(){drop(pending);home()}
  function home(){
-   if(link)return page('Sei nella stanza '+link.code+' · '+(sim.people.size+1)+' piloti. Gli amici entrano con lo stesso server e lo stesso nome.',[['Esci dalla stanza',()=>{link.close();link=null;home()}]])
    const count=all.size+1
    const ops=[]
-   if(!all.size)ops.push(['Stanza online',()=>{
-     page('Tutti gli amici scrivono lo stesso server e lo stesso nome di stanza.',[['Entra',async()=>{
-       status.textContent='Connessione…'
-       const l=await join(sim,prefs,{server:server.value,code:code.value,row:()=>snapshot(sim,prefs),phone:m=>window.phoneNet?.on?.(m),ended(){link=null;sim.net='';if(active)sim.tell('CONNESSIONE PERSA')}})
-       if(!active)return l.close()
-       link=l;sim.tell('STANZA '+l.code);if(room.open)room.close()
-     }],['Indietro',home]])
-     server.value=lastServer();code.value=code.value||'RIVIERA';web.hidden=false
-   }])
    if(count<max&&(host||!all.size))ops.push(['Crea invito',async()=>{
      host=true;me=0
      const id=Array.from({length:max-1},(_,i)=>i+1).find(n=>!all.has(n))
@@ -181,18 +183,20 @@ export function friends(sim,prefs){
         if(pending===p)page('Invia questo codice MR2 a chi ospita. Lascia aperta la finestra finché si collega.',[['Annulla',reset]],false,code)
      }],['Indietro',home]],true)
    }])
+   if(!all.size)ops.push(['Torna alle lobby',()=>{direct.hidden=true;panel.show()}])
    page(count===1?'Crea un invito per ogni amico oppure usa quello ricevuto.':count+' piloti collegati. '+(host?'Sei tu a ospitare.':'Sei nella stanza di un amico.'),ops)
  }
  function open(){
-   if(!pending)home()
-   room.showModal()
+   if(all.size||pending){panel.hide();direct.hidden=false;if(!pending)home()}else{direct.hidden=true;panel.show()}
+   if(!room.open)room.showModal()
  }
  room.querySelector('form').onsubmit=e=>{e.preventDefault();room.close()}
  function close(){
-   active=false;clearInterval(timer);link?.close();link=null
+   active=false;clearInterval(timer);panel.hide();leave();voip.close()
    for(const p of all.values())drop(p)
    if(room.open)room.close()
    buttons.replaceChildren();out.value=input.value=''
  }
- return {open,close}
+ room.onclose=()=>panel.hide()
+ return {open,close,signal(k,d){k[0]==='t'?link?.tel({to:k.slice(1),t:'rtc',d}):link?.rtc({to:+k.slice(1),d})}}
 }
