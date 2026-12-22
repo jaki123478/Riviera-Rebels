@@ -2,6 +2,7 @@
 // Sono rettangoli allineati alla strada {x,z,hw,hl}: `only` limita un ostacolo alle auto o a chi va a piedi.
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
+import {street} from './street.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {countrySolids,hill,EXITS,GAP} from './hills.js'
 const parks=new Map(),CELL=16
@@ -49,6 +50,7 @@ function list(){
   o.push(box(mx,p.z,w,6.2,'car'),box(back,p.z,.15,6.2,'foot'),box(back-p.dir*1.45,i?p.z:p.z+3.4,.58,i?2.2:1.7,'foot'))
   for(const s of [-1,1])o.push(box(mx,p.z+s*6.2,w,.08,'foot'),box(front,p.z+s*4.25,.1,2,'foot'))
  }
+ for(const q of street())if(q.hw)o.push(box(q.x,q.z,q.hw,q.hl))
  for(const s of stations){
   const x=s.sx+s.dir*8.6,at=(dx,dz,hw,hl)=>o.push(box(x+s.dir*dx,s.z+s.dir*dz,hw,hl))
   for(const z of [-5,5])at(2.2,z,.2,.2)

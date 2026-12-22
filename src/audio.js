@@ -133,6 +133,11 @@ export function audio(prefs){
   }else if(type==='cash'){
    // mazzette e monete nel borsone
    for(let i=0;i<5;i++){hiss(fx,.13,t+i*.07,.05,2300+i*260);note(fx,'sine',2100+i*190,.035,t+i*.07,.09)}
+  }else if(type==='ring'){
+   // suoneria: due arpeggi brevi e il ronzio della vibrazione
+   ;[784,988,1175,988,784,1175].forEach((n,i)=>note(fx,'sine',n,.16,t+i*.11,.16));for(let i=0;i<2;i++)note(fx,'sawtooth',62,.09,t+i*.42,.3)
+  }else if(type==='eat'){
+   for(let i=0;i<3;i++)hiss(fx,.2,t+i*.42,.07,1500+i*300)
   }else if(type==='alarm'){
    for(let i=0;i<7;i++)note(fx,'square',i%2?880:1180,.09,t+i*.22,.21)
   }else if(type==='draw'){

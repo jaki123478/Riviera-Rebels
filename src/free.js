@@ -1,3 +1,4 @@
+import {STREET} from './people.js'
 import {clamp,mix,mod,delta} from './race.js'
 import {walking,insideShop} from './town.js'
 import {near as solids,ray} from './solid.js'
@@ -45,7 +46,7 @@ export class Drive{
   }
   // 16 distinct civilian pedestrians patrolling nearby sidewalks & promenade
   this.peds=Array.from({length:16},(_,i)=>({
-   id:i,x:5+(i%2?7.5:-17.5),z:48-70+i*11,a:i%2?0:Math.PI,dir:i%2?1:-1,axis:i%4===3?1:0,
+   id:i,look:(i*7)%STREET.length,x:5+(i%2?7.5:-17.5),z:48-70+i*11,a:i%2?0:Math.PI,dir:i%2?1:-1,axis:i%4===3?1:0,
    speed:1.35+(i%5)*.16,scared:0,wave:0,placed:false
   }))
   // Pool of up to 6 active 3D police units & 2 helicopters for 1..7 star pursuits
@@ -279,6 +280,8 @@ export class Drive{
      p.x=nearX+(nearX===0&&i%2?12.4:(i%2?12.8:-12.8))
      p.z=clamp(this.z+(i-8)*11,N-8,S+8)
     }
+    // è un'altra persona: volto, nome e carattere nuovi, diverso da tutti gli altri in giro
+    if(p.placed){do this.nextLook=((this.nextLook??3)+7)%STREET.length;while(this.peds.some(o=>o.look===this.nextLook));p.look=this.nextLook;p.name=p.mood=null}
     p.placed=true;p.scared=0;p.down=0;p.hands=0;p.fear=0;p.robbed=false;p.cash=null;p.y=0;p.base=p.axis?p.z:p.x
     // mai comparire dentro un negozio, un palo o un muro
     for(let k=0;k<12&&solids(p.x,p.z,.6,'car').length;k++)p[p.axis?'x':'z']+=p.id%2?2:-2

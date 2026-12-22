@@ -9,7 +9,7 @@ export const MOODS=['gentile','timido','coraggioso','sospettoso']
 const MEN=['Marco','Luca','Dario','Franco','Nino','Pietro','Sergio','Elio'],WOMEN=['Giulia','Sara','Elena','Marta','Chiara','Rosa','Irene','Bianca']
 /** carattere, nome e contanti di un passante: sempre gli stessi per lo stesso id */
 export function person(p,woman=false){
- p.mood??=MOODS[(p.id*7+3)%4];p.name??=(woman?WOMEN:MEN)[p.id%8];p.cash??=20+(p.id*53)%160
+ p.mood??=MOODS[(p.id*7+3)%4];p.name??=(woman?WOMEN:MEN)[(p.look??p.id)%8];p.cash??=20+(p.id*53)%160
  return p
 }
 const T={
@@ -80,7 +80,7 @@ export function clerkAt(i){
  return {x:back-p.dir*.68,z:i?p.z:p.z+3.4,a:p.dir>0?-Math.PI/2:Math.PI/2}
 }
 // bottino, secondi per riempire il borsone, stelle
-const TILL={bank:[4200,20,3],gear:[1300,11,2],property:[900,9,2],job:[700,8,2],market:[850,9,2],fashion:[1100,10,2],pizza:[650,8,2],casino:[5200,24,3]}
+const TILL={bank:[4200,20,3],gear:[1300,11,2],property:[900,9,2],job:[700,8,2],market:[850,9,2],fashion:[1100,10,2],pizza:[650,8,2],burger:[700,8,2],gelato:[420,7,2],snack:[600,7,2],casino:[5200,24,3]}
 export const canRob=i=>!!TILL[places[i]?.type]
 /** Rapina in corso: punta il commesso, tienilo sotto tiro mentre riempie il borsone, poi scappa */
 export function heist(s,dt){

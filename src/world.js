@@ -3,100 +3,36 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
+import {Shell,Signs,building,railing,grounded,SHOP} from './facades.js'
+import {palms,strewn} from './palms.js'
+import {furnish} from './furniture.js'
 import {country} from './country.js'
 import {fleet} from './boats.js'
 import {EXITS,GAP} from './hills.js'
 import {park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
-const amber=0xffac57,black=0x211c32,cream=0xffe6bc,teal=0x4ffffc
-function palmGeometry(){
- const b=new Batch(),r=seeded(623)
- for(let i=0;i<11;i++){
-   const trunk=t=>[t*t*.009,t,0]
-   b.tube(trunk(i),trunk(i+1),.247-i*.009,.207-i*.009,i%2?0x362033:0x40263a,7,true)
- }
- for(let i=0;i<14;i++){
-   const a=i*2.39,h=i%3*1.14+.27,l=4.2-r()*1.34
-   const pt=(t,w=0,drop=0)=>[1.1+Math.cos(a)*t*l-Math.sin(a)*w,11+h*t+Math.sin(t*3.35)*1.3-1.6*t*t-drop,Math.sin(a)*t*l+Math.cos(a)*w]
-   for(let j=0;j<9;j++){
-      const t=j/9
-      for(const s of [-1,1]){
-        const w=s*(.5+.13*r())*(.5+.5*Math.sin(Math.PI*t))*(1-t*t)
-        b.quad(pt(t),pt(t+.12),pt(t+.26,w*.8,.45),pt(t+.136,w,.28),s>0?0x222039:0x13182b,.77+i%4*.19)
-        b.tri(pt(t),pt(t+.05),pt(t+.19,w*1.38,.54),0x241933)
-      }
-   }
- }
- return b.make()
+const black=0x25272a,cream=0xffe6bc
+/** palme con la funzione che ogni fotogramma tiene solo quelle in vista */
+function placeTrees(group,trees,more=[]){const tick=[palms(group,trees),...more];group.userData.cull=cam=>tick.forEach(f=>f(cam))}
+/** lampione stradale: palo rastremato, braccio curvo, armatura a LED (led raccoglie i vetri accesi di notte) */
+// chiarore dei lampioni a terra: un alone morbido sotto ogni lampada, acceso di notte
+const pools=[]
+function glowPools(group){
+ const m=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:0}},vertexShader:'varying vec2 u;varying float d;void main(){u=uv*2.-1.;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec2 u;varying float d;uniform float k;void main(){float r=length(u);if(r>1.)discard;float a=pow(1.-r,1.7)*k*exp(-d*.004);gl_FragColor=vec4(vec3(1.,.8,.58)*a,1.);}'})
+ // due fasce: una sulla strada, l'altra più alta sul marciapiede dietro al palo
+ const g=new T.BufferGeometry(),P=[],U=[],H=10.5,E=-2.8;for(const [a,b,y] of [[-H,E,.29],[E,H,.03]])for(const [x,z] of [[-H,a],[-H,b],[H,b],[-H,a],[H,b],[H,a]]){P.push(x,y,z);U.push(x/H/2+.5,z/H/2+.5)}
+ g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));const q=new T.InstancedMesh(g,m,pools.length),o=new T.Matrix4()
+ pools.forEach(([x,y,z,a],i)=>q.setMatrixAt(i,o.makeRotationY(a).setPosition(x,y,z)));pools.length=0;q.computeBoundingSphere();q.renderOrder=2
+ q.onBeforeRender=()=>{m.uniforms.k.value=Math.max(0,cityGlow.value-.5)*.24};group.add(q)
 }
-function placeTrees(group,trees){
- const base=palmGeometry()
- const mesh=new T.InstancedMesh(base.geometry,base.material,trees.length)
- mesh.frustumCulled=false
- const tmp=new T.Object3D()
- const matrices=trees.map(([x,y,z,s,a],i)=>{
-    tmp.position.set(x,y,z);tmp.rotation.y=a;tmp.scale.setScalar(s)
-    tmp.updateMatrix();return tmp.matrix.clone()
- })
- group.add(mesh)
- const ahead=V()
- group.userData.cull=cam=>{
-   let n=0
-   cam.getWorldDirection(ahead)
-   for(let i=0;i<trees.length;i++){
-     const dx=trees[i][0]-cam.position.x,dz=trees[i][2]-cam.position.z
-     if(dx*dx+dz*dz>57000||dx*ahead.x+dz*ahead.z< -12)continue
-     mesh.setMatrixAt(n++,matrices[i])
-   }
-   mesh.count=n;mesh.instanceMatrix.needsUpdate=true
- }
-}
-function lamp(b,x,y,z,dx,dz){
- const c=0x2b2b2d
- b.box(x,y+3.26,z,.144,6.52,.144,c)
- b.box(x,y+.43,z,.33,.86,.33,c)
- b.tube([x,y+6.46,z],[x+dx*2.1,y+7.13,z+dz*2.1],.091,.082,c,5)
- b.box(x+dx*2.1,y+7.06,z+dz*2.1,.39+Math.abs(dx),.13,.39+Math.abs(dz),0xffcf82)
-}
-function facade(){
- // Facciata realistica: vetrate a specchio con telaio, illuminate dal sole e dall'HDRI
- const m=new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,roughness:.12,metalness:.0,clearcoat:.6,clearcoatRoughness:.08,envMapIntensity:1.2})
- m.onBeforeCompile=s=>{
-  s.uniforms.cityGlow=cityGlow
-  s.vertexShader='varying vec3 wpos;varying vec3 wnrm;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;wnrm=normalize(mat3(modelMatrix)*objectNormal);')
-  s.fragmentShader='uniform float cityGlow;varying vec3 wpos;varying vec3 wnrm;\nfloat rnd(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(12.9898,4.212)))*4375.5);}\n'+s.fragmentShader
-   .replace('#include <color_fragment>',`#include <color_fragment>
-    float sd=abs(wnrm.x);vec2 g=vec2(mix(wpos.x,wpos.z,sd)*.51,wpos.y*.31);vec2 q=fract(g);
-    float frame=step(.44,max(abs(q.x-.5),abs(q.y-.5)*1.2));
-    float lit=step(.82,rnd(floor(g)+floor(wpos.xz*.01)));
-    float roof=step(.6,abs(wnrm.y));
-    vec3 glass=mix(vec3(.05,.07,.09),vec3(.11,.12,.13),rnd(floor(g.yx)));
-    vec3 conc=vec3(.42,.40,.37)*(.85+.3*vColor.r);
-    diffuseColor.rgb=mix(mix(glass,conc,frame),vec3(.32,.31,.30),roof);`)
-   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    roughnessFactor=mix(mix(.05,.75,frame),.9,roof);`)
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    totalEmissiveRadiance+=vec3(1.,.72,.45)*lit*(1.-frame)*(1.-roof)*cityGlow;`)
- }
- return m
-}
-function tower(f,b,r,x,y,z,w,d,h,feature=false){
- const neon=r()<.5?0x5cddec:0xff9a5c
- const wall=[0x302b50,0x283169,0x432744,0x5c3755,0x1b4051][Math.floor(r()*5)]
- f.box(x,y+h/2,z,w,h,d,wall)
- for(const i of [-1,1])for(const j of [-1,1]){
-   b.box(x+i*w*.5,y+h/2,z+j*d*.5,.49,h,.49,0x292239)
-   if(feature||r()<.21)b.box(x+i*w*.501,y+h*.63,z+j*d*.501,.52,h*.74,.52,neon)
- }
- b.box(x,y+h,z,w+.6,.63,d+.6,neon)
- b.box(x,y+h+1,z,w*.99,1.46,d*.99,black)
- for(let n=9;n<h-2;n+=feature?16:21)b.box(x,y+n,z,w+.4,.68,d+.4,0x332843)
- if(h>60){
-   f.box(x,y+h+3.2,z,w*.64,6.4,d*.69,wall)
-   b.box(x,y+h+6.4,z,w*.66,.32,d*.71,neon)
-   b.box(x,y+h+10,z,.35,12,.35,black)
-   b.box(x,y+h+16,z,.57,.67,.57,0xff4739)
- }
+function lamp(b,x,y,z,dx,dz,led=b){
+ pools.push([x+dx*3.4,Math.max(0,y-.2),z+dz*3.4,Math.atan2(dx,dz)])
+ const c=0x33383a
+ b.tube([x,y,z],[x,y+.9,z],.13,.11,c,8);b.tube([x,y+.9,z],[x,y+5.9,z],.075,.055,c,8);b.box(x,y+.03,z,.36,.06,.36,c)
+ let p=[x,y+5.9,z];for(let i=1;i<=5;i++){const a=i/5*Math.PI/2,q=[x+dx*(1-Math.cos(a))*1.3,y+5.9+Math.sin(a)*1.05,z+dz*(1-Math.cos(a))*1.3];b.tube(p,q,.05,.045,c,6);p=q}
+ b.tube(p,[x+dx*1.75,y+6.97,z+dz*1.75],.045,.04,c,6)
+ b.box(x+dx*2.05,y+6.97,z+dz*2.05,Math.abs(dx)>.5?.86:.3,.1,Math.abs(dx)>.5?.3:.86,0x4b5052)
+ led.box(x+dx*2.08,y+6.905,z+dz*2.08,Math.abs(dx)>.5?.62:.2,.03,Math.abs(dx)>.5?.2:.62,0xfff0d2)
 }
 function asphalt(group,vertices,uv){
  const g=new T.BufferGeometry()
@@ -113,13 +49,13 @@ function skyline(group,r){
    if(a>.16&&a<1.6)continue
    const x=Math.sin(a)*970-350,z=-Math.cos(a)*970
    const h=65+Math.sin(a*7)*22+r()*55
-   side.box(x,h*.5-5,z,72,h,53,0x493553,a,true)
+   side.box(x,h*.5-5,z,72,h,53,0x8f979c,a,true)
  }
  group.add(side.make())
 }
 export function city(group,renderer){
  const boats=[]
- const r=seeded(1327),b=new Batch(),f=new Batch(),trees=[],lights=[new Batch(),new Batch()]
+ const r=seeded(1327),b=new Batch(),f=new Shell(),pave=new Batch(),led=new Batch(),signs=new Signs(),rails=[],trees=[],lights=[new Batch(),new Batch()]
  const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
  const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
  road.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*(i%2?(S-N+26):(-XL+26))/10)
@@ -127,9 +63,9 @@ export function city(group,renderer){
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
    if(x<0&&z<S){
      const u=x+D/2,v=z+D/2,gap=D-24
-     b.box(u,.114,v,gap,.23,gap,0x8f8a84,0,true)
-     b.box(u,.24,v,gap-1,.05,gap-1,0x6b6762)
-     const park=r()<.1&&x< -D
+     b.box(u,.114,v,gap,.23,gap,0xa5a29b)
+     pave.box(u,.24,v,gap-.7,.05,gap-.7,0xb9b1a6)
+     const park=r()<.1&&x< -D&&!roomsIn(u,v).length
      if(park){
        b.box(u,.3,v,92,.14,92,0x2f4a2a)
        const own=[]
@@ -137,30 +73,30 @@ export function city(group,renderer){
        openPark(u,v,own)
      }else{
        const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m)
-       for(const [cx,cz,hx,hz] of carve(u,v,44.5))b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x4a4642,0,true)
-       for(const p of halls)b.box((p.x0+p.x1)/2,4.72,p.z,12.2,.42,19,0x4a4642)
+       for(const [cx,cz,hx,hz] of carve(u,v,44.5)){b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x8f897f)}
+       for(const p of halls)b.box((p.x0+p.x1)/2,4.72,p.z,12.2,.42,19,0x8f897f)
+       // piano terra: una vetrina ogni 9,67 metri, insegna, tenda, pilastri d'angolo in pietra e cornicione
        for(const side of [-1,1]){
-         for(let j=-4;j<=4;j++){
-          const color=r()>.4?0xff9659:0x2a3950
-          const open=free(side,v+j*9.67,0)
-          if(open)b.box(u+side*44.6,2.22,v+j*9.67,.24,3.55,7.5,color)
-          b.box(u+j*9.67,2.22,v+side*44.6,7.5,3.55,.24,color)
-          if(open)b.box(u+side*44.78,2.22,v+j*9.67,.14,3.58,.15,black)
-          b.box(u+j*9.67,2.22,v+side*44.78,.15,3.58,.14,black)
-          if(open)b.box(u+side*44.81,3.18,v+j*9.67,.15,.13,7.63,black)
-          b.box(u+j*9.67,3.18,v+side*44.81,7.63,.13,.15,black)
+         for(let j=-4;j<=4;j++)for(const axis of [0,1]){
+          if(!axis&&!free(side,v+j*9.67,0))continue
+          const nx=axis?0:side,nz=axis?side:0,X=axis?u+j*9.67:u+side*44.62,Z=axis?v+side*44.62:v+j*9.67,k=Math.floor(r()*24),c=[0xb7a68c,0x7d8f86,0xa7624a,0x5d6d80,0xc3b9a6][k%5]
+          f.wall(X,.24,Z,nx,nz,9.67,4.48,SHOP,c,Math.floor(r()*91)/7,9.67,4.48)
+          signs.add(X+nx*.09,3.63,Z+nz*.09,nx,nz,k)
+          if(r()<.5){ // tenda da sole
+           const w=8.6,A=[0xb23a2e,0x2f5d50,0xd8c8a4,0x2f4a6b][k%4],B=0xece6d8,n=12
+           for(let i=0;i<n;i++){const s0=(i/n-.5)*w,s1=((i+1)/n-.5)*w,q=(s,o,y)=>[X+nx*o+(axis?s:0),y,Z+nz*o+(axis?0:s)],col=i%2?B:A;b.quad(q(s0,.05,3.2),q(s1,.05,3.2),q(s1,1.25,2.72),q(s0,1.25,2.72),col);b.quad(q(s0,1.25,2.72),q(s1,1.25,2.72),q(s1,1.25,2.5),q(s0,1.25,2.5),col,.86)}
+          }
          }
-         b.box(u+side*44.6,4.5,v,1.44,.21,89,amber)
-         b.box(u,4.5,v+side*44.6,89,.21,1.44,amber)
+         for(const s of [-1,1])b.box(u+side*44.2,2.5,v+s*44.2,1.5,4.6,1.5,0xc9bfae)
+         for(const [o,h,y] of [[.62,.2,4.86],[.36,.22,4.66]]){b.box(u+side*44.55,y,v,o*2,h,89.1+o*2,0xd9cfbe);b.box(u,y,v+side*44.55,89.1+o*2,h,o*2,0xd9cfbe)}
        }
+       pave.box(u,4.97,v,88.6,.06,88.6,0x8d877d)
        if(x===-D&&z===-2*D){
-         for(const j of [-1,1])tower(f,b,r,u+j*24,4.8,v,27,42,85,true)
-         f.box(u,68,v,46,8,16,amber)
-         b.box(u,64,v,48,1,16.3,amber)
-         b.box(u,72,v,48,1,16.3,amber)
+         for(const j of [-1,1])building(f,b,r,u+j*24,4.98,v,27,42,85,rails,3)
+         f.wall(u,60,v+8,0,1,23,9,3,0x4a5a60,2,1.6,3);f.wall(u,60,v-8,0,-1,23,9,3,0x4a5a60,3,1.6,3);b.box(u,59.8,v,24,.6,16.6,0xb9b6ae);b.box(u,69.2,v,24,.6,16.6,0xb9b6ae)
        }else for(const i of [-1,1])for(const j of [-1,1]){
           const h= x===-D&&z>=-D&&z<=D?9+14*r():12+Math.pow(r(),1.4)*125
-          tower(f,b,r,u+i*22,4.8,v+j*22,24+r()*16,26+r()*14,h)
+          building(f,b,r,u+i*22,4.98,v+j*22,24+r()*14,26+r()*12,h,rails)
        }
      }
    }
@@ -169,7 +105,7 @@ export function city(group,renderer){
      if(axis?x===0:z===S)continue
      const line=(u,v,w,d,c)=>axis?mark(x+v,z+u,d,w,c):mark(x+u,z+v,w,d,c)
      for(const s of [-1,1]){
-       line(s*.181,D/2,.137,D-31,0xffaa44)
+       line(s*.181,D/2,.137,D-31,0xe9e4d6)
        line(s*11.54,D/2,.146,D-28)
        for(let n=0;n<10;n++)line(s*5.94,19+n*9.5,.161,4.55)
        for(let n=-9;n<=9;n++)line(n*1.204,s>0?13.5:D-13.5,.61,2.4)
@@ -179,8 +115,8 @@ export function city(group,renderer){
          if(!taken(t[0],t[2]))trees.push(t)
        }
        if(taken(axis?x+42:x+12.6*s,axis?z+12.6*s:z+42));
-       else if(axis)lamp(b,x+42,0,z+12.6*s,0,-s)
-       else lamp(b,x+12.6*s,0,z+42,-s,0)
+       else if(axis)lamp(b,x+42,.2,z+12.6*s,0,-s,led)
+       else lamp(b,x+12.6*s,.2,z+42,-s,0,led)
        const t=axis?x+(s>0?D-13:13):x+12.42*s,u=axis?z+12.42*s:z+(s>0?13:D-13)
        b.box(t,3.55,u,.17,7.1,.17,black)
        b.box(t-(axis?0:s*4),7,u-(axis?s*4:0),axis?.17:8.2,.17,axis?8.2:.17,black)
@@ -190,26 +126,33 @@ export function city(group,renderer){
      }
    }
  }
- b.box(15,-1.62,(S+N)/2,6,3.67,S-N+36,0x7d7670);b.box(15,1,(S+N)/2,.28,.16,S-N+36,black)
+ // lungomare: muro in pietra, balaustra di colonnine tornite tra pilastri, corrimano in travertino
+ const stone=0xd8cdb9,iron=0x3a3f42,wall=new Batch()
+ wall.box(15,-1.62,(S+N)/2,6,3.67,S-N+36,0xb5ab9b)
+ pave.box(14.9,.225,(S+N)/2,5.9,.03,S-N+36,0xc2b8a6)
+ b.box(15,.33,(S+N)/2,.42,.2,S-N+36,stone);b.box(15,1.16,(S+N)/2,.44,.12,S-N+36,stone);b.box(15,1.07,(S+N)/2,.32,.07,S-N+36,stone)
  // lato ovest: muretto interrotto dalle tre strade che escono dalla città
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
- {let z=N-18;for(const e of [...EXITS,null]){const q=e==null?S+18:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,black);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,0xc69387);b.box(XL-15,.6,e+GAP,.6,1.2,.6,0xc69387)}z=e+GAP}}
+ {let z=N-18;for(const e of [...EXITS,null]){const q=e==null?S+18:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
  // parapetti anche sugli altri tre lati: la città finisce contro qualcosa di vero
- for(const z of [N-15,S+15]){b.box(XL/2,1,z,-XL+30,.16,.28,black);for(let x=XL-15;x<=15;x+=3)b.box(x,.66,z,.2,.9,.2,0xc69387)}
- for(let z=N-15;z<=S+15;z+=3)if(!gate(z))b.box(XL-15,.66,z,.2,.9,.2,0xc69387)
+ for(const z of [N-15,S+15]){b.box(XL/2,1,z,-XL+30,.16,.28,iron);for(let x=XL-15;x<=15;x+=3)b.box(x,.66,z,.2,.9,.2,stone)}
+ for(let z=N-15;z<=S+15;z+=3)if(!gate(z))b.box(XL-15,.66,z,.2,.9,.2,stone)
  for(const z of [N-15,S+15])b.box(XL/2,-1.4,z,-XL+26,3.23,6,0x7d7670)
+ const turned=[]
  for(let z=N-13;z<S+16;z+=6){
-   b.box(15,.66,z,.52,1.12,.52,0xc69387)
-   for(let j=1;j<12;j++)b.box(15,.6,z+j*.5,.062,.77,.062,black)
-   b.box(15,1.29,z,.41,.26,.41,0xffb856)
+   b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)
+   for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
    if(r()<.14)boats.push([32+r()*55,z,.75+r()*.5])
  }
  for(let i=0;i<32;i++){
    const x=36+r()*162,z=-423-r()*220
-   tower(f,b,r,x,-2,z,19+r()*32,28,12+r()*100)
+   building(f,b,r,x,-2,z,19+r()*32,28,12+r()*100)
  }
- const blocks=f.make(facade())
- group.add(blocks,b.make());placeTrees(group,trees)
+ const solidMat=()=>grounded('muro_d',3,.27),bulbs=led.make(new T.MeshStandardMaterial({vertexColors:true,emissive:0xffd9a0,emissiveIntensity:0}))
+ const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
+ group.add(f.make(),body,floor,quay,bulbs,signs.make())
+ const pillar=new T.LatheGeometry([[.075,0],[.075,.05],[.05,.08],[.045,.13],[.085,.24],[.09,.31],[.06,.44],[.042,.53],[.05,.56],[.07,.6],[.07,.64]].map(p=>new T.Vector2(...p)),12)
+ placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,120),strewn(group,railing().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5}),rails,150),...furnish(group)])
  const signals=lights.map(a=>a.make());group.add(...signals)
  const coins=[]
  for(const [x,z] of stops){
@@ -224,8 +167,9 @@ export function city(group,renderer){
    coin.userData.y=ground(x,z);coin.position.set(x,2,z);group.add(coin);coins.push(coin)
  }
  group.userData.land=country(group,renderer)
- group.add(group.userData.boats=fleet(boats))
+ glowPools(group);group.add(group.userData.boats=fleet(boats))
  return (time,collected)=>{
+   bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})
  }
@@ -233,7 +177,7 @@ export function city(group,renderer){
 
 export function course(group,t){
  const boats=[]
- const b=new Batch(),f=new Batch(),trees=[],r=seeded(191+t.id),p=t.sample,L=t.L
+ const b=new Batch(),f=new Shell(),trees=[],r=seeded(191+t.id),p=t.sample,L=t.L
  const v=[],uv=[]
  const pos=(s,x,y)=>{const a=p(s,x);return [a.x,a.y+y,a.z]}
  function band(s,e,x,X,y,Y,c){
@@ -245,25 +189,25 @@ export function course(group,t){
      v.push(...pos(u,x,0));uv.push(x/9,u/10)
    }
    for(const k of [-1,1]){
-     band(s,e,k*7.33,k*7.56,0,.24,0x89768c)
-     band(s,e,k*7.54,k*7.54,.22,.66,0x463d58)
-     band(s,e,k*7.54,k*7.8,.66,.68,0xffd691)
+     band(s,e,k*7.33,k*7.56,0,.24,0x9a9a98)
+     band(s,e,k*7.54,k*7.54,.22,.66,0xb4b2ac)
+     band(s,e,k*7.54,k*7.8,.66,.68,0xd8d5cc)
      band(s,e,k*6.86,k*7.34,.011,.014,s%8?0xfe4834:cream)
      band(s,e,k*6.58,k*6.72,.016,.016,0xffe6c6)
      if(s%8)band(s,e,k*2.35,k*2.48,.014,.014,0xffefd8)
-     band(s,e,k*7.55,k*7.58,.1,-57,0x4c3a57)
+     band(s,e,k*7.55,k*7.58,.1,-57,0x77736c)
      const urban=t.id===2||s/L>.65&&s/L<.79
      if(k<0||urban||t.id===1&&s>L*.35&&s<L*.56){
-       band(s,e,k*7.5,k*25,0,-.8,0x694e5e)
+       band(s,e,k*7.5,k*25,0,-.8,0x8a8172)
        if(urban&&s%40===0){
          const q=p(s,k*(33+r()*6))
-         tower(f,b,r,q.x,q.y-13,q.z,26,26,26+r()*83)
+         building(f,b,r,q.x,q.y-13,q.z,26,26,26+r()*83)
        }
        if(!urban){
          const high=u=>5+(t.id===1?10:1)+(1+Math.cos(u*.035))*7+Math.sin(u*.39)*1.5
-         const cliff=0x39263d
+         const cliff=0x6b6256
          b.quad(pos(s,k*13,-2),pos(e,k*13,-2),pos(e,k*18,high(e)),pos(s,k*18,high(s)),cliff,.7+r()*.55)
-         b.quad(pos(s,k*18,high(s)),pos(e,k*18,high(e)),pos(e,k*31,-4),pos(s,k*31,-4),0x6a364b)
+         b.quad(pos(s,k*18,high(s)),pos(e,k*18,high(e)),pos(e,k*31,-4),pos(s,k*31,-4),0x5d6a44)
        }
      }
      if(s%20===0)b.box(...pos(s,k*7.57,.52),.22,.91,.21,black)
@@ -293,7 +237,7 @@ export function course(group,t){
    const billboard=new T.Mesh(new T.PlaneGeometry(14.8,1.85),new T.MeshBasicMaterial({map:arc,side:T.DoubleSide}))
    billboard.position.set(...pos(s,0,6.61));billboard.rotation.y=-p(s).a;group.add(billboard)
  }
- asphalt(group,v,uv);group.add(b.make(),f.make(facade()));placeTrees(group,trees)
+ asphalt(group,v,uv);group.add(b.make(grounded('muro_d',3,.27)),f.make());placeTrees(group,trees)
  if(boats.length)group.add(group.userData.boats=fleet(boats))
  skyline(group,r)
  return ()=>{}

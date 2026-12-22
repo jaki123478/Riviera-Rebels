@@ -117,10 +117,10 @@ export function atmosphere(scene,renderer){
    key.intensity=moonUp?.5*night:3.55*Math.min(1,Math.max(0,sun.y*7+.25))*(1-day*.1)
    key.color.copy(moonUp?MOON:SUNSET.clone().lerp(NOON,day))
    atmosphere.key=key;key.target.position.copy(pos);key.position.copy(pos).addScaledVector(ld,70)
-   hemi.intensity=.55*dusk+.95*day+.16*night;hemi.color.copy(HEMI_DUSK.clone().lerp(HEMI_DAY,day).lerp(HEMI_NIGHT,night))
-   fill.intensity=.35*dusk+.3*day+.04*night
+   hemi.intensity=.55*dusk+.95*day+.5*night;hemi.color.copy(HEMI_DUSK.clone().lerp(HEMI_DAY,day).lerp(HEMI_NIGHT,night))
+   fill.intensity=.35*dusk+.3*day+.12*night
    scene.fog.color.copy(FOG_DUSK.clone().lerp(FOG_DAY,day).lerp(FOG_NIGHT,night))
-   scene.environmentIntensity=1-night*.82
+   scene.environmentIntensity=1-night*.7
    drops.material.uniforms.lum.value=1-night*.55
    if(wet){key.intensity*=1-wet*.86;fill.intensity*=1-wet*.6;hemi.intensity*=1+wet*(.35-night*.3);hemi.color.lerp(GREY,wet*.4);scene.environmentIntensity*=1-wet*.45;scene.fog.color.lerp(GREY.clone().lerp(DARK,night),wet*.9)}
    scene.fog.density=.00035+wet*.0042

@@ -1,0 +1,26 @@
+// Grafica dell'arredo urbano: panchine, lampioni antichi, tavolini, chioschi con venditore, distributori, tombini.
+import * as T from 'three'
+import {glb} from './draco.js'
+import {strewn} from './palms.js'
+import {street} from './street.js'
+import {resident} from './human.js'
+const url=n=>{const m=n==='bench'?require('./assets/land/painted_wooden_bench.glb'):n==='distributore'?require('./assets/rooms/distributore.glb'):require('./assets/city/'+n+'.glb');return m.default||m}
+const FAR={bench:110,street_lamp_01:190,outdoor_table_chair_set_01:90,standing_chalkboard_01:80,coffeecart_01:120,distributore:110,water_manhole_cover:70}
+/** Aggiunge l'arredo a group e restituisce le funzioni che lo aggiornano con la telecamera */
+export function furnish(group){
+ const ticks=[],by={};for(const q of street())(by[q.m]??=[]).push([q.x,q.y??.265,q.z,q.a+(q.m==='distributore'?Math.PI:0),1])
+ for(const [n,list] of Object.entries(by))glb.loadAsync(url(n)).then(s=>{s.scene.updateMatrixWorld(true);s.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(!group.children.length)return;ticks.push(strewn(group,g,o.material,list,FAR[n]||100,n!=='water_manhole_cover'))})}).catch(e=>console.warn('arredo',n,e))
+ // ombrelloni e venditori dei chioschi
+ const cloth=new T.MeshStandardMaterial({color:0xe7ddc6,roughness:.9,side:T.DoubleSide}),red=new T.MeshStandardMaterial({color:0xa8382c,roughness:.9,side:T.DoubleSide}),pole=new T.MeshStandardMaterial({color:0x8a6b48,roughness:.7}),men=[]
+ for(const {cart:q} of street().filter(q=>q.cart)){
+  const g=new T.Group();g.position.set(q.x-.35,.265,q.z+1.35);group.add(g)
+  const p=new T.Mesh(new T.CylinderGeometry(.03,.03,2.7,10),pole);p.position.y=1.35;p.castShadow=true;g.add(p)
+  for(let i=0;i<8;i++){const c=new T.Mesh(new T.ConeGeometry(1.55,.55,4,1,true,i*Math.PI/4,Math.PI/4),i%2?red:cloth);c.position.y=2.55;c.castShadow=true;g.add(c)}
+  men.push({q,h:null})
+ }
+ let last=0
+ ticks.push(cam=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now
+  for(const m of men){const d=Math.hypot(m.q.x-cam.position.x,m.q.z-cam.position.z);if(d<70&&!m.h){m.h=resident(m.q.skin);group.add(m.h.root)}
+   if(m.h){m.h.root.visible=d<70;if(d<70){m.h.style.talk=d<9&&now%9000<3500?1:0;m.h.pose(m.q.x-.2,m.q.z-1.45,m.q.a,0,0,dt)}}}})
+ return [cam=>{for(const f of ticks)f(cam)}]
+}

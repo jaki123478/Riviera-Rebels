@@ -157,7 +157,7 @@ body[data-view=film] #actions{top:9vh}
 #events{position:absolute;right:3.3vw;top:calc(4.2vh + 58px);display:grid;justify-items:end;gap:6px}
 #events button{background:#121427cc;padding:.7em}
 #events button:first-child{color:var(--mint)}
-body[data-view=store] #shade{background:#090b1be8}
+body[data-view=store] #shade{background:linear-gradient(90deg,#090b1bf2,#090b1bb8 40%,#090b1b30)}
 body.showroom[data-view=store] #shade{background:linear-gradient(90deg,#090b1bf7,#090b1b9c 33%,transparent 70%)}
 body.showroom .panel{width:min(35vw,32em)}
 body.showroom .buttons .pick{font-size:1.28em}
@@ -268,4 +268,29 @@ body.dead canvas#game,body.dead #view{filter:grayscale(1) contrast(1.1)}#passed.
 .reels{font-size:52px;letter-spacing:.2em;text-align:center;margin:6px 0}
 body.nap::after{content:"";position:fixed;inset:0;background:#000;z-index:60;pointer-events:none;animation:nap 1.9s both}
 @keyframes nap{0%,100%{opacity:0}25%,65%{opacity:1}}
-.desk .stack{width:min(440px,86vw)}.desk .stack .pick{width:100%;max-width:none}
+.desk .stack{width:min(440px,86vw)}.desk .stack .pick{width:100%;max-width:none}.desk .buttons{width:min(520px,90vw)}
+
+/* Telefono: schermata iniziale a icone, rubrica, messaggi, banca */
+#phone{width:272px;height:540px;background:#0b0c0f;border:2px solid #3a3d44;box-shadow:0 0 0 5px #15161a,0 24px 60px #000c}
+#phone .scr{background:linear-gradient(175deg,#24303d,#3d3a45 55%,#19181d)}
+#phone .hi{width:100%;text-align:center;margin:18px 0 10px}#phone .hi b{display:block;font:600 46px/1 Base,sans-serif;font-style:normal}#phone .hi span,#phone .hi em{display:block;font:600 12px Base,sans-serif;font-style:normal;opacity:.9;margin-top:5px}
+#phone .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;width:100%;margin-top:auto;padding-bottom:6px}
+#phone .grid button{background:none;border:0;border-radius:12px;color:#fff;font:600 10px Base,sans-serif;padding:4px 0;display:grid;justify-items:center;gap:4px;cursor:pointer}
+#phone .grid i{position:relative;font-style:normal;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px}#phone .grid .sel{background:#ffffff2e}#phone .grid .sel i{outline:2px solid #fff}
+#phone .grid u{position:absolute;right:-5px;top:-5px;background:#e23b30;border-radius:9px;min-width:17px;font:700 10px/17px Base;text-decoration:none}
+#phone .face{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font:700 34px Base,sans-serif;margin-top:22px;flex:none}
+#phone .big{font:600 30px Base,sans-serif}#phone .glyph{font-size:58px;margin-top:16px}
+#phone .list{width:100%;display:grid;gap:7px;overflow:hidden}#phone .list p{display:flex;gap:8px;margin:0;background:#ffffff14;border-radius:10px;padding:7px 9px;font:600 11px/1.35 Base,sans-serif;text-align:left}#phone .list strong{display:block;font-size:12px}#phone .list i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal}#phone .log p{justify-content:space-between}#phone .log em{font-style:normal}
+#phone .apps button.sel{background:#f2efe8;color:#17181b}#phone .apps button{padding:7px 11px;font-weight:600;cursor:pointer}#phone .apps.contacts button,#phone .apps.taxi button{padding:6px 11px;font-size:12.5px}
+#ring{position:fixed;right:3vw;top:18vh;display:flex;align-items:center;gap:10px;background:#16181cf2;color:#fff;border-radius:20px;padding:10px 12px;z-index:62;font-family:Base,sans-serif;box-shadow:0 12px 40px #000a;transform:translateX(130%);transition:transform .3s;pointer-events:none}
+#ring.on{transform:none;pointer-events:auto;animation:buzz .5s infinite}#ring i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 20px Base;font-style:normal}#ring small{display:block;font-size:11px;opacity:.75}#ring b{font-size:16px}
+#ring button{border:0;border-radius:14px;padding:9px 11px;color:#fff;font:700 12px Base,sans-serif;cursor:pointer}#ring .yes{background:#2a9d54}#ring .no{background:#c0392b}
+@keyframes buzz{25%{translate:-1.5px 0}75%{translate:1.5px 0}}
+body.calm #ring.on{animation:none}
+
+/* scelta del personaggio */
+.sexes{display:flex;gap:8px;margin:10px 0}.sexes button{flex:1;padding:10px;border:2px solid #ffffff40;border-radius:10px;background:#0b1220a8;color:#fff;font:700 16px Base,sans-serif;cursor:pointer}
+.heroes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.heroes button{display:grid;gap:4px;padding:0 0 8px;border:2px solid #ffffff30;border-radius:12px;overflow:hidden;background:linear-gradient(#5d7485,#26313b);color:#fff;font:600 12px Base,sans-serif;cursor:pointer}.heroes img{width:100%;display:block}
+.sexes .on,.heroes .on{border-color:#ffc86b;box-shadow:0 0 0 1px #ffc86b}.sexes button:focus-visible,.heroes button:focus-visible{outline:3px solid #fff}
+#phone{max-height:93vh}#phone *{animation:none}#phone .hi em{color:inherit}
+body.phone #sub{display:none}

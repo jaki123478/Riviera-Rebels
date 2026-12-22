@@ -24,6 +24,12 @@ export function bag(){
  const g=new T.Group(),b=new T.Mesh(sack[0],sack[1]),t=new T.Mesh(sack[2],sack[3])
  b.rotation.z=Math.PI/2-.35;b.scale.z=.8;b.castShadow=true;t.scale.y=1.25;t.position.set(0,.14,-.1);t.rotation.set(0,Math.PI/2,-.5);g.add(b,t);g.scale.setScalar(.85);return g
 }
+/** panino morso, tenuto in mano mentre si mangia */
+export function bite(){
+ const g=new T.Group(),m=(c,r=.7)=>new T.MeshStandardMaterial({color:c,roughness:r}),a=(o,y)=>{o.position.y=y;o.castShadow=true;g.add(o)}
+ a(new T.Mesh(new T.CylinderGeometry(.045,.04,.018,20),m(0xc98a43,.55)),-.024);a(new T.Mesh(new T.CylinderGeometry(.05,.05,.016,20),m(0x4a2818,.9)),-.007);a(new T.Mesh(new T.CylinderGeometry(.053,.053,.007,9),m(0x5d8c34)),.005)
+ const t=new T.Mesh(new T.SphereGeometry(.047,20,10,0,Math.PI*2,0,Math.PI/2),m(0xc98a43,.55));t.scale.y=.75;a(t,.009);return g
+}
 let parts=null
 /** telefonino con lo schermo acceso verso +z, alto lungo y */
 export function phone(){

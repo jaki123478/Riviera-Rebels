@@ -37,10 +37,19 @@ export const places=[
  const inner=p.sx+p.dir*10.4,back=p.sx+p.dir*(10.6+p.depth)
  return {...p,x0:Math.min(inner,back),x1:Math.max(inner,back),z0:p.z-6.2,z1:p.z+6.2,cx:p.sx+p.dir*(10.5+p.depth*.72),cz:p.z}
 })
-// gli edifici dove si entra davvero, scavati nei palazzi (dati in rooms.js)
-places.push(...ROOMS.map(r=>placeOf(r,D)))
-/** punto d'azione davanti al giocatore quando è dentro una stanza, o null */
-export const spotHere=s=>s.parked&&s.inside>=0?spotNear(places[s.inside],s):null
+// gli edifici dove si entra davvero, scavati nei palazzi (dati in rooms.js); chi ha uno slot prende il posto del vecchio chiosco
+for(const r of ROOMS)if(r.slot==null)places.push(placeOf(r,D));else places[r.slot]=placeOf(r,D)
+// Chioschi e distributori per strada: si usano a piedi. a = verso di chi serve
+export const stands=[
+ {kind:'cart',name:'Caffè del Porto',x:14.05,z:84,a:-Math.PI/2,skin:'male_adult_06'},{kind:'cart',name:'Panini di Gino',x:14.05,z:-34,a:-Math.PI/2,skin:'male_adult_04'},{kind:'cart',name:'Chiosco Tramonto',x:14.05,z:-228,a:-Math.PI/2,skin:'female_adult_03'},{kind:'cart',name:'Bibite del Molo',x:14.05,z:300,a:-Math.PI/2,skin:'female_adult_05'},
+ ...[[-1,-1,30],[-2,1,-30],[-4,-1,150],[-5,1,-160],[-3,-1,-206],[0,-1,96]].map(([r,s,z])=>({kind:'vending',name:'Distributore',x:r*D+s*16.75,z,a:s>0?-Math.PI/2:Math.PI/2}))
+]
+/** punto d'azione davanti al giocatore: dentro una stanza o a un chiosco per strada; altrimenti null */
+export const spotHere=s=>{
+ if(!s.parked)return null
+ if(s.inside>=0)return spotNear(places[s.inside],s)
+ const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<2.3);return q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
+}
 
 // Benzinai: piazzola sulla corsia esterna con le pompe sul bordo strada (segnati sulla mappa)
 export const stations=[[0,-1,-40],[-D,1,-62],[-3*D,-1,-62],[-5*D,1,62],[-1000,1,-60]].map(([sx,dir,z])=>({sx,dir,z,x:sx+dir*7.8}))
@@ -70,12 +79,12 @@ export const jobs=[
  {name:'Vino per il borgo',reward:3300,seconds:140,path:[[-7*D,0],[-1000,60],[-1230,VILLAGE.z]]},
  {name:'Cena al belvedere',reward:4600,seconds:175,path:[[-7*D,0],[-1290,-20],[VIEW.x+16,VIEW.z-16]]}
 ]
-export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0,fit:0,outfit:0,outfits:[0]})
+export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0,fit:0,outfit:0,outfits:[0],food:[]})
 export const cr=n=>Math.floor(n).toLocaleString('it-IT')+' CR'
 export function nearest(sim){
  const inside=insideShop(sim.x,sim.z)
  if(inside>=0)return inside
- return places.findIndex(p=>!p.room&&(Math.hypot(p.x-sim.x,p.z-sim.z)<10.5||Math.hypot(p.cx-sim.x,p.cz-sim.z)<8.5))
+ return places.findIndex(p=>(!p.room||p.drive&&!sim.parked)&&(Math.hypot(p.x-sim.x,p.z-sim.z)<10.5||Math.hypot(p.cx-sim.x,p.cz-sim.z)<8.5))
 }
 export function nearestPed(sim){
  if(!sim.parked||!sim.peds)return null

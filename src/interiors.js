@@ -4,10 +4,12 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {texture} from './geo.js'
 import {glb} from './draco.js'
-import {human} from './human.js'
+import {resident} from './human.js'
 import {places} from './town.js'
 import {DEPTH,HALF,at,heading} from './rooms.js'
-const url=n=>{const m=require('./assets/rooms/'+n+'.glb');return m.default||m}
+import {shopCar} from './shopcar.js'
+import {prop} from './props.js'
+const url=n=>{const m=n.startsWith('gun_')?require('./assets/guns/'+n.slice(4)+'.glb'):require('./assets/rooms/'+n+'.glb');return m.default||m}
 const img=n=>{const m=require('./assets/rooms/tex/'+n+'.jpg');return m.default||m}
 
 // modelli il cui davanti non è +Z: di quanto girarli
@@ -40,15 +42,15 @@ export function buildRooms(group,clerks){
   const put=(o,d,w,y=0,f='P')=>{const [x,z]=at(p,d,w);o.position.set(x,Y+y,z);o.rotation.y=turn(f);g.add(o);return o}
   const box=(w,h,d,m,r=.02)=>{const o=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.1,h/2.1,d/2.1)),m);o.castShadow=o.receiveShadow=true;return o}
   // pavimento, soffitto, tre pareti e battiscopa
-  const floorMat=R.carpet?std(R.carpet,.95,0,{normalMap:photo('dirty_carpet_n',7,11,false)}):std(0xffffff,R.floor==='marble_01'?.22:R.floor==='rubber_tiles'?.8:.42,0,{map:photo(R.floor+'_d',4.5,7),...(R.floor==='herringbone_parquet'?{normalMap:photo('herringbone_parquet_n',4.5,7,false)}:{})})
+  const floorMat=R.carpet?std(R.carpet,.95,0,{normalMap:photo('dirty_carpet_n',7,11,false)}):std(R.tone||0xffffff,R.floor==='marble_01'?.22:R.floor==='rubber_tiles'?.8:.42,0,{map:photo(R.floor+'_d',4.5,7),...(R.floor==='herringbone_parquet'?{normalMap:photo('herringbone_parquet_n',4.5,7,false)}:{})})
   const floor=new T.Mesh(new T.PlaneGeometry(DEPTH+.5,HALF*2),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(cx-dir*.25,Y,p.z);floor.receiveShadow=true;g.add(floor)
   const wall=(w)=>R.brick?std(0xffffff,.85,0,{map:photo('red_brick_03_d',w/2.2,1.9),normalMap:photo('red_brick_03_n',w/2.2,1.9,false)}):std(R.wall,.85,0,{normalMap:photo('white_plaster_02_n',w/3,1.4,false)})
   const plane=(w,d,ww,f)=>{const o=put(new T.Mesh(new T.PlaneGeometry(w,H),wall(w)),d,ww,H/2-.02,f);o.receiveShadow=true;const s=put(new T.Mesh(new T.BoxGeometry(w,.12,.03),R.type==='casino'?wood:std(0xf2f0ea,.5)),d,ww,.06,f)}
   plane(HALF*2,DEPTH,0,'P');plane(DEPTH+.4,DEPTH/2-.2,-HALF,'+');plane(DEPTH+.4,DEPTH/2-.2,HALF,'-')
-  const ceil=new T.Mesh(new T.PlaneGeometry(DEPTH+.5,HALF*2),std(R.type==='casino'?0x2c1c20:0xe9e7e1,.9));ceil.rotation.x=Math.PI/2;ceil.position.set(cx-dir*.25,Y+H-.05,p.z);g.add(ceil)
+  const ceil=new T.Mesh(new T.PlaneGeometry(DEPTH+.5,HALF*2),std(R.type==='casino'||R.dark?0x2c1c20:0xe9e7e1,.9));ceil.rotation.x=Math.PI/2;ceil.position.set(cx-dir*.25,Y+H-.05,p.z);g.add(ceil)
   // solai e muri veri: fanno ombra, così il sole entra solo dalla vetrina
   for(const [w,h,l,x,y,z] of [[DEPTH+.6,.3,HALF*2+.6,cx,Y+H+.12,p.z],[.2,H,HALF*2,cx+dir*(DEPTH/2+.12),Y+H/2,p.z],[DEPTH,H,.1,cx,Y+H/2,p.z-HALF-.07],[DEPTH,H,.1,cx,Y+H/2,p.z+HALF+.07]]){const o=new T.Mesh(new T.BoxGeometry(w,h,l),frame);o.position.set(x,y,z);o.castShadow=true;g.add(o)}
-  const lampMat=glow(R.type==='casino'||R.type==='pizza'?0xffd9a0:R.type==='home'?0xffe9c8:0xffffff)
+  const lampMat=glow(R.dark?0xd06bff:R.type==='casino'||R.type==='pizza'?0xffd9a0:R.type==='home'?0xffe9c8:0xffffff)
   if(!['home','pizza'].includes(R.type))for(const d of [3,9])for(const w of [-6,0,6]){put(box(1.5,.05,.42,frame),d,w,H-.08);put(new T.Mesh(new T.BoxGeometry(1.4,.03,.34),lampMat),d,w,H-.105)}
   // vetrina: montanti, vetri, zoccolo, porta scorrevole aperta
   for(const s of [-1,1]){
@@ -68,15 +70,17 @@ export function buildRooms(group,clerks){
   // zerbino
   put(new T.Mesh(new T.BoxGeometry(2.4,.02,1.1),std(0x24262a,.95)),.75,0,.012)
   if(R.counter){
-   const [d,w,l]=R.counter,dark=['pizza','casino'].includes(R.type)
+   const [d,w,l]=R.counter,dark=['pizza','casino','property','gear'].includes(R.type)
    put(box(l,1.06,.7,dark?wood:std(0xf0eee8,.45),.04),d,w,.53);put(box(l+.12,.07,.82,dark?std(0x2a1c14,.25):std(0xd9d2c4,.15),.03),d,w,1.1);put(new T.Mesh(new T.BoxGeometry(l-.1,.04,.02),glow(p.hue)),d-.37,w,.14)
   }
   // un modello ripetuto diventa una sola InstancedMesh
-  const add=(n,d,w,y,f,k=1)=>{const [x,z]=at(p,d,w);dummy.position.set(x,Y+y,z);dummy.rotation.set(0,turn(f)+(FIX[n]||0),0);dummy.scale.setScalar(k);dummy.updateMatrix();(inst[n]??=[]).push(dummy.matrix.clone())}
+  const add=(n,d,w,y,f,k=1,ry=0,rz=0)=>{const [x,z]=at(p,d,w);dummy.position.set(x,Y+y,z);dummy.rotation.set(0,turn(f)+(FIX[n]||0)+ry,rz,'YXZ');dummy.scale.setScalar(k);dummy.updateMatrix();(inst[n]??=[]).push(dummy.matrix.clone())}
   // sposta lungo i due assi dell'arredo: s di lato, e in avanti
   const side=(i,s,e=0)=>{const a=turn(i.f),[x,z]=at(p,i.d,i.w),X=x+Math.cos(a)*s+Math.sin(a)*e,Z=z-Math.sin(a)*s+Math.cos(a)*e;return [(X-at(p,0,0)[0])*dir,Z-p.z]}
   for(const i of R.items){
    const y=i.y||0
+   if(prop(i,{put,box,add,side,std,glow,glass,steel,wood,frame,texture,g,H,room:R}))continue
+   if(i.car){const c=shopCar(i.car,i.c);put(c.root,i.d,i.w,y,i.f);c.root.rotation.y+=Math.PI;continue}
    if(i.fill){
     const [n0,n1]=i.i===0?[0,2]:i.i===1?[2,4]:[4,5],B=[[-1,1.33],[1,1.7],[-1,.82],[1,1.11],[1,.6]],step=[.54,.18,.2][i.i]
     for(const [s,h] of B.slice(n0,n1))for(const e of [.18,-.14])for(let x=.12+step/2;x<1.1;x+=step){const [d,w]=side(i,s*x,e);add(i.fill,d,w,h,i.f,.95)}
@@ -99,7 +103,7 @@ export function buildRooms(group,clerks){
     const [d,w]=side(i,0,.665),mouth=new T.Mesh(new T.CircleGeometry(.46,24,0,Math.PI),glow(0xff7a24));put(mouth,d,w,1.06);const [d2,w2]=side(i,0,.67);put(new T.Mesh(new T.CircleGeometry(.25,20,0,Math.PI),glow(0xffd27a)),d2,w2,1.06);put(box(.5,2.2,.5,b),i.d+.3,i.w,3)
    }else if(i.shirts){const C=[0x1d3557,0xb79f78,0x6b1a2b,0xe8e4da,0x2f4a36];for(let a=0;a<4;a++)for(let k=0;k<4;k++)put(box(.34,.045,.3,std(C[(a+k)%5],.95),.02),i.d+(a%2?.22:-.22),i.w+(a<2?-.42:.42),y+.03+k*.048)}
    else if(i.m&&i.m!=='block'){
-    add(i.m,i.d,i.w,y,i.f,i.k)
+    add(i.m,i.d,i.w,y,i.f,i.k,i.side||i.flat?Math.PI/2:0,i.flat?Math.PI/2:0)
     if(i.cloth!=null){
      const s=new T.Shape();s.moveTo(-.09,0);s.lineTo(-.24,-.06);s.lineTo(-.31,-.55);s.lineTo(-.23,-.57);s.lineTo(-.2,-.2);s.lineTo(-.22,-.86);s.lineTo(.22,-.86);s.lineTo(.2,-.2);s.lineTo(.23,-.57);s.lineTo(.31,-.55);s.lineTo(.24,-.06);s.lineTo(.09,0);s.quadraticCurveTo(0,-.07,-.09,0)
      const e=new T.ExtrudeGeometry(s,{depth:.035,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),C=[0x1d3557,0x6b1a2b,0xb79f78,0x2f4a36,0xe2ddd2,0x17181b,0x7a8794]
@@ -113,20 +117,20 @@ export function buildRooms(group,clerks){
    o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();o.name=names[n];g.add(o)
    if(names[n]==='sacco')spin.push({o,L,x})
   }))).catch(e=>console.warn('arredi',p.name,e))
-  const clerk=human(null,1,R.clerk||'female_adult_01')
+  const clerk=resident(R.clerk||'female_adult_01')
   if(R.counter){const [x,z]=at(p,R.counter[0]+1,R.counter[1]);g.add(clerk.root);clerks.push({clerk,x,z,yaw:heading(p,'P'),shop:idx})}
-  for(const [d,w,f,kind,sit] of R.people||[]){const h=human(null,1,kind),[x,z]=at(p,d,w);h.style.sit=sit?1:0;h.style.seat=.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
+  for(const [d,w,f,kind,sit] of R.people||[]){const h=resident(kind),[x,z]=at(p,d,w);h.style.sit=sit?1:0;h.style.seat=.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
   rooms.push({g,p,idx,people,spin,swing:0})
  }
  /** Accende solo le stanze vicine, anima le persone e restituisce quella da illuminare */
- return (sim,time,dt)=>{
+ return (sim,time,dt,eye)=>{
   let best=null,bd=48
   for(const r of rooms){
    const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120
    if(d<bd){bd=d;best=r.p}
    if(!r.g.visible||d>60)continue
    const panic=sim.heist?.shop===r.idx||sim.inside===r.idx&&sim.armed>0&&r.p.type!=='police'
-   r.people.forEach((q,i)=>{q.h.style.hands=panic?1:0;q.h.style.talk=!panic&&(time+i*3.1)%11<4?1:0;q.h.style.armed=r.p.type==='police'&&sim.inside===r.idx&&sim.stars>1&&/police/.test(r.p.room.people[i][3])?1:0;q.h.style.aim=q.h.style.armed;q.h.pose(q.x,q.z,q.h.style.aim?Math.atan2(sim.x-q.x,q.z-sim.z):q.a,0,0,dt)})
+   r.people.forEach((q,i)=>{q.h.root.visible=!eye||Math.hypot(q.x-eye.x,q.z-eye.z)>1.4;q.h.style.hands=panic?1:0;q.h.style.talk=!panic&&(r.p.room.dark||(time+i*3.1)%11<4)?1:0;q.h.style.armed=r.p.type==='police'&&sim.inside===r.idx&&sim.stars>1&&/police/.test(r.p.room.people[i][3])?1:0;q.h.style.aim=q.h.style.armed;q.h.pose(q.x,q.z,q.h.style.aim?Math.atan2(sim.x-q.x,q.z-sim.z):q.a,0,0,dt)})
    // i sacchi oscillano quando li colpisci
    if(sim.bagHit>0){r.swing=1;sim.bagHit=0}
    if(r.spin.length&&r.swing>.01){r.swing*=Math.exp(-dt*1.3)

@@ -34,7 +34,7 @@ export function dialogue(ctx){
  },true)
  return {
   on:()=>!!ped&&!bye,
-  open(p){const s=ctx.sim();if(p.down||p.scared>0||p.hands>0)return s.tell(p.hands>0?'HA LE MANI ALZATE':'NON VUOLE PARLARE',1.4);person(p,ctx.woman(p.id));ped=p;s.talk=p.id;sel=0;bye=0;line=p.friend?'Ehi, di nuovo tu! Dimmi.':s.armed>0?'Ehi… metti via quella cosa.':'Sì?';el.classList.add('on');draw()},
+  open(p){const s=ctx.sim();if(p.down||p.scared>0||p.hands>0)return s.tell(p.hands>0?'HA LE MANI ALZATE':'NON VUOLE PARLARE',1.4);person(p,ctx.woman(p));ped=p;s.talk=p.id;sel=0;bye=0;line=p.friend?'Ehi, di nuovo tu! Dimmi.':s.armed>0?'Ehi… metti via quella cosa.':'Sì?';el.classList.add('on');draw()},
   /** chiude se ti allontani, se succede qualcosa o dopo il saluto */
   tick(){if(!ped)return;const s=ctx.sim();if(!s?.parked||Math.hypot(ped.x-s.x,ped.z-s.z)>4.6||ped.down||bye&&performance.now()>bye)close()},
   pad(pressed){const n=list().length;if(pressed(13)){sel=(sel+1)%n;draw()}if(pressed(12)){sel=(sel+n-1)%n;draw()}if(pressed(0))pick(sel);if(pressed(1))close()},

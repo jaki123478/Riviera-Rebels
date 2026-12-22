@@ -3,7 +3,10 @@ import {clerkAt,speak,stealable,steal,swapBack,choices,person} from '../src/crim
 import {route,length,turn} from '../src/gps.js'
 import {STORY,contract,storyStep,failStory} from '../src/story.js'
 import {ARMS,freshArms,giveArm,buyArm} from '../src/arms.js'
-import {interact,places} from '../src/town.js'
+import {interact,places,stands,spotHere} from '../src/town.js'
+import {MENU,buyFood,eatFood,BAG} from '../src/rooms.js'
+import {STREET,HEROES,SQUAD} from '../src/people.js'
+import {nextCall,canRing,takeErrand,errandStep,move,RIDES,contact as friend} from '../src/callers.js'
 import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
 import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
@@ -126,6 +129,17 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  const h=mk();h.hp=20;h.traffic=[];for(let k=0;k<120*30;k++)h.step(1/120,{});ok('la salute da sola risale solo a metà',h.hp===50,h.hp)
  let a=0,b=0,e=0;for(let k=0;k<60000;k++){a+=spinSlot(100).win;b+=spinRoulette(100,'rosso').win;const g=deal(100);while(!g.over)playHand(g,handValue(g.me)<17);e+=g.win}
  ok('il banco vince di poco',[a,b,e].every(v=>v/60000>80&&v/60000<100),[a,b,e].map(v=>(v/60000).toFixed(1)).join(' '))}
+// persone: nessuno uguale a un altro, nemmeno dopo aver attraversato la città
+{const d=new Drive(()=>{});d.traffic=[];let twins=0;const seen=new Set();for(let k=0;k<60;k++){d.parked={x:5,z:48,a:0};d.x=-124*(k%7)+13;d.z=(k*97)%900-400;for(let i=0;i<3;i++)d.step(1/120,{});const l=d.peds.map(p=>p.look);if(new Set(l).size<l.length)twins++;l.forEach(v=>seen.add(v))}
+ const all=[...STREET,...HEROES.m.map(h=>h[1]),...HEROES.f.map(h=>h[1])],q=SQUAD.map(s=>s.join());ok('nessun passante doppio',!twins&&new Set(all).size===all.length,seen.size+' volti visti su '+STREET.length);ok('agenti tutti diversi',new Set(q).size===12&&!SQUAD.some(s=>all.includes(s[0])))}
+// cibo, zaino, chioschi
+{const a={credits:1000,food:[]},r=buyFood(a,MENU.burger[0],40),n=buyFood(a,MENU.burger[0],100);ok('si mangia e si guarisce',r.eat&&r.hp===85&&n.ok&&!n.eat&&a.food.length===1,JSON.stringify(n));const e=eatFood(a,0,50);ok('dallo zaino',e.ok&&e.hp===95&&!a.food.length)
+ a.food=Array(BAG).fill(['x',1]);const c=a.credits;ok('zaino pieno non fa pagare',!buyFood(a,MENU.burger[0],100).ok&&a.credits===c)
+ const d=mk(),bad=stands.filter(s=>{d.parked={x:0,z:0,a:0};d.inside=-1;d.x=s.x+Math.sin(s.a)*1.5;d.z=s.z-Math.cos(s.a)*1.5;d.draw?.();return near(d.x,d.z,.3,'foot').length||!spotHere(d)});ok('chioschi e distributori raggiungibili',!bad.length,bad.map(s=>s.name+' '+s.z).join())}
+// telefono
+{const d=mk(),a={credits:100,bank:0,log:[]};let bads=0;for(let n=0;n<20;n++){const c=nextCall(n);if(!friend(c.id)||!c.lines.length)bads++;if(c.errand&&near(...c.errand.to,.6,'car').length)bads++}ok('chiamate valide e mete libere',!bads,bads)
+ const e=nextCall(0).errand;takeErrand(d,e);ok('incarico: niente altre chiamate',!canRing(d));d.x=e.to[0];d.z=e.to[1];ok('incarico pagato',errandStep(d,1/120,a)==='fatto'&&a.credits===100+e.pay&&!d.errand);takeErrand(d,{...e,left:0,sec:.001});d.x=900;ok('incarico scaduto',errandStep(d,1,a)==='perso')
+ move(a,1e12);move(a,-50);ok('banca dal telefono',a.credits===50&&a.bank===50+e.pay);ok('mete del taxi',RIDES.every(n=>{const p=places.find(p=>p.name===n);return p&&!near(...at(p,-3.4,0),.36,'foot').length}))}
 // ---- campagna fuori città ----
 {const sampl=(r,g=9)=>Array.from({length:Math.floor(r.len/g)},(_,i)=>along(r,i*g)),ROADS=roads.map(r=>sampl(r))
  const hit=ROADS.flat().filter(p=>near(p.x,p.z,3,'car').some(o=>contact({x:p.x,z:p.z,a:p.a,...{hw:PLAYER.hw,hl:PLAYER.hl}},o)));ok('strade di campagna libere',!hit.length,hit.length+' '+JSON.stringify(hit[0]||''))

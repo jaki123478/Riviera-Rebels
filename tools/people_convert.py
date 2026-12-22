@@ -2,12 +2,13 @@
 # uso: blender -b --factory-startup --python people_convert.py -- <cartella rocketbox> <cartella uscita>
 import bpy,sys,os,re
 src,dst=sys.argv[-2:]
+BIG=int(os.environ.get('BIG','512')) # lato delle texture di corpo e testa; 1024 per i protagonisti
 os.makedirs(dst,exist_ok=True)
 MAP={'Pelvis':'Hips','Spine':'Spine','Spine1':'Spine1','Spine2':'Spine2','Neck':'Neck','Head':'Head'}
 for s,S in (('L','Left'),('R','Right')):
     for a,b in (('Clavicle','Shoulder'),('UpperArm','Arm'),('Forearm','ForeArm'),('Hand','Hand'),('Finger2','HandMiddle1'),('Thigh','UpLeg'),('Calf','Leg'),('Foot','Foot'),('Toe0','ToeBase')):
         MAP[s+' '+a]=S+b
-for n in open(os.path.join(src,'list.txt')).read().split():
+for n in open(os.path.join(src,os.environ.get('LIST','list.txt'))).read().split():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     d=os.path.join(src,n)
     bpy.ops.import_scene.fbx(filepath=os.path.join(d,n+'.fbx'))
@@ -29,7 +30,7 @@ for n in open(os.path.join(src,'list.txt')).read().split():
         out=nt.nodes.new('ShaderNodeOutputMaterial');b=nt.nodes.new('ShaderNodeBsdfPrincipled');nt.links.new(b.outputs[0],out.inputs[0])
         b.inputs['Roughness'].default_value=.55 if 'head' in m.name else .8
         if not img: print('P senza texture',n,m.name);continue
-        big=512 if re.search('body|head',m.name) else 256
+        big=BIG if re.search('body|head',m.name) else 256
         img.scale(big,big);img.pack()
         t=nt.nodes.new('ShaderNodeTexImage');t.image=img;nt.links.new(t.outputs[0],b.inputs['Base Color'])
         if 'opacity' in m.name: nt.links.new(t.outputs[1],b.inputs['Alpha'])

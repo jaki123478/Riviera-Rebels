@@ -1,55 +1,35 @@
-// Persone realistiche: modelli umani veri (three.js examples: Michelle, Ready Player Me),
-// animati con le clip Idle/Walk/Run del modello "Soldier" (usato solo per le animazioni)
+// Persone realistiche: Microsoft Rocketbox (licenza MIT), convertite con tools/people_convert.py e
+// animate con le clip Idle/Walk/Run del modello "Soldier" di three.js (usato solo per le animazioni)
 import * as T from 'three'
 import {glb as loader} from './draco.js'
-import {pistol,phone,bag,BARREL} from './handheld.js'
+import {pistol,phone,bag,bite,BARREL} from './handheld.js'
 import {ground} from './solid.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
-import womanUrl from './assets/people/Michelle.glb'
-import manUrl from './assets/people/readyplayer.me.glb'
-// Passanti e agenti: Microsoft Rocketbox (licenza MIT), convertiti con tools/people_convert.py
-import business_female_01 from './assets/people/city/business_female_01.glb'
-import business_male_02 from './assets/people/city/business_male_02.glb'
-import female_adult_01 from './assets/people/city/female_adult_01.glb'
-import female_adult_02 from './assets/people/city/female_adult_02.glb'
-import female_adult_03 from './assets/people/city/female_adult_03.glb'
-import female_adult_05 from './assets/people/city/female_adult_05.glb'
-import female_adult_08 from './assets/people/city/female_adult_08.glb'
-import female_adult_14 from './assets/people/city/female_adult_14.glb'
-import female_adult_17 from './assets/people/city/female_adult_17.glb'
-import male_adult_01 from './assets/people/city/male_adult_01.glb'
-import male_adult_04 from './assets/people/city/male_adult_04.glb'
-import male_adult_06 from './assets/people/city/male_adult_06.glb'
-import male_adult_08 from './assets/people/city/male_adult_08.glb'
-import male_adult_12 from './assets/people/city/male_adult_12.glb'
-import male_adult_14 from './assets/people/city/male_adult_14.glb'
-import male_adult_17 from './assets/people/city/male_adult_17.glb'
-import police_female_01 from './assets/people/city/police_female_01.glb'
-import police_male_01 from './assets/people/city/police_male_01.glb'
-import police_male_02 from './assets/people/city/police_male_02.glb'
-import police_male_03 from './assets/people/city/police_male_03.glb'
-import police_male_06 from './assets/people/city/police_male_06.glb'
-import police_male_07 from './assets/people/city/police_male_07.glb'
-const CITY={business_female_01,business_male_02,female_adult_01,female_adult_02,female_adult_03,female_adult_05,female_adult_08,female_adult_14,female_adult_17,male_adult_01,male_adult_04,male_adult_06,male_adult_08,male_adult_12,male_adult_14,male_adult_17,police_female_01,police_male_01,police_male_02,police_male_03,police_male_06,police_male_07}
-export const civilians=Object.keys(CITY).filter(k=>!/police/.test(k))
-
-const lib={},waiting=[]
-let pending=3+Object.keys(CITY).length
-const done=()=>{if(--pending===0)waiting.splice(0).forEach(f=>f())}
-export const peopleReady=()=>pending===0
+import {HEROES} from './people.js'
+const url=(d,n)=>{const m=d==='hero'?require('./assets/people/hero/'+n+'.glb'):require('./assets/people/city/'+n+'.glb');return m.default||m}
+const heroes=new Set([...HEROES.m,...HEROES.f].map(h=>h[1]))
+// Ogni modello si carica la prima volta che serve
+const lib={},waiting={}
+let pending=2
+export const peopleReady=()=>pending<=0
 const key=n=>n.replace(/^mixamorig:?/,'')
 const bonesOf=scene=>{const r={};scene.traverse(o=>{if(o.isBone)r[key(o.name)]??=o});return r}
 const wq=o=>o.getWorldQuaternion(new T.Quaternion()),wp=o=>o.getWorldPosition(new T.Vector3())
-loader.load(animUrl,g=>{lib.src=g.scene;lib.clips=g.animations.filter(a=>a.name!=='TPose');done()})
-for(const [k,u] of [['woman',womanUrl],['man',manUrl],...Object.entries(CITY)])loader.load(u,g=>{
- g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}})
- // altezza misurata dallo scheletro (la bounding box delle mesh skinnate può essere in scala sbagliata)
- g.scene.updateMatrixWorld(true);let top=null,foot=Infinity;const p=new T.Vector3()
- g.scene.traverse(o=>{if(o.isBone){o.getWorldPosition(p);if(/HeadTop_End$/.test(o.name))top=p.y;if(/(Toe|Foot)/.test(o.name))foot=Math.min(foot,p.y)}})
- const h=top!=null&&isFinite(foot)?(top-foot)*1.02:1.75
- lib[k]={scene:g.scene,h,y:isFinite(foot)?foot-h*.03:0};done()
-})
+loader.load(animUrl,g=>{lib.src=g.scene;lib.clips=g.animations.filter(a=>a.name!=='TPose');pending--;for(const k in waiting)flush(k)})
+const flush=k=>{if(lib.src&&lib[k])waiting[k].splice(0).forEach(f=>f())}
+function need(k,f){
+ if(lib.src&&lib[k])return f()
+ if(waiting[k]){waiting[k].push(f);flush(k);return}
+ waiting[k]=[f]
+ loader.load(url(heroes.has(k)?'hero':'city',k),g=>{
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.material?.map)o.material.map.anisotropy=4}})
+  // altezza misurata dallo scheletro (la bounding box delle mesh skinnate può essere in scala sbagliata)
+  g.scene.updateMatrixWorld(true);let foot=Infinity;const p=new T.Vector3()
+  g.scene.traverse(o=>{if(o.isBone&&/(Toe|Foot)/.test(o.name)){o.getWorldPosition(p);foot=Math.min(foot,p.y)}})
+  const h=1.75;lib[k]={scene:g.scene,h,y:isFinite(foot)?foot-h*.03:0};if(heroes.has(k)&&pending>0)pending--;flush(k)
+ },undefined,e=>console.error('persona',k,e))
+}
 
 // Osso -> figlio che ne indica la direzione: braccia e gambe vanno allineate perché le pose a riposo
 // sono diverse (il soldato ha le braccia a T, i civili possono averle abbassate)
@@ -64,7 +44,7 @@ const facing=b=>{const d=wp(b.LeftToeBase).sub(wp(b.LeftFoot)).add(wp(b.RightToe
 const cache={}
 function clipsFor(kind){
  // i personaggi Rocketbox hanno lo stesso scheletro: basta adattare le clip una volta per uomini e una per donne
- const id=CITY[kind]?(/female/.test(kind)?'cityF':'cityM'):kind
+ const id=/female/.test(kind)?'cityF':'cityM'
  if(cache[id])return cache[id]
  const src=clone(lib.src),dst=clone(lib[kind].scene);src.updateMatrixWorld(true);dst.updateMatrixWorld(true)
  const sb=bonesOf(src),db=bonesOf(dst),names=Object.keys(db).filter(n=>USED.test(n)&&sb[n])
@@ -97,45 +77,47 @@ function clipsFor(kind){
   return new T.AnimationClip(c.name,c.duration,order.map(k=>new T.QuaternionKeyframeTrack(db[k].name+'.quaternion',times,val[k])))
  })
 }
-// Completo da uomo: ricolora la stoffa e lascia bianca la camicia. Una texture per colore, condivisa.
+// Ricolora la stoffa e lascia com'è la pelle, la camicia bianca e la cravatta. Una texture per colore, condivisa.
 const suits={}
-function suit(mat,color,size){
- const id=mat.name+color+size;if(suits[id])return suits[id]
- const m=mat.clone(),img=mat.map?.image;m.color.set(0xffffff)
- if(!img){m.color.set(color);return suits[id]=m}
- const c=document.createElement('canvas');c.width=c.height=Math.min(size,img.width)
+function suit(mat,color){
+ const id=mat.map?.uuid+'/'+color;if(suits[id])return suits[id]
+ const m=mat.clone(),img=mat.map?.image;if(!img)return m
+ const c=document.createElement('canvas');c.width=c.height=img.width
  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height)
- const d=x.getImageData(0,0,c.width,c.height),a=d.data,k=[color>>16&255,color>>8&255,color&255]
+ const d=x.getImageData(0,0,c.width,c.height),a=d.data,k=[color>>16&255,color>>8&255,color&255],S=T.MathUtils.smoothstep
  for(let i=0;i<a.length;i+=4){
-  const l=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)/255,sat=(Math.max(a[i],a[i+1],a[i+2])-Math.min(a[i],a[i+1],a[i+2]))/255
-  const white=T.MathUtils.smoothstep(l,.62,.78)*(1-T.MathUtils.smoothstep(sat,.1,.2)),v=.3+l*1.1
-  for(let j=0;j<3;j++)a[i+j]=Math.min(255,k[j]*v)*(1-white)+a[i+j]*white
+  const r=a[i],g=a[i+1],b=a[i+2],l=(r*.3+g*.59+b*.11)/255,hi=Math.max(r,g,b),sat=(hi-Math.min(r,g,b))/(hi||1)
+  // pelle: rosso>verde>blu, abbastanza satura e chiara
+  const skin=r>g&&g>b?S(sat,.22,.34)*S(l,.2,.32):0,red=r>g*1.7?S(sat,.5,.65):0,white=S(l,.6,.76)*(1-S(sat,.1,.2)),keep=Math.max(skin,red,white),v=.35+l*2.1
+  for(let j=0;j<3;j++)a[i+j]=Math.min(255,k[j]*v)*(1-keep)+a[i+j]*keep
  }
  x.putImageData(d,0,0)
  const tx=new T.CanvasTexture(c),o=mat.map;tx.flipY=o.flipY;tx.colorSpace=o.colorSpace;tx.wrapS=o.wrapS;tx.wrapT=o.wrapT;tx.channel=o.channel;tx.anisotropy=4
  m.map=tx;return suits[id]=m
 }
-// kind: 'man' | 'woman'; tint: colore leggero sui vestiti; height: 1 = 1.75 m
-export function human(tint=null,height=1,kind='man',size=tint==null?1024:512){
- const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,sack=null
+const used={},DYE=[0x3a4a66,0x6a3b34,0x4a5a42,0x8a7a60,0x55405f,0x2f3336]
+/** Una persona fissa (commesso, cliente): chi ricompare in un altro locale ha altri vestiti e un'altra carnagione */
+export function resident(kind){const i=used[kind]=(used[kind]??-1)+1;return human(i?DYE[(i*2+kind.length)%DYE.length]:null,1-(i%3)*.018,kind,i?[.86,1,.72][i%3]:1)}
+// kind: nome del modello (people.js); tint: colore dei vestiti; height: 1 = statura del modello; tone: carnagione (1 = originale)
+export function human(tint=null,height=1,kind='business_male_01',tone=1){
+ const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,snack=null,sack=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
- const style={sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,hands:0,talk:0,bag:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
+ const style={sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,eat:0,hands:0,talk:0,bag:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
  const build=()=>{
-  const src=lib[kind]||lib.man,m=clone(src.scene)
-  const s=1.75*height/src.h;m.scale.setScalar(s);m.position.y=-src.y*s
-  if(src===lib.man)m.traverse(o=>{if(o.isMesh&&/Outfit_(Top|Bottom)/.test(o.material?.name||''))o.material=suit(o.material,tint??0x30353f,size)})
-  else if(tint!=null)m.traverse(o=>{if(o.isMesh&&!/skin|body|head|eye|teeth|hair/i.test(o.name+(o.material?.name||''))){o.material=o.material.clone();o.material.color=new T.Color(tint).lerp(new T.Color(0xffffff),.45)}})
+  const src=lib[kind],m=clone(src.scene)
+  const s=height;m.scale.setScalar(s);m.position.y=-src.y*s
+  if(tint!=null||tone!==1)m.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;if(/body/.test(n)&&tint!=null)o.material=suit(o.material,tint);if(/head/.test(n)&&tone!==1){o.material=o.material.clone();o.material.color.setRGB(tone,tone*.95,tone*.9)}})
   model=m;root.add(m)
   // il gioco si aspetta persone rivolte verso -z
   if((src.face??=facing(bonesOf(src.scene)))>0)m.rotation.y=Math.PI
   mixer=new T.AnimationMixer(m);B=bonesOf(m)
   m.traverse(o=>{if(o.isBone&&/(Left|Right)ToeBase$/.test(o.name))toes.push(o)})
-  acts=Object.fromEntries(clipsFor(lib[kind]?kind:'man').map(c=>[c.name,mixer.clipAction(c)]))
+  acts=Object.fromEntries(clipsFor(kind).map(c=>[c.name,mixer.clipAction(c)]))
   for(const a of Object.values(acts)){a.play();a.setEffectiveWeight(0)}
   ready=true
  }
- pending===0?build():waiting.push(build)
+ need(kind,build)
  const w={Idle:1,Walk:0,Run:0}
  // gira un osso finché punta verso dir (vettore nel mondo)
  const from=new T.Vector3(),to=new T.Vector3(),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion()
@@ -150,10 +132,12 @@ export function human(tint=null,height=1,kind='man',size=tint==null?1024:512){
  function hold(){
   const g=now.draw>.5,p=now.phone>.35&&!g
   if(weapon)weapon.visible=g
-  if(cell)cell.visible=p
+  if(cell)cell.visible=p&&!style.eat
+  if(snack)snack.visible=p&&!!style.eat
   if(!g&&!p)return
   if(weapon&&weapon.kind!==style.gun){root.remove(weapon);weapon=null}
   if(g&&!weapon){weapon=pistol(style.gun);if(!weapon)return;root.add(weapon)}
+  if(p&&style.eat&&!snack){snack=bite();root.add(snack)}
   if(p&&!cell){cell=phone();root.add(cell)}
   root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert()
   B.RightHand.updateWorldMatrix(true,true)
@@ -165,6 +149,7 @@ export function human(tint=null,height=1,kind='man',size=tint==null?1024:512){
    fw.lerp(el.set(0,style.recoil*.35,-1),now.aim).normalize()
    weapon.quaternion.setFromUnitVectors(FW,fw);weapon.position.copy(at).lerp(mid,.75).addScaledVector(fw,.02);weapon.position.y+=.02*now.aim
   }else{
+   if(snack){snack.position.copy(at).lerp(mid,1.1);snack.position.z-=.03;snack.position.y+=.045}
    cell.position.copy(at).lerp(mid,1.15)
    q1.setFromEuler(new T.Euler(-.55,0,0));q2.setFromEuler(new T.Euler(-.25,-Math.PI/2-.35,0,'YXZ'));cell.quaternion.copy(q1.slerp(q2,now.ear))
    cell.position.z-=.02*(1-now.ear);cell.position.y+=.04
@@ -181,7 +166,7 @@ export function human(tint=null,height=1,kind='man',size=tint==null?1024:512){
   if(!ready)return
   const sp=Math.abs(walk||0)
   now.draw=T.MathUtils.clamp(now.draw+(style.armed?dt:-dt)/.45,0,1)
-  now.phone+=((style.phone?1:0)-now.phone)*Math.min(1,dt*7);now.ear+=((style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
+  now.phone+=((style.phone||style.eat?1:0)-now.phone)*Math.min(1,dt*7);now.t=(now.t||0)+(style.eat?dt:0);now.ear+=((style.eat?.62+.34*Math.sin(now.t*4):style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
   const target={Idle:sp<.25?1:0,Walk:sp>=.25&&sp<3?1:0,Run:sp>=3?1:0}
   for(const k in w){w[k]+=(target[k]-w[k])*Math.min(1,dt*7);acts[k]?.setEffectiveWeight(w[k])}
   // passo sincronizzato con la velocità reale: niente piedi che scivolano

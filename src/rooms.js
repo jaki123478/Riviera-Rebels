@@ -8,7 +8,8 @@ export const DEPTH=12,HALF=9.3,FACE=17.3
 export const SIZE={sofa_03:[2.7,.95,1],modern_arm_chair_01:[.8,.95,1],modern_coffee_table_01:[.6,1.2,1],gothicbed_01:[1.5,2.05,1],classicnightstand_01:[.57,.42,1],modern_wooden_cabinet:[2.44,.52,1],
  drawer_cabinet:[1.14,.5],steel_frame_shelves_03:[2.35,.72],electric_stove:[.5,.65,1],round_wooden_table_01:[1.4,1.4,1],dining_chair_02:[.43,.55,1],metal_office_desk:[2,.95,1],schoolchair_01:[.55,.65,1],wheelchair_01:[.8,1.05,1],
  slot:[.8,.8],blackjack:[1.95,1.3,1],tapis:[1.85,1,1],panca:[2.3,1.5,1],manubri:[1.7,1.2,1],letto_osp:[2.1,1.3,1],frigo:[1.36,.8],distributore:[1,.9],manichino:[.4,.35],stender:[1.7,.35],
- bar_chair_round_01:[.45,.45,1],cardboard_box_01:[.4,.5,1],plastic_crate_02:[.5,.4,1],wooden_display_shelves_01:[.4,1.1],sacco:[.5,.5],table:[1.5,.9,1],roul:[3,1.35,1],bars:[3.4,.12],oven:[2,1.2],block:[1,1]}
+ bar_chair_round_01:[.45,.45,1],cardboard_box_01:[.4,.5,1],plastic_crate_02:[.5,.4,1],wooden_display_shelves_01:[.4,1.1],sacco:[.5,.5],table:[1.5,.9,1],roul:[3,1.35,1],bars:[3.4,.12],oven:[2,1.2],block:[1,1],
+ car:[2.1,4.7,1],metal_stool_01:[.4,.4,1],metal_tool_chest:[.7,.45,1]}
 const row=(m,f,d,ws,o)=>ws.map(w=>({m,d,w,f,...o})),col=(m,f,ds,w,o)=>ds.map(d=>({m,d,w,f,...o}))
 const seats=(d,w)=>[{m:'round_wooden_table_01',d,w,f:'P',k:.76},{m:'dining_chair_02',d,w:w-1,f:'+'},{m:'dining_chair_02',d,w:w+1,f:'-'}]
 const food=(d,w,f)=>['long_life_food','russian_food_cans_01','all_purpose_cleaner'].map((g,i)=>({fill:g,d,w,f,i}))
@@ -65,13 +66,70 @@ export const ROOMS=[
   people:[[9.6,-1.2,'-','male_adult_01',0]],clerk:'male_adult_08',
   spots:[...[3.6,5.6,7.6].map(w=>({d:6.5,w,act:'punch',label:'Colpisci il sacco'})),...[2.4,4,5.6].map(d=>({d,w:-6.5,act:'train',label:'Corri sul tapis roulant'})),{d:8.2,w:-6.6,act:'train',label:'Solleva pesi'},{d:8.2,w:-3.2,act:'train',label:'Solleva pesi'},{d:9.6,w:.6,act:'train',label:'Usa i manubri'}]}
 ]
+// Negozi che prima erano chioschi sul marciapiede: slot = il loro vecchio numero (lo usano salvataggi e missioni)
+const stools=(d,ws)=>row('metal_stool_01','P',d,ws,{k:.86}),lamps=(d,ws,y=2.7)=>row('hanging_industrial_lamp','P',d,ws,{y}),shelf=(d,w,f)=>[{m:'steel_frame_shelves_03',d,w,f},...food(d,w,f)]
+const bottles=(w0,w1,d=11.8)=>[1.55,2.1].flatMap(y=>[{box:[w1-w0+.6,.05,.3],d,w:(w0+w1)/2,f:'P',y,c:0x3a2418},...[0,.5,1].map(k=>({m:'wine_bottles_01',d,w:w0+(w1-w0)*k,f:'P',y:y+.05}))])
+ROOMS.push(
+ {slot:0,name:'Riva Motors',type:'showroom',sign:'RIVA MOTORS',hue:'#e9eef2',road:0,dir:-1,z:37.8,floor:'marble_01',wall:0xf1f1ef,counter:[9,6,2.6],drive:1,
+  items:[{m:'car',car:'testarossa',c:0xc01818,d:3.5,w:-5.4,f:'+'},{m:'car',car:'xj220',c:0x9aa6b2,d:8.7,w:-5.4,f:'+'},{m:'car',car:'aventador',c:0xe8a100,d:3.5,w:5.4,f:'-'},...[[3.5,-5.4],[8.7,-5.4],[3.5,5.4]].map(([d,w])=>({rug:[2.9,5.6],d,w,c:0x2b2d30})),
+   {m:'classic_laptop',d:9,w:5.6,f:'F',y:1.16,k:.6},{m:'modern_arm_chair_01',d:7.6,w:1.4,f:'+'},{m:'modern_coffee_table_01',d:8.9,w:1.6,f:'P'},{m:'modern_arm_chair_01',d:10.2,w:1.4,f:'+'},{m:'potted_plant_04',d:11.3,w:8.6,f:'P',k:4.4},{m:'potted_plant_04',d:11.3,w:-.4,f:'P',k:4.4},{poster:'RIVA MOTORS',sub:'Dal 1974 · usato garantito e supercar',d:11.93,w:-5.4,f:'P',y:2.5,s:[5.4,1.5]},{poster:'PROVA SU STRADA',sub:'chiedi al venditore',d:11.93,w:5.8,f:'P',y:2.6,s:[3.2,1]}],
+  people:[[6.2,-6.4,'P','business_male_02',0]],clerk:'business_male_02',
+  spots:[{d:5.4,w:-4.4,act:'legacy',item:11,label:'Corallo T · guarda e compra'},{d:6.5,w:-5.4,act:'legacy',item:14,label:'Flusso X · guarda e compra'},{d:5.4,w:5,act:'legacy',item:1,label:'Fulmine RS 07 · guarda e compra'},{d:7.8,w:6,act:'legacy',label:'Parla col venditore · 19 auto'}]},
+
+ {slot:2,name:'Bar Corallo',type:'property',sign:'BAR CORALLO',hue:'#ffd6a8',road:-1,dir:-1,z:-152.2,cost:1400,rent:160,floor:'floor_tiles_06',wall:0xeadfca,counter:[8.8,-3.2,7],
+  items:[...bottles(-5.6,-1),{m:'block',box:[6.4,.92,.55],d:11.6,w:-3.2,f:'P',c:0x4a3224},{espresso:1,d:11.5,w:-3.4,f:'P',y:.92},{glass:[1.5,.42,.5],d:8.75,w:-1.2,f:'P',y:1.14},...[-1.7,-1.4,-1.1,-.8].map(w=>({m:'croissant',d:8.75,w,f:'P',y:1.17,k:1.05})),{m:'carrot_cake',d:8.75,w:-5.4,f:'P',y:1.14,k:1.2},{m:'cashregister_01',d:8.8,w:-6.2,f:'F',y:1.14,k:.8},
+   ...stools(7.7,[-5.4,-4.4,-3.4]),...seats(3,-6),...seats(3,5),...seats(6.4,6.4),...seats(9.8,6),{m:'tea_set_01',d:3,w:5,f:'P',y:.78,k:.7},...lamps(8.6,[-5.6,-3.2,-.8]),...lamps(3,[-6,5]),{menu:'bar',d:11.93,w:3.4,f:'P',y:2.4},{art:2,d:4.6,w:-9.2,f:'+',y:1.9},{art:3,d:6.4,w:9.2,f:'-',y:1.9},{m:'potted_plant_04',d:.8,w:8.6,f:'P',k:4}],
+  people:[[3,4,'+','female_adult_05',1],[3,6,'-','male_adult_06',1],[7.3,-.9,'F','male_adult_12',0]],clerk:'female_adult_03',
+  spots:[{d:7.5,w:-2.2,act:'store',desk:'bar',label:'Ordina al banco'},{d:7.6,w:-6.2,act:'legacy',label:'Parla del locale · attività'}]},
+
+ {slot:3,name:'Garage 73',type:'property',sign:'GARAGE 73',hue:'#ffb03a',road:-3,dir:-1,z:47.5,cost:2900,rent:340,drive:1,floor:'interior_tiles',tone:0x8f8d88,brick:1,wall:0xffffff,counter:[9.4,6.6,3],
+  items:[{lift:1,m:'car',car:'delta',c:0xe9e6dd,d:5.6,w:-4.6,f:'P',y:1.35},{m:'metal_tool_chest',d:11.4,w:-1.4,f:'P',k:1.4},{m:'metal_tool_chest',d:11.4,w:-7.6,f:'P',k:1.4},{m:'block',box:[3.4,.9,.7],d:11.55,w:-4.4,f:'P',c:0x4d3a28},{m:'crowbar_01',d:11.93,w:-3.6,f:'P',y:1.5},{m:'crowbar_01',d:11.93,w:-4,f:'P',y:1.5},{tires:1,d:10.8,w:1.2,f:'P'},{tires:1,d:10.8,w:2.1,f:'P'},{tires:1,d:10,w:1.6,f:'P'},...shelf(6,8.8,'-'),{m:'cardboard_box_01',d:3.4,w:8.7,f:'-'},{m:'plastic_crate_02',d:2.8,w:8.7,f:'-'},{m:'korean_fire_extinguisher_01',d:.6,w:3.2,f:'F'},{m:'cashregister_01',d:9.4,w:7.6,f:'F',y:1.14,k:.8},...lamps(5.6,[-4.6,4],3),{poster:'GARAGE 73',sub:'meccanica · carrozzeria · verniciatura',d:11.93,w:6.4,f:'P',y:2.6,s:[4,1.2]}],
+  people:[[9.6,-5,'F','male_adult_01',0]],clerk:'male_adult_12',
+  spots:[{d:8.2,w:6.6,act:'legacy',label:'Parla con il meccanico'}]},
+
+ {slot:4,name:'Club Aurora',type:'property',sign:'CLUB AURORA',hue:'#ff7ad9',road:-6,dir:-1,z:152.2,cost:4800,rent:620,carpet:0x1c1a2a,wall:0x2a2436,dark:1,counter:[8.8,5.4,5.4],
+  items:[{dance:[5.4,5.4],d:5.2,w:-3.6,f:'P'},{dj:1,d:10.6,w:-3.6,f:'P'},...bottles(4,7),...stools(7.7,[3.8,4.8,5.8,6.8]),{m:'sofa_03',d:3,w:8.6,f:'-'},{m:'modern_coffee_table_01',d:3,w:7,f:'P'},{m:'modern_arm_chair_01',d:3,w:5.4,f:'+'},...[[5.2,-3.6]].map(([d,w])=>({ball:1,d,w,f:'P',y:3.3})),{m:'potted_plant_04',d:.8,w:8.6,f:'P',k:4}],
+  people:[[4.2,-4.6,'+','female_adult_08',0],[5.4,-2.6,'-','male_adult_06',0],[6.6,-4.4,'P','female_adult_14',0],[11.2,-3.6,'P','male_adult_17',0]],clerk:'female_adult_17',
+  spots:[{d:7.5,w:5.4,act:'store',desk:'club',label:'Bevi qualcosa'},{d:7.6,w:7.6,act:'legacy',label:'Parla del locale · attività'}]},
+
+ {slot:5,name:'Banca Riviera',type:'bank',sign:'BANCA RIVIERA',hue:'#a8d8c0',road:-1,dir:1,z:47.5,floor:'marble_01',wall:0xe9e4d8,counter:[8.4,0,9],
+  items:[{glass:[9,1.1,.04],d:8.2,w:0,f:'P',y:1.14},{vault:1,d:11.85,w:0,f:'P',y:1.9},...[-3,3].map(w=>({m:'classic_laptop',d:8.5,w,f:'F',y:1.14,k:.6})),{m:'metal_office_desk',d:4.4,w:7,f:'P'},{m:'classic_laptop',d:4.5,w:7,f:'P',y:.8,k:.6},{m:'dining_chair_02',d:3.2,w:7,f:'F'},...col('schoolchair_01','+',[2.4,3.3,4.2,5.1],-8.7),{m:'potted_plant_04',d:.8,w:-8.5,f:'P',k:4.4},{m:'potted_plant_04',d:.8,w:8.5,f:'P',k:4.4},...[-3.4,3.4].map(w=>({m:'chandelier_01',d:4.6,w,f:'P',y:3.2})),{m:'security_camera_01',d:.5,w:-8.6,f:'F',y:3.5},{m:'security_camera_01',d:.5,w:8.6,f:'F',y:3.5},{poster:'BANCA RIVIERA',sub:'conto protetto · mutui · cassette di sicurezza',d:11.93,w:-6,f:'P',y:2.6,s:[4.4,1.2]},{m:'wall_clock',d:11.93,w:5.4,f:'P',y:2.6,k:1.5}],
+  people:[[5.6,7,'P','business_female_01',0],[3.3,-8.6,'+','male_adult_04',1]],clerk:'business_male_02',
+  spots:[{d:7.1,w:0,act:'legacy',label:'Sportello'},{d:7.1,w:-3,act:'legacy',label:'Sportello'},{d:7.1,w:3,act:'legacy',label:'Sportello'}]},
+
+ {slot:6,name:'Armeria Faro',type:'gear',sign:'ARMERIA FARO',hue:'#ffb27a',road:-2,dir:1,z:57.2,floor:'laminate_floor_02',wall:0xcfc6b6,counter:[8.6,0,9],
+  items:[{board:[9.4,2],d:11.9,w:0,f:'P',y:2.05},...[-3.4,-1.1,1.2,3.5].map(w=>({m:'gun_ak',d:11.8,w,f:'P',y:2.62,side:1})),...[-3.4,-1.1,1.2,3.5].map(w=>({m:'gun_pompa',d:11.8,w,f:'P',y:2.12,side:1})),...[-3.6,-2.4,-1.2,0,1.2,2.4,3.6].map(w=>({m:'gun_mp5',d:11.8,w,f:'P',y:1.6,side:1})),
+   {m:'block',box:[9.4,.9,.5],d:11.6,w:0,f:'P',c:0x4a3524},...[-4,-3.6,-3.2,3.2,3.6,4].map(w=>({m:'ammo_box',d:11.6,w,f:'P',y:.9})),
+   {glass:[8.6,.26,.62],d:8.6,w:0,f:'P',y:1.14},...[-3.8,-3,-2.2,-1.4].map(w=>({m:'gun_beretta',d:8.6,w,f:'P',y:1.17,flat:1})),...[1.4,2.2,3,3.8].map(w=>({m:'gun_nove',d:8.6,w,f:'P',y:1.17,flat:1})),{m:'binoculars',d:8.6,w:0,f:'P',y:1.17},
+   {board:[4.6,2],d:3.6,w:-9.2,f:'+',y:1.9},...[2.9,2.3,1.7].map(y=>({m:'bolt_action_rifle_7_62',d:3.6,w:-9.08,f:'+',y,k:1.15})),{m:'manichino',d:7,w:-8.4,f:'+'},{vest:1,d:7,w:-8.4,f:'+',c:0x2d3328},{m:'manichino',d:5.8,w:8.4,f:'-'},{vest:1,d:5.8,w:8.4,f:'-',c:0x1c1e20},{m:'manichino',d:7.2,w:8.4,f:'-'},{vest:1,d:7.2,w:8.4,f:'-',c:0x6d6248},
+   ...shelf(2.6,8.8,'-'),{m:'ammo_box',d:10.8,w:8.4,f:'-',k:1.6},{m:'ammo_box',d:10.8,w:7.8,f:'-',k:1.6},{m:'baseball_bat',d:1,w:-8.9,f:'+'},{m:'baseball_bat',d:1.25,w:-8.9,f:'+'},{m:'old_gas_mask',d:9.9,w:-9,f:'+',y:.4},{target:1,d:9.4,w:9.2,f:'-',y:1.9},{target:1,d:10.7,w:9.2,f:'-',y:1.9},{m:'security_camera_01',d:.5,w:8.6,f:'F',y:3.5},{m:'cashregister_01',d:8.6,w:4.4,f:'F',y:1.14,k:.8},{poster:'PORTO D’ARMI OBBLIGATORIO',sub:'vietato provare le armi nel negozio',d:4.4,w:9.2,f:'-',y:3,s:[2.6,.7]}],
+  people:[[4,-7.6,'-','male_adult_14',0]],clerk:'male_adult_08',
+  spots:[...[-3,0,3].map(w=>({d:7.4,w,act:'legacy',label:'Scegli un’arma o un giubbotto'})),{d:7,w:-7.4,act:'legacy',label:'Giubbotti antiproiettile'}]},
+
+ // negozi di cibo nuovi
+ {name:'Burger Riviera',type:'burger',sign:'BURGER RIVIERA',hue:'#ffcf4a',road:-4,dir:-1,z:57.2,floor:'interior_tiles',wall:0xf3ead6,counter:[8.4,0,8],
+  items:[{menu:'burger',d:11.93,w:-2.6,f:'P',y:3},{menu:'burger',d:11.93,w:2.6,f:'P',y:3},{steel:[5,.92,.75],d:11.5,w:-1.6,f:'P'},{fry:1,d:11.5,w:-3,f:'P',y:.92},{fry:1,d:11.5,w:-1.8,f:'P',y:.92},{burgers:3,d:11.4,w:0,f:'P',y:.92},{m:'frigo',d:11.5,w:3.8,f:'P'},...[-2.6,2.6].map(w=>({m:'cashregister_01',d:8.4,w,f:'F',y:1.14,k:.8})),{burgers:2,tray:1,d:8.35,w:-.9,f:'P',y:1.14},{burgers:1,tray:1,d:8.35,w:.7,f:'P',y:1.14},{m:'distributore',d:10,w:-8.7,f:'+'},{m:'distributore',d:11.2,w:-8.7,f:'+'},
+   ...[[2.6,-6.4],[5.4,-6.4],[2.6,6.4],[5.4,6.4]].flatMap(([d,w])=>[{m:'table',box:[1.5,.76,.8],d,w,f:'P',c:0xd8cdb8},{m:'schoolchair_01',d:d-.85,w,f:'F'},{m:'schoolchair_01',d:d+.85,w,f:'P'}]),{burgers:1,tray:1,d:2.6,w:-6.4,f:'P',y:.76},{burgers:2,tray:1,d:5.4,w:6.4,f:'P',y:.76},...lamps(2.6,[-6.4,6.4]),...lamps(5.4,[-6.4,6.4]),{poster:'DOPPIO RIVIERA',sub:'manzo, cheddar, cipolla croccante',d:4,w:-9.23,f:'+',y:2.2,s:[3.4,1.6]}],
+  people:[[1.75,-6.4,'F','female_adult_02',1],[6.25,6.4,'P','male_adult_06',1],[6.9,2.6,'F','female_adult_05',0]],clerk:'female_adult_14',
+  spots:[...[-2.6,0,2.6].map(w=>({d:7.2,w,act:'store',label:'Ordina alla cassa'}))]},
+
+ {name:'Gelateria Azzurra',type:'gelato',sign:'GELATERIA AZZURRA',hue:'#9fe0ff',road:0,dir:-1,z:-190.8,floor:'floor_tiles_06',wall:0xe2f0f2,counter:[8.4,3.2,3],
+  items:[{gelato:[5.4,1.2,.95],m:'block',box:[5.4,1.2,.95],d:8.4,w:-2,f:'P'},{menu:'gelato',d:11.93,w:-2,f:'P',y:2.7},{m:'cashregister_01',d:8.4,w:3.8,f:'F',y:1.14,k:.8},{glass:[1.4,.4,.5],d:8.35,w:2.5,f:'P',y:1.14},{m:'strawberry_chocolate_cake',d:8.35,w:2.2,f:'P',y:1.16},{m:'carrot_cake',d:8.35,w:2.8,f:'P',y:1.16},{m:'block',box:[6,.92,.6],d:11.6,w:-2,f:'P',c:0xf2efe8},{espresso:1,d:11.5,w:-.4,f:'P',y:.92},{m:'bananas',d:11.55,w:-3.4,f:'P',y:.92},{m:'food_apple_01',d:11.5,w:-2.4,f:'P',y:.92},{m:'food_apple_01',d:11.6,w:-2.25,f:'P',y:.92},{m:'frigo',d:11.5,w:4.2,f:'P'},...seats(3,-6),...seats(3,6),...seats(6.2,7.2),...lamps(3,[-6,6]),{art:2,d:5,w:-9.2,f:'+',y:1.9},{m:'potted_plant_04',d:.8,w:8.6,f:'P',k:4}],
+  people:[[3,-7,'+','female_adult_01',1],[3,-5,'-','female_adult_08',1]],clerk:'female_adult_02',
+  spots:[{d:7.2,w:-3,act:'store',label:'Scegli il gelato'},{d:7.2,w:-.6,act:'store',label:'Scegli il gelato'},{d:7.2,w:3.2,act:'store',label:'Paga alla cassa'}]},
+
+ {name:'Snack & Tabacchi',type:'snack',sign:'T  SNACK & TABACCHI',hue:'#cfe6ff',road:-3,dir:1,z:-57.2,floor:'laminate_floor_02',wall:0xe6e0d2,counter:[8.6,-3,5],
+  items:[...[2.8,5.4].flatMap(d=>[...shelf(d,3,'P'),...shelf(d,5.8,'P')]),...row('frigo','P',11.5,[3,4.4,5.8,7.2]),{packs:[4.6,1.9],d:11.86,w:-3,f:'P',y:1.95},{m:'block',box:[4.8,.9,.5],d:11.6,w:-3,f:'P',c:0x4a3524},{glass:[1.6,.4,.5],d:8.6,w:-1.6,f:'P',y:1.14},...[-2.1,-1.8,-1.5,-1.2].map(w=>({m:'croissant',d:8.6,w,f:'P',y:1.17})),{m:'bananas',d:8.55,w:-3.4,f:'P',y:1.14},{m:'cashregister_01',d:8.6,w:-4.8,f:'F',y:1.14,k:.8},...col('distributore','+',[2,3.2,4.4],-8.7),{m:'plastic_crate_02',d:7.2,w:8.6,f:'-'},{m:'cardboard_box_01',d:8,w:8.6,f:'-'},{m:'security_camera_01',d:.5,w:8.6,f:'F',y:3.5},{poster:'GRATTA E SPERA',sub:'gioca responsabilmente',d:6.4,w:-9.23,f:'+',y:2.1,s:[2.2,1.2]}],
+  people:[[4.1,4.4,'F','male_adult_06',0]],clerk:'male_adult_04',
+  spots:[{d:7.4,w:-3,act:'store',label:'Compra snack'},{d:7.4,w:-4.8,act:'store',label:'Compra snack'},...[2,3.2,4.4].map(d=>({d,w:-7.5,act:'store',desk:'vending',label:'Distributore'})),{d:10.2,w:5,act:'store',desk:'vending',label:'Prendi dal frigo'}]}
+)
 // i ganci dei sacchi sono solo grafica
 for(const r of ROOMS)for(const i of r.items)if(i.m==='chain'){delete i.m;i.chain=1}
 
 /** Posto in città di una stanza: il rettangolo interno, il punto dove si ferma l'auto e il banco */
 export function placeOf(r,D){
  const sx=r.road*D,a=sx+r.dir*FACE,b=a+r.dir*DEPTH,c=r.counter||[6,0]
- return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:DEPTH,x:sx+r.dir*8,z:r.z,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-HALF,z1:r.z+HALF,cx:a+r.dir*c[0],cz:r.z+c[1]}
+ return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:DEPTH,x:sx+r.dir*8,z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-HALF,z1:r.z+HALF,cx:a+r.dir*c[0],cz:r.z+c[1]}
 }
 /** coordinate locali -> città */
 export const at=(p,d,w)=>[p.sx+p.dir*(FACE+d),p.z+w]
@@ -85,7 +143,8 @@ export function roomSolids(p){
  add(DEPTH+.1,0,.2,HALF*2);for(const s of [-1,1]){add(DEPTH/2,s*(HALF+.1),DEPTH,.2);add(-.1,s*(1.4+(HALF-1.4)/2),.2,HALF-1.4)}
  const c=p.room.counter;if(c)add(c[0],c[1],.8,c[2],true)
  for(const i of p.room.items){
-  const b=i.box&&i.m?[i.box[0],i.box[2],i.box[1]<1.2]:SIZE[i.m];if(!b||(i.y>.3&&i.m!=='sacco'))continue
+  if(i.lift){for(const s of [-1.45,1.45])add(i.d,i.w+s,.4,.4);continue}
+  const b=i.steel?[i.steel[0],i.steel[2],1]:i.tires?[.75,.75,1]:i.dj?[2.6,.9,1]:i.box&&i.m?[i.box[0],i.box[2],i.box[1]<1.2]:SIZE[i.m];if(!b||(i.y>.3&&i.m!=='sacco'))continue
   const k=i.m==='frigo'||i.m==='round_wooden_table_01'?i.k||1:1,turn=i.f==='+'||i.f==='-';add(i.d,i.w,(turn?b[0]:b[1])*k,(turn?b[1]:b[0])*k,!!b[2])
  }
  return o
@@ -97,11 +156,37 @@ export function spotNear(p,s){
  return best
 }
 
-/** Cose da mangiare e bere: prezzo e salute */
+/** Cose da mangiare e bere: nome, prezzo, salute e, se si può mettere nello zaino, 1 */
 export const MENU={
- market:[['Panino',60,35],['Barretta',25,15],['Kit pronto soccorso',180,100]],
- pizza:[['Margherita',70,60],['Diavola e bibita',110,100],['Caffè',15,10]],
+ market:[['Panino',60,35,1],['Barretta',25,15,1],['Frutta fresca',30,20,1],['Acqua',10,8,1],['Kit pronto soccorso',180,100,1]],
+ pizza:[['Margherita',70,60],['Diavola e bibita',110,100],['Trancio da asporto',40,30,1],['Tiramisù',45,30],['Caffè',15,10]],
+ bar:[['Caffè',10,8],['Cornetto',18,15,1],['Cappuccino e cornetto',30,25],['Tramezzino',35,28,1],['Spritz',45,20],['Torta di carote',40,30]],
+ burger:[['Hamburger',55,45,1],['Doppio Riviera',90,75,1],['Patatine',30,20,1],['Menu completo',130,100],['Bibita grande',20,12,1]],
+ gelato:[['Cono due gusti',25,18],['Coppa grande',45,32],['Granita al limone',30,20],['Torta fragole e cioccolato',50,40],['Caffè affogato',30,18]],
+ snack:[['Patatine in busta',15,12,1],['Barretta',25,15,1],['Biscotti',20,14,1],['Cornetto',18,15,1],['Banana',12,12,1],['Gomme da masticare',6,2,1]],
+ vending:[['Bibita fresca',20,12,1],['Acqua',10,8,1],['Merendina',18,14,1],['Bibita energetica',40,25,1]],
+ cart:[['Espresso',10,8],['Panino con porchetta',50,40,1],['Hot dog',40,32,1],['Limonata',20,15,1]],
+ club:[['Cocktail Aurora',60,20],['Analcolico alla frutta',40,22],['Stuzzichini',35,25]],
  cage:[['Bibita al banco',30,20],['Tramezzino',55,40]]
+}
+/** quanti pezzi stanno nello zaino */
+export const BAG=8
+/** Compra una cosa del menu: si mangia subito, oppure va nello zaino se stai già bene. Restituisce {ok,text} */
+export function buyFood(data,m,hp){
+ if(!m)return {ok:false,text:''}
+ const [name,price,heal,carry]=m,bag=data.food??=[],full=hp>=100
+ if(full&&!carry)return {ok:false,text:'STAI GIÀ BENE'}
+ if(full&&bag.length>=BAG)return {ok:false,text:'ZAINO PIENO'}
+ if(data.credits<price)return {ok:false,text:'FONDI INSUFFICIENTI'}
+ data.credits-=price
+ if(full){bag.push([name,heal]);return {ok:true,hp,text:name.toUpperCase()+' NELLO ZAINO · '+bag.length+'/'+BAG}}
+ return {ok:true,hp:Math.min(100,hp+heal),eat:name,text:name.toUpperCase()+' · SALUTE +'+heal}
+}
+/** Mangia la cosa numero i dello zaino */
+export function eatFood(data,i,hp){
+ const q=data.food?.[i];if(!q)return {ok:false,text:'ZAINO VUOTO · COMPRA QUALCOSA DA MANGIARE'}
+ if(hp>=100)return {ok:false,text:'STAI GIÀ BENE'}
+ data.food.splice(i,1);return {ok:true,hp:Math.min(100,hp+q[1]),eat:q[0],text:q[0].toUpperCase()+' · SALUTE +'+q[1]}
 }
 /** Completi: nome, colore della stoffa, prezzo. Il primo è quello di partenza */
 export const OUTFITS=[['Antracite',null,0],['Blu notte',0x1d3557,350],['Bordeaux',0x6b1a2b,420],['Sabbia',0xb79f78,420],['Verde bosco',0x2f4a36,480],['Bianco Riviera',0xd8d4cb,900],['Nero opaco',0x101114,1200]]

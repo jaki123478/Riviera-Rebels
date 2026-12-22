@@ -3,7 +3,8 @@ import {FLEET} from './crash.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
-import {human,civilians,peopleReady} from './human.js'
+import {human,resident,peopleReady} from './human.js'
+import {STREET,SQUAD,heroKind} from './people.js'
 import {shopCar,patrol} from './shopcar.js'
 import {coupe,policeHeli} from './car.js'
 import {city,course} from './world.js'
@@ -31,19 +32,18 @@ import {paints,clamp,mix,delta} from './race.js'
 
 function buildInteriors(group){
  const glassMat=new T.MeshPhysicalMaterial({color:0x8ec8ff,roughness:.08,metalness:.1,transparent:true,opacity:.24,side:T.DoubleSide})
- const frameMat=new T.MeshStandardMaterial({color:0x16192b,roughness:.35,metalness:.55})
- const wallMat=new T.MeshStandardMaterial({color:0x23243b,roughness:.65})
- const ceilingMat=new T.MeshStandardMaterial({color:0x171829,roughness:.7})
+ const frameMat=new T.MeshStandardMaterial({color:0x2a2d30,roughness:.35,metalness:.55})
+ const wallMat=new T.MeshStandardMaterial({color:0xa39a8a,roughness:.9})
+ const ceilingMat=new T.MeshStandardMaterial({color:0x8d877c,roughness:.9})
  const clerks=[],turntables=[]
 
  for(const [idx,p] of places.entries()){
   if(p.room)continue
   const room=new T.Group()
   const wX=p.x1-p.x0,wZ=p.z1-p.z0,midX=(p.x0+p.x1)*.5,midZ=p.z,h=4.2
-  const hueCol=new T.Color(p.hue)
-  const floorMat=new T.MeshStandardMaterial({color:idx===4?0x19122e:idx===5?0x1b2b2b:0x272538,roughness:.28,metalness:.22})
-  const neonMat=new T.MeshBasicMaterial({color:hueCol})
-  const propMat=new T.MeshStandardMaterial({color:hueCol,roughness:.32,metalness:.25})
+  const floorMat=new T.MeshStandardMaterial({color:0x6b6256,roughness:.7})
+  const neonMat=new T.MeshBasicMaterial({color:0xfff1da})
+  const propMat=new T.MeshStandardMaterial({color:0x8a6540,roughness:.6})
 
   // Floor, ceiling, back wall & side glass walls
   const floor=new T.Mesh(new T.BoxGeometry(wX,0.14,wZ),floorMat)
@@ -72,7 +72,7 @@ function buildInteriors(group){
   }
   const lintel=new T.Mesh(new T.BoxGeometry(.28,.32,wZ+.24),frameMat)
   lintel.position.set(frontX,h-.12,midZ);room.add(lintel)
-  const trim=new T.Mesh(new T.BoxGeometry(.32,.09,wZ+.26),neonMat)
+  const trim=new T.Mesh(new T.BoxGeometry(.6,.12,wZ+.5),ceilingMat)
   trim.position.set(frontX,h+.04,midZ);room.add(trim)
 
   // Service counter & live 3D Shopkeeper NPC inside
@@ -83,75 +83,26 @@ function buildInteriors(group){
   counterTop.position.set(counterX,1.14,counterZ);room.add(counterTop)
 
   // dietro al banco c'è una persona vera, diversa in ogni negozio
-  const at=clerkAt(idx),clerk=human(null,1,civilians[(idx*5+1)%civilians.length])
+  const at=clerkAt(idx),clerk=resident('male_adult_12')
   group.add(clerk.root)
   clerks.push({clerk,x:at.x,z:at.z,yaw:at.a,shop:idx})
 
   // Distinct themed 3D interior props per business
-  if(idx===0){
-   // Riva Motors Showroom: illuminated turntable platform + display 07 Hypercar inside!
-   const podium=new T.Mesh(new T.CylinderGeometry(2.35,2.5,.16,32),frameMat)
-   podium.position.set(midX,.16,midZ-1.4);room.add(podium)
-   const halo=new T.Mesh(new T.RingGeometry(2.25,2.42,36),neonMat)
-   halo.rotation.x=-Math.PI/2;halo.position.set(midX,.25,midZ-1.4);room.add(halo)
-   const displayCar=shopCar('gallardo',0xfe3f32)
-   displayCar.root.scale.setScalar(.76)
-   displayCar.root.position.set(midX,.24,midZ-1.4)
-   room.add(displayCar.root)
-   turntables.push(displayCar.root)
-  }else if(idx===1){
+  {
    // Corrieri Nova: stacked express cargo parcels
    for(let k=0;k<4;k++){
     const crate=new T.Mesh(new RoundedBoxGeometry(.85,.72,.85,2,.05),k%2?propMat:wallMat)
     crate.position.set(midX,.44+(k>2?.72:0),midZ-3.4+(k%3)*1.05);room.add(crate)
    }
-  }else if(idx===2){
-   // Bar Corallo: bar stools & espresso machine
-   const machine=new T.Mesh(new RoundedBoxGeometry(.52,.48,.76,3,.06),new T.MeshStandardMaterial({color:0xd8dce4,metalness:.85,roughness:.18}))
-   machine.position.set(counterX,1.4,counterZ-.8);room.add(machine)
-   for(const sz of [-1.5,0,1.5]){
-    const stool=new T.Mesh(new T.CylinderGeometry(.24,.22,.74,18),propMat)
-    stool.position.set(counterX-p.dir*1.05,.42,midZ+sz);room.add(stool)
-   }
-  }else if(idx===3){
-   // Garage 73: hydraulic lift posts & stacked racing slicks
-   for(const sz of [-2.4,2.4]){
-    const lift=new T.Mesh(new RoundedBoxGeometry(.32,3.4,.32,2,.03),propMat)
-    lift.position.set(midX,1.75,midZ+sz);room.add(lift)
-   }
-   for(let t=0;t<3;t++){
-    const tire=new T.Mesh(new T.TorusGeometry(.36,.14,14,24),frameMat)
-    tire.rotation.x=Math.PI/2;tire.position.set(midX+p.dir*1.2,.24+t*.28,midZ-4.2);room.add(tire)
-   }
-  }else if(idx===4){
-   // Club Aurora: glowing dancefloor tiles & DJ console
-   for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){
-    const tile=new T.Mesh(new T.PlaneGeometry(1.15,1.15),new T.MeshBasicMaterial({color:(ix+iz)%2?0xff4ad8:0x42fff2}))
-    tile.rotation.x=-Math.PI/2;tile.position.set(midX-p.dir*.5+ix*1.25,.13,midZ+iz*1.25);room.add(tile)
-   }
-  }else if(idx===5){
-   // Banca Riviera: security glass teller screen & brushed steel circular vault door
-   const shield=new T.Mesh(new T.PlaneGeometry(.05,1.2),glassMat)
-   shield.scale.z=4.2;shield.position.set(counterX,1.75,midZ);room.add(shield)
-   const vault=new T.Mesh(new T.CylinderGeometry(1.25,1.25,.22,28),new T.MeshStandardMaterial({color:0xb8c4d0,metalness:.88,roughness:.2}))
-   vault.rotation.z=Math.PI/2;vault.position.set(backX-p.dir*.12,1.9,midZ+3.6);room.add(vault)
-  }else if(idx===6){
-   // Armeria Faro: armor vest mannequins
-   for(const sz of [-3.5,3.5]){
-    const stand=new T.Mesh(new T.CylinderGeometry(.32,.38,1.35,18),propMat)
-    stand.position.set(midX,.8,midZ+sz);room.add(stand)
-   }
   }
 
   // Exterior illuminated sign & entry ring
   const tex=texture(512,128,c=>{
-   c.fillStyle='#101328';c.fillRect(0,0,512,128);c.fillStyle=p.hue;c.font='italic 900 78px Cond';c.textAlign='center'
+   c.fillStyle='#20262c';c.fillRect(0,0,512,128);c.fillStyle='#f3e6cc';c.font='italic 900 78px Cond';c.textAlign='center'
    c.fillText(p.sign,256,88,480);c.fillRect(0,118,512,10)
   })
-  const sign=new T.Sprite(new T.SpriteMaterial({map:tex}))
-  sign.position.set(frontX-p.dir*.3,4.85,p.z);sign.scale.set(6.2,1.55,1);room.add(sign)
-  const ring=new T.Mesh(new T.RingGeometry(2.8,3.2,40),new T.MeshBasicMaterial({color:p.hue,side:T.DoubleSide}))
-  ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.07,p.z);room.add(ring)
+  const sign=new T.Mesh(new T.PlaneGeometry(5.6,1.1),new T.MeshBasicMaterial({map:tex}));sign.rotation.y=-p.dir*Math.PI/2;sign.position.set(frontX-p.dir*.36,4.85,p.z)
+  const back=new T.Mesh(new T.BoxGeometry(.2,1.2,5.8),frameMat);back.position.set(frontX-p.dir*.22,4.85,p.z);room.add(back,sign)
 
   group.add(room)
  }
@@ -202,7 +153,7 @@ export function engine(canvas){
  }
 
  const parade=new Drive(()=>{})
- const cab=interior();let avatar=human(null),pilotIn=human(null),worn=0,lit=null;const network=new T.Group(),business=new T.Group(),peers=[]
+ const cab=interior();let avatar=human(),pilotIn=human(),worn='business_male_01/0',lit=null;const network=new T.Group(),business=new T.Group(),peers=[]
  scene.add(avatar.root,network,business)
 
  const {clerks,turntables}=buildInteriors(business),roomsTick=buildRooms(business,clerks)
@@ -210,14 +161,14 @@ export function engine(canvas){
  business.add(beacon)
 
  // 16 distinct civilian pedestrians + 6 police cruisers/interceptors + 2 police helicopters
- const walkers=Array.from({length:16},(_,i)=>{const p=human(null,.97+(i*7%5)*.015,civilians[i%civilians.length]);business.add(p.root);return p})
+ // un corpo per ogni volto: chi esce di scena torna con un'altra persona, mai due uguali insieme
+ const bodies={},walker=k=>bodies[k]??=(()=>{const p=human(null,.97+(k*7%5)*.015,STREET[k]);p.root.visible=false;business.add(p.root);return p})()
  // Volanti: Alfa Romeo Giulietta Polizia di Stato con sportello che si apre quando l'agente scende
  const copMeshes=Array.from({length:6},(_,i)=>{const g=patrol(i%3===2?'pol_charger2':'pol_crown');g.root.visible=false;business.add(g.root);return g})
  // Agenti a piedi (12) e traccianti dei colpi con lampo di volata
  const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
- const squad=['police_male_01','police_male_03','police_male_06','police_male_07','police_male_03','police_male_06','police_male_07','police_male_01','police_male_02','police_female_01','police_female_01','police_male_02']
- const officerMeshes=Array.from({length:12},(_,i)=>{const p=human(null,1,squad[i]);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
+ const officerMeshes=Array.from({length:12},(_,i)=>{const [k,c=null,o=1]=SQUAD[i],p=human(c,[1,.98,1.02,.99,1.01,.97][i%6],k,o);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
  const cast={},castUsed=[]
  // fumo e fiamme dell'auto rovinata, palla di fuoco delle esplosioni
  const fumes=Array.from({length:44},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),transparent:true,depthWrite:false,opacity:0}));s.visible=false;business.add(s);return {s,life:0,max:1,v:V(0,0,0),size:1,o:1}})
@@ -460,10 +411,11 @@ export function engine(canvas){
   business.visible=!area&&!show
 
   // completo comprato da Moda Levante
-  if((settings.outfit||0)!==worn){worn=settings.outfit||0;const c=OUTFITS[worn]?.[1]??null,dress=o=>{const h=human(c,1,'man',1024);o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
+  const kind=heroKind(settings),wear=kind+'/'+(settings.outfit||0)
+  if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
   lit=null
   if(business.visible){
-   lit=roomsTick(sim,time,dt)
+   lit=roomsTick(sim,time,dt,foot?camera.position:null)
    turntables.forEach(t=>{t.rotation.y=time*.55})
    clerks.forEach(c=>{
     c.clerk.root.visible=Math.abs(c.x-sim.x)+Math.abs(c.z-sim.z)<90
@@ -475,11 +427,12 @@ export function engine(canvas){
     c.clerk.pose(c.x,c.z,c.yaw,0,0,dt)
    })
    if(sim.peds){
-    walkers.forEach((w,i)=>{
-     const p=sim.peds[i]
-     if(!p){w.root.visible=false;return}
+    for(const k in bodies)bodies[k].root.visible=false
+    sim.peds.forEach((p,i)=>{
+     const w=walker(p.look)
      w.style.fall=p.down>1?1:0
-     w.root.visible=true
+     // chi finisce tra la telecamera e te non copre la vista
+     w.root.visible=!foot||Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>1.5
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
      w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0
      w.style.phone=p.down>0||p.hands>0?0:p.film>0?1:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
@@ -566,7 +519,7 @@ export function engine(canvas){
     if(!doorOn&&da.lock){da.lock=false;const p=put(OX,OZ);sim.x=p.x;sim.z=p.z;sim.a=a}
    }
    if(doorOn){
-    const p=put(x,z);avatar.root.visible=true;avatar.style.armed=avatar.style.aim=avatar.style.phone=avatar.style.talk=0;avatar.style.sit=sit;avatar.style.reach=reach
+    const p=put(x,z);avatar.root.visible=true;avatar.style.armed=avatar.style.aim=avatar.style.phone=avatar.style.talk=avatar.style.eat=0;avatar.style.sit=sit;avatar.style.reach=reach
     avatar.pose(p.x,p.z,a,walk,0,dt)
    }
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false}
@@ -579,7 +532,7 @@ export function engine(canvas){
   if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
-   {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
+   {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
    if(!back)sim.aimA=a

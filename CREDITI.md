@@ -13,7 +13,7 @@ Gli altri modelli, immagini e librerie non rientrano in questa licenza: ognuno m
 
 # Persone e auto della città (aggiunte il 22/12/2026)
 
-- Passanti e agenti (`src/assets/people/city/`): Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), licenza MIT, Copyright (c) 2020 Microsoft. Testo in `src/assets/people/city/LICENSE-Rocketbox.md`. Convertiti con `tools/people_convert.py`: ossa ridotte e rinominate, texture ridotte.
+- Passanti e agenti (`src/assets/people/city/`) e protagonisti (`src/assets/people/hero/`): Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), licenza MIT, Copyright (c) 2020 Microsoft. Testo in `src/assets/people/city/LICENSE-Rocketbox.md`. Convertiti con `tools/people_convert.py`: ossa ridotte e rinominate, texture ridotte.
 - Auto del traffico (`src/assets/cars/city/`), tutte con licenza CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), ottenute da Objaverse, alleggerite con `tools/car_convert.py` e in parte ricolorate nel gioco:
   - "(FREE) 1995 Fiat Punto GT" di Karol Miklas — https://sketchfab.com/3d-models/48db6facb4b64e99b60f36b8c01185e1
   - "Fiat Nuova 500F" di freeReef — https://sketchfab.com/3d-models/0d1548037b7641f2b8fb32da8556018e
@@ -83,3 +83,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 ## Campagna fuori città
 - Terreno, roccia, muri in pietra, tegole, intonaco (forrest_ground_01, rock_face_03, rustic_stone_wall, clay_roof_tiles_02, yellow_plaster), massi (rock_07, rock_09) e panchina (painted_wooden_bench): Poly Haven, CC0 — https://polyhaven.com
 - Alberi generati con ez-tree di Daniel Greenheck, licenza MIT (testo in `src/vendor/eztree/LICENSE`), comprese le texture di cortecce e foglie — https://github.com/dgreenheck/ez-tree
+
+## Città, lungomare e negozi nuovi
+- Tutto da Poly Haven, CC0, https://polyhaven.com (ridotti con tools/room_convert.py): texture di muri, marciapiedi, lastre, legno e mattoni (`src/assets/city/`), CoffeeCart_01, outdoor_table_chair_set_01, standing_chalkboard_01, water_manhole_cover, street_lamp_01, ammo_box, baseball_bat, binoculars, bolt_action_rifle_7_62, carrot_cake, strawberry_chocolate_cake, croissant, food_apple_01, bananas, hamburger_buns, metal_stool_01, metal_tool_chest, old_gas_mask, crowbar_01, tea_set_01
