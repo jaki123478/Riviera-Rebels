@@ -9,6 +9,8 @@ import {places} from './town.js'
 import {DEPTH,HALF,at,heading} from './rooms.js'
 import {shopCar} from './shopcar.js'
 import {prop} from './props.js'
+import viewA from './assets/hf/tramonto.jpg'
+import viewB from './assets/hf/lungomare_notte.jpg'
 const url=n=>{const m=n.startsWith('gun_')?require('./assets/guns/'+n.slice(4)+'.glb'):require('./assets/rooms/'+n+'.glb');return m.default||m}
 const img=n=>{const m=require('./assets/rooms/tex/'+n+'.jpg');return m.default||m}
 
@@ -85,6 +87,15 @@ export function buildRooms(group,clerks){
    if(i.fill){
     const [n0,n1]=i.i===0?[0,2]:i.i===1?[2,4]:[4,5],B=[[-1,1.33],[1,1.7],[-1,.82],[1,1.11],[1,.6]],step=[.54,.18,.2][i.i]
     for(const [s,h] of B.slice(n0,n1))for(const e of [.18,-.14])for(let x=.12+step/2;x<1.1;x+=step){const [d,w]=side(i,s*x,e);add(i.fill,d,w,h,i.f,.95)}
+   }else if(i.view){
+    // parete panoramica: vetrata a tutta larghezza con la città dietro
+    const t=new T.TextureLoader().load(i.view==='tramonto'?viewA:viewB),[w,h]=i.s;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.repeat.set(1,Math.min(1,16/9*h/w));t.offset.y=(1-t.repeat.y)*.45
+    put(new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,color:0xc8c8c8})),i.d,i.w,y,i.f)
+    for(let k=0;k<=4;k++)put(box(.07,h+.1,.09,frame),i.d-.04,i.w-w/2+w*k/4,y,i.f);for(const e of [-1,1])put(box(w+.1,.09,.1,frame),i.d-.04,i.w,y+e*h/2,i.f)
+   }else if(i.rack){
+    // rastrelliera per lo squat con il bilanciere di scorta
+    for(const q of [-.62,.62]){const [d,w]=side(i,q);put(box(.07,1.75,.07,frame),d,w,.875,i.f);put(box(.09,.05,.62,frame),d,w,.03,i.f);const [e,v]=side(i,q,-.09);put(box(.05,.05,.16,steel),e,v,1.18,i.f)}
+    put(box(1.3,.06,.06,frame),i.d,i.w,1.72,i.f)
    }else if(i.box){const o=put(box(i.box[0],i.box[1],i.box[2],i.m==='table'?wood:std(i.c,.55)),i.d,i.w,y+i.box[1]/2,i.f)}
    else if(i.tv){
     put(box(1.75,1.02,.07,std(0x0b0b0d,.3)),i.d,i.w,y,i.f)

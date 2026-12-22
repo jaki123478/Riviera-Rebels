@@ -90,7 +90,7 @@ export class Drive{
  shot(x,z,tx,tz,y=1.35,cop=true){this.shots.push({x,z,tx,tz,y,cop,life:.09})}
  damage(n){
   if(this.hp<=0)return
-  this.hp=Math.max(0,this.hp-n);this.hurt=.35;this.fx('crash')
+  n*=this.tough||1;this.hp=Math.max(0,this.hp-n);this.hurt=.35;this.fx('crash')
  }
  updateOfficers(dt){
   for(const o of this.officers){
@@ -185,7 +185,7 @@ export class Drive{
   for(const o of this.actors){
    if(o.down>0){o.down-=dt;if(o.down<=0)o.gone=true;continue}
    const dx=this.x-o.x,dz=this.z-o.z,d=Math.hypot(dx,dz)||1
-   o.walk=0;if(d<60)o.a=Math.atan2(dx,-dz)
+   o.walk=0;if(d<60&&!o.sit)o.a=Math.atan2(dx,-dz)
    // chi ha la borsa cammina, scappa se ti avvicini e si arrende se gli punti l'arma
    if(o.prey){
     if(d<24&&this.armed>0&&this.parked&&d<14)o.hands=true

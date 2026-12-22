@@ -2,7 +2,7 @@
 // animate con le clip Idle/Walk/Run del modello "Soldier" di three.js (usato solo per le animazioni)
 import * as T from 'three'
 import {glb as loader} from './draco.js'
-import {pistol,phone,bag,bite,BARREL} from './handheld.js'
+import {pistol,phone,bag,bite,BARREL,barbell,dumbbell,wine} from './handheld.js'
 import {ground} from './solid.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
@@ -95,6 +95,28 @@ function suit(mat,color){
  const tx=new T.CanvasTexture(c),o=mat.map;tx.flipY=o.flipY;tx.colorSpace=o.colorSpace;tx.wrapS=o.wrapS;tx.wrapT=o.wrapT;tx.channel=o.channel;tx.anisotropy=4
  m.map=tx;return suits[id]=m
 }
+// Muscoli: ogni vertice sa quanto deve sporgere e a quale zona appartiene (petto, braccia, gambe), calcolato dai pesi dello scheletro
+const SWELL={Shoulder:[0,.034,0],Spine2:[0,.042,0],Spine1:[0,.016,0],Neck:[0,.014,0],Arm:[1,.037,1],ForeArm:[1,.018,1],UpLeg:[2,.04,1],Leg:[2,.022,1]}
+const NEXT={Arm:'ForeArm',ForeArm:'Hand',UpLeg:'Leg',Leg:'Foot'}
+function swell(mesh){
+ const g=mesh.geometry;if(g.attributes.aPush)return
+ const P=g.attributes.position,N=g.attributes.normal,J=g.attributes.skinIndex,W=g.attributes.skinWeight,n=P.count,bones=mesh.skeleton.bones.map(b=>key(b.name)),pos=mesh.skeleton.boneInverses.map(m=>new T.Vector3().setFromMatrixPosition(m.clone().invert())),v=new T.Vector3(),bind=mesh.bindMatrix
+ // unità del modello: quanti punti fa un metro, misurato tra testa e piede
+ const ih=bones.indexOf('Head'),jf=bones.indexOf('LeftFoot'),unit=pos[ih].distanceTo(pos[jf])/1.5/bind.getMaxScaleOnAxis()
+ const info=bones.map(b=>{const m=/^(Left|Right)?(.+)$/.exec(b),s=SWELL[m[2]];if(!s)return null;const c=NEXT[m[2]]&&bones.indexOf(m[1]+NEXT[m[2]]);return {s,c:c>=0?c:-1}})
+ const sum=new Map(),id=[];for(let i=0;i<n;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(q=>Math.round(q/unit*2000)).join();id.push(k);const a=sum.get(k)||[0,0,0];a[0]+=N.getX(i);a[1]+=N.getY(i);a[2]+=N.getZ(i);sum.set(k,a)}
+ const push=new Float32Array(n*3),zone=new Float32Array(n*3)
+ for(let i=0;i<n;i++){
+  v.fromBufferAttribute(P,i).applyMatrix4(bind);let tot=0
+  for(let q=0;q<4;q++){
+   const w=W.getComponent(i,q),b=J.getComponent(i,q),f=info[b];if(!f||w<=0)continue
+   let k=1;if(f.c>=0){const a=pos[b],e=pos[f.c],l=a.distanceToSquared(e),t=T.MathUtils.clamp(((v.x-a.x)*(e.x-a.x)+(v.y-a.y)*(e.y-a.y)+(v.z-a.z)*(e.z-a.z))/l,0,1);k=.25+.75*Math.pow(Math.sin(Math.PI*(.12+.84*t)),1.2)}
+   const amt=w*f.s[1]*k;tot+=amt;zone[i*3+f.s[0]]+=amt
+  }
+  if(!tot)continue;const a=sum.get(id[i]),l=Math.hypot(...a)||1;for(let c=0;c<3;c++)push[i*3+c]=a[c]/l*unit
+ }
+ g.setAttribute('aPush',new T.BufferAttribute(push,3));g.setAttribute('aZone',new T.BufferAttribute(zone,3))
+}
 const used={},DYE=[0x3a4a66,0x6a3b34,0x4a5a42,0x8a7a60,0x55405f,0x2f3336]
 /** Una persona fissa (commesso, cliente): chi ricompare in un altro locale ha altri vestiti e un'altra carnagione */
 export function resident(kind){const i=used[kind]=(used[kind]??-1)+1;return human(i?DYE[(i*2+kind.length)%DYE.length]:null,1-(i%3)*.018,kind,i?[.86,1,.72][i%3]:1)}
@@ -103,7 +125,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,snack=null,sack=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
- const style={astride:0,sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,eat:0,hands:0,talk:0,bag:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
+ const style={astride:0,sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,eat:0,hands:0,talk:0,bag:0,lift:null,k:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
  const build=()=>{
   const src=lib[kind],m=clone(src.scene)
   const s=height;m.scale.setScalar(s);m.position.y=-src.y*s
@@ -115,8 +137,12 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   m.traverse(o=>{if(o.isBone&&/(Left|Right)ToeBase$/.test(o.name))toes.push(o)})
   acts=Object.fromEntries(clipsFor(kind).map(c=>[c.name,mixer.clipAction(c)]))
   for(const a of Object.values(acts)){a.play();a.setEffectiveWeight(0)}
-  ready=true
+ ready=true;if(bulk)tone3()
  }
+ // muscoli: petto, braccia e gambe da 0 a 1
+ let bulk=null,iron=null;const mass={value:new T.Vector3()}
+ const tone3=()=>model.traverse(o=>{if(!o.isSkinnedMesh||o.userData.big)return;o.userData.big=true;swell(o);const m=o.material=o.material.clone();m.onBeforeCompile=s=>{s.uniforms.uMass=mass;s.vertexShader='attribute vec3 aPush;attribute vec3 aZone;uniform vec3 uMass;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=aPush*dot(aZone,uMass);')};m.customProgramCacheKey=()=>'muscoli'})
+ const muscle=(p,b,g)=>{mass.value.set(p,b,g);if(!bulk){bulk=true;if(ready)tone3()}}
  need(kind,build)
  const w={Idle:1,Walk:0,Run:0}
  // gira un osso finché punta verso dir (vettore nel mondo)
@@ -133,11 +159,12 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const g=now.draw>.5,p=now.phone>.35&&!g
   if(weapon)weapon.visible=g
   if(cell)cell.visible=p&&!style.eat
+  if(p&&style.eat&&snack&&snack.kind!==style.eat){root.remove(snack);snack=null}
   if(snack)snack.visible=p&&!!style.eat
   if(!g&&!p)return
   if(weapon&&weapon.kind!==style.gun){root.remove(weapon);weapon=null}
   if(g&&!weapon){weapon=pistol(style.gun);if(!weapon)return;root.add(weapon)}
-  if(p&&style.eat&&!snack){snack=bite();root.add(snack)}
+  if(p&&style.eat&&!snack){snack=style.eat===2?wine():bite();snack.kind=style.eat;root.add(snack)}
   if(p&&!cell){cell=phone();root.add(cell)}
   root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert()
   B.RightHand.updateWorldMatrix(true,true)
@@ -216,12 +243,33 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    const e=now.ear,m=(a,b)=>a+(b-a)*e
    point('RightArm','RightForeArm',V3(m(.45,.35),m(-.9,-.75),m(.06,.5)),now.phone);point('RightForeArm','RightHand',V3(m(.8,.12),m(.55,1),m(-.38,-.5)),now.phone);point('Neck','Head',V3(m(.45,.05),1,m(.05,.16)),now.phone)
   }
+  if(iron)for(const o of Object.values(iron))o.visible=false
+  if(style.lift){
+   const k=style.k,L=style.lift;iron??={}
+   if(L==='bench'){
+    // sdraiato: gambe piegate coi piedi a terra, bilanciere dal petto a braccia tese
+    root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.1,-1,o*.3),1);point(s+'Leg',s+'Foot',V3(-1,-.12,0),1);point(s+'Foot',s+'ToeBase',V3(-.2,-1,o*.1),1)
+     point(s+'Arm',s+'ForeArm',V3(-.25+1.25*k,-.45*(1-k)-.05,o*(1-.6*k)),1);point(s+'ForeArm',s+'Hand',V3(1,-.02,o*(.16-.06*k)),1)}
+    point('Neck','Head',V3(.12,1,0),1)
+   }else if(L==='curl'){
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(.1+.12*k,-1,o*.14),1);point(s+'ForeArm',s+'Hand',V3(.2+Math.sin(k*Math.PI)*.8+.25*k,-1+1.85*k,o*(.1-.12*k)),1)}
+   }else if(L==='squat'){
+    const q=1-k;for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(1.15*q+.03,-1+.72*q,o*(.14+.2*q)),1);point(s+'Leg',s+'Foot',V3(-.5*q,-1,o*.02),1);point(s+'Foot',s+'ToeBase',V3(1,-.42,o*.3),1)}
+    point('Spine','Spine1',V3(.55*q+.03,1,0),1);point('Neck','Head',V3(.12,1,0),1)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(-.35,-.75,o*.75),1);point(s+'ForeArm',s+'Hand',V3(.12,1,o*.28),1)}
+   }
+   root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();B.LeftHandMiddle1?.getWorldPosition(at);(B.LeftHandMiddle1||B.LeftHand).getWorldPosition(at).applyMatrix4(inv);(B.RightHandMiddle1||B.RightHand).getWorldPosition(mid).applyMatrix4(inv)
+   if(L==='curl'){for(const [n,p] of [['l',at],['r',mid]]){if(!iron[n])root.add(iron[n]=dumbbell());iron[n].visible=true;iron[n].position.copy(p)}}
+   else if(L!=='tapis'){if(!iron.b)root.add(iron.b=barbell());iron.b.visible=true;iron.b.position.copy(at).add(mid).multiplyScalar(.5);if(L==='squat')iron.b.position.z=Math.max(iron.b.position.z,.02)}
+  }
   hold()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
    root.rotation.x=Math.PI/2*now.fall;root.position.y+=.13*now.fall
-  }else if(style.sit>0&&B.Hips){
+  }else if(style.lift==='bench'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
+  else if(style.sit>0&&B.Hips){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y
    model.position.y+=T.MathUtils.lerp(stand,style.seat,style.sit)-h
   }else if(toes.length&&!jump){
@@ -231,5 +279,5 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    if(B.Hips){B.Hips.getWorldPosition(tp);stand+=(tp.y-root.position.y-stand)*.2}
   }
  }
- return {root,pose,style,muzzle}
+ return {root,pose,style,muzzle,muscle}
 }

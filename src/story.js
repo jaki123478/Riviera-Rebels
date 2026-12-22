@@ -2,6 +2,7 @@
 import {places,cr} from './town.js'
 import {near} from './solid.js'
 import {giveArm} from './arms.js'
+import {at as inRoom} from './rooms.js'
 import {GIVERS,known,job,wanted} from './givers.js'
 const D=124
 const VERA='business_female_01',NICO='male_adult_12',CONTI='business_male_02',ALMA='business_female_02',FERRI='business_male_07'
@@ -81,6 +82,7 @@ export function failStory(s,why='MISSIONE FALLITA'){
  s.story=s.goal=s.items=null;s.task='';s.timer=0;s.lines=[];s.actors=[];s.wait=true;s.tell(why,3)
 }
 function next(s,data,store){
+ s.did=null;for(const o of s.actors)if(o.home){[o.x,o.z]=o.home;o.home=null;o.sit=o.glass=false}
  const q=s.story,m=q.m,st=m.steps[++q.i];q.made=false;s.goal=null;s.timer=0
  if(st){talk(s,st.say,data);if(q.i)s.fx('lap');return}
  data.credits+=m.reward;if(m.gun)giveArm(data.arms,m.gun)
@@ -117,7 +119,19 @@ export function storyStep(s,data,dt,store){
  const at=([x,z],r=9)=>{s.goal={x,z,name:st.text};return Math.hypot(s.x-x,s.z-z)<r}
  if(st.go){if(at(st.go,st.r)&&(st.r>20||!s.lines.length||s.inside>=0||Math.abs(s.v)<9))next(s,data,store)}
  else if(st.back){if(at([q.m.at[0],q.m.at[1]],s.parked?5:12)&&(s.parked||Math.abs(s.v)<5)&&!s.stars)next(s,data,store)}
- else if(st.want){
+ else if(st.do){
+  // qualcosa da fare in un posto: allenarsi, sedersi, brindare, dormire
+  const pi=places.findIndex(p=>p.name===st.room),p=places[pi],spots=p.room.spots.filter(o=>o.act===st.do&&(!st.move||o.move===st.move)).map(o=>inRoom(p,o.d,o.w)),g=spots.reduce((b,o)=>!b||Math.hypot(o[0]-s.x,o[1]-s.z)<Math.hypot(b[0]-s.x,b[1]-s.z)?o:b,null)
+  s.goal=s.inside===pi?{x:g[0],z:g[1],name:st.text}:{x:p.x,z:p.z,name:st.text}
+  // chi ti ospita si siede in poltrona con te e brinda al tuo fianco
+  const host=s.actors.find(o=>o.lead===q.m.giver&&q.m.giver),k=s.act?.kind
+  if(host&&p.type==='suite'){
+   if(k==='relax'||k==='toast'){
+    if(!host.home){host.home=[host.x,host.z];const i=p.room.items.find(i=>i.m==='modern_arm_chair_01'),bar=p.room.spots.find(o=>o.act==='toast'),[x,z]=k==='relax'?inRoom(p,i.d,i.w):inRoom(p,bar.on[0],bar.on[1]-Math.sign(bar.w)*1.15);Object.assign(host,{x,z,sit:k==='relax',glass:k==='toast'});if(host.sit)host.a=i.f==='+'?Math.PI:0}
+   }else if(host.home){[host.x,host.z]=host.home;host.home=null;host.sit=host.glass=false}
+  }
+  if(s.did){const ok=s.did.act===st.do&&s.inside===pi&&(!st.move||s.did.kind===st.move),few=ok&&st.reps&&s.did.reps<st.reps,n=s.did.reps;s.did=null;if(few)s.tell('SOLO '+n+' SU '+st.reps+' · RIPROVA',2.6);else if(ok)next(s,data,store)}
+ }else if(st.want){
   if(s.ride&&!s.parked&&st.want.includes(s.ride.kind))return next(s,data,store)
   q.car=wanted(s,st.want,q.car);if(q.car)s.goal={x:q.car.x,z:q.car.z,name:st.text};else s.task=st.text+' · aspetta che passi'
  }else if(st.take){
@@ -164,6 +178,7 @@ export function storyStep(s,data,dt,store){
   const p=places[st.rob];if(!q.made){q.made=true;s.lastHeist=null;if(s.robbed)delete s.robbed[st.rob]}
   at([p.x,p.z]);if(s.lastHeist?.shop===st.rob){if(s.lastHeist.full)next(s,data,store);else failStory(s,'COLPO FALLITO · BORSONE MEZZO VUOTO')}
  }else if(st.race){
+  if(st.foot&&q.made&&!s.parked)return failStory(s,'A PIEDI, NON IN AUTO')
   if(st.car&&q.made&&!s.ride&&!s.parked)return failStory(s,'HAI ABBANDONATO L\'AUTO')
   if(!q.made){q.made=true;q.n=0;q.left=st.sec}
   q.left-=dt;s.timer=q.left;s.task=st.text+' · '+(q.n+1)+'/'+st.race.length

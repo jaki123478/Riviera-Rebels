@@ -1,7 +1,8 @@
 import {Drive} from '../src/free.js'
 import {clerkAt,speak,stealable,steal,swapBack,choices,person} from '../src/crime.js'
 import {route,length,turn} from '../src/gps.js'
-import {GIVERS,job,known,meet,giverCall} from '../src/givers.js'
+import {start,beat,zone,trainStep,effects,REPS} from '../src/train.js'
+import {GIVERS,welcome,job,known,meet,giverCall} from '../src/givers.js'
 import {FLEET} from '../src/crash.js'
 import {STORY,contract,storyStep,failStory} from '../src/story.js'
 import {ARMS,freshArms,giveArm,buyArm} from '../src/arms.js'
@@ -122,6 +123,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
     if(st.go||st.bring){const p=st.go||st.bring;d.x=p[0];d.z=p[1];if(st.bring){d.parked=null;d.v=0}}
     if(st.race){const p=st.race[q.n||0];d.x=p[0];d.z=p[1]}
     if(st.back){d.parked??={x:5,z:48,a:0};d.x=g.at[0];d.z=g.at[1]}
+    if(st.do){d.parked??={x:5,z:48,a:0};d.inside=places.findIndex(p=>p.name===st.room);d.did={act:st.do,kind:st.move,reps:10}}else d.inside=-1
     if(st.want&&q.car){d.ride={look:3,kind:FLEET[q.car.kind][0],size:{hw:.87,hl:2.1,m:1050}};d.parked=null}
     if(st.take&&q.items?.[0]){d.parked??={x:5,z:48,a:0};d.x=q.items[0].x;d.z=q.items[0].z}
     if(st.snatch&&q.mark){d.parked??={x:5,z:48,a:0};d.armed=6;d.x=q.mark.x+1;d.z=q.mark.z;d.updateActors(1/120)}
@@ -135,9 +137,18 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  }
  ok('missioni dei personaggi',done===tot+GIVERS.length&&data.story===0,done+' '+bad)}
 // chi non conosci ti telefona, poi compare sulla mappa; ogni luogo è raggiungibile a piedi
-{const data={},ids=[];for(let i=0;i<3;i++){const c=giverCall(data);ids.push(c.id);meet(data,c.id)}ok('telefonate dei personaggi',new Set(ids).size===3&&GIVERS.every(g=>known(data,g.id))&&giverCall(data).lines[0].length>10,ids)
+{const data={},ids=[];for(let i=0;i<5;i++){const c=giverCall(data);ids.push(c.id);meet(data,c.id)}ok('telefonate dei personaggi',new Set(ids).size===5&&GIVERS.every(g=>known(data,g.id))&&giverCall(data).lines[0].length>10,ids)
  const pts=GIVERS.flatMap(g=>[g.at,...g.jobs.flatMap(j=>j.steps.flatMap(s=>[...(s.take||[]),...(s.snatch?[s.snatch]:[])]))]),stuck=pts.filter(p=>near(p[0],p[1],.45,'foot').length>0);ok('posti liberi da muri',!stuck.length,JSON.stringify(stuck))
  const dup=GIVERS.map(g=>g.skin).filter(k=>STREET.includes(k)||Object.values(HEROES).flat().some(h=>h[1]===k));ok('volti unici dei personaggi',!dup.length,dup)}
+// allenamento: serie perfetta, serie sbagliata, stanchezza e crescita sempre più lenta
+{const data={},s={hp:100,stars:0},set=good=>{const no=start(s,data,'bench',{x:0,z:0,a:0});if(no)return no;for(let i=0;s.act&&i<120*90;i++){trainStep(s,data,1/120);if(!s.act)break;const [l,h]=zone(s.act),mid=s.act.cur>l+.02&&s.act.cur<h-.02;if(good?mid:s.act.cur<l-.1)beat(s,data)}return s.did}
+ const a=set(true),p1=data.body.petto,n=set(false);const p2=data.body.petto;let sets=1;while(typeof set(true)!=='string'&&sets<40)sets++
+ const tired=sets,first=p1;for(let i=0;i<60;i++){data.body.energia=100;set(true)}const last=data.body.petto
+ ok('palestra: serie, errori e stanchezza',a.reps===REPS&&n.reps===0&&p1>8&&p2===p1&&tired>4&&tired<12&&last>85&&last<=100,[p1.toFixed(1),tired,last.toFixed(0)]);const e=effects(data);ok('fisico: effetti',e.tough<.75&&e.fit===1&&e.power>.2&&effects({fit:5}).fit>1.1,JSON.stringify(e))}
+// attici ospiti: si raggiungono a piedi letto, divano, bancone e attrezzi
+{const bad=[];for(const name of ['Attico Vela','Attico Miramonti','Palestra Ferro','Attico Belvedere']){const p=places.find(p=>p.name===name),seen=new Set(),q=[at(p,-.6,0)],key=(x,z)=>Math.round(x*4)+','+Math.round(z*4);seen.add(key(...q[0]));while(q.length){const [x,z]=q.pop();for(const [a,b] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const X=x+a,Z=z+b,k=key(X,Z);if(seen.has(k)||X<p.x0-1||X>p.x1+1||Z<p.z0-1||Z>p.z1+1||near(X,Z,.3,'foot').length)continue;seen.add(k);q.push([X,Z])}}
+ for(const s of p.room.spots){const [x,z]=at(p,s.d,s.w);let okk=false;for(let a=-1.25;a<=1.25;a+=.25)for(let b=-1.25;b<=1.25;b+=.25)if(Math.hypot(a,b)<1.3&&seen.has(key(x+a,z+b)))okk=true;if(!okk)bad.push(name+': '+s.label)}const g=GIVERS.find(g=>g.room===name);if(g&&![...Array(121)].some((_,i)=>seen.has(key(g.at[0]+(i%11-5)*.25,g.at[1]+(Math.floor(i/11)-5)*.25))))bad.push(name+' padrone')}ok('interni raggiungibili',!bad.length,bad)
+ const V=places.find(p=>p.name==='Attico Vela');ok('attico chiuso agli estranei',!welcome({},{},V.name)&&welcome({work:{elena:1}},{},V.name)&&welcome({},{},'Casa tua'))}
 // chi ha la borsa scappa davvero, e si arrende se punti l'arma
 {const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=12.8;d.z=-60;const o={x:12.8,z:-70,a:0,walk:0,down:0,hp:2,fire:0,reload:1,prey:true};d.actors=[o];for(let i=0;i<120*4;i++)d.updateActors(1/120);const far=Math.hypot(o.x-d.x,o.z-d.z);d.x=o.x;d.z=o.z+8;d.armed=3;d.updateActors(1/120);ok('scippo: scappa e si arrende',far>18&&o.hands,far.toFixed(1))}
 // sparatoria vera: tre nemici avanzano, sparano e si possono abbattere

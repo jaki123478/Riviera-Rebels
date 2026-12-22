@@ -45,3 +45,16 @@ export function phone(){
  const g=new T.Group(),b=new T.Mesh(parts[0],parts[1]),s=new T.Mesh(parts[2],parts[3]),c=new T.Mesh(parts[4],parts[1])
  b.castShadow=true;s.position.z=.0046;c.position.set(.016,.053,-.0055);g.add(b,s,c);return g
 }
+let gymParts=null
+const gymMat=()=>gymParts??={bar:new T.MeshStandardMaterial({color:0xb8bdc4,metalness:1,roughness:.28}),plate:new T.MeshStandardMaterial({color:0x17181b,roughness:.6}),ring:new T.MeshStandardMaterial({color:0xb3262e,roughness:.55})}
+const rod=(r,l,m,x=0)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,l,24),m);o.rotation.z=Math.PI/2;o.position.x=x;o.castShadow=true;return o}
+/** bilanciere da palestra, lungo l'asse x */
+export function barbell(){const g=new T.Group(),m=gymMat();g.add(rod(.014,2.05,m.bar));for(const s of [-1,1])g.add(rod(.21,.045,m.plate,s*.78),rod(.17,.035,m.ring,s*.83),rod(.12,.03,m.plate,s*.87),rod(.026,.2,m.bar,s*.93));return g}
+/** manubrio da una mano, lungo l'asse x */
+export function dumbbell(){const g=new T.Group(),m=gymMat();g.add(rod(.014,.2,m.bar));for(const s of [-1,1])g.add(rod(.062,.06,m.plate,s*.1),rod(.048,.03,m.plate,s*.145));return g}
+/** calice di vino per i brindisi */
+export function wine(){
+ const g=new T.Group(),gl=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.04,transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false}),red=new T.MeshStandardMaterial({color:0x5a0f1c,roughness:.2})
+ const cup=new T.Mesh(new T.LatheGeometry([[.004,0],[.026,.012],[.038,.038],[.036,.07],[.03,.095]].map(p=>new T.Vector2(...p)),28),gl),liq=new T.Mesh(new T.LatheGeometry([[0,.006],[.023,.014],[.0355,.038],[.0355,.05],[0,.05]].map(p=>new T.Vector2(...p)),28),red),stem=new T.Mesh(new T.CylinderGeometry(.0035,.0035,.085,10),gl),foot=new T.Mesh(new T.CylinderGeometry(.032,.034,.003,28),gl)
+ stem.position.y=-.042;foot.position.y=-.085;g.add(liq,cup,stem,foot);g.traverse(o=>o.castShadow=o===liq);return g
+}

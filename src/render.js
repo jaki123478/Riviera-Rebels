@@ -506,7 +506,7 @@ export function engine(canvas){
     ;(sim.actors||[]).forEach((o,i)=>{
      const list=cast[o.skin]??=[];let m=list.find(m=>!castUsed.includes(m));if(!m){m=human(null,1,o.skin);business.add(m.root);list.push(m)}
      castUsed.push(m);m.root.visible=true;m.style.gun=o.gun||'nove';m.style.fall=o.down>0?1:0;m.style.hands=o.hands&&!(o.down>0)?1:0
-     m.style.armed=o.foe?1:0;m.style.aim=o.foe&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
+     m.style.sit=o.sit?1:0;m.style.seat=.47;m.style.eat=o.glass?2:0;m.style.armed=o.foe?1:0;m.style.aim=o.foe&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
      if(o.letter&&o.contact&&!sim.story){const s=letterOf(o.letter,o.color);s.visible=true;s.position.set(o.x,ground(o.x,o.z)+2.3+Math.sin(time*2.4)*.05,o.z)}
      if(o.bag){const y=ground(o.x,o.z),fall=o.down>0||o.hands;brief.visible=true;brief.position.set(o.x+Math.cos(o.a)*(fall?.6:.3),y+(fall?.18:.66),o.z+Math.sin(o.a)*(fall?.6:.3));brief.rotation.y=-o.a}
@@ -579,8 +579,12 @@ export function engine(canvas){
   pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0
   if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
   else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
+  // muscoli del protagonista: crescono con l'allenamento
+  {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:0;avatar.style.seat=act?.kind==='bench'?.5:.47;avatar.style.lift=act&&act.kind!=='relax'&&act.kind!=='toast'?act.kind:null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   if(foot){
-   if(!doorOn)
+   if(!doorOn&&!act)
    {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)

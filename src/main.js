@@ -16,9 +16,10 @@ import {Share,COURSES} from './share.js'
 import {weather} from './light.js'
 import {STREET,HEROES,isWoman} from './people.js'
 import {fresh,places,jobs,models,cr,nearest,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
-import {GIVERS,giver,known,meet,giverCall,job} from './givers.js'
+import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
-import {MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards,fitness} from './rooms.js'
+import {MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
+import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
 import {connect,lan} from './lan.js'
 import {friends} from './friends.js'
@@ -279,7 +280,10 @@ function useSpot(q){
  const place=places[sim.inside]
  // l'attico si usa solo dopo averlo comprato
  if(place?.type==='loft'&&!data.shops.includes(shop)){desk='deed';show('store');return}
+ if(place?.type==='suite'&&!welcome(data,sim,place.name)){sim.tell('SEI OSPITE · PRIMA PARLA CON IL PADRONE DI CASA',2.6);return}
+ const pose=()=>{const [d,w,f]=q.on,[x,z]=inPlace(place,d,w);return {x,z,a:f==='+'?Math.PI:f==='-'?0:(f==='F')===(place.dir>0)?Math.PI/2:-Math.PI/2}}
  switch(q.act){
+ case 'relax':case 'toast':sim.act={kind:q.act,...pose(),t:0,dur:q.act==='relax'?6:4.5};if(q.act==='relax')sim.hp=Math.min(100,sim.hp+20);else sound.effect('eat');break
  case 'bay':{
   const i=sim.bays[q.bay];if(i==null){sim.tell('POSTO VUOTO · I MEZZI SI COMPRANO DA RIVA MOTORS',2.6);break}
   if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}
@@ -289,23 +293,29 @@ function useSpot(q){
  case 'shuffle':if(data.owned.length<5)sim.tell('I TUOI MEZZI SONO GIÀ TUTTI QUI',2);else{bayShift+=3;sound.effect('click')}break
  case 'sleep':
   if(sim.stars){sim.tell('NON PUOI DORMIRE CON LA POLIZIA ADDOSSO',2.4);break}
-  nap();pass(8);sim.hp=100;save();sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3);break
- case 'snack':sim.hp=100;sim.tell('SALUTE AL MASSIMO',2);sound.effect('lap');break
+  nap();pass(8);sim.hp=100;bodyOf(data).energia=100;sim.did={act:'sleep'};save();sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3);break
+ case 'snack':sim.hp=100;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+50);sim.tell('SALUTE AL MASSIMO',2);sound.effect('lap');break
  case 'heal':
   if(sim.hp>=100){sim.tell('STAI GIÀ BENE',2);break}
   if(pay(150)){sim.hp=100;sim.tell('CURATO · -150 CR',2.4);sound.effect('lap');save()}break
  case 'drink':if(pay(40)){sim.hp=Math.min(100,sim.hp+25);sim.nitro=1;sim.tell('ENERGIA! · SALUTE +25 · NITRO PIENO',2.4);sound.effect('lap');save()}break
  case 'punch':action('hitPed');break
  case 'train':
-  if((data.fit||0)>=5){sim.tell('SEI GIÀ AL MASSIMO DELLA FORMA',2.4);break}
-  if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}
-  if(pay(60)){nap();pass(1);grow()}break
+  {const pays=place.type==='gym'&&!sim.story;if(pays&&data.credits<20){sim.tell('SERVONO 20 CR',2);break}
+  const no=liftStart(sim,data,q.move,pose());if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
  case 'store':desk=q.desk||places[shop].type;show('store');break
  case 'legacy':desk='';show('store');break
  default:desk=q.act;show('store')
  }
 }
-function grow(){data.fit=Math.min(5,(data.fit||0)+1);sim.fit=fitness(data);sim.tell('FORMA FISICA '+data.fit+'/5 · CORRI PIÙ VELOCE',3);sound.effect('lap');save()}
+/** una ripetizione: il tempo giusto fa crescere i muscoli */
+function liftHit(){const kind=sim.act.kind,r=liftBeat(sim,data);if(!r)return;sound.effect(r==='no'?'crash':'click');if(r==='fine')liftDone(kind)}
+function liftDone(kind){
+ Object.assign(sim,effects(data));const b=bodyOf(data),n=sim.did?.reps||0,z=ZONES.filter(([k])=>MOVES[kind].gain[k]).map(([k,l])=>l.toUpperCase()+' '+Math.round(b[k])).join(' · ')
+ sim.tell(n+' RIPETIZIONI · '+z,3.2);sound.effect(n>=REPS?'finish':'lap');save()
+}
+function liftStop(){const kind=sim.act.kind;if(!MOVES[kind]){sim.act=null;return}if(liftEnd(sim,data))liftDone(kind)}
+const bodyHtml=()=>{const b=bodyOf(data);return ZONES.map(([k,l])=>'<div class="stat"><span>'+l+'</span><i style="--v:'+b[k]+'%"></i><em>'+Math.round(b[k])+'</em></div>').join('')+'<div class="stat en"><span>Energia</span><i style="--v:'+b.energia+'%"></i><em>'+Math.round(b.energia)+'</em></div>'}
 /** una giocata al tavolo aperto */
 function gamble(){
  if(data.credits<bet){luck='Crediti insufficienti.';return}
@@ -321,7 +331,7 @@ function start(track){
  run=track
  sim=track?new Race(track,mode,prefs.level,sound.effect):new Drive(sound.effect)
  sim.spec=models[data.chosen]
- if(!track){sim.arms=data.arms;sim.fit=fitness(data);sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
+ if(!track){sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false;carry=0
  show('drive')
  if(track)sound.effect('tick')
@@ -349,7 +359,7 @@ function action(id,dir=1){
   new Share(sim,{send:m=>window.phoneNet.send(m),me:()=>window.phoneNet.me(),nick:()=>prefs.nick&&prefs.nick!=='Pilota 07'?prefs.nick:'Pilota '+(window.phoneNet.me()+1),env:{get:()=>[Math.round(dayClock.t*1e4)/1e4,Math.round(weather.rain*100)/100,weather.want,Math.round(weather.left),season.now],set([t,rain,want,left,se]){if(Math.abs(dayClock.t-t)>.002)dayClock.t=t;weather.rain=rain;weather.want=want;weather.left=left+3;sim.sharedSeason=se}}})
   crew.open();break
  case 'invite':keys.clear();held.clear();crew.open();break
- case 'exitcar':interact(sim);app.center();hintUntil=sim.time+5;break
+ case 'exitcar':if(sim.act){liftStop();break}interact(sim);app.center();hintUntil=sim.time+5;break
  case 'talkPed':{
   const ped=nearestPed(sim)
   if(ped)chat.open(ped)
@@ -360,14 +370,14 @@ function action(id,dir=1){
   sim.punch=.45
   if(spotHere(sim)?.act==='punch'){
    // al sacco: ogni 20 colpi si migliora
-   sim.bagHit=1;sound.effect('crash');data.bag=(data.bag||0)+1;if(data.bag%20)sim.tell('COLPI '+data.bag%20+' / 20',1.2);else if((data.fit||0)<5)grow()
+   sim.bagHit=1;sound.effect('crash');data.bag=(data.bag||0)+1;{const b=bodyOf(data);if(b.energia<2){sim.tell('SEI SFINITO · MANGIA O DORMI',2);break}b.energia-=.6;grow(b,{braccia:.22,fiato:.22});if(data.bag%20)sim.tell('COLPI '+data.bag%20+' / 20',1.2);else{Object.assign(sim,effects(data));sim.tell('BRACCIA '+Math.round(b.braccia)+' · FIATO '+Math.round(b.fiato),2.4);sound.effect('lap');save()}}
    break
   }
   const ped=nearestPed(sim)
   if(ped){
    ped.scared=4.5
    const dx=ped.x-sim.x,dz=ped.z-sim.z,l=Math.hypot(dx,dz)||1
-   ped.a=Math.atan2(dx,-dz);if(!ped.down){ped.down=3.2;ped.kx=dx/l*3.4;ped.kz=dz/l*3.4;ped.up=1.3;ped.y=.02}
+   ped.a=Math.atan2(dx,-dz);if(!ped.down){const pw=1+(sim.power||0)*.9;ped.down=3.2*pw;ped.kx=dx/l*3.4*pw;ped.kz=dz/l*3.4*pw;ped.up=1.3;ped.y=.02}
    sound.effect('crash')
    // Una spinta non basta per la polizia: arriva solo con spari, investimenti, omicidi e rapine
   }else sound.effect('focus')
@@ -393,7 +403,10 @@ function action(id,dir=1){
   if(need<1){sim.tell('SERBATOIO GIÀ PIENO');break}
   if(data.credits<bill){sim.tell('SERVONO '+cr(bill));break}
   data.credits-=bill;sim.fuel=100;sim.tell('PIENO FATTO · -'+cr(bill),2.4);sound.effect('lap');save();break}
+ case 'liftHit':if(sim?.act)liftHit();break
+ case 'liftStop':if(sim?.act)liftStop();break
  case 'open':
+  if(sim?.act){liftHit();break}
   if(!run&&nearStation(sim)>=0){action('refuel');break}
   // chi hai davanti viene prima del negozio, se non sei già dentro
   if(sim.parked&&sim.inside<0&&nearestPed(sim)&&!spotHere(sim)){action('talkPed');break}
@@ -410,7 +423,7 @@ function action(id,dir=1){
   item=mod(item+dir,shop===0?models.length:shop===6?armList.length:shop===1?jobs.length:3);show('store','item');break
  case 'eat0':case 'eat1':case 'eat2':case 'eat3':case 'eat4':case 'eat5':{
   const r=buyFood(data,MENU[desk]?.[id[3]],sim.hp);if(!r.text)break
-  sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;if(r.eat){sim.eating=3;sound.effect('eat')}else sound.effect('cash');save()}
+  sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(r.eat){sim.eating=3;sound.effect('eat')}else sound.effect('cash');save()}
   show('store',id);break}
  case 'wear':{
   const L=OUTFITS.map((o,i)=>i).filter(i=>desk==='fashion'||data.outfits.includes(i)),i=L[mod(item,L.length)]
@@ -601,6 +614,7 @@ document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
  if(k==='F11'){e.preventDefault();action('full');return}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))e.preventDefault()
  if(e.repeat)return
+ if(screen==='drive'&&sim?.act&&!run){if(['Space','Enter','KeyF'].includes(k))action('liftHit');else if(['KeyE','Escape','KeyW','KeyA','KeyS','KeyD'].includes(k))action('liftStop');return}
  keys.add(k)
  if(k==='Tab'&&(!run&&screen==='drive'||screen==='map')){
   e.preventDefault();action(screen==='map'?'resume':'map')
@@ -959,6 +973,9 @@ function cityHud(){
   c.hidden=false;creditsOff=sim.time+30
  }
  if(!$('#credits').hidden&&(sim.time>creditsOff||keys.has('Enter')||keys.has('Escape'))){$('#credits').hidden=true;sim.credits=false}
+ {const a=sim.act,m=a&&MOVES[a.kind],e=$('#lift');e.hidden=!m
+  if(m){const [l,h]=liftZone(a),key=a.kind+a.reps+a.miss+a.reps;if(e.now!==key){e.now=key;e.innerHTML='<b>'+m.name+'</b><span>'+a.reps+' / '+REPS+(a.miss?' <u>'+'✕'.repeat(a.miss)+'</u>':'')+'</span><div class="bar"><i style="left:'+l*100+'%;width:'+(h-l)*100+'%"></i><s></s></div><div class="stats">'+bodyHtml()+'</div><small>'+(padActive?'↑ spingi · RB basta':'SPAZIO nella zona verde · E smetti')+'</small><button data-act="liftHit">Spingi</button><button data-act="liftStop">Basta</button>'}
+   const s=e.querySelector('s');s.style.left=a.cur*100+'%';e.classList.toggle('good',a.flash>.3);e.classList.toggle('bad',a.flash<-.3)}else e.now=''}
  {const q=sim.share,safe=t=>String(t).replace(/[<>&]/g,'')
   setHtml('#netchat',q?.players.length?q.chat.map(c=>'<p style="opacity:'+Math.min(1,c.t/2).toFixed(1)+'"><b>'+safe(c.who)+'</b> '+safe(c.text)+'</p>').join('')+(q.invite?'<p class="ask"><b>'+safe(q.invite.nick)+'</b> lancia una gara: '+COURSES[q.invite.c].name+' · <kbd>Y</kbd> partecipa ('+Math.ceil(q.invite.t)+')</p>':''):'')
   setHtml('#standing',q?.race?(q.race.count>0?'<em>'+Math.ceil(q.race.count)+'</em>':'')+q.rank().map((n,i)=>'<p'+(n===q.me()?' class="you"':'')+'><b>'+(i+1)+'°</b> '+safe(n===q.me()?q.nick():q.guest(n).nick)+(q.race.done[n]!=null?' · '+q.race.done[n].toFixed(1)+' s':'')+'</p>').join(''):'')}
@@ -988,7 +1005,7 @@ function step(dt){
     const n=Math.ceil(wait);wait=Math.max(0,wait-frame)
     if(n!==Math.ceil(wait))sound.effect(wait?'tick':'go')
    }else{
-    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0?{}:cmd)
+    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
      progress(sim,frame,data,save)
@@ -1073,7 +1090,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();$('#loa
 
 
 // ===== Telefono (freccia su del pad o tasto P): avatar, chiamate tra giocatori, fotocamera e social "Rivagram" =====
-const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0']]
+const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0'],['Fisico','body','💪','#c2453d']]
 /** compare 'Riceve' nella schermata bloccata finché non rispondi: {id,plan,left} */
 let ringing=null,ringIn=25,ringSound=0,delivery=0
 const badge=()=>(data.msgs||[]).filter(m=>!m.seen).length
@@ -1170,6 +1187,7 @@ function closePhone(){if(call?.npc)call=null;document.getElementById('phone')?.c
 function items(){
  if(phoneView==='home')return phoneApps.map(a=>a[0])
  if(phoneView==='contacts')return [...CONTACTS.map(c=>c.name),'📡 Amico online','◀ Indietro']
+ if(phoneView==='body')return ['◀ Indietro']
  if(phoneView==='jobs')return [...jobList().map(j=>j.label),'◀ Indietro']
  if(phoneView==='call'&&call?.npc)return call.giver?['✅ Sto arrivando','❌ Più tardi']:call.errand?['✅ Accetto · '+cr(call.errand.pay),'❌ Non posso']:['❌ Riaggancia']
  if(phoneView==='bag')return [...(data.food||[]).map(q=>q[0]+' · salute +'+q[1]),'◀ Indietro']
@@ -1187,6 +1205,7 @@ function phoneDraw(){
  if(phoneView==='home'){
   html='<div class="hi"><b>'+String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')+'</b><span>'+(weather.rain>.3?season.now===3?'🌨️ Neve':'🌧️ Pioggia':dayClock.t<.25||dayClock.t>.8?'🌙 Sereno':'☀️ Sereno')+' · Riva Nova</span><em>'+cr(data.credits)+' · Salute '+Math.ceil(sim?.hp??100)+'%'+(sim?.stars?' · '+'★'.repeat(sim.stars):'')+'</em></div>'
  }else if(phoneView==='contacts')html='<b>Rubrica</b>'
+ else if(phoneView==='body')html='<b>Fisico</b><div class="stats">'+bodyHtml()+'</div><div class="info">Gambe e fiato: corri più veloce. Petto: incassi meglio. Braccia: pugni più forti.</div>'
  else if(phoneView==='jobs')html='<b>Lavori</b><div class="info">'+(sim.story?'In corso: '+sim.story.m.title:'Chi ti cerca adesso. Scegli e segui il navigatore.')+'</div>'
  else if(phoneView==='call'&&call?.npc){
   const c=contact(call.id),sec=Math.floor((Date.now()-call.t0)/1000);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+'</div>'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')
@@ -1225,6 +1244,7 @@ function phoneDo(){
  if(phoneView==='home'){
   const a=phoneApps[phoneSel][1];phoneSel=0
   if(a==='msgs')(data.msgs||[]).forEach(m=>m.seen=1)
+  if(a==='body'){phoneView='body';return phoneDraw()}
   if(a==='job'&&sim.story){closePhone();return sim.tell(sim.task.toUpperCase(),2.5)}
   if(a==='job'){phoneView='jobs';return phoneDraw()}
   if(['contacts','msgs','bag','bank','taxi','sky','news','cam','social'].includes(a)){phoneView=a;feedSel=0;return phoneDraw()}
@@ -1233,6 +1253,7 @@ function phoneDo(){
   else if(a==='radio')action('radioNext')
   return
  }
+ if(phoneView==='body')return phoneBack()
  if(phoneView==='jobs'){const j=jobList()[phoneSel];if(!j)return phoneBack();if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
  if(phoneView==='contacts'){if(label.startsWith('📡')){phoneView='call';phoneSel=0;return phoneDraw()}dial(CONTACTS[phoneSel].id);return phoneDraw()}
  if(phoneView==='bag'){const r=eatFood(data,phoneSel,sim.hp);sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;sim.eating=3;sound.effect('eat');save();closePhone()}return phoneDraw()}

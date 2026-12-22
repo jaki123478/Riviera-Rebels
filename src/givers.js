@@ -1,7 +1,12 @@
 // Chi ti dà lavoro in giro per la città: ognuno ha la sua lettera sulla mappa, il suo mestiere e quattro missioni. Solo dati e logica.
-// Passi in più rispetto alla storia: want = ruba quel modello d'auto, take = prendi degli oggetti a piedi, snatch = togli la borsa a chi scappa, back = torna da chi ti ha mandato.
+// Chi ha `room` ti riceve nel suo attico: dopo la prima missione la casa resta aperta per te.
+// Passi in più rispetto alla storia: want = ruba quel modello d'auto, take = prendi degli oggetti a piedi, snatch = togli la borsa a chi scappa, back = torna da chi ti ha mandato,
+// do = fai una cosa in quel posto (train con move e ripetizioni minime, relax, toast, sleep).
 import {FLEET} from './crash.js'
+import {ROOMS,placeOf,at} from './rooms.js'
 const D=124
+/** punto dentro la casa di chi ti ospita */
+const home=(name,d,w)=>at(placeOf(ROOMS.find(r=>r.name===name),D),d,w)
 export const GIVERS=[
  {id:'rocco',name:'Rocco',letter:'R',color:'#ff7a2e',skin:'male_adult_20',at:[-12.8,14],role:'Auto rubate',
   call:'Sono Rocco. Ho un cliente che vuole un\'auto precisa, e tu hai le mani giuste. Vieni davanti a Riva Motors.',
@@ -57,12 +62,47 @@ export const GIVERS=[
    {title:'Il furgone',reward:3900,intro:[['Il Greco','Per il colpo serve un furgone. Bianco, anonimo, uno Sprinter.'],['Il Greco','Dopo passa a prendere l\'attrezzatura.']],
     steps:[{want:['sprinter'],text:'Ruba un furgone'},{lose:true,text:'Semina la polizia'},{take:[[-5*D+12.8,100],[-5*D+12.8,108]],text:'Carica l\'attrezzatura'},{back:true,text:'Torna dal Greco'}],end:[['Il Greco','Furgone, trapano, borsoni. Ci siamo quasi.']]},
    {title:'Colpo al Casinò',reward:15000,intro:[['Il Greco','Il Casinò Stella. Il tavolo più grande della città.'],['Il Greco','Tieni sotto tiro il cassiere finché il borsone è pieno. Poi sparisci: arriverà mezza questura.'],['Tu','E la tua parte?'],['Il Greco','L\'ho già tolta.']],
-    steps:[{rob:12,text:'Rapina il Casinò Stella'},{lose:true,text:'Semina la polizia (cambia auto!)'},{go:[-6*D-5,153],text:'Vai al rifugio: Club Aurora'}],end:[['Il Greco','Vent\'anni che aspetto questa telefonata. Bravo.']]}]}
+    steps:[{rob:12,text:'Rapina il Casinò Stella'},{lose:true,text:'Semina la polizia (cambia auto!)'},{go:[-6*D-5,153],text:'Vai al rifugio: Club Aurora'}],end:[['Il Greco','Vent\'anni che aspetto questa telefonata. Bravo.']]}]},
+ {id:'max',name:'Max',letter:'M',color:'#ff5a5a',skin:'sports_male_03',at:[-235.2,181],role:'Allenatore · Palestra Ferro',
+  call:'Sono Max, della Palestra Ferro. Ti ho visto correre: sembravi un frigorifero in discesa. Passa, ci lavoriamo.',
+  jobs:[
+   {title:'Prima scheda',reward:800,intro:[['Max','Ehi, tu! Con quelle braccia apri al massimo una lattina.'],['Max','Entra. Panca e manubri, dieci ripetizioni ciascuno. Tempo, non fretta.']],
+    steps:[{do:'train',move:'bench',room:'Palestra Ferro',reps:6,text:'Fai una serie di panca (almeno 6)'},{do:'train',move:'curl',room:'Palestra Ferro',reps:6,text:'Fai una serie coi manubri (almeno 6)'}],end:[['Max','Domani ti fa male tutto. Vuol dire che funziona.']]},
+   {title:'Giorno di gambe',reward:1300,intro:[['Max','Oggi gambe. Tutti trovano una scusa, oggi. Tu no.'],['Max','Squat, tapis roulant, poi un giro dell\'isolato di corsa.']],
+    steps:[{do:'train',move:'squat',room:'Palestra Ferro',reps:6,text:'Fai una serie di squat (almeno 6)'},{do:'train',move:'tapis',room:'Palestra Ferro',reps:6,text:'Corri sul tapis roulant (almeno 6)'},{race:[[-235.2,235],[-140,235],[-111.2,180]],sec:60,foot:true,r:6,text:'Fai il giro di corsa, a piedi'}],end:[['Max','Se domani scendi le scale all\'indietro, tranquillo: è normale.']]},
+   {title:'Il ladro di spogliatoi',reward:2100,intro:[['Max','Uno svuota gli armadietti dei miei ragazzi. Oggi si è preso la borsa con gli incassi.'],['Max','È ancora qui in giro. Vediamo se le gambe servono a qualcosa.']],
+    steps:[{snatch:[-235.2,250],skin:'male_adult_13',who:'Ladro',text:'Riprendi la borsa della palestra'},{lose:true,text:'Semina la polizia'},{back:true,text:'Riporta la borsa a Max'}],end:[['Max','Ripreso di corsa. Un mese gratis, te lo sei guadagnato.']]},
+   {title:'La gara di forza',reward:4000,intro:[['Max','Sabato c\'è la gara. Il campione in carica fa nove su dieci in tutto.'],['Max','Tu devi fare almeno nove. In tutto.']],
+    steps:[{do:'train',move:'bench',room:'Palestra Ferro',reps:9,text:'Panca: almeno 9 ripetizioni'},{do:'train',move:'squat',room:'Palestra Ferro',reps:9,text:'Squat: almeno 9 ripetizioni'},{do:'train',move:'curl',room:'Palestra Ferro',reps:9,text:'Manubri: almeno 9 ripetizioni'}],end:[['Max','Nuovo campione della Palestra Ferro. E chi l\'avrebbe detto, quel giorno.']]}]},
+ {id:'elena',name:'Elena',letter:'E',color:'#5fd0e0',skin:'female_party_02',room:'Attico Vela',at:home('Attico Vela',6.2,1.6),role:'Attico Vela · ti ospita',
+  call:'Sono Elena. Do una serata tranquilla nel mio attico e mi serve qualcuno di fidato. Sali: Attico Vela.',
+  jobs:[
+   {title:'Invito all\'Attico Vela',reward:1500,intro:[['Elena','Eccoti! Fai come a casa tua: divano, vista, palestra.'],['Elena','Prima ci sediamo un momento. Poi brindiamo. Poi, forse, ti chiedo un favore.']],
+    steps:[{do:'relax',room:'Attico Vela',text:'Siediti sul divano con Elena',say:[['Elena','Mettiti comodo. Da qui i guai sembrano piccoli.']]},{do:'toast',room:'Attico Vela',text:'Brinda al bancone'},{take:[[-4*D-12.8,-168],[-4*D-12.8,-163]],text:'Porta su le due casse lasciate in strada'},{back:true,text:'Torna da Elena'}],end:[['Elena','Sei gentile. La porta è aperta quando vuoi: letto, frigo e pesi compresi.']]},
+   {title:'Ospite per la notte',reward:2800,intro:[['Elena','C\'è gente sotto casa che non mi piace. Non guardare subito.'],['Elena','Mandali via, e stanotte resta qui: la camera è tua.']],
+    steps:[{foes:3,at:[-4*D-12.8,-215],say:[['Sconosciuto','L\'attico è al buio? Aspettiamo che esca.']],text:'Manda via gli uomini sotto casa'},{lose:true,text:'Semina la polizia'},{do:'sleep',room:'Attico Vela',text:'Dormi nell\'attico di Elena'}],end:[['Elena','Buongiorno. Caffè? Ho dormito benissimo, per la prima volta da un mese.']]},
+   {title:'Personal trainer',reward:1600,intro:[['Elena','Ho una palestra intera in salotto e la uso per appendere le borse.'],['Elena','Fammi vedere come si fa. Io guardo. È già faticoso.']],
+    steps:[{do:'train',move:'curl',room:'Attico Vela',reps:7,text:'Manubri: almeno 7 ripetizioni'},{do:'train',move:'squat',room:'Attico Vela',reps:7,text:'Squat: almeno 7 ripetizioni'},{do:'toast',room:'Attico Vela',text:'Brinda alla salute'}],end:[['Elena','Domani comincio. Lo dico ogni volta, ma domani comincio.']]},
+   {title:'La collana di famiglia',reward:4200,intro:[['Elena','Alla festa di ieri mi hanno preso la collana di mia nonna. So chi è stato.'],['Elena','Cammina in centro con la valigetta, convinto che io non me ne sia accorta.']],
+    steps:[{snatch:[-3*D-12.8,-20],skin:'business_male_04',text:'Riprendi la collana'},{lose:true,text:'Semina la polizia'},{back:true,text:'Riporta la collana a Elena'},{do:'relax',room:'Attico Vela',text:'Riposati sul divano'}],end:[['Elena','Mia nonna ti avrebbe adorato. E ti avrebbe fatto mangiare.']]}]},
+ {id:'tommaso',name:'Tommaso',letter:'T',color:'#e6b04a',skin:'male_adult_19',room:'Attico Miramonti',at:home('Attico Miramonti',6.2,-1.6),role:'Attico Miramonti · ti ospita',
+  call:'Tommaso, piacere. Organizzo feste che il giorno dopo nessuno ricorda. Vieni all\'Attico Miramonti, ho bisogno di te.',
+  jobs:[
+   {title:'Festa privata',reward:1700,intro:[['Tommaso','Benvenuto al Miramonti! Stasera festa, e il bar è vuoto. Una tragedia.'],['Tommaso','Al Club Aurora hanno messo da parte tre casse per me. Con o senza scontrino.']],
+    steps:[{take:[[-6*D+12.8,136],[-6*D+12.8,141],[-6*D+12.8,146]],text:'Prendi le casse al Club Aurora'},{lose:true,text:'Semina la polizia'},{back:true,text:'Torna all\'attico'},{do:'toast',room:'Attico Miramonti',text:'Apri la prima bottiglia'}],end:[['Tommaso','Alla salute! Da oggi sei di casa: entra quando ti pare.']]},
+   {title:'La scommessa',reward:2400,intro:[['Tommaso','Ho scommesso con un amico che tu alzi più di lui.'],['Tu','E lui chi è?'],['Tommaso','Un ex pugile. Non pensarci. Otto ripetizioni e siamo ricchi.']],
+    steps:[{do:'train',move:'bench',room:'Attico Miramonti',reps:8,text:'Panca: almeno 8 ripetizioni'},{do:'train',move:'tapis',room:'Attico Miramonti',reps:8,text:'Tapis roulant: almeno 8'}],end:[['Tommaso','Dovevi vedere la sua faccia! Ecco la tua parte.']]},
+   {title:'Il paparazzo',reward:3100,intro:[['Tommaso','Un fotografo ha scatti della festa. E alla festa c\'era mezza giunta comunale.'],['Tommaso','Mi serve la sua borsa. Le foto, intendo. Ma sono nella borsa.']],
+    steps:[{snatch:[-4*D-12.8,100],skin:'male_adult_10',who:'Fotografo',text:'Prendi la borsa al fotografo'},{lose:true,text:'Semina la polizia'},{back:true,text:'Porta le foto a Tommaso'},{do:'relax',room:'Attico Miramonti',text:'Guardatele sul divano'}],end:[['Tommaso','In questa sono venuto benissimo. Questa la tengo.']]},
+   {title:'Sfratto',reward:6200,intro:[['Tommaso','Il vecchio proprietario rivuole l\'attico. E non manda l\'avvocato.'],['Tommaso','Arrivano adesso. Resti? Ti prego, resti.']],
+    steps:[{foes:4,at:[-5*D+12.8,215],say:[['Picchiatore','Fuori tutti! Si cambia inquilino!']],text:'Difendi l\'attico'},{foes:3,at:[-5*D+12.8,165],text:'Ferma la seconda ondata'},{lose:true,text:'Semina la polizia'},{do:'sleep',room:'Attico Miramonti',text:'Dormi all\'attico, sei al sicuro'}],end:[['Tommaso','Ho cambiato la serratura. E questa è la tua chiave.']]}]}
 ]
 export const giver=id=>GIVERS.find(g=>g.id===id)
 /** Rocco e Lina sono già in giro; gli altri compaiono quando ti telefonano */
-export const known=(data,id)=>id==='rocco'||id==='lina'||!!data.met?.includes(id)
+export const known=(data,id)=>id==='rocco'||id==='lina'||id==='max'||!!data.met?.includes(id)
 export const meet=(data,id)=>{if(!known(data,id))(data.met??=[]).push(id)}
+/** Sei il benvenuto in questa casa? Sì dopo la prima missione, o mentre lavori per chi ci abita */
+export const welcome=(data,s,name)=>{const g=GIVERS.find(g=>g.room===name);return !g||(data.work?.[g.id]||0)>0||s.story?.m.giver===g.id}
 /** Missione che ha da darti adesso. Finite le quattro ricomincia, pagando un po' meno */
 export function job(g,data){
  const n=data.work?.[g.id]||0,m=g.jobs[n%g.jobs.length],again=n>=g.jobs.length
