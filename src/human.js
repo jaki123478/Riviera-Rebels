@@ -4,7 +4,8 @@ import * as T from 'three'
 import {helmet} from './helmet.js'
 import {glb as loader} from './draco.js'
 import {bought} from './mani.js'
-import {pistol,phone,bag,bite,BARREL,barbell,dumbbell,wine} from './handheld.js'
+import {pistol,phone,bag,bite,BARREL,barbell,dumbbell,wine,cosa} from './handheld.js'
+import {mano} from './gesti.js'
 import {ground} from './solid.js'
 import {gait} from './passo.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
@@ -545,6 +546,27 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    cell.position.z-=.02*(1-now.ear);cell.position.y+=.04
   }
  }
+ // gesti quotidiani (gesti.js): la mano destra segue il percorso, l'oggetto sta tra le dita, la testa accompagna
+ let presa=null;const GQ=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],GB=['RightArm','RightForeArm','RightHand'],bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
+ function gesto(){
+  const g=style.gesto;if(!g){if(presa)presa.visible=false;return}
+  root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();if(B.Head){B.Head.getWorldPosition(tp).applyMatrix4(inv);bocca[0]=tp.x+.035;bocca[1]=tp.y+.005;bocca[2]=tp.z-.2}
+  const m=mano(g,bocca),{p,G}=m,k=m.bocca;GB.forEach((n,i)=>B[n]&&GQ[i].copy(B[n].quaternion))
+  limb('RightArm','RightForeArm','RightHand',[p[0]+root.position.x,p[1]+root.position.y,p[2]+root.position.z],POLO)
+  const tiene=G.cosa==='tazza'||G.cosa==='lattina'||G.cosa==='snack'||G.cosa==='panino'
+  point('RightHand','RightHandMiddle1',tiene?V3(.62-.35*k,.12+.35*k,-.75):G.cosa==='pistola'?V3(1,-.22,-.12):V3(1,-.05,-.3),1)
+  for(const f of ['Index','Middle','Ring','Pinky']){const h='RightHand'+f;point(h+1,h+2,tiene?V3(.35-.4*k,0,-1):G.cosa==='pistola'?V3(.3,-.9,-.35):V3(.85,-.25,-.55),1);point(h+2,h+3,tiene?V3(-.5,0,-.75):G.cosa==='pistola'?V3(-.8,-.5,-.3):V3(.55,-.4,-.8),1)}
+  if(m.peso<1)GB.forEach((n,i)=>{if(B[n]){B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))}})
+  if(k>.01)point('Neck','Head',G.beve?V3(-.12*k,1,0):V3(.2*k,1,0),k*.8);else if(G.guarda)point('Neck','Head',V3(.38,1,.06),m.peso*.8)
+  if(presa&&presa.tipo!==m.vista){front.remove(presa);presa=null}
+  if(m.vista&&!presa){presa=cosa(m.vista);presa.tipo=m.vista;front.add(presa)}
+  if(presa){presa.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHand.getWorldPosition(at).applyMatrix4(inv);(B.RightHandMiddle1||B.RightHand).getWorldPosition(mid).applyMatrix4(inv)
+   if(tiene){presa.position.copy(at).lerp(mid,1.05);presa.position.x-=.045;presa.position.y+=.01;presa.rotation.set(G.beve?.15+1.15*k:.5*k,0,0)}
+   else if(m.vista==='pistola'){presa.position.copy(at).lerp(mid,1);presa.position.y-=.004;presa.rotation.set(-.18,0,0)}
+   else{fw.copy(mid).sub(at).normalize();presa.position.copy(mid).addScaledVector(fw,.085);presa.position.y-=.008;presa.rotation.set(0,0,-.25)}}
+ }
+ /** dove sta nel mondo l'oggetto che ha in mano (per il tubo della pompa), o null */
+ const stretta=out=>presa?.visible?presa.localToWorld(out.set(0,-.012,.14)):null
  /** punto della bocca della pistola nel mondo, o null se non è in mano */
  function muzzle(out){return weapon?.visible?weapon.localToWorld(out.set(0,BARREL[weapon.kind][0],-BARREL[weapon.kind][1])):null}
  // front = dove guarda il busto: camminando di lato le gambe girano, petto e arma no
@@ -735,7 +757,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    if(L==='curl'){for(const [n,p] of [['l',at],['r',mid]]){if(!iron[n])root.add(iron[n]=dumbbell());iron[n].visible=true;iron[n].position.copy(p)}}
    else if(L!=='tapis'){if(!iron.b)root.add(iron.b=barbell());iron.b.visible=true;iron.b.position.copy(at).add(mid).multiplyScalar(.5);if(L==='squat')iron.b.position.z=Math.max(iron.b.position.z,.02)}
   }
-  hold();rider()
+  hold();gesto();rider()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
@@ -770,5 +792,5 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const y=wY.copy(foreUp.v).applyQuaternion(e.getWorldQuaternion(capR)).transformDirection(inv);y.addScaledVector(z,-y.dot(z)).normalize()
   wrist.o.quaternion.setFromRotationMatrix(wM.makeBasis(wX.crossVectors(y,z),y,z));wrist.o.position.copy(at).addScaledVector(z,POSTO).addScaledVector(wX,cuff.cx).addScaledVector(y,cuff.cy)
  }
- return {root,pose,style,muzzle,muscle}
+ return {root,pose,style,muzzle,muscle,stretta}
 }

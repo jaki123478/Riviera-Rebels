@@ -15,7 +15,7 @@ export function person(p,woman=false){
 const T={
  ciao:{gentile:['Ciao! Bella serata, vero?','Ehi, buona passeggiata!'],timido:['Ah… ciao.','Salve… vado di fretta, scusi.'],coraggioso:['Oh, chi si vede. Tutto a posto?','Ciao campione. Quella macchina è tua?'],sospettoso:['Ci conosciamo?','Mh. Buonasera.']},
  dove:{gentile:['Certo! Te lo segno sulla mappa.'],timido:['Credo sia… sì, da quella parte.'],coraggioso:['Facile, segui la strada.'],sospettoso:['Perché lo vuoi sapere? Vabbè, è di là.']},
- voci:{gentile:['Dicono che la Banca Riviera abbia il caveau pieno, stasera.','Al benzinaio sul lungomare non si fa mai la fila.'],timido:['Ho visto una pattuglia girare qui poco fa…','Meglio non stare in giro col buio.'],coraggioso:['Se semini la polizia, il bottino è tuo. Così dicono.','Al Garage 73 rifanno la vernice senza domande.'],sospettoso:['Io non so niente. E non ti ho detto niente.','C\'è chi guarda e chi chiama la polizia. Occhio.']},
+ voci:{gentile:['Dicono che la Banca Nazionale abbia il caveau pieno, stasera.','Al benzinaio sul lungomare non si fa mai la fila.'],timido:['Ho visto una pattuglia girare qui poco fa…','Meglio non stare in giro col buio.'],coraggioso:['Se semini la polizia, il bottino è tuo. Così dicono.','Al Garage 73 rifanno la vernice senza domande.'],sospettoso:['Io non so niente. E non ti ho detto niente.','C\'è chi guarda e chi chiama la polizia. Occhio.']},
  regalo:{gentile:['Ma grazie! Sei una brava persona.'],timido:['Per me? Oh… grazie davvero.'],coraggioso:['Non serviva, ma grazie.'],sospettoso:['Dov\'è la fregatura? …Grazie.']},
  ricercato:['Sei quello che cercano! Stammi lontano!','Non voglio guai con la polizia!']
 }

@@ -14,10 +14,10 @@ const COLONNE=[[-15.4,25.6],[5.05,25.6],[14.8,25.6]]
 export {COLONNE}
 /** stanza: d = 37,7 − Z, w = −X */
 const r=(X,Z,o)=>({d:FRONTE-Z,w:-X,...o}),q=(X,Z,f,m,s)=>[FRONTE-Z,-X,f,m,s]
-export const SALA={face:62-FRONTE,depth:FRONTE-FONDO,half:MEZZA,z:BANCA.z,uscita:[GIREVOLE.x,41],counter:[22.3,-3,6],clerk:'business_male_02',
+export const SALA={face:62-FRONTE,sosta:8,depth:FRONTE-FONDO,half:MEZZA,z:BANCA.z,uscita:[GIREVOLE.x,41],counter:[22.3,-3,6],clerk:'business_male_02',
  // '+' guarda verso −X, '-' verso +X, 'P' verso la strada, 'F' verso il fondo
- people:[q(2.35,24.9,'+','business_female_01',0),q(8.2,15,'P','female_adult_05',0),q(10.6,33.2,'+','female_adult_17',1),q(14.4,33.2,'+','business_male_02',1),q(-.6,16.9,'P','business_female_01',1),
-  q(-.6,19.3,'F','female_adult_03',1),q(-2.6,19.9,'F','male_adult_14',0),q(6.4,33.9,'+','male_adult_04',1),q(8.3,28.6,'+','male_adult_08',0),q(6.1,17.4,'F','female_adult_08',0)],
+ people:[q(2.35,24.9,'+','business_female_01',0),q(8.2,15,'P','female_adult_05',0),q(10.6,33.2,'+','female_adult_17',1),q(14.4,33.2,'+','business_male_02',1),q(-11.2,19.4,'P','business_female_01',1),
+  q(-11.2,21.7,'F','female_adult_03',1),q(-3.4,21.2,'F','male_adult_14',0),q(6.4,33.9,'+','male_adult_04',1),q(8.3,28.6,'+','male_adult_08',0),q(6.1,17.4,'F','female_adult_08',0)],
  spots:[...BANCOMAT.slice(0,2).map(([X,Z])=>r(X-1.02,Z,{act:'atm',label:'Usa il bancomat'})),r(-.55,25.6,{act:'legacy',label:'Accoglienza · conto e carta'}),r(3,17.5,{act:'legacy',label:'Sportello · versa, preleva'}),r(8.2,17.5,{act:'legacy',label:'Sportello · versa, preleva'}),
   r(-17.2,22,{act:'caveau',label:'Caveau'})]}
 /** ostacoli: add(X,Z,mezza larghezza,mezza profondità,'car'|'foot') */
@@ -33,8 +33,8 @@ export function bancaSolids(add){
  add(-4.3,34.5,1,2.35,'foot');add(1.05,25.6,.95,2.8,'foot');add(3.55,25.6,.34,3.15,'foot');add(-1.3,28.9,.22,.22,'foot')
  add(2.9,33.6,.75,.45,'foot');for(const [X,Z] of [[1,31.6],[2.9,31.1]])add(X,Z,.42,.42,'foot');add(5.9,33.9,.48,1.1,'foot');add(2.6,36.1,1.1,.45,'foot');add(-2.6,36.6,.35,.35,'foot')
  // scrivanie con divisorio, banco cassa, pilastro in noce, angolo consulenza
- for(const X of [9.6,13.4]){add(X,33.2,.5,1,'foot');add(X+1.9,33.2,.06,1.3,'foot')}add(5.5,16.1,8.3,.5,'foot');add(-5.6,17.4,1.1,1.6,'foot');add(-.6,18,1,.45,'foot');add(1.3,18.4,.06,1.5,'foot')
- add(-20.3,22,.9,2.2,'foot');add(-13.6,17,4.4,.2,'foot')
+ for(const X of [9.6,13.4]){add(X,33.2,.5,1,'foot');add(X+1.9,33.2,.06,1.3,'foot')}add(7.7,16.1,6.2,.5,'foot');add(-2.3,13.6,3.4,.2,'foot');add(-5.6,17.4,1.1,1.6,'foot');add(-11.2,20.5,1,.45,'foot');add(-9.3,20.9,.06,1.5,'foot')
+ add(-20.3,22,.9,2.2,'foot');add(-13.6,17,4.5,.2,'foot');add(-9.1,14.4,.1,2.7,'foot');add(-18,14.4,.1,2.7,'foot');for(const s of [-1,1])add(GIREVOLE.x+s*1.42,38,.2,1,'foot')
  // marciapiede: dissuasori, vasi, lampioni, cestino e rastrelliera
  for(const X of [-17.2,-11.4,-4.8,.6,6,11.4])add(X,42.6,.1,.1);for(const X of [-20.6,-18.2])add(X,40.4,.95,.5);add(-14.4,42.4,.3,.3);for(const [X,Z] of BANCA.lamps)add(X,Z,.14,.14)
 }

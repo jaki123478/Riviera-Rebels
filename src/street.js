@@ -22,6 +22,6 @@ export function street(){
  }
  // tavolini davanti al bar delle stazioni
  for(const p of PLAZAS)for(const X of [13.4,16,24.4,27]){const [x,z]=place(p,X,CAFE.z+1.5);o.push({m:'outdoor_table_chair_set_01',x,z,a:p.dir*Math.PI/2,hw:.85,hl:.4})}
- for(const q of stands)o.push(q.kind==='cart'?{m:'coffeecart_01',x:q.x,z:q.z,a:-Math.PI/2,hw:.5,hl:1.05,cart:q}:{m:'distributore',x:q.x,z:q.z,a:q.a>0?-Math.PI/2:Math.PI/2,hw:.45,hl:.5})
+ for(const q of stands)if(q.kind!=='atm')o.push(q.kind==='cart'?{m:'coffeecart_01',x:q.x,z:q.z,a:-Math.PI/2,hw:.5,hl:1.05,cart:q}:{m:'distributore',x:q.x,z:q.z,a:q.a>0?-Math.PI/2:Math.PI/2,hw:.45,hl:.5})
  return o
 }

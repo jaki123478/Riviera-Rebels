@@ -19,7 +19,7 @@ const url=n=>{const m=n.startsWith('gun_')?require('./assets/guns/'+n.slice(4)+'
 const img=n=>{const m=require('./assets/rooms/tex/'+n+'.jpg');return m.default||m}
 
 // modelli il cui davanti non è +Z: di quanto girarli
-const FIX={slot:-Math.PI/2}
+const FIX={slot:-Math.PI/2,tapis:Math.PI/2}
 const models={}
 /** pezzi di un modello [{g,m,x}] (geometria, materiale, matrice), caricati una volta sola */
 const load=n=>models[n]??=new Promise((ok,no)=>glb.load(url(n),s=>{

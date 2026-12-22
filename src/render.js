@@ -4,6 +4,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
 import {human,resident,peopleReady} from './human.js'
+import {tubo} from './handheld.js'
 import {STREET,SQUAD,heroKind} from './people.js'
 import {shopCar,patrol} from './shopcar.js'
 import {coupe} from './car.js'
@@ -41,6 +42,7 @@ import {stationsIn,wayside} from './stazione.js'
 import {monacoIn} from './monaco.js'
 import {rivieraIn} from './riviera.js'
 import {chiesaIn} from './navata.js'
+import {bancaIn} from './palazzo.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra} from './cantiere.js'
@@ -183,7 +185,7 @@ export function engine(canvas){
  const parade=new Drive(()=>{})
  let cabinT=0;renderer.localClippingEnabled=true
  const polsoCam=new T.PerspectiveCamera();let polsoK=0
- const cab=interior();let avatar=human(),pilotIn=human(),worn='business_male_01/0',lit=null;const network=new T.Group(),business=new T.Group(),peers=[]
+ const cab=interior();const hoseA=new T.Vector3(),hoseB=new T.Vector3();let hose=null,avatar=human(),pilotIn=human(),worn='business_male_01/0',lit=null;const network=new T.Group(),business=new T.Group(),peers=[]
  scene.add(avatar.root,network,business)
 
  const {clerks,turntables}=buildInteriors(business),roomsTick=buildRooms(business,clerks,renderer)
@@ -335,7 +337,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -637,8 +639,10 @@ export function engine(canvas){
     else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);h.pose(player.rider?-player.rider[0]:fit.x,player.rider?player.rider[2]:fit.z,0,0,0,dt)}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
-  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:0;avatar.style.seat=act?.kind==='bench'?.5:.47;avatar.style.lift=act&&act.kind!=='relax'&&act.kind!=='toast'?act.kind:null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
-  if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:0;avatar.style.seat=act?.kind==='bench'?.5:.47;avatar.style.lift=act&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
+  // il tubo della pompa segue la mano
+  {const da=act?.tubo?.da,h=da&&avatar.stretta(hoseA);if(h){if(!hose)scene.add(hose=tubo());const g=ground(act.x,act.z);hose.visible=true;hose.aggiorna(hoseB.set(da[0],da[1]+.27,da[2]),h,g)}else if(hose)hose.visible=false}
   if(foot){
    if(!doorOn&&!act)
    {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0

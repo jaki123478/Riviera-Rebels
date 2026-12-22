@@ -141,3 +141,5 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - `h2r.glb`: "Kawasaki H2R" di BOSTJAN, https://sketchfab.com/3d-models/6dde401e539c47be8ecd0faabb798df3
 - Manifesti del salone (`assets/hf/manifesti.jpg`): immagine generata con Higgsfield.
 - Marchi e nomi delle moto appartengono ai rispettivi proprietari.
+
+- Superfici di marmo, granito, cemento, noce, travertino, terrazzo e parquet, manifesti "Mutuo Casa" e "Nessuna scusa": immagini generate per il gioco con ChatGPT.

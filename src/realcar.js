@@ -36,7 +36,7 @@ import {rimBacks} from './ruote.js'
 
 // Movimento comune: ruote, rollio e beccheggio. dir=-1 se il modello è girato di 180° dentro body
 export function motion(body,wheels,dir=1){
- let roll=0,pitch=0,rollV=0,pitchV=0,lastV=0,spin=0,steer=0
+ let roll=0,pitch=0,rollV=0,pitchV=0,lastV=0,spin=0,steer=0;body.userData.molle=true
  // g = {ax,ay}: accelerazioni vere in m/s² quando si conoscono (auto di chi gioca), altrimenti si stimano
  return function drive(v,turn,drift,brake,nitro,dt,g){
   if(dt<=0)return
@@ -47,9 +47,9 @@ export function motion(body,wheels,dir=1){
   drive.steer=steer
   wheels.forEach((w,i)=>{w.rotation.x=-spin*dir;w.rotation.y=i<2?-steer:0})
   // molle e ammortizzatori: il corpo si appoggia, supera di poco e torna
-  const lean=g?-g.ay*.0036:-turn*Math.min(Math.abs(v)/30,1)*.045,dive=g?-g.ax*.0029:-acc*.0022+(brake?.012:0),h=Math.min(dt,.033)
-  rollV+=((lean-roll)*95-rollV*12)*h;roll+=rollV*h;pitchV+=((dive-pitch)*110-pitchV*12)*h;pitch+=pitchV*h
-  roll=T.MathUtils.clamp(roll,-.09,.09);pitch=T.MathUtils.clamp(pitch,-.07,.07)
+  const lean=g?-g.ay*.0025:-turn*Math.min(Math.abs(v)/30,1)*.032,dive=T.MathUtils.clamp(g?-g.ax*.00105:-acc*.0009+(brake?.003:0),-.011,.016),h=Math.min(dt,.033)
+  rollV+=((lean-roll)*95-rollV*15)*h;roll+=rollV*h;pitchV+=((dive-pitch)*120-pitchV*18)*h;pitch+=pitchV*h
+  roll=T.MathUtils.clamp(roll,-.05,.05);pitch=T.MathUtils.clamp(pitch,-.018,.022)
   // muso verso -z: in curva a destra si inclina a sinistra, in frenata il muso scende
   body.rotation.set(-pitch,0,-roll)
  }

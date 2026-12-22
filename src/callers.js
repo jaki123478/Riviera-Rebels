@@ -10,7 +10,7 @@ export const CONTACTS=[
  {id:'cibo',name:'Pizza a domicilio',icon:'P',color:'#c0492b',role:'Da Nino'},
  {id:'auto',name:'Soccorso stradale',icon:'S',color:'#3d7a4c',role:'Riporta la tua auto'},
  {id:'mamma',name:'Mamma',icon:'M',color:'#a0567f',role:'Famiglia'},
- {id:'banca',name:'Banca Riviera',icon:'B',color:'#33806b',role:'Saldo e movimenti'},
+ {id:'banca',name:'Banca Nazionale',icon:'B',color:'#33806b',role:'Saldo e movimenti'},
  {id:'polizia',name:'Emergenze 112',icon:'!',color:'#2d57a8',role:'Polizia e ambulanza'},
  ...GIVERS.map(g=>({id:g.id,name:g.name,icon:g.letter,color:g.color,role:g.role,giver:true}))
 ]
@@ -27,7 +27,7 @@ const ERRANDS=[
 const CHATS=[
  {who:'mamma',lines:['Hai mangiato? Ti sento magro anche al telefono.','C’è la Pizzeria da Nino vicino a casa tua, almeno mangia qualcosa di caldo.','Va bene, va bene. Guida piano.'],gift:120},
  {who:'nico',lines:['Ehi! Ho visto passare la tua macchina, come va il motore?','Se la rompi, il soccorso stradale è in rubrica. Costa poco.','Ci si vede in garage.']},
- {who:'banca',lines:['Buongiorno, Banca Riviera. La chiamo per il suo conto protetto.','I soldi in banca non li perde mai, nemmeno se finisce in ospedale.','Può versare anche dal telefono. Buona giornata.']},
+ {who:'banca',lines:['Buongiorno, Banca Nazionale. La chiamo per il suo conto protetto.','I soldi in banca non li perde mai, nemmeno se finisce in ospedale.','Trova i bancomat sulla mappa e il saldo nell’app. Buona giornata.']},
  {who:'vera',lines:['Occhio: stasera ci sono più pattuglie del solito sul lungomare.','Se ti prendono le stelle, cambia auto o sparisci in un locale.','Tieni il telefono acceso.']}
 ]
 /** Prossima chiamata in arrivo. n = quante ne ha già ricevute; a turno un incarico e una chiacchierata */
@@ -57,4 +57,4 @@ export function move(data,n){
 /** Corsa in taxi: tariffa in base alla distanza */
 export const fare=(s,x,z)=>Math.round((25+Math.hypot(x-s.x,z-s.z)*.09)/5)*5
 /** Mete del taxi: nomi dei luoghi */
-export const RIDES=['Casa tua','Bar Corallo','Riva Motors','Armeria Faro','Banca Riviera','Burger Riviera','Casinò Stella','Club Aurora']
+export const RIDES=['Casa tua','Bar Corallo','Riva Motors','Armeria Faro','Banca Nazionale','Burger Riviera','Casinò Stella','Club Aurora']

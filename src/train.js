@@ -40,8 +40,9 @@ export function end(s,data){
 export function trainStep(s,data,dt){
  const b=bodyOf(data);b.energia=clamp(b.energia+dt*.12,0,100)
  const a=s.act;if(!a)return
+ if(a.passo&&s.hp>0){a.passo(dt);return}
  a.t+=dt;a.lock=Math.max(0,(a.lock||0)-dt);a.flash*=Math.exp(-dt*3)
- if(s.stars||s.hp<=0){s.act=null;return}
+ if(s.stars||s.hp<=0){a.saldo?.();s.act=null;return}
  if(!MOVES[a.kind]){if(a.t>=a.dur){s.act=null;s.did={act:a.kind}}return}
  a.cur+=a.dir*dt*(.75+a.reps*.05);if(a.cur>1){a.cur=1;a.dir=-1}if(a.cur<0){a.cur=0;a.dir=1}
  // il movimento: spinta riuscita = peso su e giù, altrimenti resta basso e trema

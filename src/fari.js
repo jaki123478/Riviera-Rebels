@@ -45,7 +45,7 @@ function skins(root,kind){
   }
   if(far<-1e8)for(const t of tri)far=Math.max(far,t[2])
   const good=tri.filter(t=>t[2]>far-.5),some=good.some(t=>t[1]),pos=[],K=[]
-  for(const t of good)for(const q of t[0]){pos.push(...q);K.push(t[1]||!some?1:.3)}
+  for(const t of good)for(const q of t[0]){pos.push(...q);K.push(t[1]||!some?1:.07)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aK',new T.Float32BufferAttribute(K,1));g.computeBoundingSphere()
   out[k]={g,at:[X,Y,(far>-1e8?far:edge)*s],m:[X,Y,W,H]}
  }
@@ -54,15 +54,17 @@ function skins(root,kind){
 const VS='attribute float aK;varying vec3 vP;varying float vK;void main(){vP=position;vK=aK;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 const FS=`uniform vec4 uM;uniform vec3 uC;uniform float uI,uRib;varying vec3 vP;varying float vK;
 void main(){vec2 p=vec2((abs(vP.x)-uM.x)/uM.z,(vP.y-uM.y)/uM.w);vec2 q=p*p;float d=pow(q.x*q.x+q.y*q.y,.25);
- float body=(1.-smoothstep(.78,1.12,d))*vK,core=exp(-(q.x*2.6+q.y*2.2))*vK,rim=exp(-dot(p,p)*1.1)*.16;
+ float body=(1.-smoothstep(.78,1.12,d))*vK,core=exp(-(q.x*2.6+q.y*2.2))*vK,rim=exp(-dot(p,p)*1.1)*.05;
  float rib=mix(1.,.8+.2*sin(vP.x*230.)*sin(vP.y*230.),uRib);
- gl_FragColor=vec4(uC*(body*.55*rib+core*.9+rim)*uI,1.);}`
+ gl_FragColor=vec4(uC*(body*.62*rib+core*.6+rim)*uI,1.);}`
 const skin=(m,c,rib)=>new T.ShaderMaterial({uniforms:{uM:{value:new T.Vector4(...m)},uC:{value:new T.Color(...c)},uI:{value:0},uRib:{value:rib}},vertexShader:VS,fragmentShader:FS,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide})
 /** Accende un'auto. set({head,tail,brake}): head e tail 0..1, brake vero/falso. at: posizione dei fanali appena il modello è pronto */
 export function lamps(root,kind){
  const g=new T.Group(),S=[];g.userData.noAO=true;root.add(g);let at=null,tries=0,F=null,R=null
  const build=()=>{
-  if(tries++%10)return;const p=root.position.clone(),q=root.quaternion.clone(),s=root.scale.clone(),up=root.parent;root.position.set(0,0,0);root.quaternion.identity();root.scale.setScalar(1);if(up)up.remove(root);root.updateMatrixWorld(true)
+  if(tries++%10)return;const p=root.position.clone(),q=root.quaternion.clone(),s=root.scale.clone(),up=root.parent;root.position.set(0,0,0);root.quaternion.identity();root.scale.setScalar(1);if(up)up.remove(root)
+  // le luci stanno sulla carrozzeria e si muovono con le molle: ferme sull'auto si staccherebbero dai fanali in frenata
+  let corpo=null;root.traverse(o=>{if(!corpo&&o.userData.molle)corpo=o});if(corpo)corpo.rotation.set(0,0,0);root.updateMatrixWorld(true);if(corpo&&g.parent!==corpo){corpo.updateWorldMatrix(true,false);g.matrix.copy(corpo.matrixWorld).invert().multiply(root.matrixWorld);g.matrix.decompose(g.position,g.quaternion,g.scale);corpo.add(g)}
   const l=cache[kind]||skins(root,kind);if(up)up.add(root);root.position.copy(p);root.quaternion.copy(q);root.scale.copy(s);root.updateMatrixWorld(true);if(!l)return
   cache[kind]=l;at={f:l.f.at,r:l.r.at}
   for(const k of ['f','r']){
@@ -73,6 +75,6 @@ export function lamps(root,kind){
  return {get at(){return at},set({head:h=0,tail:t=0,brake=false}){
   if(!at){build();if(!at)return}
   const r=brake?1:t*.42;F.visible=h>.02;R.visible=r>.02;F.material.uniforms.uI.value=h;R.material.uniforms.uI.value=r
-  for(const q of S){const f=q.userData.k==='f',v=f?h*.5:r*.55;q.visible=v>.02;q.material.opacity=v;q.scale.setScalar(f?.62:brake?.62:.42)}
+  for(const q of S){const f=q.userData.k==='f',v=f?h*.5:r*.26;q.visible=v>.02;q.material.opacity=v;q.scale.setScalar(f?.62:brake?.5:.36)}
  }}
 }

@@ -11,6 +11,10 @@ import {spread} from './mira.js'
 import {route,length,turn} from './gps.js'
 import {storyStep,failStory,mission,STORY} from './story.js'
 import {speakLine,hush,voices} from './voice.js'
+import {luoghi,segno,legenda} from './luoghi.js'
+import {conCarta,numeroCarta,sposta,sportello,TAGLI} from './banca.js'
+import {esegui,boccone,verso} from './gesti.js'
+import {rifornisci,pompaVicina} from './rifornimento.js'
 import {canRob,clerkAt,goHome,stealable} from './crime.js'
 import {boardable} from './rides.js'
 import {season,SEASONS} from './season.js'
@@ -271,14 +275,14 @@ function show(next,focus){
    const respray=(shop===3&&sim?.tyres<90?pick('tyres','Gomme nuove · 120 CR','car'):'')+(shop===3&&sim?.carHp<95?pick('repair','Ripara l’auto · 250 CR','car'):'')+(shop===3&&sim?.stars?pick('respray','Rivernicia e semina Polizia · 400 CR','car'):'')
    const heist=shop>=2&&shop!==3&&!salone()?pick('robShop',shop===5?'Rapina caveau (a mano armata · 3★)':'Rapina cassa (a mano armata · 2★)','close'):''
    html=panel(title(cr(data.credits),p.name)+text+(owned||accept==='Fondi insufficienti'?'<p>'+accept+'</p>'+stack(respray,heist,pick('resume','Esci','left')):stack(respray,heist)+buttons('buy',accept,'resume','Esci')))
-  if(!desk&&shop===5)html=panel(title(cr(data.credits),p.name)+'<p class="info">Saldo conto protetto '+cr(data.bank||0)+'</p>'+stack(pick('deposit','Deposita 500 CR','go'),pick('withdraw','Preleva 500 CR','go'),pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Esci','left')))
+  if(!desk&&shop===5)html=contoPanel(p.name)
   if(shop===6){const k=armList[item%armList.length],w=ARMS[k],has=data.arms.own.includes(k)
    html=panel(title(cr(data.credits),p.name)+choice('item','Arma',w.name)+'<p class="info">'+(has?'Possiedi '+(data.arms.mag[k]||0)+' + '+(data.arms.ammo[k]||0)+' colpi':'Caricatore '+w.mag+' · '+(w.auto?'Automatica':w.pellets>1?'Devastante da vicino':'Semiautomatica'))+' · Portata '+w.range+' m</p>'+stack(pick('buygun',has?w.ammo+' munizioni · '+w.box+' CR':'Compra · '+cr(w.price),'go'))+(data.armor?stack(pick('robShop','Rapina armeria (a mano armata · 2★)','close'),pick('resume','Protezione attiva','left')):stack(pick('robShop','Rapina armeria (a mano armata · 2★)','close'))+buttons('protect','Giubbotto antifermo · 650 CR','resume','Esci')))}
  if(p.room&&desk)html=deskPanel(p)
  if(shop>1||desk)html=html.replace('class="panel ','class="panel desk ')
  }else if(next==='map'){
   html=panel(title('Riva Nova · '+sim.collected.size+' / '+stops.length+' gettoni','<em>Mappa</em>')+
-   '<canvas id="atlas" width="990" height="660"></canvas>'+choice('zone','Destinazione',districts[zone][0])+buttons('travel',sim.job?'Annulla missione':'Vai qui','resume','Riprendi'),'atlas')
+   '<canvas id="atlas" width="990" height="660"></canvas>'+legenda()+choice('zone','Destinazione',districts[zone][0])+buttons('travel',sim.job?'Annulla missione':'Vai qui','resume','Riprendi'),'atlas')
  }else if(next==='pause'){
   html=panel(title(run?labels[sim.mode]+' / '+run.name:'Riva Nova · '+(prefs.nick||'Pilota 07'),'In <em>pausa</em>')+stack(
    pick('resume','Riprendi','play'),pick('full',document.fullscreenElement?'Esci da schermo intero':'Schermo intero','fullscreen'),run?'':pick('map','Mappa','map'),pick('spotifyToggle','Radio Spotify','radio'),pick('restart',run?'Ricomincia':'Torna al porto','retry'),
@@ -308,8 +312,36 @@ function watchLive(){
   const c=e.getContext('2d'),W=e.width,H=e.height,g=c.createLinearGradient(0,0,W,H),q=c.createRadialGradient(W/2,H*.4,20,W/2,H/2,W/2);g.addColorStop(0,'#3a2418');g.addColorStop(.5,'#17100c');g.addColorStop(1,'#2b1b12');c.fillStyle=g;c.fillRect(0,0,W,H);q.addColorStop(0,'#ffe2ad55');q.addColorStop(1,'#0000');c.fillStyle=q;c.fillRect(0,0,W,H);aliveWatch(c,W/2,H/2,r,i)
  }
 }
+let taglio=2,inMano=0,pagato='contanti'
+const contoLibero=()=>data.metodo!=='contanti'
+/** conto corrente: saldo, versamenti, prelievi, movimenti; lo stesso menu allo sportello e al bancomat */
+function contoPanel(nome){
+ const M=(data.estratto||[]).slice(0,4).map(([v,n,h])=>'<p><span>'+h+' · '+plain(v)+'</span><em>'+(n>0?'+':'')+cr(n)+'</em></p>').join('')
+ return panel(title('Contanti '+cr(data.credits),nome)+'<p class="info">Saldo del conto</p><p class="saldo">'+cr(data.bank||0)+'</p><p class="info">Carta '+numeroCarta(data)+'</p>'+choice('taglio','Importo',cr(TAGLI[taglio]))+
+  stack(pick('preleva','Preleva '+cr(TAGLI[taglio]),'go'),pick('versa','Versa '+cr(TAGLI[taglio]),'go'),pick('versatutto','Versa tutti i contanti','go'),desk==='atm'?'':pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume',desk==='atm'?'Ritira la carta':'Esci','left'))+(M?'<div class="list log mov">'+M+'</div>':''))
+}
+/** davanti allo sportello automatico: carta dentro, poi il menu */
+function usaBancomat(q){
+ const p=places[sim.inside];let x,z,a
+ if(q.stand){a=q.stand.a+Math.PI;x=q.stand.x-Math.sin(a)*.62;z=q.stand.z+Math.cos(a)*.62}else{[x,z]=inPlace(p,q.d,q.w);a=q.f??(p.dir>0?Math.PI:0);x+=Math.sin(a)*.56;z-=Math.cos(a)*.56}
+ inMano=0;sportello.mostra(['Benvenuto','Inserisci la carta','',''])
+ esegui(sim,[{cammina:[x,z]},{dur:.25,a},{tipo:'inserisce',dur:1.5,meta:[.16,1.32,-.55],fai:()=>{sound.effect('bip');sportello.mostra(['Buongiorno','Saldo disponibile',cr(data.bank||0),'Scegli l’operazione'])}}],()=>{desk='atm';stall=q.stand?.name||p?.name||'Bancomat';show('store','preleva')})
+}
+/** via dallo sportello: banconote, poi carta in tasca */
+function lasciaBancomat(){
+ const n=inMano;inMano=0;desk='';sportello.mostra(n<0?['Ritira le banconote','',cr(-n),'']:['Ritira la carta','','','Arrivederci'])
+ esegui(sim,[...(n<0?[{tipo:'banconote',dur:1.3,meta:[.02,1,-.52],fai:()=>sportello.mostra(['Ritira la carta','','','Arrivederci'])}]:[]),{tipo:'ritira',dur:1,meta:[.16,1.32,-.55]}],()=>sportello.mostra(null),{libero:true})
+}
+/** quello che si compra da mangiare o da bere si paga e si consuma davvero */
+function consuma(nome,paga=true){
+ const g=boccone(nome),passi=[];if(!sim.parked||sim.act){sim.eating=3;sound.effect('eat');return}
+ if(paga)passi.push({tipo:pagato==='carta'?'carta':'contanti',dur:1.5,meta:[.08,1.12,-.5],fai:()=>sound.effect(pagato==='carta'?'bip':'cash')})
+ passi.push({tipo:g,dur:g==='caffe'||g==='bibita'?4.4:4.8,inizio:()=>{if(g!=='caffe'&&g!=='bibita')sound.effect('eat')}});esegui(sim,passi,null,{libero:true})
+}
 /** menu dei banconi negli edifici: negozi, casinò, commissariato */
 function deskPanel(p){
+ if(desk==='atm')return contoPanel(stall)
+ if(desk==='caveau')return panel(title(cr(data.credits),'Caveau')+'<p class="info">Porta d’acciaio con apertura a tempo: la può aprire solo il cassiere.</p>'+stack(pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Lascia stare','left')))
  const head=t=>title(cr(data.credits)+' · Salute '+Math.ceil(sim.hp)+'%',t),out=pick('resume','Esci','left'),rob=t=>pick('robShop','Rapina '+t,'close')
  if(MENU[desk])return panel(head(p.name)+stack(...MENU[desk].map((m,i)=>pick('eat'+i,m[0]+' · '+m[1]+' CR · salute +'+m[2]+(m[3]?' · 🎒':''),'go')),'<p class="info">Zaino '+(data.food?.length||0)+'/'+BAG+' · se stai bene, le cose con 🎒 le porti via e le mangi dal telefono.</p>',['vending','cart','club','bar'].includes(desk)?'':rob(desk==='cage'?'il casinò (a mano armata · 3★)':'la cassa (a mano armata · 2★)'),out))
  if(desk==='fashion'||desk==='wardrobe'){
@@ -340,7 +372,8 @@ const nap=()=>{document.body.classList.remove('nap');void document.body.offsetWi
 function pass(h){dayClock.t=(dayClock.t+h/24)%1}
 /** usa il punto d'azione davanti al giocatore dentro un edificio */
 function useSpot(q){
- const pay=n=>data.credits<n?(sim.tell('SERVONO '+cr(n)),false):(data.credits-=n,true)
+ const pay=n=>{let ok=false;const f=()=>{ok=data.credits>=n;if(ok)data.credits-=n};contoLibero()?conCarta(data,f,places[sim.inside]?.name,dayClock.t):f();if(!ok)sim.tell('SERVONO '+cr(n));return ok}
+ if(q.act==='pompa'){faiBenzina(q.g);return}
  shop=sim.inside;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
  const place=places[sim.inside]
  // l'attico si usa solo dopo averlo comprato
@@ -374,18 +407,19 @@ function useSpot(q){
  case 'campane':sim.tell(suonaCampane(sound)?'SUONANO LE CAMPANE DI SAN NICOLA':'LE CAMPANE STANNO GIÀ SUONANDO',2.6);break
  case 'prete':{const v=['LA PORTA È SEMPRE APERTA, ANCHE PER CHI CORRE TROPPO','VAI PIANO, FIGLIOLO: LA RIVIERA È BELLA ANCHE LENTA','SE HAI PESI SUL CUORE, LASCIALI QUI','GRAZIE DELLA VISITA. PORTA PACE LÀ FUORI'];if(sim.stars)sim.tell('DON LUCA: QUI NIENTE ARMI. COSTITUISCITI, TI ACCOMPAGNO IO',3.4);else{sim.hp=100;bodyOf(data).energia=100;sim.tell('DON LUCA: '+v[Math.floor(Math.random()*v.length)],3.6);save()}break}
  case 'store':desk=q.desk||places[shop].type;show('store');break
+ case 'atm':usaBancomat(q);break
  case 'legacy':desk='';show('store');break
  case 'moto':desk='moto';Object.assign(mostra,{idx:q.n,on:false,gas:0,inq:0});giocata.vista=mostra.inquadra?.()||null;show('store');break
  default:desk=q.act;giocata.vista=place?.room?.hall&&(desk==='slot'||desk==='roulette')?giocata.inquadra?.(desk,sim.x,sim.z):null;show('store')
  }
 }
 /** una ripetizione: il tempo giusto fa crescere i muscoli */
-function liftHit(){const kind=sim.act.kind,r=liftBeat(sim,data);if(!r)return;sound.effect(r==='no'?'crash':'click');if(r==='fine')liftDone(kind)}
+function liftHit(){if(sim.act.ferma){sim.act.ferma();return}const kind=sim.act.kind,r=liftBeat(sim,data);if(!r)return;sound.effect(r==='no'?'crash':'click');if(r==='fine')liftDone(kind)}
 function liftDone(kind){
  Object.assign(sim,effects(data));const b=bodyOf(data),n=sim.did?.reps||0,z=ZONES.filter(([k])=>MOVES[kind].gain[k]).map(([k,l])=>l.toUpperCase()+' '+Math.round(b[k])).join(' · ')
  sim.tell(n+' RIPETIZIONI · '+z,3.2);sound.effect(n>=REPS?'finish':'lap');save()
 }
-function liftStop(){const kind=sim.act.kind;if(!MOVES[kind]){sim.act=null;return}if(liftEnd(sim,data))liftDone(kind)}
+function liftStop(){if(sim.act.ferma){sim.act.ferma();return}const kind=sim.act.kind;if(!MOVES[kind]){if(kind!=='gesto'||sim.act.libero)sim.act=null;return}if(liftEnd(sim,data))liftDone(kind)}
 const bodyHtml=()=>{const b=bodyOf(data);return ZONES.map(([k,l])=>'<div class="stat"><span>'+l+'</span><i style="--v:'+b[k]+'%"></i><em>'+Math.round(b[k])+'</em></div>').join('')+'<div class="stat en"><span>Energia</span><i style="--v:'+b.energia+'%"></i><em>'+Math.round(b.energia)+'</em></div>'}
 /** al Casinò Sanremo slot e roulette girano davvero nella sala: il risultato arriva quando si fermano */
 let gira=0
@@ -430,7 +464,19 @@ function end(){
  }
  show('result')
 }
+/** acquisti che si pagano con la carta, se è il metodo scelto e c'è del saldo */
+const SPESE=/^(eat\d|wear|buy\w*|tyres|repair|respray|payfine|protect)$/;let cassa=false
+/** benzina a piedi, accanto alla pompa */
+function faiBenzina(g){
+ const conto=Math.floor(data.bank||0),need=(100-(sim.fuel??100))*1.6,carta=contoLibero()&&conto>=Math.min(need,8),modo=carta?'carta':'contanti'
+ const no=rifornisci(sim,g,{soldi:carta?conto:data.credits,modo,suona:sound.effect,di:(t,s)=>sim.tell(t,s),paga:l=>{const n=Math.ceil(l*1.6);if(carta)conCarta(data,()=>{data.credits-=n},'Distributore Eni',dayClock.t);else data.credits=Math.max(0,data.credits-n);save();sim.tell('PIENO FATTO · -'+cr(n)+(carta?' CON LA CARTA':''),2.6)}})
+ if(no)sim.tell(no,2.4)
+}
 function action(id,dir=1){
+ if(!cassa&&SPESE.test(id)&&sim&&!run&&contoLibero()&&(data.bank||0)>=1){
+  cassa=true;pagato='carta';try{conCarta(data,()=>action(id,dir),()=>/^eat/.test(id)?MENU[desk]?.[id[3]]?.[0]||'Bar':stall||places[shop]?.name||'Pagamento',dayClock.t)}finally{cassa=false;pagato='contanti'}
+  save();if(screen==='store')show('store',id);return
+ }
  sound.begin();sound.effect('click')
  switch(id){
  case 'friends':if(!prefs.sex){prefs.sex='m';heroNext='friends';show('hero');break}
@@ -474,14 +520,11 @@ function action(id,dir=1){
   else{data.credits-=120;sim.tyres=100;sim.tell('GOMME NUOVE',2);sound.effect('lap');save();show('store','tyres')}
   break
  case 'refuel':{
-  // pieno al benzinaio: 1,6 CR al litro, fermo vicino alla pompa
-  const need=100-(sim.fuel??100),bill=Math.ceil(need*1.6)
-  // dal benzinaio c'è anche il gommista
-  if(sim.tyres<50&&Math.abs(sim.v)<=3&&data.credits>=120){data.credits-=120;sim.tyres=100;sim.tell('GOMME NUOVE · -120 CR',2.4);sound.effect('lap');save();if(need<1)break}
+  // dal benzinaio c'è anche il gommista; per la benzina si scende e si usa la pompa
   if(Math.abs(sim.v)>3){sim.tell('FERMATI ALLA POMPA');break}
-  if(need<1){sim.tell('SERBATOIO GIÀ PIENO');break}
-  if(data.credits<bill){sim.tell('SERVONO '+cr(bill));break}
-  data.credits-=bill;sim.fuel=100;sim.tell('PIENO FATTO · -'+cr(bill),2.4);sound.effect('lap');save();break}
+  if(sim.tyres<50&&data.credits+(contoLibero()?data.bank||0:0)>=120){const f=()=>{data.credits-=120};contoLibero()?conCarta(data,f,'Gomme nuove',dayClock.t):f();sim.tyres=100;sim.tell('GOMME NUOVE · -120 CR',2.4);sound.effect('lap');save();if((sim.fuel??100)>99)break}
+  if((sim.fuel??100)>99){sim.tell('SERBATOIO GIÀ PIENO');break}
+  sim.v=0;interact(sim);app.center();if(sim.parked)sim.rifornisce=true;break}
  case 'liftHit':if(sim?.act)liftHit();break
  case 'liftStop':if(sim?.act)liftStop();break
  case 'open':
@@ -504,7 +547,11 @@ function action(id,dir=1){
   item=mod(item+dir,shop===6?armList.length:shop===1?jobs.length:3);show('store','item');break
  case 'eat0':case 'eat1':case 'eat2':case 'eat3':case 'eat4':case 'eat5':{
   const r=buyFood(data,MENU[desk]?.[id[3]],sim.hp);if(!r.text)break
-  sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(r.eat){sim.eating=3;sound.effect('eat')}else sound.effect('cash');save()}
+  sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(!r.eat)sound.effect('cash');save();if(r.eat&&sim.parked){show('drive');consuma(r.eat);break}}
+  show('store',id);break}
+ case 'taglio':taglio=mod(taglio+dir,TAGLI.length);show('store','taglio');break
+ case 'versa':case 'versatutto':case 'preleva':{
+  const r=sposta(data,id==='preleva'?-TAGLI[taglio]:id==='versa'?Math.min(TAGLI[taglio],data.credits):1e12,dayClock.t);sim.tell(r.text,2.2);if(r.ok){inMano+=r.n;sound.effect('cash');save();sportello.mostra(['Operazione riuscita','Saldo disponibile',cr(data.bank||0),r.text])}
   show('store',id);break}
  case 'wear':{
   const L=OUTFITS.map((o,i)=>i).filter(i=>desk==='fashion'||data.outfits.includes(i)),i=L[mod(item,L.length)]
@@ -635,18 +682,8 @@ function action(id,dir=1){
   const [label,x,z]=districts[zone]
   sim.reset();sim.x=x;sim.z=z;if(inCountry(x)){const r=roadAt(x,z),q=along(roads[r.road],r.s);sim.a=q.a;sim.x=q.x+Math.cos(q.a)*2.9;sim.z=q.z+Math.sin(q.a)*2.9}sim.tell(label);app.center();show('drive');break
  }
- case 'deposit':case 'withdraw':case 'protect':{
-  const amount=id==='deposit'?500:id==='withdraw'?-500:650
-  if(amount>data.credits||amount<0&&(data.bank||0)<500)sim.tell('FONDI INSUFFICIENTI')
-  else{
-   data.credits-=amount
-   if(id==='protect')data.armor=true
-   else data.bank=(data.bank||0)+amount
-   sim.tell('OPERAZIONE COMPLETATA');save()
-  }
-  show('drive');break
- }
- case 'resume':show('drive');break
+ case 'protect':if(data.credits<650)sim.tell('FONDI INSUFFICIENTI');else{data.credits-=650;data.armor=true;sim.tell('OPERAZIONE COMPLETATA');save()}show('drive');break
+ case 'resume':{const via=screen==='store'&&desk==='atm';show('drive');if(via)lasciaBancomat();break}
  case 'pause':show('pause');break
  case 'restart':
   if(run)start(run)
@@ -980,8 +1017,8 @@ function map(el,track,driver){
    const ang=Math.atan2(px-x,z-pz)-driver.a,dist=Math.min(156,Math.hypot(px-x,z-pz)*r)
    dot(Math.sin(ang)*dist,-Math.cos(ang)*dist,size,color)
   }
-  for(const p of places)if(Math.hypot(p.x-x,p.z-z)<230)mark(p.x,p.z,p.hue,9)
-  for(const s of fuelStops)if(Math.hypot(s.x-x,s.z-z)<230)mark(s.x,s.z,'#ffd23e',8)
+  // luoghi utili con il loro segno; la casa resta sempre sul bordo, come una bussola
+  for(const q of luoghi()){const d=Math.hypot(q.x-x,q.z-z),casa=q.t==='casa';if(d>215&&!casa)continue;const ang=Math.atan2(q.x-x,z-q.z)-driver.a,m=Math.min(casa?154:166,d*r);segno(c,q.t,Math.sin(ang)*m,-Math.cos(ang)*m,casa&&d>215?11:14.5)}
   if(driver.parked)mark(driver.parked.x,driver.parked.z,'#ffffff',9)
   if(driver.people)for(const peer of driver.people.values())mark(peer.px,peer.pz,'#80a1ff',6.5)
   if(nav)mark(dest.x,dest.z,driver.goal?'#ffd23e':'#55ffe1',14)
@@ -1030,11 +1067,12 @@ function atlas(){
   // le etichette dei posti vicini si alternano sopra e sotto, così restano leggibili
   // gli edifici in cui si entra sono pallini del colore dell'insegna: il nome compare quando li scegli
   const hall=places.find(p=>p.room&&p.name===name)
-  if(hall&&i!==zone){c.beginPath();c.arc(x,z,19,0,7);c.fillStyle=hall.hue;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();return}
+  if((hall||i>=4)&&i!==zone)return
   c.font='700 40px Cond';const w=c.measureText(name).width+26,y=z+(i<4||hall||i>=4+places.length?0:i%2?-52:52)
   c.fillRect(x-w/2,y-26,w,52)
   c.textAlign='center';c.fillStyle='#fff4dd';c.fillText(name,x,y+14)
  })
+ for(const q of luoghi())segno(c,q.t,q.x,q.z,q.t==='bancomat'?27:37)
  const nav=navpoint(sim)
  if(nav){c.beginPath();for(const q of route(sim.x,sim.z,nav.x,nav.z))c.lineTo(...q);c.lineWidth=13;c.lineJoin='round';c.strokeStyle=sim.goal?'#ffd23e':'#55ffe1';c.stroke();c.beginPath();c.arc(nav.x,nav.z,21,0,7);c.fillStyle=c.strokeStyle;c.fill()}
  for(const l of sim.leads||[]){c.beginPath();c.arc(l.x,l.z,46,0,7);c.fillStyle=l.color;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 70px Cond';c.textAlign='center';c.fillText(l.letter,l.x,l.z+25)}
@@ -1049,7 +1087,7 @@ function dashboard(){
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
- const peer=city?nearPeer():null,spot=city?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
+ const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
  const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
@@ -1139,6 +1177,8 @@ function step(dt){
     const n=Math.ceil(wait);wait=Math.max(0,wait-frame)
     if(n!==Math.ceil(wait))sound.effect(wait?'tick':'go')
    }else{
+    if(sim.act?.libero&&Math.hypot(cmd.side||0,cmd.forward||0)+(cmd.gas||0)+(cmd.brake||0)+Math.abs(cmd.steer||0)>.4)sim.act=null
+    if(sim.rifornisce&&!(sim.doorAnim&&!sim.doorAnim.done)){sim.rifornisce=false;const g=pompaVicina(sim);if(g)faiBenzina(g)}
     sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
@@ -1220,8 +1260,9 @@ document.addEventListener('click',e=>{
  const r=e.target.getBoundingClientRect(),s=Math.min(r.width/990,r.height/660),px=(e.clientX-r.left-(r.width-990*s)/2)/s,pz=(e.clientY-r.top-(r.height-660*s)/2)/s
  const x=clamp((px-925)/.425,WEST,5),z=clamp((pz-358)/.425,N,S)
  if(sim.pin&&Math.hypot(sim.pin.x-x,sim.pin.z-z)<45)sim.pin=null
+ else{const q=luoghi().reduce((b,q)=>{const d=Math.hypot(q.x-x,q.z-z);return d<44&&(!b||d<b.d)?{d,q}:b},null)?.q;if(q){sim.pin={x:q.x,z:q.z,name:q.nome.toUpperCase()};sim.tell(q.nome.toUpperCase()+' SUL NAVIGATORE',2)}
  else if(inCountry(x)){let b=null;for(const r of roads)for(const p of r.p){const d=Math.hypot(p[0]-x,p[1]-z);if(!b||d<b.d)b={d,x:p[0],z:p[1]}}sim.pin={x:b.x,z:b.z,name:'SEI ARRIVATO'}}
- else{const gx=Math.round(x/D)*D,gz=Math.round(z/D)*D;sim.pin=Math.abs(x-gx)<Math.abs(z-gz)?{x:gx+4,z,name:'SEI ARRIVATO'}:{x,z:gz+4,name:'SEI ARRIVATO'}}
+ else{const gx=Math.round(x/D)*D,gz=Math.round(z/D)*D;sim.pin=Math.abs(x-gx)<Math.abs(z-gz)?{x:gx+4,z,name:'SEI ARRIVATO'}:{x,z:gz+4,name:'SEI ARRIVATO'}}}
  sound.effect('click');atlas()
 })
 // se il driver video si riavvia la partita riparte da sola: i progressi sono salvati
@@ -1287,7 +1328,7 @@ function dial(id){
   else if(pay(80)){const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=Math.max(60,sim.carHp??100);sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2});say('Carico la tua auto e te la porto lì, un attimo. Eccola.');sound.effect('lap');save()}
  }
  else if(id==='mamma')say(sim.stars?'Ma sono sirene quelle che sento? Cosa hai combinato?!':sim.hp<50?'Hai una voce… vai subito all’ospedale o mangia qualcosa!':'Che bello sentirti! Tutto bene? Mangi abbastanza?','Quando passi a trovarmi?')
- else if(id==='banca')say('Ecco il suo saldo protetto: '+Math.floor(data.bank||0)+' crediti.','Può versare e prelevare dall’app Banca del telefono.')
+ else if(id==='banca')say('Ecco il suo saldo: '+Math.floor(data.bank||0)+' crediti.','Può versare e prelevare in filiale e a tutti i bancomat.')
  else if(id==='polizia'){if(sim.stars)say('Sappiamo benissimo dove sei. Costituisciti!');else if(sim.hp<60){if(pay(200)){sim.hp=100;say('Restare in linea… i soccorsi sono arrivati. Ora sta meglio.');sound.effect('lap');save()}}else say('Questo numero è solo per le emergenze. Non lo chiami per scherzo.')}
 }
 /** ogni passo: suoneria, chiamate, consegna della pizza, incarichi in corso */
@@ -1400,7 +1441,7 @@ function items(){
  if(phoneView==='call'&&call?.partner)return [...(run||sim.share?[]:sim.mate?[sim.mate.mode==='wait'?'🚶 Seguimi':'✋ Aspettami qui','👋 Vai pure a casa']:['📍 Raggiungimi']),'❌ Riaggancia']
  if(phoneView==='call'&&call?.npc)return call.giver?['✅ Sto arrivando','❌ Più tardi']:call.errand?['✅ Accetto · '+cr(call.errand.pay),'❌ Non posso']:['❌ Riaggancia']
  if(phoneView==='bag')return [...(data.food||[]).map(q=>q[0]+' · salute +'+q[1]),'◀ Indietro']
- if(phoneView==='bank')return ['⬆ Versa 500','⬆ Versa tutto','⬇ Preleva 500','⬇ Preleva tutto','◀ Indietro']
+ if(phoneView==='bank')return ['💳 Paghi con: '+(contoLibero()?'carta':'contanti'),'📍 Bancomat più vicino','◀ Indietro']
  if(phoneView==='taxi')return [...RIDES.map(n=>{const p=places.find(p=>p.name===n);return n+' · '+cr(fare(sim,p.x,p.z))}),'◀ Indietro']
  if(phoneView==='call')return call?(call.state==='ringing'&&call.in?['✅ Rispondi','❌ Rifiuta']:call.tel&&call.state==='ringing'?['❌ Riaggancia']:[...(call.tel?[voip.mic?'🎙️ Voce: '+VOICE_LABEL[voip.mode]:'🎙️ Accendi il microfono']:[]),...quick.map(q=>'💬 '+q),'❌ Riaggancia']):['📞 Chiama amico','◀ Indietro']
  if(phoneView==='social')return [...(feed[feedSel]?['❤️ Mi piace','▶ Prossima']:[]),'◀ Indietro']
@@ -1424,7 +1465,7 @@ function phoneDraw(){
   const c=contact(call.id),sec=Math.floor((Date.now()-call.t0)/1000);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+'</div>'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')
  }else if(phoneView==='msgs')html='<b>Messaggi</b><div class="list">'+((data.msgs||[]).slice(0,6).map(m=>{const c=person(m.id);return '<p><i style="background:'+c.color+'">'+c.icon+'</i><span><strong>'+c.name+'</strong>'+m.text+'</span></p>'}).join('')||'<div class="info">Nessun messaggio</div>')+'</div>'
  else if(phoneView==='bag')html='<b>Zaino</b><div class="info">'+(data.food?.length?'Scegli cosa mangiare · '+data.food.length+'/'+BAG:'Vuoto. Compra snack nei negozi, nei bar o ai chioschi.')+'</div>'
- else if(phoneView==='bank')html='<b>Banca Riviera</b><div class="info">Conto protetto</div><div class="big">'+cr(data.bank||0)+'</div><div class="info">In tasca '+cr(data.credits)+'</div><div class="list log">'+(data.log||[]).slice(0,3).map(([n,v])=>'<p><span>'+n+'</span><em>'+(v>0?'+':'')+cr(v)+'</em></p>').join('')+'</div>'
+ else if(phoneView==='bank')html='<div class="carta"><small>Banca Nazionale</small><i></i><b>'+numeroCarta(data)+'</b><span>'+plain((prefs.nick||'Pilota 07').toUpperCase())+'</span></div><div class="info">Saldo del conto</div><div class="big">'+cr(data.bank||0)+'</div><div class="info">Contanti '+cr(data.credits)+'</div><div class="list log">'+(data.estratto||[]).slice(0,4).map(([v,n,h])=>'<p><span>'+plain(v)+'</span><em>'+(n>0?'+':'')+cr(n)+'</em></p>').join('')+'</div>'
  else if(phoneView==='taxi')html='<b>Radio Taxi</b><div class="info">'+(sim.stars?'Nessun tassista viene con la polizia in giro':sim.parked?'Dove andiamo?':'Scendi dall’auto per prendere il taxi')+'</div>'
  else if(phoneView==='sky')html='<b>Meteo</b><div class="glyph">'+(weather.rain>.3?season.now===3?'🌨️':'🌧️':weather.want>.3?'🌥️':dayClock.t<.25||dayClock.t>.8?'🌙':'☀️')+'</div><div class="big">'+Math.round([14,25,13,0][season.now]+7*Math.sin((dayClock.t-.29)*Math.PI*2)-weather.rain*4)+'°</div><div class="info">'+(weather.rain>.3?season.now===3?'Nevica: strada scivolosa, vai piano.':'Piove: asfalto bagnato, frena prima.':weather.want>.3?'Nuvole in arrivo, tra poco '+(season.now===3?'nevica.':'piove.'):'Cielo sereno su tutta la Riviera.')+'</div>'
  else if(phoneView==='news')html='<b>Gazzetta di Riva</b><div class="list">'+headlines().map(h=>'<p><span>'+h+'</span></p>').join('')+'</div>'
@@ -1490,8 +1531,11 @@ function phoneDo(){
   const p=sim.share?.players[phoneSel-1];if(p){peerSel=p.n;phoneView='peer';phoneSel=0}return phoneDraw()
  }
  if(phoneView==='peer'){if(phoneSel===0){askNumber(peerSel);return closePhone()}voip.muted.has(peerSel)?voip.muted.delete(peerSel):voip.muted.add(peerSel);return phoneDraw()}
- if(phoneView==='bag'){const r=eatFood(data,phoneSel,sim.hp);sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;sim.eating=3;sound.effect('eat');save();closePhone()}return phoneDraw()}
- if(phoneView==='bank'){sim.tell(move(data,[500,1e12,-500,-1e12][phoneSel]),2);sound.effect('cash');save();return phoneDraw()}
+ if(phoneView==='bag'){const r=eatFood(data,phoneSel,sim.hp);sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;save();closePhone();consuma(r.eat,false);return}return phoneDraw()}
+ if(phoneView==='bank'){
+  if(phoneSel===0){data.metodo=contoLibero()?'contanti':'carta';sim.tell(contoLibero()?'PAGHI CON LA CARTA':'PAGHI IN CONTANTI',2);save();return phoneDraw()}
+  const q=[...luoghi()].filter(q=>q.t==='bancomat'||q.t==='banca').sort((a,b)=>Math.hypot(a.x-sim.x,a.z-sim.z)-Math.hypot(b.x-sim.x,b.z-sim.z))[0];sim.pin={x:q.x,z:q.z,name:q.nome.toUpperCase()};sim.tell('SEGUI IL NAVIGATORE',2.2);return closePhone()
+ }
  if(phoneView==='taxi'){
   const p=places.find(p=>p.name===RIDES[phoneSel]),n=fare(sim,p.x,p.z)
   if(sim.stars)return sim.tell('IL TAXI NON VIENE CON LA POLIZIA IN GIRO',2.4)

@@ -1,0 +1,36 @@
+// Segni della mappa: un'icona per ogni luogo utile (banca, palestra, mercato, casa, garage, officine, benzinai…), uguali su radar, mappa grande e legenda.
+import {places,stands,stations} from './town.js'
+/** tipo: [nome nella legenda, colore, disegno 24 x 24] */
+export const SEGNI={
+ casa:['Casa tua','#5fe08f','M12 3 2.5 11.5H5V21h5v-6h4v6h5v-9.5h2.5z'],
+ garage:['Garage','#9fd3ff','M12 3 2 8v13h3v-9h14v9h3V8zM7 14h10v2H7zM7 17.5h10v2H7z'],
+ banca:['Banca','#8fe0b0','M12 3 3 8v2h18V8zM5 11h2.5v7H5zM10.7 11h2.6v7h-2.6zM16.5 11H19v7h-2.5zM3 19.2h18V21H3z'],
+ bancomat:['Bancomat','#6fb6ff','M2 5h20v14H2zM2 8.5h20V12H2z'],
+ benzina:['Benzina','#ffd23e','M4 3h10v18H4zM6 5v5h6V5zM15 9h2v8a1 1 0 0 0 2 0V9l-3-3 1.2-1.2L21 8.5V17a3 3 0 0 1-6 0z'],
+ officina:['Officina','#ff9a4d','M21.5 7.5a5.6 5.6 0 0 1-7.6 5.2L7.200 19.500a2.200 2.200 0 0 1-3.100-3.100L11 9.500A5.600 5.600 0 0 1 17.200 2.300l-3 3 .8 3.300 3.300.8z'],
+ palestra:['Palestra','#ff7a6b','M2 10h2V7h3v10H4v-3H2zM8 11h8v2H8zM17 7h3v3h2v4h-2v3h-3z'],
+ mercato:['Mercato','#7fe3ff','M2.500 4H6l.6 2.500H21.500l-2.300 8H8.200L5 6H2.500zM9 17a2 2 0 1 0 .01 0zM17 17a2 2 0 1 0 .01 0z'],
+ cibo:['Bar e cibo','#ffb0c8','M5 2h1.500v6H8V2h1.500v7A2.500 2.500 0 0 1 8 11.300V22H6.300V11.300A2.500 2.500 0 0 1 5 9zM15 2c3 1 4 5 4 9h-2.300v11H15z'],
+ ospedale:['Ospedale','#ff5b5b','M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'],
+ polizia:['Polizia','#5b8cff','M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z'],
+ armi:['Armeria','#ffb27a','M11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4zM12 7a5 5 0 1 0 .01 0zM12 9a3 3 0 1 0 .01 0z'],
+ auto:['Auto','#ff6fae','M5 11l1.800-5h10.400L19 11l2 1.500V18h-2v2h-3v-2H8v2H5v-2H3v-5.500zM7.300 10.500h9.400L15.700 8H8.300z'],
+ moto:['Moto','#c58bff','M5.500 11.500a4 4 0 1 0 .01 0zM18.500 11.500a4 4 0 1 0 .01 0zM8 8h5l1.500-2.500H18v2h-2.300l2.500 5.500h-2l-1.600-3.500L11.500 14h-3z'],
+ vestiti:['Vestiti','#e9c0ff','M8 3l4 2 4-2 6 4-2.500 4.500L17 10v11H7V10l-2.500 1.500L2 7z'],
+ orologi:['Gioielli','#f2d27a','M12 6a6 6 0 1 0 .01 0zM9 1h6l.6 4H8.400zM8.400 19h7.200L15 23H9z'],
+ casino:['Casinò','#ffcf5a','M12 2 14.900 9H22l-5.800 4.400L18.500 21 12 16.500 5.500 21l2.300-7.600L2 9h7.100z'],
+ locale:['Locale','#ff8af0','M9 4l11-2v13.500a3 3 0 1 1-2-2.800V6L11 7.500v10.500a3 3 0 1 1-2-2.800z'],
+ chiesa:['Chiesa','#f4ead0','M10.500 2h3v5H18v3h-4.500v12h-3V10H6V7h4.500z']
+}
+const DI={home:'casa',loft:'garage',bank:'banca',gym:'palestra',market:'mercato',hospital:'ospedale',police:'polizia',gear:'armi',showroom:'auto',prestige:'auto',moto:'moto',fashion:'vestiti',watches:'orologi',jewels:'orologi',casino:'casino',chiesa:'chiesa',tuning:'officina',pizza:'cibo',burger:'cibo',gelato:'cibo',snack:'cibo',cafe:'cibo'}
+const NOMI={'Bar Corallo':'cibo','Garage 73':'officina','Club Aurora':'locale'}
+let elenco=null
+/** tutti i luoghi con un segno: {x,z,t,nome}; la banca ha il suo bancomat dentro, gli altri sportelli stanno per strada */
+export const luoghi=()=>elenco??=[...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
+const linee={}
+/** disegna il segno t centrato in x,y con raggio r */
+export function segno(c,t,x,y,r){
+ const [,col,d]=SEGNI[t],p=linee[t]??=new Path2D(d);c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='#10121e';c.fill();c.lineWidth=r*.14;c.strokeStyle=col;c.stroke();c.scale(r/17.5,r/17.5);c.translate(-12,-12);c.fillStyle=col;c.fill(p,'evenodd');c.restore()
+}
+/** legenda in HTML sotto la mappa */
+export const legenda=()=>'<div class="legenda">'+[...new Set(luoghi().map(q=>q.t))].sort((a,b)=>Object.keys(SEGNI).indexOf(a)-Object.keys(SEGNI).indexOf(b)).map(t=>'<span><svg viewBox="0 0 24 24"><path fill="'+SEGNI[t][1]+'" fill-rule="evenodd" d="'+SEGNI[t][2]+'"/></svg>'+SEGNI[t][0]+'</span>').join('')+'</div>'

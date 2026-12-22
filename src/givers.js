@@ -12,7 +12,7 @@ export const GIVERS=[
   call:'Sono Rocco. Ho un cliente che vuole un\'auto precisa, e tu hai le mani giuste. Vieni davanti a Riva Motors.',
   jobs:[
    {title:'Una Porsche per Rocco',reward:2200,intro:[['Rocco','Ehi, tu! Sì, tu. Mi dicono che sai aprire una portiera senza chiavi.'],['Rocco','Mi serve una Porsche. Ne gira qualcuna in città: te la segno sulla mappa.']],
-    steps:[{want:['porsche'],text:'Ruba una Porsche'},{lose:true,text:'Semina la polizia'},{bring:[-D+4,60],hp:50,text:'Consegna la Porsche intera, vicino alla banca'}],end:[['Rocco','Senti come canta. Ottimo lavoro.']]},
+    steps:[{want:['porsche'],text:'Ruba una Porsche'},{lose:true,text:'Semina la polizia'},{bring:[-D-4,-330],hp:50,text:'Consegna la Porsche intera, vicino alla banca'}],end:[['Rocco','Senti come canta. Ottimo lavoro.']]},
    {title:'Muscoli americani',reward:2600,intro:[['Rocco','Il prossimo è un nostalgico: vuole una Mustang.'],['Rocco','Se me la porti ammaccata non la paga. Occhio agli angoli.']],
     steps:[{want:['mustang','dodge'],text:'Ruba un\'auto americana'},{lose:true,text:'Semina la polizia'},{bring:[-3*D-5,43],hp:65,text:'Portala al Garage 73 senza sfasciarla'}],end:[['Rocco','Nemmeno un graffio. Quasi.']]},
    {title:'Contro l\'orologio',reward:3000,intro:[['Rocco','Una BMW, e in fretta: la bisarca parte tra poco.'],['Tu','E se la perdo?'],['Rocco','Allora parte senza di te. E senza i soldi.']],

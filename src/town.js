@@ -5,7 +5,9 @@ import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
 import {AIM} from './mira.js'
 import {ROOMS,placeOf,spotNear} from './rooms.js'
-import {PLAZAS,CANOPY,place,atPump} from './distributori.js'
+import {PLAZAS,CANOPY,CAFE,place,atPump} from './distributori.js'
+import {BANCA,BANCOMAT} from './banca.js'
+import {pompaVicina} from './rifornimento.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 const D=124
 import {clamp,mod} from './race.js'
@@ -55,7 +57,7 @@ export const places=[
  {name:'Bar Corallo',x:-D-6,z:-D-31,sx:-D,dir:-1,depth:6.6,type:'property',sign:'BAR',hue:'#ffa1e3',cost:1400,rent:160},
  {name:'Garage 73',x:-3*D-6,z:43,sx:-3*D,dir:-1,depth:6.6,type:'property',sign:'GARAGE',hue:'#ffa1e3',cost:2900,rent:340},
  {name:'Club Aurora',x:-6*D-6,z:153,sx:-6*D,dir:-1,depth:6.6,type:'property',sign:'CLUB',hue:'#ffa1e3',cost:4800,rent:620},
- {name:'Banca Riviera',x:-D+8,z:49,sx:-D,dir:1,depth:6.6,type:'bank',sign:'BANCA',hue:'#61ffbe'},
+ {name:'Banca Nazionale',x:-D+8,z:49,sx:-D,dir:1,depth:6.6,type:'bank',sign:'BANCA',hue:'#61ffbe'},
  {name:'Armeria Faro',x:-2*D+8,z:49,sx:-2*D,dir:1,depth:6.6,type:'gear',sign:'ARMERIA',hue:'#ff9450'}
 ].map(p=>{
  const inner=p.sx+p.dir*10.4,back=p.sx+p.dir*(10.6+p.depth)
@@ -66,13 +68,16 @@ for(const r of ROOMS)if(r.slot==null)places.push(placeOf(r,D));else places[r.slo
 // Chioschi e distributori per strada: si usano a piedi. a = verso di chi serve
 export const stands=[
  {kind:'cart',name:'Caffè del Porto',x:14.05,z:84,a:-Math.PI/2,skin:'male_adult_06'},{kind:'cart',name:'Panini di Gino',x:14.05,z:-34,a:-Math.PI/2,skin:'male_adult_04'},{kind:'cart',name:'Chiosco Tramonto',x:14.05,z:-228,a:-Math.PI/2,skin:'female_adult_03'},{kind:'cart',name:'Bibite del Molo',x:14.05,z:300,a:-Math.PI/2,skin:'female_adult_05'},
- ...[[-1,-1,30],[-2,1,-30],[-4,-1,150],[-5,1,-160],[-3,-1,-206],[0,-1,96]].map(([r,s,z])=>({kind:'vending',name:'Distributore',x:r*D+s*16.75,z,a:s>0?-Math.PI/2:Math.PI/2}))
+ ...[[-1,-1,30],[-2,1,-30],[-4,-1,150],[-5,1,-160],[-3,-1,-206],[0,-1,96]].map(([r,s,z])=>({kind:'vending',name:'Distributore',x:r*D+s*16.75,z,a:s>0?-Math.PI/2:Math.PI/2})),
+ // sportelli automatici: quello sulla facciata della banca e uno per ogni Eni Café
+ ...[[BANCA,BANCOMAT[2][0],BANCOMAT[2][1]+.1,'Bancomat Banca Nazionale'],...PLAZAS.map(p=>[p,31,CAFE.z+.1,'Bancomat Eni'])].map(([p,X,Z,name])=>{const [x,z]=place(p,X,Z);return {kind:'atm',name,x,z,a:p.dir>0?-Math.PI/2:Math.PI/2}})
 ]
 /** punto d'azione davanti al giocatore: dentro una stanza o a un chiosco per strada; altrimenti null */
 export const spotHere=s=>{
  if(!s.parked)return null
  if(s.inside>=0)return spotNear(places[s.inside],s)
- const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<2.3);return q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
+   const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
+ const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }
 
 // Benzinai: piazzola sulla corsia esterna con le pompe sul bordo strada (segnati sulla mappa)

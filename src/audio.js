@@ -139,6 +139,11 @@ export function audio(prefs){
   }else if(type==='ring'){
    // suoneria: due arpeggi brevi e il ronzio della vibrazione
    ;[784,988,1175,988,784,1175].forEach((n,i)=>note(fx,'sine',n,.16,t+i*.11,.16));for(let i=0;i<2;i++)note(fx,'sawtooth',62,.09,t+i*.42,.3)
+  }else if(type==='pompa'){
+   // motorino della pompa e carburante nel tubo
+   note(fx,'sawtooth',96,.035,t,.6,92);hiss(fx,.05,t,.6,620);hiss(fx,.03,t+.1,.5,1500)
+  }else if(type==='bip'){
+   note(fx,'sine',1760,.12,t,.09);note(fx,'sine',2210,.12,t+.12,.12)
   }else if(type==='eat'){
    for(let i=0;i<3;i++)hiss(fx,.2,t+i*.42,.07,1500+i*300)
   }else if(type==='alarm'){

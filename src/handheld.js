@@ -59,3 +59,32 @@ export function wine(){
  const cup=new T.Mesh(new T.LatheGeometry([[.004,0],[.026,.012],[.038,.038],[.036,.07],[.03,.095]].map(p=>new T.Vector2(...p)),28),gl),liq=new T.Mesh(new T.LatheGeometry([[0,.006],[.023,.014],[.0355,.038],[.0355,.05],[0,.05]].map(p=>new T.Vector2(...p)),28),red),stem=new T.Mesh(new T.CylinderGeometry(.0035,.0035,.085,10),gl),foot=new T.Mesh(new T.CylinderGeometry(.032,.034,.003,28),gl)
  stem.position.y=-.042;foot.position.y=-.085;g.add(liq,cup,stem,foot);g.traverse(o=>o.castShadow=o===liq);return g
 }
+
+let cose=null
+const materiali=()=>cose??=(()=>{const std=(c,r,m=0,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o}),dis=(w,h,f)=>{const t=texture(w,h,f);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+ return {std,carta:std(0xffffff,.32,.1,{map:dis(256,160,c=>{const g=c.createLinearGradient(0,0,256,160);g.addColorStop(0,'#0d3f7d');g.addColorStop(1,'#0a7a8c');c.fillStyle=g;c.fillRect(0,0,256,160);c.fillStyle='#ffffff18';for(let i=0;i<6;i++){c.beginPath();c.arc(210,150,30+i*26,0,7);c.lineWidth=8;c.strokeStyle='#ffffff12';c.stroke()}c.fillStyle='#e3c77e';c.fillRect(24,56,38,28);c.fillStyle='#fff';c.font='700 17px sans-serif';c.fillText('BANCA NAZIONALE',22,32);c.font='600 18px monospace';c.fillText('0000 •••• ••••',22,116);c.font='600 13px sans-serif';c.fillText('CARTA DI GIOCO',22,142)})}),
+  soldi:std(0xffffff,.8,0,{side:T.DoubleSide,map:dis(256,136,c=>{c.fillStyle='#cfdcc4';c.fillRect(0,0,256,136);c.strokeStyle='#5d7f5c';c.lineWidth=5;c.strokeRect(8,8,240,120);c.fillStyle='#7f9f78';c.beginPath();c.arc(128,68,38,0,7);c.fill();c.fillStyle='#2d4d33';c.font='800 34px sans-serif';c.textAlign='center';c.fillText('CR',128,80);c.font='800 24px sans-serif';c.fillText('50',38,38);c.fillText('50',218,118)})}),
+  ceramica:std(0xf4f1ea,.25),caffe:std(0x2a140a,.2),bordo:std(0x9b2f2a,.35),latta:std(0xffffff,.28,.55,{map:dis(256,128,c=>{const g=c.createLinearGradient(0,0,0,128);g.addColorStop(0,'#0f7fae');g.addColorStop(1,'#0a3f77');c.fillStyle=g;c.fillRect(0,0,256,128);c.fillStyle='#ffd23c';for(const x of [64,192]){c.beginPath();c.moveTo(x+8,18);c.lineTo(x-18,68);c.lineTo(x-2,68);c.lineTo(x-10,108);c.lineTo(x+20,54);c.lineTo(x+4,54);c.fill()}c.fillStyle='#fff';c.font='800 22px sans-serif';c.fillText('COSTA',2,122);c.fillText('COSTA',130,122)})}),metallo:std(0xc9ccd0,.25,.95),
+  involucro:std(0xffffff,.3,.25,{map:dis(256,96,c=>{const g=c.createLinearGradient(0,0,256,0);g.addColorStop(0,'#b3202b');g.addColorStop(1,'#e2592c');c.fillStyle=g;c.fillRect(0,0,256,96);c.fillStyle='#fff';c.font='italic 800 40px sans-serif';c.textAlign='center';c.fillText('CROC!',128,62)})}),cioccolato:std(0x4a2614,.6),gomma:std(0x16181a,.75),verde:std(0x1f8a4c,.5),acciaio:std(0xb9bec3,.3,.9)}
+})()
+/** oggetti dei gesti quotidiani, con l'origine dove si stringono e la parte alta verso +y */
+export function cosa(tipo){
+ const M=materiali(),g=new T.Group(),a=(m,o,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const q=new T.Mesh(o,m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz);q.castShadow=true;g.add(q)},cil=(r,R,h,n=28)=>new T.CylinderGeometry(r,R,h,n)
+ if(tipo==='carta')a(M.carta,new RoundedBoxGeometry(.0856,.0012,.054,2,.0005),0,0,0,0,Math.PI/2)
+ else if(tipo==='soldi')for(let i=0;i<4;i++)a(M.soldi,new T.PlaneGeometry(.14,.075,6,1),(i-1.5)*.006,i*.0012,(i-1.5)*.004,-Math.PI/2,0,Math.PI/2+(i-1.5)*.1)
+ else if(tipo==='tazza'){a(M.ceramica,new T.LatheGeometry([[0,-.03],[.02,-.03],[.024,-.024],[.034,.012],[.037,.032],[.0345,.032],[.031,.01],[0,-.02]].map(p=>new T.Vector2(...p)),32));a(M.caffe,new T.CircleGeometry(.033,28),0,.02,0,-Math.PI/2);a(M.bordo,new T.TorusGeometry(.0362,.0012,8,32),0,.027,0,Math.PI/2);a(M.ceramica,new T.TorusGeometry(.015,.0036,10,20,4),.044,.004,0,0,0,-2)}
+ else if(tipo==='lattina'){a(M.latta,cil(.0285,.0285,.1));a(M.metallo,cil(.024,.0285,.008),0,.054);a(M.metallo,cil(.0285,.024,.008),0,-.054);a(M.metallo,cil(.0235,.0235,.002),0,.0585);a(M.metallo,new RoundedBoxGeometry(.013,.0016,.022,2,.0007),0,.061,.004)}
+ else if(tipo==='snack'){a(M.involucro,new RoundedBoxGeometry(.036,.085,.02,3,.007),0,-.03);a(M.cioccolato,new RoundedBoxGeometry(.029,.05,.015,3,.004),0,.03);for(let i=0;i<9;i++)a(M.involucro,new T.ConeGeometry(.0034,.01,4),(i-4)*.004,.016,.0085)}
+ else if(tipo==='panino')return bite()
+ else if(tipo==='pistola'){a(M.verde,new RoundedBoxGeometry(.034,.05,.15,3,.012),0,.02,-.02);a(M.gomma,new RoundedBoxGeometry(.03,.036,.13,3,.012),0,-.004,.05,.35);a(M.acciaio,new T.TubeGeometry(new T.CatmullRomCurve3([[0,.022,-.09],[0,.026,-.16],[0,.012,-.22],[0,-.03,-.27]].map(p=>new T.Vector3(...p))),20,.0105,12));a(M.gomma,new T.TorusGeometry(.036,.005,8,20,3.4),0,-.034,.03,0,Math.PI/2,2.9);a(M.gomma,cil(.017,.014,.05,16),0,-.012,.12,1.2)}
+ return g
+}
+/** tubo della pompa che pende tra due punti del mondo: aggiorna(da,a) */
+export function tubo(){
+ const n=26,m=8,P=new Float32Array((n+1)*(m+1)*3),I=[];for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;I.push(a,b,a+1,b,b+1,a+1)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(I);const o=new T.Mesh(g,materiali().gomma);o.frustumCulled=false;o.castShadow=true
+ const c=new T.CubicBezierCurve3(new T.Vector3(),new T.Vector3(),new T.Vector3(),new T.Vector3()),p=new T.Vector3(),t=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3()
+ o.aggiorna=(da,a,terra)=>{c.v0.copy(da);c.v3.copy(a);c.v1.copy(da).lerp(a,.22);c.v1.y=Math.max(terra-.35,Math.min(da.y,a.y)-1.35);c.v2.copy(da).lerp(a,.8);c.v2.y=Math.max(terra-.25,a.y-.75)
+  for(let i=0;i<=n;i++){c.getPoint(i/n,p);c.getTangent(i/n,t);p.y=Math.max(terra+.03,p.y);u.set(t.z,0,-t.x);if(u.lengthSq()<1e-6)u.set(1,0,0);u.normalize();v.crossVectors(t,u).normalize();for(let j=0;j<=m;j++){const k=j/m*Math.PI*2,q=(i*(m+1)+j)*3,x=Math.cos(k)*.0165,y=Math.sin(k)*.0165;P[q]=p.x+u.x*x+v.x*y;P[q+1]=p.y+u.y*x+v.y*y;P[q+2]=p.z+u.z*x+v.z*y}}g.attributes.position.needsUpdate=true;g.computeVertexNormals()}
+ return o
+}

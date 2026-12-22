@@ -8,13 +8,15 @@ import {MONACO,SALONE,STANZA,ESPOSTE,GIOSTRA} from './concessionario.js'
 import {CASINO,STANZA as SANREMO} from './casino.js'
 import {RIVIERA,STANZA as MOTOSALA,MOTO_ESPOSTE} from './motosalone.js'
 import {CHIESA,SANNICOLA} from './chiesa.js'
+import {BANCA,SALA,GIREVOLE} from './banca.js'
+const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
 
 // ingombro a terra [largo, profondo] con il davanti verso chi guarda; low = la vista ci passa sopra
 export const SIZE={sofa_03:[2.7,.95,1],modern_arm_chair_01:[.8,.95,1],modern_coffee_table_01:[.6,1.2,1],gothicbed_01:[1.5,2.05,1],classicnightstand_01:[.57,.42,1],modern_wooden_cabinet:[2.44,.52,1],
  drawer_cabinet:[1.14,.5],steel_frame_shelves_03:[2.35,.72],electric_stove:[.5,.65,1],round_wooden_table_01:[1.4,1.4,1],dining_chair_02:[.43,.55,1],metal_office_desk:[2,.95,1],schoolchair_01:[.55,.65,1],wheelchair_01:[.8,1.05,1],
- slot:[.8,.8],blackjack:[1.95,1.3,1],tapis:[1.85,1,1],panca:[2.3,1.5,1],manubri:[1.7,1.2,1],letto_osp:[2.1,1.3,1],frigo:[1.36,.8],distributore:[1,.9],manichino:[.4,.35],stender:[1.7,.35],
+ slot:[.8,.8],blackjack:[1.95,1.3,1],tapis:[1,1.85,1],panca:[2.3,1.5,1],manubri:[1.7,1.2,1],letto_osp:[2.1,1.3,1],frigo:[1.36,.8],distributore:[1,.9],manichino:[.4,.35],stender:[1.7,.35],
  bar_chair_round_01:[.45,.45,1],cardboard_box_01:[.4,.5,1],plastic_crate_02:[.5,.4,1],wooden_display_shelves_01:[.4,1.1],sacco:[.5,.5],table:[1.5,.9,1],roul:[3,1.35,1],bars:[3.4,.12],oven:[2,1.2],block:[1,1],
  car:[2.1,4.7,1],metal_stool_01:[.4,.4,1],metal_tool_chest:[.7,.45,1],rack:[1.5,.5,1]}
 const row=(m,f,d,ws,o)=>ws.map(w=>({m,d,w,f,...o})),col=(m,f,ds,w,o)=>ds.map(d=>({m,d,w,f,...o}))
@@ -69,9 +71,9 @@ export const ROOMS=[
   spots:[{d:3.4,w:-3.6,act:'surrender',label:'Parla con l’agente'}]},
 
  {name:'Palestra Ferro',type:'gym',sign:'PALESTRA FERRO',hue:'#ff6b5e',road:-2,dir:1,z:190.8,floor:'rubber_tiles',wall:0xb9bcc0,counter:[3,6.4,2.8],
-  items:[...col('tapis','-',[2.4,4,5.6],-7.9),{m:'panca',d:9.6,w:-6.6,f:'P'},{m:'panca',d:9.6,w:-3.2,f:'P'},{m:'manubri',d:11,w:.6,f:'P'},...row('sacco','P',7.6,[3.6,5.6,7.6],{y:1.3}),...row('chain','P',7.6,[3.6,5.6,7.6]),{mirror:[7,2.2],d:11.9,w:-5,f:'P',y:1.5},{mirror:[4,2.2],d:4,w:-9.24,f:'+',y:1.5},{m:'distributore',d:11.3,w:8.4,f:'P'},{m:'wall_clock',d:11.93,w:3.4,f:'P',y:2.7,k:1.5},{m:'plastic_crate_02',d:.8,w:-4.4,f:'P'},{rack:1,d:4.2,w:-1.2,f:'P'}],
+  items:[...col('tapis','-',TAPIS,-8.2),{m:'panca',d:9.6,w:-6.6,f:'P'},{m:'panca',d:9.6,w:-3.2,f:'P'},{m:'manubri',d:11,w:.6,f:'P'},...row('sacco','P',7.6,[3.6,5.6,7.6],{y:1.3}),...row('chain','P',7.6,[3.6,5.6,7.6]),{mirror:[7,2.2],d:11.9,w:-5,f:'P',y:1.5},{mirror:[4,2.2],d:4,w:-9.24,f:'+',y:1.5},{m:'distributore',d:11.3,w:8.4,f:'P'},{m:'wall_clock',d:11.93,w:3.4,f:'P',y:2.7,k:1.5},{m:'plastic_crate_02',d:.8,w:-4.4,f:'P'},{rack:1,d:4.2,w:-1.2,f:'P'}],
   people:[[9.6,-1.2,'-','male_adult_01',0]],clerk:'male_adult_08',
-  spots:[...[3.6,5.6,7.6].map(w=>({d:6.5,w,act:'punch',label:'Colpisci il sacco'})),...[2.4,4,5.6].map(d=>({d,w:-6.5,act:'train',move:'tapis',on:[d,-7.75,'-'],label:'Corri sul tapis roulant'})),...[-6.6,-3.2].map(w=>({d:8.2,w,act:'train',move:'bench',on:[9.6,w,'P'],label:'Panca piana'})),{d:9.6,w:.6,act:'train',move:'curl',on:[9.7,.6,'F'],label:'Usa i manubri'},{d:5.4,w:-1.2,act:'train',move:'squat',on:[5.1,-1.2,'F'],label:'Squat col bilanciere'}]},
+  spots:[...[3.6,5.6,7.6].map(w=>({d:6.5,w,act:'punch',label:'Colpisci il sacco'})),...TAPIS.map(d=>({d,w:-6.7,act:'train',move:'tapis',on:[d,-8,'-'],label:'Corri sul tapis roulant'})),...[-6.6,-3.2].map(w=>({d:8.2,w,act:'train',move:'bench',on:[9.6,w,'P'],label:'Panca piana'})),{d:9.6,w:.6,act:'train',move:'curl',on:[9.7,.6,'F'],label:'Usa i manubri'},{d:5.4,w:-1.2,act:'train',move:'squat',on:[5.1,-1.2,'F'],label:'Squat col bilanciere'}]},
 
  // officina Speedworks: capannone 32 x 28 con le porte grandi, si entra in macchina
  ...(PRONTA?[{name:'Speedworks Performance',type:'tuning',sign:'SPEEDWORKS',hue:'#ff4b3a',road:-2,dir:-1,z:194,face:70,depth:28,half:16,hall:1,counter:[21,-11.4,3],clerk:'male_adult_12',
@@ -105,10 +107,8 @@ ROOMS.push(
   people:[[4.2,-4.6,'+','female_adult_08',0],[5.4,-2.6,'-','male_adult_06',0],[6.6,-4.4,'P','female_adult_14',0],[11.2,-3.6,'P','male_adult_17',0]],clerk:'female_adult_17',
   spots:[{d:7.5,w:5.4,act:'store',desk:'club',label:'Bevi qualcosa'},{d:7.6,w:7.6,act:'legacy',label:'Parla del locale · attività'}]},
 
- {slot:5,name:'Banca Riviera',type:'bank',sign:'BANCA RIVIERA',hue:'#a8d8c0',road:-1,dir:1,z:47.5,floor:'marble_01',wall:0xe9e4d8,counter:[8.4,0,9],
-  items:[{glass:[9,1.1,.04],d:8.2,w:0,f:'P',y:1.14},{vault:1,d:11.85,w:0,f:'P',y:1.9},...[-3,3].map(w=>({m:'classic_laptop',d:8.5,w,f:'F',y:1.14,k:.6})),{m:'metal_office_desk',d:4.4,w:7,f:'P'},{m:'classic_laptop',d:4.5,w:7,f:'P',y:.8,k:.6},{m:'dining_chair_02',d:3.2,w:7,f:'F'},...col('schoolchair_01','+',[2.4,3.3,4.2,5.1],-8.7),{m:'potted_plant_04',d:.8,w:-8.5,f:'P',k:4.4},{m:'potted_plant_04',d:.8,w:8.5,f:'P',k:4.4},...[-3.4,3.4].map(w=>({m:'chandelier_01',d:4.6,w,f:'P',y:3.2})),{m:'security_camera_01',d:.5,w:-8.6,f:'F',y:3.5},{m:'security_camera_01',d:.5,w:8.6,f:'F',y:3.5},{poster:'BANCA RIVIERA',sub:'conto protetto · mutui · cassette di sicurezza',d:11.93,w:-6,f:'P',y:2.6,s:[4.4,1.2]},{m:'wall_clock',d:11.93,w:5.4,f:'P',y:2.6,k:1.5}],
-  people:[[5.6,7,'P','business_female_01',0],[3.3,-8.6,'+','male_adult_04',1]],clerk:'business_male_02',
-  spots:[{d:7.1,w:0,act:'legacy',label:'Sportello'},{d:7.1,w:-3,act:'legacy',label:'Sportello'},{d:7.1,w:3,act:'legacy',label:'Sportello'}]},
+ // la Banca Nazionale: palazzo intero, pianta in banca.js
+ {slot:5,name:'Banca Nazionale',type:'bank',sign:'BANCA NAZIONALE',hue:'#e8c98a',road:BANCA.road,dir:BANCA.dir,...SALA,hall:1,porta:-GIREVOLE.x,items:[]},
 
  {slot:6,name:'Armeria Faro',type:'gear',sign:'ARMERIA FARO',hue:'#ffb27a',road:-2,dir:1,z:57.2,floor:'laminate_floor_02',wall:0xcfc6b6,counter:[8.6,0,9],
   items:[{board:[9.4,2],d:11.9,w:0,f:'P',y:2.05},...[-3.4,-1.1,1.2,3.5].map(w=>({m:'gun_ak',d:11.8,w,f:'P',y:2.62,side:1})),...[-3.4,-1.1,1.2,3.5].map(w=>({m:'gun_pompa',d:11.8,w,f:'P',y:2.12,side:1})),...[-3.6,-2.4,-1.2,0,1.2,2.4,3.6].map(w=>({m:'gun_mp5',d:11.8,w,f:'P',y:1.6,side:1})),
@@ -150,10 +150,10 @@ const suite=(name,hue,road,dir,z,s,floor,wall,view)=>({name,type:'suite',sign:na
  items:[{view,d:11.92,w:0,f:'P',y:1.95,s:[7.6,2.7]},{m:'sofa_03',d:8.2,w:0,f:'F'},{m:'modern_coffee_table_01',d:9.9,w:0,f:'P'},{m:'modern_arm_chair_01',d:9.6,w:-2.3*s,f:s>0?'+':'-'},{rug:[4.6,3.6],d:9.3,w:0,c:0x3d3a46},
   {m:'gothicbed_01',d:10.6,w:7*s,f:'P'},{m:'classicnightstand_01',d:11.6,w:5.7*s,f:'P'},{m:'classicnightstand_01',d:11.6,w:8.4*s,f:'P'},{m:'drawer_cabinet',d:7.2,w:8.9*s,f:s>0?'-':'+'},{art:2,d:7.2,w:9.22*s,f:s>0?'-':'+',y:2},
   {m:'block',box:[3.4,1.06,.7],d:3.4,w:6.2*s,f:'P',c:0x2a2c30},{m:'wine_bottles_01',d:3.4,w:5.2*s,f:'P',y:1.06},{m:'wine_bottles_01',d:3.4,w:7*s,f:'P',y:1.06},...row('metal_stool_01','P',4.4,[5.2*s,6.2*s,7.2*s],{k:.86}),{m:'frigo',d:1.4,w:8.7*s,f:s>0?'-':'+',k:.92},{m:'electric_stove',d:2.6,w:8.9*s,f:s>0?'-':'+'},...row('hanging_industrial_lamp','P',3.4,[5.4*s,7*s],{y:2.8}),
-  {rug:[5,4.6],d:4.4,w:-6.6*s,c:0x1f2226},{m:'tapis',d:2,w:-7.9*s,f:s>0?'-':'+'},{m:'panca',d:6.4,w:-7*s,f:'P'},{m:'manubri',d:4,w:-8.5*s,f:s>0?'+':'-'},{rack:1,d:9.8,w:-7*s,f:'P'},{mirror:[4,2.2],d:5,w:-9.24*s,f:s>0?'+':'-',y:1.6},
+  {rug:[5,4.6],d:4.4,w:-6.6*s,c:0x1f2226},{m:'tapis',d:2,w:-8.2*s,f:s>0?'-':'+'},{m:'panca',d:6.4,w:-7*s,f:'P'},{m:'manubri',d:4,w:-8.5*s,f:s>0?'+':'-'},{rack:1,d:9.8,w:-7*s,f:'P'},{mirror:[4,2.2],d:5,w:-9.24*s,f:s>0?'+':'-',y:1.6},
   {m:'potted_plant_04',d:11.3,w:4.4*s,f:'P',k:4},{m:'potted_plant_04',d:.8,w:3.4*s,f:'P',k:4},{m:'potted_plant_04',d:11.3,w:-4.4*s,f:'P',k:4},{m:'chandelier_01',d:9.4,w:0,f:'P',y:3.2},{art:3,d:9.4,w:-9.22*s,f:s>0?'+':'-',y:2}],
  spots:[{d:7.1,w:0,act:'relax',on:[8.35,0,'F'],label:'Siediti sul divano'},{d:5.3,w:6.2*s,act:'toast',on:[5,6.2*s,'P'],label:'Brinda al bancone'},{d:9.2,w:5.4*s,act:'sleep',label:'Dormi e salva'},{d:7.2,w:7.7*s,act:'wardrobe',label:'Cambia vestiti'},{d:1.6,w:7.4*s,act:'snack',label:'Mangia qualcosa'},
-  {d:2,w:-6.4*s,act:'train',move:'tapis',on:[2,-7.75*s,s>0?'-':'+'],label:'Corri sul tapis roulant'},{d:5,w:-7*s,act:'train',move:'bench',on:[6.4,-7*s,'P'],label:'Panca piana'},{d:3.6,w:-7.1*s,act:'train',move:'curl',on:[4,-7.1*s,s>0?'-':'+'],label:'Usa i manubri'},{d:10.9,w:-6.2*s,act:'train',move:'squat',on:[10.7,-7*s,'P'],label:'Squat col bilanciere'}]})
+  {d:2,w:-6.4*s,act:'train',move:'tapis',on:[2,-8*s,s>0?'-':'+'],label:'Corri sul tapis roulant'},{d:5,w:-7*s,act:'train',move:'bench',on:[6.4,-7*s,'P'],label:'Panca piana'},{d:3.6,w:-7.1*s,act:'train',move:'curl',on:[4,-7.1*s,s>0?'-':'+'],label:'Usa i manubri'},{d:10.9,w:-6.2*s,act:'train',move:'squat',on:[10.7,-7*s,'P'],label:'Squat col bilanciere'}]})
 ROOMS.push(suite('Attico Vela','#bfe6ff',-4,-1,-190.8,1,'herringbone_parquet',0xdfe3e6,'tramonto'),suite('Attico Miramonti','#ffd0a0',-5,1,190.8,-1,'marble_01',0xe6ded2,'lungomare_notte'))
 // gioielleria degli orologi: due file di banchi in vetro, pareti attrezzate, cassa in fondo
 const seatsBy=(d,w,f)=>({m:'dining_chair_02',d,w,f})
