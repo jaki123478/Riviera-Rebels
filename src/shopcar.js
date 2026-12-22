@@ -2,6 +2,7 @@ import * as T from 'three'
 import {glb} from './draco.js'
 import {motion} from './realcar.js'
 import {painted} from './brandcar.js'
+import {letter,azure} from './livery.js'
 // Auto del negozio e volanti: modelli CC-BY (autori e link in CREDITI.md) preparati con tools/car_shop.py.
 // Ogni file è già in metri, con ruote e sportello sinistro separati. Si aprono solo quando servono.
 import aventador from './assets/cars/shop/aventador.glb'
@@ -27,7 +28,9 @@ import fastback from './assets/cars/shop/fastback.glb'
 import pol_crown from './assets/cars/shop/pol_crown.glb'
 import pol_charger2 from './assets/cars/shop/pol_charger2.glb'
 const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,gt500,gt3rs,fastback,pol_crown,pol_charger2},protos={}
-const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(k==='gt3rs'&&/^d?_?glass/.test(o.material.name)){const m=o.material;m.color.set(0x0b0e12);m.transparent=true;m.opacity=.45;m.transmission=0;m.metalness=0;m.roughness=.06;m.depthWrite=false}}});return g.scene})
+const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(k==='gt3rs'&&/^d?_?glass/.test(o.material.name)){const m=o.material;m.color.set(0x0b0e12);m.transparent=true;m.opacity=.45;m.transmission=0;m.metalness=0;m.roughness=.06;m.depthWrite=false}}});if(k.startsWith('pol_')){const [x,y,z,w,h]=LIVERY[k],P=Math.PI/2;if(k==='pol_crown')g.scene.traverse(o=>{if(o.isMesh&&o.material.name==='main_frame'&&!o.material.userData.azure){o.material.userData.azure=1;azure(o.material)}});letter(g.scene,[[x,y,z,0,P,0,w,h,1,0],[-x,y,z,0,-P,0,w,h,1,0],[0,.95,k==='pol_crown'?1.75:1.7,-P,0,0,1.05,.3,.7,1]])}return g.scene})
+// scritta POLIZIA: mezza larghezza, altezza, posizione lungo l'auto e lunghezza
+const LIVERY={pol_crown:[.95,.66,.05,3.7,.46],pol_charger2:[.95,.74,.05,3.7,.46]}
 // seat: altezza del sedile e grandezza del pilota dove l'abitacolo si vede; negli altri i vetri sono scuri
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
 export function shopCar(kind,paint,ready){

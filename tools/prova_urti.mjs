@@ -131,7 +131,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  ok('il banco vince di poco',[a,b,e].every(v=>v/60000>80&&v/60000<100),[a,b,e].map(v=>(v/60000).toFixed(1)).join(' '))}
 // persone: nessuno uguale a un altro, nemmeno dopo aver attraversato la città
 {const d=new Drive(()=>{});d.traffic=[];let twins=0;const seen=new Set();for(let k=0;k<60;k++){d.parked={x:5,z:48,a:0};d.x=-124*(k%7)+13;d.z=(k*97)%900-400;for(let i=0;i<3;i++)d.step(1/120,{});const l=d.peds.map(p=>p.look);if(new Set(l).size<l.length)twins++;l.forEach(v=>seen.add(v))}
- const all=[...STREET,...HEROES.m.map(h=>h[1]),...HEROES.f.map(h=>h[1])],q=SQUAD.map(s=>s.join());ok('nessun passante doppio',!twins&&new Set(all).size===all.length,seen.size+' volti visti su '+STREET.length);ok('agenti tutti diversi',new Set(q).size===12&&!SQUAD.some(s=>all.includes(s[0])))}
+ const all=[...STREET,...HEROES.m.map(h=>h[1]),...HEROES.f.map(h=>h[1])],q=SQUAD.map(s=>s.join());ok('nessun passante doppio',!twins&&new Set(all).size===all.length,seen.size+' volti visti su '+STREET.length);ok('agenti tutti diversi',new Set(q).size===SQUAD.length&&!SQUAD.some(s=>all.includes(s[0])))}
 // cibo, zaino, chioschi
 {const a={credits:1000,food:[]},r=buyFood(a,MENU.burger[0],40),n=buyFood(a,MENU.burger[0],100);ok('si mangia e si guarisce',r.eat&&r.hp===85&&n.ok&&!n.eat&&a.food.length===1,JSON.stringify(n));const e=eatFood(a,0,50);ok('dallo zaino',e.ok&&e.hp===95&&!a.food.length)
  a.food=Array(BAG).fill(['x',1]);const c=a.credits;ok('zaino pieno non fa pagare',!buyFood(a,MENU.burger[0],100).ok&&a.credits===c)

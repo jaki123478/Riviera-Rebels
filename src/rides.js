@@ -1,0 +1,72 @@
+// Moto e barche: dati, dove si trovano, come ci si sale e come va una barca. Solo logica, niente grafica (vedi rideshop.js).
+import {clamp,mix} from './race.js'
+import {ray} from './solid.js'
+/** pontile in legno sul lungomare: da qui si sale sulle barche */
+export const JETTY={x0:15,x1:36,z:122,hw:1.7}
+export const onJetty=(x,z)=>x>14.2&&x<JETTY.x1-.3&&Math.abs(z-JETTY.z)<JETTY.hw-.25
+/** dove può andare una barca: tutto il golfo davanti alla città */
+export const GULF={x0:22.4,x1:420,z0:-395,z1:740}
+// tipo, misure, massa e guida; rider = posto di chi guida [x, y del bacino, z], eye = occhi in prima persona
+export const RIDES={
+ nc:{name:'Vento 750',type:'moto',size:{hw:.36,hl:1.1,m:300},spec:{accel:1.5,max:68,turn:1.16},rider:[0,.86,.22],eye:[0,1.5,-.12]},
+ classica:{name:'Bisonte 900',type:'moto',size:{hw:.38,hl:1.1,m:320},spec:{accel:1.3,max:60,turn:1.06},rider:[0,.86,.24],eye:[0,1.5,-.1]},
+ vespa:{name:'Vespa',type:'moto',size:{hw:.36,hl:.89,m:200},spec:{accel:.72,max:27,turn:1.3},rider:[0,.84,.22],eye:[0,1.45,-.1]},
+ motoscafo:{name:'Motoscafo Marea',type:'boat',size:{hw:1.13,hl:4.9,m:3200},spec:{accel:1,max:31,turn:.8},rider:[.42,1.42,1.25],eye:[.42,2.1,1.05],sink:.52},
+ acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3}
+}
+let count=0
+/** un veicolo da guidare di quel tipo; id lo distingue dagli altri uguali */
+export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind].size,spec:RIDES[kind].spec,type:RIDES[kind].type,fleet:true})
+const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],
+ ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2]]
+/** moto parcheggiate in giro e barche ormeggiate */
+export const startFleet=()=>PLACES.map(([k,x,z,a],i)=>({ride:rideFor(k,k+'#'+i),x,z,a,hp:100}))
+const gap=(s,q)=>{const w=q.ride.size,f=Math.abs((s.x-q.x)*Math.sin(q.a)-(s.z-q.z)*Math.cos(q.a)),r=Math.abs((s.x-q.x)*Math.cos(q.a)+(s.z-q.z)*Math.sin(q.a));return Math.hypot(Math.max(0,f-w.hl),Math.max(0,r-w.hw))}
+/** moto o barca a portata di mano */
+export function boardable(s){
+ if(!s.parked||s.inside>=0)return null
+ let b=null,bd=2.1
+ for(const q of s.fleet||[]){const d=gap(s,q);if(d<bd){bd=d;b=q}}
+ return b
+}
+/** quello che stai usando torna fermo dov'è, e il veicolo di prima resta in giro */
+export function leaveBehind(s){
+ if(s.spare?.ride?.fleet)s.fleet.push({ride:s.spare.ride,x:s.spare.x,z:s.spare.z,a:s.spare.a,hp:s.spare.hp})
+ s.spare={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres};s.tyres=100;s.ownSpec??=s.spec
+}
+export function board(s,q){
+ leaveBehind(s);s.fleet=s.fleet.filter(o=>o!==q)
+ s.ride=q.ride;s.spec=q.ride.spec;s.carHp=q.hp??100;s.burn=0;s.doorAnim=null
+ Object.assign(s,{x:q.x,z:q.z,a:q.a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
+ s.tell(RIDES[q.ride.kind].name.toUpperCase(),1.6)
+ if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO')
+}
+/** punto dove mettere i piedi scendendo da una moto o da una barca; null se sei in mezzo al mare */
+export function stepOff(s,walkable){
+ if(s.vtype==='boat'){
+  const x=clamp(s.x,JETTY.x0,JETTY.x1-.5),z=clamp(s.z,JETTY.z-JETTY.hw+.45,JETTY.z+JETTY.hw-.45)
+  return gap({x,z},{ride:{size:s.body},x:s.x,z:s.z,a:s.a})<2.4?{x,z}:null
+ }
+ for(const side of [-1,1]){
+  const x=s.x+side*Math.cos(s.a)*.95,z=s.z+side*Math.sin(s.a)*.95
+  if(walkable(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),1.4)>1.3)return {x,z}
+ }
+ return {x:s.x,z:s.z}
+}
+/** Barca: spinta dell'elica, scia laterale, virata che dipende dalla velocità; si ferma contro moli e barche */
+export function sail(s,dt,{gas=0,brake=0,boost=false}){
+ const p=s.spec||{},max=(p.max||28)*(boost?1.22:1)
+ const push=brake?-(s.v>0?9:4)*brake:gas?gas*8.5*(p.accel||1)*(boost?1.5:1)*Math.max(.12,1-Math.max(0,s.v)/max):0
+ s.v+=push*dt;s.v-=s.v*(.1+Math.abs(s.v)*.0035)*dt*(gas?1:2.6)
+ s.v=clamp(s.v,-5,max)
+ const bite=clamp(Math.abs(s.v)/9,0,1)*Math.sign(s.v||1)+(gas?.18:0)
+ s.a+=s.turn*bite*(p.turn||1)*.95/(1+Math.max(0,Math.abs(s.v)-12)*.018)*dt
+ s.vx=mix(s.vx,-s.turn*s.v*.32,1-Math.exp(-dt*2.2))
+ s.a+=(s.spin||0)*dt;s.spin=(s.spin||0)*Math.exp(-dt*2)
+ const sn=Math.sin(s.a),cs=Math.cos(s.a),b={you:true,x:s.x,z:s.z,a:s.a,...s.body,vx:sn*s.v+cs*s.vx,vz:-cs*s.v+sn*s.vx,w:s.spin||0}
+ b.x+=b.vx*dt;b.z+=b.vz*dt
+ const hit=s.ram(b);s.x=b.x;s.z=b.z
+ if(b.touched){s.v=b.vx*sn-b.vz*cs;s.vx=clamp(b.vx*cs+b.vz*sn,-8,8);s.spin=clamp(b.w,-2,2);s.wear(hit*.6);if(hit>2.5&&!s.shock){s.shock=clamp(hit/36,.12,.5);s.fx('crash')}}
+ const x=clamp(s.x,GULF.x0,GULF.x1),z=clamp(s.z,GULF.z0,GULF.z1)
+ if(x!==s.x||z!==s.z){s.x=x;s.z=z;s.v*=Math.exp(-dt*3);if(s.ttl<=0)s.tell(x>=GULF.x1?'MARE APERTO · TORNA VERSO LA COSTA':'FONDALE BASSO')}
+}

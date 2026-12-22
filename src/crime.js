@@ -124,16 +124,17 @@ export function stealable(s){
  }
  return best
 }
+import {leaveBehind,startFleet} from './rides.js'
 const rideOf=t=>{const [kind,w,l,m]=FLEET[t.kind],sport=/porsche|mustang|m3e30|e36|dodge|audir8/.test(kind)
  return {kind,look:t.id,size:{hw:w/2,hl:l/2,m},spec:{accel:sport?1.1:clamp(1250/m,.6,.95),max:sport?66:kind==='sprinter'?44:52,turn:sport?1.05:.92}}}
 const enter=(s,x,z,a)=>{
- s.doorAnim={t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}
+ s.doorAnim=s.vtype==='car'?{t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}:null
  Object.assign(s,{x,z,a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
 }
 /** Sale su un'auto del traffico: il guidatore viene tirato fuori e scappa */
 export function steal(s,t){
  // l'auto con cui sei arrivato resta parcheggiata dov'è
- s.spare={...s.parked,ride:s.ride||null,hp:s.carHp};s.ownSpec??=s.spec;s.carHp=100;s.burn=0
+ leaveBehind(s);s.carHp=100;s.burn=0
  const a=t.a,x=t.x,z=t.z,sx=x-Math.cos(a)*(t.hw+.9),sz=z-Math.sin(a)*(t.hw+.9)
  const p=s.peds.reduce((b,q)=>q.down||q.id===s.talk?b:!b||Math.hypot(q.x-s.x,q.z-s.z)>Math.hypot(b.x-s.x,b.z-s.z)?q:b,null)
  if(p)Object.assign(p,{x:sx-Math.cos(a)*1.4,z:sz-Math.sin(a)*1.4,axis:Math.abs(Math.sin(a))>.7?1:0,placed:true,down:2.2,kx:-Math.cos(a)*2.2,kz:-Math.sin(a)*2.2,up:1.2,y:.05,hands:0,robbed:false,goal:null})
@@ -144,13 +145,14 @@ export function steal(s,t){
 }
 /** Risale sull'auto lasciata in giro e abbandona quella attuale */
 export function swapBack(s){
- const q=s.spare,now={...s.parked,ride:s.ride||null,hp:s.carHp}
+ const q=s.spare,now={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres}
+ s.tyres=q.tyres??100
  s.carHp=q.hp??100;s.burn=0
  s.ride=q.ride;s.spec=q.ride?q.ride.spec:s.ownSpec||s.spec;s.spare=now;enter(s,q.x,q.z,q.a);s.tell('AL VOLANTE')
 }
 /** Torna alla propria auto (arresto, ospedale, officina, negozio) */
 export function goHome(s,keepLoot=true){
- s.carHp=100;s.burn=0
+ s.carHp=s.tyres=100;s.burn=0
  if(s.ride&&s.ownSpec)s.spec=s.ownSpec
- s.ride=s.spare=s.heist=s.talk=null;if(!keepLoot)s.dirty=0
+ s.ride=s.spare=s.heist=s.talk=null;s.fleet=startFleet();s.tumble=0;if(!keepLoot)s.dirty=0
 }

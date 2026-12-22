@@ -6,6 +6,7 @@ import asphaltUrl from './textures/asphalt_color.jpg'
 import asphaltN from './textures/asphalt_normal.jpg'
 import asphaltR from './textures/asphalt_roughness.jpg'
 import {fallbackTexture} from './pbr.js'
+import {season,flakes,advance} from './season.js'
 // Texture PBR locali: ripetizione + anisotropia massima della scheda video (impostata in atmosphere)
 let maxAniso=8;const photos=[]
 const photo=(u,srgb,kind)=>{const t=new T.TextureLoader().load(u,undefined,undefined,()=>{const f=fallbackTexture(kind);t.image=f.image;t.needsUpdate=true});t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=maxAniso;if(srgb)t.colorSpace=T.SRGBColorSpace;photos.push(t);return t}
@@ -100,10 +101,12 @@ export function atmosphere(scene,renderer){
  const drops=new T.LineSegments(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},cam:{value:new T.Vector3()},k:rainy,lum:{value:1}},
   vertexShader:'attribute float e;uniform float time;uniform vec3 cam;varying float f;void main(){vec3 q=position;q.y-=time*19.;q.x+=time*1.6;vec3 c=cam-vec3(18.,7.,18.);q=c+mod(q-c,vec3(36.,16.,36.));q+=vec3(-.045,.55,0.)*e;f=(1.-e*.8)*smoothstep(18.,6.,distance(q.xz,cam.xz));gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
   fragmentShader:'uniform float k,lum;varying float f;void main(){gl_FragColor=vec4(vec3(.72,.78,.86)*lum,f*k*.42);}'}))
- drops.frustumCulled=false;scene.add(drops)
+ drops.frustumCulled=false;scene.add(drops);const snowing=flakes(scene)
  return (cam,time,pos,dt,town=true,indoor=false)=>{
    if(dt&&town){weather.left-=dt;if(weather.left<=0){weather.want=weather.want?0:.6+Math.random()*.4;weather.left=weather.want?70+Math.random()*60:170+Math.random()*160}weather.rain+=Math.sign(weather.want-weather.rain)*Math.min(Math.abs(weather.want-weather.rain),dt/9)}
-   const wet=rainy.value=town?weather.rain:0;soaked.value=town?Math.max(wet,soaked.value-(dt||0)/90):0;drops.visible=wet>.02&&!indoor
+   const wet=rainy.value=town?weather.rain:0;advance(dt||0,wet,town);const cold=season.now===3
+   snowing(cam,time,cold&&!indoor?wet:0,1-Math.max(0,Math.min(1,-sun.y*4))*.6,renderer.domElement.height/560)
+   soaked.value=town?Math.max(cold?0:wet,soaked.value-(dt||0)/90):0;drops.visible=!cold&&wet>.02&&!indoor
    if(drops.visible){const u=drops.material.uniforms;u.time.value=time%1000;u.cam.value.copy(cam.position)}
    sky.position.copy(cam.position);sky.material.uniforms.time.value=time
    // avanza l'ora e muove il sole: sorge dalla parte della città, tramonta sul mare

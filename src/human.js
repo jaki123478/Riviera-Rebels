@@ -103,7 +103,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,snack=null,sack=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
- const style={sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,eat:0,hands:0,talk:0,bag:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
+ const style={astride:0,sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,eat:0,hands:0,talk:0,bag:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
  const build=()=>{
   const src=lib[kind],m=clone(src.scene)
   const s=height;m.scale.setScalar(s);m.position.y=-src.y*s
@@ -180,6 +180,11 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    const k=w.Idle*.75;for(const s of ['Left','Right']){const o=s==='Left'?-.07:.07;point(s+'UpLeg',s+'Leg',V3(.03,-1,o),k);point(s+'Leg',s+'Foot',V3(-.03,-1,0),k);point(s+'Foot',s+'ToeBase',V3(1,-.45,o*3),k)}
   }
   if(style.sit>0)for(const s of ['Left','Right']){const o=s==='Left'?-.12:.12;point(s+'UpLeg',s+'Leg',V3(1,.16,o),style.sit);point(s+'Leg',s+'Foot',V3(.75,-.66,0),style.sit);if(style.wheel){point(s+'Arm',s+'ForeArm',V3(.7,-.75,-o),style.sit);point(s+'ForeArm',s+'Hand',V3(1,.3,-o*1.4),style.sit)}}
+  if(style.sit>0&&style.astride)for(const s of ['Left','Right']){
+   // a cavallo della moto: ginocchia sul serbatoio, piedi sulle pedane, busto in avanti e mani sul manubrio
+   const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.92,-.42,o*.34),1);point(s+'Leg',s+'Foot',V3(-.34,-1,-o*.05),1);point(s+'Foot',s+'ToeBase',V3(1,-.3,o*.1),1)
+   point(s+'Arm',s+'ForeArm',V3(.8,-.62,o*.34),1);point(s+'ForeArm',s+'Hand',V3(1,-.3,-o*.12),1)
+  }
   if(style.reach>0){point('LeftArm','LeftForeArm',V3(.8,-.7,-.15),style.reach);point('LeftForeArm','LeftHand',V3(1,-.15,0),style.reach)}
   if(now.draw>0&&now.draw<1){
    // la mano va alla fondina sul fianco destro e risale con l'arma

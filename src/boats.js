@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {SEA} from './water.js'
+import {moor} from './solid.js'
 
 const WHITE=new T.Color(0xf1efe8),NAVY=new T.Color(0x14263d),RED=new T.Color(0x6e2320),TEAK=new T.Color(0x9a6a3f),GLASS=new T.Color(0x10161c),STEEL=new T.Color(0xb9bec2),CLOTH=new T.Color(0xf4eee0),HEM=new T.Color(0xd9cfb9)
 /** superficie da una funzione (u,v)→[x,y,z]; color(x,y,z,u,v) dà la tinta di ogni vertice */
@@ -40,7 +41,8 @@ function build(){
 }
 let shape
 /** spots: [x,z,grandezza]; restituisce la mesh con userData.float(tempo) */
-export function fleet(spots){
+export function fleet(spots,solid=false){
+ if(solid)moor(spots)
  shape??=build()
  const m=new T.InstancedMesh(shape,new T.MeshStandardMaterial({vertexColors:true,roughness:.42,side:T.DoubleSide}),spots.length),d=new T.Object3D()
  m.castShadow=m.receiveShadow=true;m.frustumCulled=false

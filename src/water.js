@@ -9,6 +9,8 @@ import {LAKE} from './hills.js'
 export const SEA=-1.55
 // onde lunghe: direzione, lunghezza e ampiezza in metri
 const SWELL=[[-.94,.34,34,.17],[-.80,-.60,21,.1],[-.99,-.12,13,.062],[-.55,.83,8.2,.034]]
+/** altezza dell'onda in un punto (stesse onde dello shader) */
+export const swellAt=(x,z,t)=>{let h=0;for(const [a,b,l,g] of SWELL){const k=6.28319/l,q=Math.hypot(a,b),p=(x*a+z*b)/q*k-t*Math.sqrt(9.81*k);h+=g*(Math.sin(p)+.22*Math.sin(2*p+1.57))}return h}
 const N=256
 
 /** increspature piccole, ripetibili senza giunte: pendenza x, pendenza z, altezza */

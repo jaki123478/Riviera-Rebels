@@ -3,6 +3,7 @@
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
 import {street} from './street.js'
+import {JETTY} from './rides.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {countrySolids,hill,EXITS,GAP} from './hills.js'
 const parks=new Map(),CELL=16
@@ -22,6 +23,11 @@ export function carve(u,v,h){
  }
  return o
 }
+const anchored=[]
+/** lampioni abbattuti: chiave → {x,z,dx,dz,t}; quelli caduti non fermano più nessuno */
+export const felled=new Map()
+/** barche a vela all'ancora [x,z,grandezza]: chi naviga ci sbatte */
+export function moor(spots){anchored.length=0;for(const [x,z,k] of spots)anchored.push(box(x,z,2.2*k,2.2*k,'car'));grid=null}
 export function park(u,v,trees){parks.set(u+','+v,trees);grid=null}
 function list(){
  const o=[],pole=(x,z,r)=>{if(!taken(x,z))o.push(box(x,z,r,r))}
@@ -34,13 +40,15 @@ function list(){
    if(axis?x===0:z===S)continue
    for(const s of [-1,1]){
     for(let n=0;n<4;n++){const a=24+n*25;pole(axis?x+a:x+13.8*s,axis?z+13.8*s:z+a,.24)}
-    if(axis)pole(x+42,z+12.6*s,.13);else pole(x+12.6*s,z+42,.13)
+    {const a=axis?x+42:x+12.6*s,c=axis?z+12.6*s:z+42;if(!taken(a,c))o.push({...box(a,c,.13,.13),lamp:Math.round(a*10)+','+Math.round(c*10)})}
     pole(axis?x+(s>0?D-13:13):x+12.42*s,axis?z+12.42*s:z+(s>0?13:D-13),.12)
    }
   }
  }
  // ringhiere tutto intorno
- o.push(box(17.74,(S+N)/2,3,(S-N)/2+24))
+ // sul lungomare c'è un varco: di lì si va a piedi sul pontile
+ for(const [a,b] of [[N-24,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(box(17.74,(a+b)/2,3,(b-a)/2))
+ o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored)
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
  for(const z of [N-17.74,S+17.74])o.push(box(XL/2,z,-XL/2+24,3))
@@ -70,7 +78,7 @@ export function near(x,z,r,who){
  if(!grid)build()
  const out=[]
  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
-  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
+  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&!(o.lamp&&felled.has(o.lamp))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
  return out
 }
 /** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali */

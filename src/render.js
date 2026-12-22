@@ -6,14 +6,20 @@ import {V,clearGroup,glowMap,texture} from './geo.js'
 import {human,resident,peopleReady} from './human.js'
 import {STREET,SQUAD,heroKind} from './people.js'
 import {shopCar,patrol} from './shopcar.js'
-import {coupe,policeHeli} from './car.js'
+import {coupe} from './car.js'
 import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
 import {atmosphere,weather,cityGlow,soaked} from './light.js'
 import {sea,waterUniforms} from './water.js'
+import {skyUniforms} from './light.js'
+const waterTime=skyUniforms.time
 import {LAKE} from './hills.js'
+import {season,dress} from './season.js'
+import {rideMesh,float,wake,policeHeli,barriers} from './rideshop.js'
+import {dent,mend} from './dents.js'
+import {RIDES as VEHICLES} from './rides.js'
 import {finish} from './finish.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
@@ -135,7 +141,7 @@ export function engine(canvas){
  const heroCache=new Map()
  function getHero(model,paintIdx){
   const bodyKind=model?.body??0,key=(model?.kind||bodyKind)+'/'+paintIdx
-  if(!heroCache.has(key))heroCache.set(key,model?.kind?shopCar(model.kind,paints[paintIdx%paints.length]):bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
+  if(!heroCache.has(key))heroCache.set(key,model?.type?rideMesh(model.kind):model?.kind?shopCar(model.kind,paints[paintIdx%paints.length]):bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
   return heroCache.get(key)
  }
  // avversari: sei auto diverse tra loro e diverse dalla tua
@@ -165,11 +171,11 @@ export function engine(canvas){
  // un corpo per ogni volto: chi esce di scena torna con un'altra persona, mai due uguali insieme
  const bodies={},walker=k=>bodies[k]??=(()=>{const p=human(null,.97+(k*7%5)*.015,STREET[k]);p.root.visible=false;business.add(p.root);return p})()
  // Volanti: Alfa Romeo Giulietta Polizia di Stato con sportello che si apre quando l'agente scende
- const copMeshes=Array.from({length:6},(_,i)=>{const g=patrol(i%3===2?'pol_charger2':'pol_crown');g.root.visible=false;business.add(g.root);return g})
+ const copMeshes=Array.from({length:8},(_,i)=>{const g=patrol(i%3===2?'pol_charger2':'pol_crown');g.root.visible=false;business.add(g.root);return g})
  // Agenti a piedi (12) e traccianti dei colpi con lampo di volata
  const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
- const officerMeshes=Array.from({length:12},(_,i)=>{const [k,c=null,o=1]=SQUAD[i],p=human(c,[1,.98,1.02,.99,1.01,.97][i%6],k,o);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
+ const officerMeshes=Array.from({length:16},(_,i)=>{const [k,c=null,o=1]=SQUAD[i],p=human(c,[1,.98,1.02,.99,1.01,.97][i%6],k,o);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
  const cast={},castUsed=[]
  // fumo e fiamme dell'auto rovinata, palla di fuoco delle esplosioni
  const fumes=Array.from({length:44},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),transparent:true,depthWrite:false,opacity:0}));s.visible=false;business.add(s);return {s,life:0,max:1,v:V(0,0,0),size:1,o:1}})
@@ -196,10 +202,14 @@ export function engine(canvas){
  const tracerGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(48*6),3))
  const tracers=new T.LineSegments(tracerGeo,new T.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}))
  tracers.frustumCulled=false;business.add(tracers)
- const flashes=Array.from({length:23},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
+ const flashes=Array.from({length:27},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
  const heliMeshes=Array.from({length:2},()=>{
   const h=policeHeli();h.root.visible=false;business.add(h.root);return h
  })
+
+ const blockade=barriers(business)
+ // faro dell'elicottero: illumina davvero la strada attorno a te, di notte
+ const search=new T.SpotLight(0xe6f2ff,0,70,.19,.5,1.1);scene.add(search,search.target)
 
  // Benzinai: pensilina con luci, colonne, due pompe e insegna BENZINA (solo in città)
  const fuelGroup=new T.Group();scene.add(fuelGroup)
@@ -215,7 +225,7 @@ export function engine(canvas){
    for(const z of [-2.4,2.4]){add(new T.BoxGeometry(.8,1.7,1),red,1.2,.85,z);add(new T.BoxGeometry(.04,.36,.6),dark,.79,1.3,z,false)}
    add(new T.BoxGeometry(.22,5.6,.22),white,2.6,2.8,8.4);add(new T.PlaneGeometry(3,.75),signMat,2.6,5.9,8.4,false)
   }}
- let warm=false,ride=0,nose=0,lean=0,aimCam=0
+ let dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
  const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
   // in campagna l'auto si inclina anche di lato
@@ -251,17 +261,26 @@ export function engine(canvas){
  // auto rubate: stesso modello e colore che avevano nel traffico
  const rides=new Map(),look=(kind,id,k)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length]).root
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,{root:look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind)),kind:'street',seat:null,door:null,drive(){}})
+  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):{root:look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind)),kind:'street',seat:null,door:null,drive(){}})
   return rides.get(r.look)
+ }
+ // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
+ const wakes=wake(scene),clock0=()=>waterTime.value
+ const settle=(c,x,z,a,down)=>{if(c.type==='boat')float(c,x,z,a,clock0());else seat(c.root,x,z,a);c.rest?.(down)}
+ let fleetSeen=[]
+ function fleetCars(s){
+  for(const c of fleetSeen)if(c!==player)c.root.visible=false
+  fleetSeen=[];if(!s?.fleet)return
+  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>190)continue;const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
  }
  // l'auto lasciata in giro resta dov'è
  let spareRoot=null
  function spareCar(s,settings){
-  const q=s?.spare,want=q?(q.ride?rideCar(q.ride):getHero(models[settings.model??0],(settings.paint??0)%paints.length)).root:null
+  const q=s?.spare,own=q?(q.ride?rideCar(q.ride):getHero(models[settings.model??0],(settings.paint??0)%paints.length)):null,want=own?.root||null
   if(spareRoot&&spareRoot!==want&&spareRoot!==player?.root)scene.remove(spareRoot)
   spareRoot=want;if(!want||want===player?.root)return
   if(!want.parent)scene.add(want)
-  seat(want,q.x,q.z,q.a)
+  want.visible=true;settle(own,q.x,q.z,q.a,q.down)
  }
  function ensurePlayer(paint=0,modelIdx=0,ride=null){
   const model=models[modelIdx],nextKey=ride?'r'+ride.look:(model?.kind||model?.body||0)+'/'+(paint%paints.length)
@@ -269,9 +288,9 @@ export function engine(canvas){
   if(player)scene.remove(player.root)
   player=ride?rideCar(ride):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
-  for(const sp of beams)player.root.add(sp,sp.target)
+  for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,0,-14)}
   if(!player.lights){
-   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});if(!player.gt3&&!player.kind)for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
+   const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});if(!player.gt3&&!player.kind&&!player.type)for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
    player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);lamp.emissiveIntensity=on?4:0;player.on=on;if(player.lamps)player.lamps.emissiveIntensity=on?4:0}}
   playerKey=nextKey
   scene.add(player.root)
@@ -283,7 +302,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   road=scenery.children.find(o=>o.material?.userData?.mirror)
+   dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
   }
@@ -302,7 +321,7 @@ export function engine(canvas){
  function skid(on){
   if(!on||!player||area){lastMark[0]=lastMark[1]=null;return}
   ;[-1,1].forEach((side,k)=>{
-   const w=V(side*.8,.018,1.3).applyQuaternion(player.root.quaternion).add(player.root.position);w.y=ground(w.x,w.z)+.03
+   const w=V(player.type?0:side*.8,.018,player.type?.6:1.3).applyQuaternion(player.root.quaternion).add(player.root.position);w.y=ground(w.x,w.z)+.03
    const prev=lastMark[k];if(prev&&prev.distanceTo(w)<.12)return
    const dir=prev?Math.atan2(w.x-prev.x,w.z-prev.z):-player.root.rotation.y
    if(prev&&prev.distanceTo(w)>2){lastMark[k]=w;return}
@@ -346,7 +365,7 @@ export function engine(canvas){
  }
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
-  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);spareCar(!area&&sim?.traffic?sim:null,settings)
+  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);spareCar(!area&&sim?.traffic?sim:null,settings)
   const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
   const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
   const driver=show?parade:sim
@@ -382,15 +401,18 @@ export function engine(canvas){
   }else{
    const p=area?area.sample(sim.s,sim.x):{x:sim.x,z:sim.z,a:sim.a,y:0,pitch:0}
    pos=V(p.x,p.y+.008,p.z);pitch=p.pitch
-   if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a);ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);lean+=(s[2]-lean)*Math.min(1,dt*12);if(Math.abs(s[0]-ride)>2)ride=s[0];pos.y+=ride;pitch=nose}
+   const sailing=!area&&player.type==='boat'
+   if(sailing&&!sim.parked){ride=float(player,p.x,p.z,p.a,clock0());pos.y=ride;pitch=0;nose=player.root.rotation.x;lean=player.root.rotation.z}
+   else if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a);ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);lean+=(s[2]-lean)*Math.min(1,dt*12);if(Math.abs(s[0]-ride)>2)ride=s[0];pos.y+=ride;pitch=nose}
    angle=p.a+(area?turn*(drift?.31:.067):0)
    const fixed=settings.calm
    let target=p.a+(area?delta(area.sample(sim.s+9).a,p.a)*.37:0)
    lastCamera=lastCamera==null?target:lastCamera+delta(target,lastCamera)*(1-Math.exp(-dt*12))
    const a=lastCamera+orbit+(back?Math.PI:0)
    const hood=camMode===2&&!back&&!orbit
-   const dist=hood?-1.26:camMode===1?10:8.37
-   const h=hood?1.22:camMode===1?4.18:2.22
+   const far=player.kind==='motoscafo'?1.65:player.type==='boat'?.85:player.type?.68:1
+   const dist=hood?-1.26:(camMode===1?10:8.37)*far
+   const h=hood?1.22:(camMode===1?4.18:2.22)*(far>1?1.5:1)+(sailing?.6:0)
    const shake=fixed?0:shock*.12
    const focus=hood?21:camMode===1?9.5:7
    cam=pos.clone().add(V(-Math.sin(a)*dist,h+orbitY-pitch*dist*Math.cos(a-p.a),Math.cos(a)*dist))
@@ -452,10 +474,10 @@ export function engine(canvas){
    if(sim.officers){
     sim.officers.forEach((o,i)=>{
      const m=officerMeshes[i];m.root.visible=o.active
-     if(!o.active)return
+     if(!o.active){flashes[i<12?i:i+11].visible=false;return}
      m.style.gun=sim.stars>3?(i%2?'mp5':'pompa'):'nove';m.style.fall=o.down>0?1:0;m.style.armed=1;m.style.aim=o.down>0||o.walk?0:1;m.style.recoil=Math.max(0,o.fire/.07)
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
-     const f=flashes[i];f.visible=o.fire>0
+     const f=flashes[i<12?i:i+11];f.visible=o.fire>0
      if(f.visible&&!m.muzzle(f.position))f.position.set(o.x+Math.sin(o.a)*.7,ground(o.x,o.z)+1.35,o.z-Math.cos(o.a)*.7)
     })
     // personaggi della storia: chi ti dà il lavoro e gli uomini di Conti
@@ -477,8 +499,10 @@ export function engine(canvas){
     heliMeshes.forEach((m,i)=>{
      const h=sim.helis[i]
      m.root.visible=!!h?.active
-     if(m.root.visible)m.update(time+i,h.x,h.y+ground(sim.x,sim.z),h.z,-h.a,h.tx,h.tz)
+     if(m.root.visible)m.update(time+i,h.x,h.y+ground(sim.x,sim.z),h.z,-h.a,h.tx,ground(sim.x,sim.z),h.tz,cityGlow.value)
     })
+    const h=sim.helis[0];search.intensity=h.active&&cityGlow.value>.3?900:0;if(h.active){search.position.set(h.x,h.y,h.z);search.target.position.set(h.tx,0,h.tz)}
+    blockade(sim.roadblock,ground)
    }
   }
 
@@ -528,12 +552,14 @@ export function engine(canvas){
   if(!doorOn){avatar.style.sit=0;avatar.style.reach=0}
   if(player.door)player.door.rotation.y=-1.12*open
   // il pilota si vede seduto al volante quando guidi
-  if(pilotIn.root.parent!==player.root)player.root.add(pilotIn.root)
-  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!player.kind||!!player.seat)
-  if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
+  const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
+  pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!player.kind||!!player.seat||!!player.rider)
+  pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0
+  if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
+  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
-   {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
+   {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
    if(!back)sim.aimA=a
@@ -555,15 +581,16 @@ export function engine(canvas){
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
-   {const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1];lean=s[2]}
+   if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
+   else{const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1];lean=s[2]}
    pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=inRoom?60:56
   }
 
-  player.root.position.copy(pos);player.root.rotation.set(pitch,-angle,show||area?0:lean,'YXZ')
+  player.root.position.copy(pos);player.root.rotation.set(!show&&player.type==='boat'?nose:pitch,-angle,show||area?0:lean,'YXZ')
   if(inside){
    player.root.updateMatrixWorld(true)
-   cam=V(-.37,1.06,.18).applyMatrix4(player.root.matrixWorld)
-   aim=V(-.37,1.0,-8).applyMatrix4(player.root.matrixWorld)
+   const eye=player.eye||[-.37,1.06,.18];cam=V(...eye).applyMatrix4((player.bank||player.root).matrixWorld)
+   aim=V(eye[0],eye[1]-(player.type?1:.06),-8).applyMatrix4((player.bank||player.root).matrixWorld)
    fov=70+Math.abs(v)*.06
   }
 
@@ -588,7 +615,14 @@ export function engine(canvas){
    while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}
   }
 
-  player.drive(v,turn,drift,brake,boost,dt)
+  if(!show&&!area&&sim.dents){
+   // ammaccature: una per fotogramma, così anche una carambola resta fluida
+   const d=sim.dents.shift(),m=d&&(d.who==='me'?player.root:typeof d.who==='string'?copMeshes[+d.who.slice(1)]?.root:trafficCars.get(d.who));if(m&&!m.userData.fresh)dent(m,d)
+   if((sim.carHp??100)>=100)mend(player.root)
+   for(const [i,c] of sim.cops.entries())if(!c.active&&copMeshes[i])mend(copMeshes[i].root)
+  }
+  if(foot&&player.rest)player.rest(sim.parked.down);else player.drive(v,turn,drift,brake,boost,dt)
+  {const on=!show&&!area&&!foot&&player.type==='boat',q=VEHICLES[player.kind]?.size;wakes(on,driver.x,driver.z,driver.a,v,q?.hw||1,q?.hl||1,clock0(),dt)}
   if(area){
    const paint=settings.paint??0
    for(let i=1;i<foes.length;i++){
@@ -604,7 +638,7 @@ export function engine(canvas){
    const near=driver.traffic.map(t=>[t,Math.hypot(t.x-pos.x,t.z-pos.z)])
     .filter(([t,d])=>d<246&&!(show&&Math.abs(t.x-pos.x)<5&&Math.abs(t.z-pos.z)<14))
     .sort((a,b)=>a[1]-b[1]).slice(0,32).map(e=>e[0])
-   for(const m of trafficCars.values())m.visible=false
+   for(const m of trafficCars.values()){if(!m.visible&&m.userData.dented)mend(m);m.visible=false}
    // una sola auto nuova per fotogramma: niente scatti quando si entra in città
    let made=0
    for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);m.visible=true;seat(m,t.x,t.z,t.a)
@@ -620,10 +654,12 @@ export function engine(canvas){
    renderer.setRenderTarget(composer.renderTarget1);renderer.compileAsync(scene,camera).catch(()=>{})
    renderer.setRenderTarget(rt);business.visible=was
   }
-  particles(pos,dt,drift||brake&&v>23,shock>.34)
+  particles(pos,dt,player.type!=='boat'&&(drift||brake&&v>23),shock>.34)
   camera.position.copy(cam);camera.lookAt(aim)
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
-  updateSky(camera,time,pos,view==='drive'?dt:0,!area,(sim?.inside??-1)>=0);if(sim)sim.rain=area?0:weather.rain
+  updateSky(camera,time,pos,view==='drive'?dt:0,!area,(sim?.inside??-1)>=0);if(sim)sim.rain=area?0:Math.max(season.now===3?0:weather.rain,season.cover*.62)
+  // i pezzi del paesaggio che arrivano dopo prendono anche loro la neve
+  if((dressT-=dt||.016)<0){dressT=1.2;dress(scenery)}
   // fuori città non ci sono lampioni: i fari illuminano davvero la strada
  for(const l of beams)l.intensity=player.on?(pos.x<-880?420:60):0
  scenery.userData.cull(camera);if(!area)scenery.userData.land?.(camera,time)

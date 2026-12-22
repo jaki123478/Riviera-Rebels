@@ -4,6 +4,7 @@ import {ray} from './solid.js'
 import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
 import {ROOMS,placeOf,spotNear} from './rooms.js'
+import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -27,6 +28,9 @@ models.push({name:'LC-GT3',price:2900,accel:1.45,max:80,turn:1.12,body:6,motor:2
 
 // Porsche e Mustang dal progetto Horizon Remade (CC BY, vedi CREDITI.md)
 models.push({name:'Maestrale GT3',price:7900,accel:1.46,max:86,turn:1.13,body:0,motor:1,kind:'gt3rs'},{name:'Puledro 500',price:7200,accel:1.42,max:84,turn:1.02,body:4,motor:2,kind:'gt500'},{name:'Puledro 67',price:4300,accel:1.2,max:74,turn:.98,body:4,motor:2,kind:'fastback'})
+
+// Moto: si comprano come le auto
+models.push(...[['vespa',900],['classica',3400],['nc',5200]].map(([k,price])=>({name:RIDES[k].name,price,...RIDES[k].spec,body:0,motor:1,kind:k,type:'moto',size:RIDES[k].size})))
 
 export const places=[
  {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},
@@ -72,7 +76,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5
+ return onJetty(x,z)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
 }
 
 export const jobs=[
@@ -150,25 +154,28 @@ export function progress(s,dt,data,store){
 }
 export function interact(s){
  if(s.parked){
-  const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s)
+  const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s),q=boardable(s)
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
+  if(q&&own>1.6){board(s,q);s.fx('click');return}
   if(t&&own>3.4){steal(s,t);s.fx('click');return}
-  if(own>5.2){s.tell('AVVICINATI A UN’AUTO FERMA');return}
+  if(own>5.2){s.tell('AVVICINATI A UN VEICOLO FERMO');return}
   if(s.carHp<=0){s.tell('AUTO DISTRUTTA · CHIAMA IL MECCANICO DAL TELEFONO',2.6);return}
   if(s.burn>0){s.tell('STA PER ESPLODERE · ALLONTANATI!',1.6);return}
   // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
-  s.doorAnim={t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}
+  s.doorAnim=s.vtype==='car'?{t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}:null
   Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')
  }else{
   if(Math.abs(s.v)>4){s.tell('FERMATI PER SCENDERE');return}
+  const off=s.vtype==='car'?null:stepOff(s,footAllowed)
+  if(s.vtype==='boat'&&!off){s.tell('ACCOSTA AL PONTILE PER SCENDERE',2);return}
   s.parked={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false}
   s.look=s.a;s.tilt=0;s.heldJump=false
-  for(const side of [-1,1]){
+  if(off)Object.assign(s,off);else for(const side of [-1,1]){
    const x=s.x+side*Math.cos(s.a)*2.1,z=s.z+side*Math.sin(s.a)*2.1
    if(footAllowed(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),2.6)>2.5){s.x=x;s.z=z;break}
   }
   s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
-  s.doorAnim={t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a}
+  s.doorAnim=off?null:{t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a}
   s.tell('A PIEDI')
  }
  s.fx('click')

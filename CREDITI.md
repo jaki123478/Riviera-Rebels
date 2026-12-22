@@ -96,3 +96,13 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Multiplayer online
 - Colyseus (server e @colyseus/sdk), licenza MIT, https://github.com/colyseus/colyseus
+
+## Moto, barche, elicottero e transenne
+- Modelli CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) da Sketchfab, modificati con tools/ride_shop.py: meno poligoni, ruote e rotori separati
+  - "Motorcycle" di Silas6 — https://sketchfab.com/3d-models/693e83d86e1e4e5b95e4314dbdd95d40
+  - "Classic Motorcycle" di Mora — https://sketchfab.com/3d-models/4b76c94d593b4dc297d91c5c545193da
+  - "vespa_HP" di fox_amelie — https://sketchfab.com/3d-models/5431bb42de5743088c849ba080e7ac33
+  - "Small Yacht" di Miguelangelo Rosario — https://sketchfab.com/3d-models/09a9fc4a0061464fba1bc3ba76848869
+  - "Jetski" di cm21 — https://sketchfab.com/3d-models/d011473f3ea64da28bdc194013480610
+  - "Helicopter" di irs1182 — https://sketchfab.com/3d-models/91366449ce6842f784748a914e29d641
+  - "Traffic Barricades" di Caboose3d — https://sketchfab.com/3d-models/f11a890c0edc4381a1942b1f368bf7fa

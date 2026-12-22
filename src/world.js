@@ -8,8 +8,10 @@ import {palms,strewn} from './palms.js'
 import {furnish} from './furniture.js'
 import {country} from './country.js'
 import {fleet} from './boats.js'
+import {jetty} from './rideshop.js'
+import {JETTY} from './rides.js'
 import {EXITS,GAP} from './hills.js'
-import {park as openPark,ground,taken,carve,roomsIn} from './solid.js'
+import {felled,park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
 const black=0x25272a,cream=0xffe6bc
 /** palme con la funzione che ogni fotogramma tiene solo quelle in vista */
@@ -23,7 +25,7 @@ function glowPools(group){
  const g=new T.BufferGeometry(),P=[],U=[],H=10.5,E=-2.8;for(const [a,b,y] of [[-H,E,.29],[E,H,.03]])for(const [x,z] of [[-H,a],[-H,b],[H,b],[-H,a],[H,b],[H,a]]){P.push(x,y,z);U.push(x/H/2+.5,z/H/2+.5)}
  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));const q=new T.InstancedMesh(g,m,pools.length),o=new T.Matrix4()
  pools.forEach(([x,y,z,a],i)=>q.setMatrixAt(i,o.makeRotationY(a).setPosition(x,y,z)));pools.length=0;q.computeBoundingSphere();q.renderOrder=2
- q.onBeforeRender=()=>{m.uniforms.k.value=Math.max(0,cityGlow.value-.5)*.24};group.add(q)
+ q.onBeforeRender=()=>{m.uniforms.k.value=Math.max(0,cityGlow.value-.5)*.24};group.add(q);return q
 }
 function lamp(b,x,y,z,dx,dz,led=b){
  pools.push([x+dx*3.4,Math.max(0,y-.2),z+dz*3.4,Math.atan2(dx,dz)])
@@ -33,6 +35,24 @@ function lamp(b,x,y,z,dx,dz,led=b){
  b.tube(p,[x+dx*1.75,y+6.97,z+dz*1.75],.045,.04,c,6)
  b.box(x+dx*2.05,y+6.97,z+dz*2.05,Math.abs(dx)>.5?.86:.3,.1,Math.abs(dx)>.5?.3:.86,0x4b5052)
  led.box(x+dx*2.08,y+6.905,z+dz*2.08,Math.abs(dx)>.5?.62:.2,.03,Math.abs(dx)>.5?.2:.62,0xfff0d2)
+}
+/** lampioni della città: uno per posto, si possono abbattere. Restituisce la funzione che li fa cadere */
+function posts(group,list,bulb,pool){
+ const b=new Batch(),l=new Batch();lamp(b,0,0,0,0,1,l);pools.length=0
+ const A=new T.InstancedMesh(b.make().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.55,side:T.DoubleSide}),list.length),B=new T.InstancedMesh(l.make().geometry,bulb,list.length)
+ const o=new T.Matrix4(),q=new T.Quaternion(),y=new T.Quaternion(),v=V(0,0,0),one=V(1,1,1),up=V(0,1,0),down=new Map()
+ const put=(i,th,dx=0,dz=1)=>{const p=list[i];y.setFromAxisAngle(up,p.a);q.setFromAxisAngle(v.set(dz,0,-dx),th).multiply(y);o.compose(v.set(p.x,.2+(th>.1?.06:0),p.z),q,one);A.setMatrixAt(i,o);B.setMatrixAt(i,th>.3?o.makeScale(0,0,0):o)}
+ list.forEach((p,i)=>put(i,0));for(const m of [A,B]){m.frustumCulled=false;group.add(m)}A.castShadow=A.receiveShadow=true
+ const index=new Map(list.map((p,i)=>[Math.round(p.x*10)+','+Math.round(p.z*10),i])),keep=[]
+ return ()=>{
+  let any=false
+  for(const [k,f] of felled){const i=index.get(k);if(i==null||f.t>3&&down.has(k))continue
+   if(!down.has(k)){pool.getMatrixAt(i,keep[i]=new T.Matrix4());pool.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));pool.instanceMatrix.needsUpdate=true;down.set(k,i)}
+   // cade accelerando, rimbalza una volta e resta a terra piegato
+   const t=f.t*(1.05+Math.min(1,f.k/25)),E=1.5,th=t<1?E*t*t:E-.16*Math.abs(Math.sin((t-1)*7))*Math.exp(-(t-1)*4);put(i,th,f.dx,f.dz);any=true}
+  for(const [k,i] of down)if(!felled.has(k)){put(i,0);pool.setMatrixAt(i,keep[i]);pool.instanceMatrix.needsUpdate=true;down.delete(k);any=true}
+  if(any)A.instanceMatrix.needsUpdate=B.instanceMatrix.needsUpdate=true
+ }
 }
 function asphalt(group,vertices,uv){
  const g=new T.BufferGeometry()
@@ -54,7 +74,7 @@ function skyline(group,r){
  group.add(side.make())
 }
 export function city(group,renderer){
- const boats=[]
+ const boats=[],poles=[]
  const r=seeded(1327),b=new Batch(),f=new Shell(),pave=new Batch(),led=new Batch(),signs=new Signs(),rails=[],trees=[],lights=[new Batch(),new Batch()]
  const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
  const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
@@ -115,8 +135,7 @@ export function city(group,renderer){
          if(!taken(t[0],t[2]))trees.push(t)
        }
        if(taken(axis?x+42:x+12.6*s,axis?z+12.6*s:z+42));
-       else if(axis)lamp(b,x+42,.2,z+12.6*s,0,-s,led)
-       else lamp(b,x+12.6*s,.2,z+42,-s,0,led)
+       else{const p=axis?{x:x+42,z:z+12.6*s,dx:0,dz:-s}:{x:x+12.6*s,z:z+42,dx:-s,dz:0};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
        const t=axis?x+(s>0?D-13:13):x+12.42*s,u=axis?z+12.42*s:z+(s>0?13:D-13)
        b.box(t,3.55,u,.17,7.1,.17,black)
        b.box(t-(axis?0:s*4),7,u-(axis?s*4:0),axis?.17:8.2,.17,axis?8.2:.17,black)
@@ -130,7 +149,9 @@ export function city(group,renderer){
  const stone=0xd8cdb9,iron=0x3a3f42,wall=new Batch()
  wall.box(15,-1.62,(S+N)/2,6,3.67,S-N+36,0xb5ab9b)
  pave.box(14.9,.225,(S+N)/2,5.9,.03,S-N+36,0xc2b8a6)
- b.box(15,.33,(S+N)/2,.42,.2,S-N+36,stone);b.box(15,1.16,(S+N)/2,.44,.12,S-N+36,stone);b.box(15,1.07,(S+N)/2,.32,.07,S-N+36,stone)
+ // la balaustra si apre davanti al pontile delle barche
+ for(const [z0,z1] of [[N-18,JETTY.z-3],[JETTY.z+3,S+18]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
+ jetty(b,iron)
  // lato ovest: muretto interrotto dalle tre strade che escono dalla città
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
  {let z=N-18;for(const e of [...EXITS,null]){const q=e==null?S+18:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
@@ -141,8 +162,8 @@ export function city(group,renderer){
  const turned=[]
  for(let z=N-13;z<S+16;z+=6){
    b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)
-   for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
-   if(r()<.14)boats.push([32+r()*55,z,.75+r()*.5])
+   if(Math.abs(z+3-JETTY.z)>1)for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
+   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30)boats.push(q)}
  }
  for(let i=0;i<32;i++){
    const x=36+r()*162,z=-423-r()*220
@@ -167,8 +188,10 @@ export function city(group,renderer){
    coin.userData.y=ground(x,z);coin.position.set(x,2,z);group.add(coin);coins.push(coin)
  }
  group.userData.land=country(group,renderer)
- glowPools(group);group.add(group.userData.boats=fleet(boats))
+ for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
+ const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow);group.add(group.userData.boats=fleet(boats,true))
  return (time,collected)=>{
+   fall()
    bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})
