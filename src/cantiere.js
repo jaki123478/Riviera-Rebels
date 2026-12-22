@@ -39,7 +39,7 @@ export function pane(color=0xc9d8dc,min=.1,o){
  m.customProgramCacheKey=()=>'lastra';m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','float rrE=1.-abs(dot(normal,normalize(vViewPosition)));diffuseColor.a=mix(diffuseColor.a,.82,pow(clamp(rrE,0.,1.),3.2));\n#include <opaque_fragment>')};return m
 }
 /** pavimento lucido: mappa dello specchio (la disegna render.js), quanto è acceso, superfici da nascondere mentre si disegna */
-export const specchio={map:{value:null},on:{value:0},floors:[]}
+export const specchio={map:{value:null},on:{value:0},floors:[],/* cose lontane che nel riflesso non si notano */via:[]}
 export function polished(m,k=.6){
  const old=m.onBeforeCompile;m.customProgramCacheKey=()=>'lucido'+k
  m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.uniforms.rrMir=specchio.map;s.uniforms.rrOn=specchio.on
@@ -103,7 +103,36 @@ export const brushed=()=>once('spazzolato',()=>tex(512,256,(c,W,H)=>{c.fillStyle
 /** una carrozzeria ferma: tutti i pezzi con lo stesso materiale diventano una mesh sola */
 export function still(car,shade){
  const root=car.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map()
- root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.visible)return;const g=new T.BufferGeometry(),a=o.geometry.attributes,n=a.position.count;for(const k of ['position','normal','uv','color']){const s=a[k];if(!s||k==='color'&&!o.material.vertexColors)continue;const z=s.itemSize,F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=s.getComponent(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
+ root.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return;const g=new T.BufferGeometry(),a=o.geometry.attributes,n=a.position.count;for(const k of ['position','normal','uv','color']){const s=a[k];if(!s||k==='color'&&!o.material.vertexColors)continue;const z=s.itemSize,F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=s.getComponent(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
   if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)})
  root.clear();for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;const o=new T.Mesh(g,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;root.add(o)}
+}
+/** vernici, metalli e plastiche senza disegno in un materiale solo: colore, ruvidità, metallo e lucido stanno nei vertici */
+let unico=null
+function smalto(){
+ if(unico)return unico
+ unico=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,clearcoat:1,clearcoatRoughness:.06});unico.customProgramCacheKey=()=>'smalto'
+ unico.onBeforeCompile=s=>{s.vertexShader='attribute vec3 rm;varying vec3 vRm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRm=rm;');s.fragmentShader='varying vec3 vRm;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vRm.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vRm.y;').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=vRm.z;')}
+ return unico
+}
+/** unisce i vertici vicini (passo in metri): la stessa forma con molti meno triangoli, per quando è lontana */
+function sfoltita(g,passo){
+ const P=g.attributes.position,N=g.attributes.normal,m=new Map(),to=new Uint32Array(P.count),I=g.index.array,out=[],q=x=>Math.round(x/passo)
+ for(let i=0;i<P.count;i++){const k=q(P.getX(i))+','+q(P.getY(i))+','+q(P.getZ(i))+','+(N.getX(i)>.35?1:N.getX(i)<-.35?2:0)+(N.getY(i)>.35?1:N.getY(i)<-.35?2:0)+(N.getZ(i)>.35?1:N.getZ(i)<-.35?2:0);let v=m.get(k);if(v===undefined)m.set(k,v=i);to[i]=v}
+ for(let i=0;i<I.length;i+=3){const a=to[I[i]],b=to[I[i+1]],c=to[I[i+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}
+ const used=new Map(),idx=out.map(v=>used.get(v)??(used.set(v,used.size),used.size-1)),r=new T.BufferGeometry();for(const n of Object.keys(g.attributes)){const a=g.attributes[n],z=a.itemSize,F=new Float32Array(used.size*z);let w=0;for(const v of used.keys()){for(let j=0;j<z;j++)F[w*z+j]=a.array[v*z+j];w++}r.setAttribute(n,new T.BufferAttribute(F,z))}
+ r.setIndex(idx);return r
+}
+/** mezzo fermo in pochissimi disegni: {vicino, lontano} = due gruppi, il secondo sfoltito */
+export function fuso(car,shade,passo=.016){
+ const root=car.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),W=new T.Color(1,1,1)
+ root.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return
+  const m=o.material,a=o.geometry.attributes,n=a.position.count,solo=!m.map&&!m.transparent&&!m.normalMap&&m.isMeshStandardMaterial&&!(m.emissiveIntensity>0&&m.emissive&&m.emissive.r+m.emissive.g+m.emissive.b>.01),g=new T.BufferGeometry()
+  const put=(k,z,f)=>{const F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=f(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
+  put('position',3,(i,j)=>a.position.getComponent(i,j));put('normal',3,(i,j)=>a.normal.getComponent(i,j))
+  if(solo){const c=m.color||W,r=[m.roughness,m.metalness,m.clearcoat||0],k=['r','g','b'];put('color',3,(i,j)=>c[k[j]]*(a.color&&m.vertexColors?a.color.getComponent(i,j):1));put('rm',3,(i,j)=>r[j])}
+  else{put('uv',2,(i,j)=>a.uv?a.uv.getComponent(i,j):0);if(a.color&&m.vertexColors)put('color',3,(i,j)=>a.color.getComponent(i,j))}
+  g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));const M=solo?smalto():m;(by.get(M)||by.set(M,[]).get(M)).push(g)})
+ const vicino=new T.Group(),lontano=new T.Group();for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;for(const [to,q] of [[vicino,g],[lontano,sfoltita(g,passo)]]){const o=new T.Mesh(q,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;o.matrixAutoUpdate=false;to.add(o)}}
+ lontano.visible=false;return {vicino,lontano}
 }

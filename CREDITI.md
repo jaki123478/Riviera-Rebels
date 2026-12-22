@@ -123,3 +123,21 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 ## Interni delle auto
 - Mani di chi guida: "WebXR generic hand" di Amazon, licenza MIT (testo in src/assets/mani/LICENSE.md) — https://github.com/immersive-web/webxr-input-profiles
 - Texture di pelle, alcantara, carbonio e alluminio (`src/assets/interni/`): generate con intelligenza artificiale (Higgsfield) per questo gioco. L'abitacolo delle altre auto è ricavato dagli interni della Ferrari 458 indicata sopra.
+
+## Moto di Riviera Moto
+- Modelli CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) da Sketchfab, modificati con tools/moto_prepara.py: scala vera, meno poligoni, sterzo, forcella, ruote e cavalletto separati.
+- `xdiavel.glb`: "2016 Ducati XDiavel S" di everhard, https://sketchfab.com/3d-models/46978b70448942bcaacfd4dd243ac98d
+- `roadking.glb`: "Harley-Davidson Police" di Comrade1280, https://sketchfab.com/3d-models/79dc00298bf449d7bcfdf6eb32bd15ac
+- `hdfxt.glb`: "Harley-Davidson Seventy-Two HD FXT 2015" di Alex.Ka., https://sketchfab.com/3d-models/15e67a3076494bb99ba7504c9913ceb5
+- `fatboy.glb`: "Harley-Davidson Fat Boy" di Guillermo Willy Moral, https://sketchfab.com/3d-models/26f0690a3f9c4a90a096d95913aa6971
+- `cb750.glb`: "Honda CB 750 F Super Sport 1970" di Alex.Ka., https://sketchfab.com/3d-models/f121301624174b179ca4d50158797b03
+- `supersport.glb`: "Motorcycle [Ducati Super Sports]" di Noah, https://sketchfab.com/3d-models/ee644039cc634ae88be57e68a83c4aeb
+- `gsxr.glb`: "Suzuki Motorcycle" di 3d.tech, https://sketchfab.com/3d-models/f1ac66f82029492b9f1cb72e34787b6c
+- `panigale.glb`: "Ducati Panigale V4" di ROY, https://sketchfab.com/3d-models/47f87e3d70f644289e34cbff91255d0c
+- `r3.glb`: "yamaha yzf-r3 2017" di e-restrepo1114, https://sketchfab.com/3d-models/e346487f74504cc780a4aa6b92c5ee24
+- `desmo.glb`: "DUCATI" di André Luiz, https://sketchfab.com/3d-models/6b5be07a35e449aa97a3001f6dc6a197
+- `monster.glb`: "Ducati Monster" di Charly Hayoz, https://sketchfab.com/3d-models/8c5f5943533e47b8af90873f6c6c8563
+- `africa.glb`: "Honda Africa Twin Motorbike" di alban, https://sketchfab.com/3d-models/21d1679f7d7449bc8d38da537cbaf72d
+- `h2r.glb`: "Kawasaki H2R" di BOSTJAN, https://sketchfab.com/3d-models/6dde401e539c47be8ecd0faabb798df3
+- Manifesti del salone (`assets/hf/manifesti.jpg`): immagine generata con Higgsfield.
+- Marchi e nomi delle moto appartengono ai rispettivi proprietari.

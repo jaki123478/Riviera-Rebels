@@ -740,7 +740,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    model.position.y+=T.MathUtils.lerp(stand,style.seat,style.sit)-h
    // in moto: mani sulle manopole e piedi sulle pedane, misurati sul modello
    if(style.astride)for(const s of ['Left','Right']){const o=s==='Left'?-1:1
-    if(style.grip){const [x,y,z]=style.grip;limb(s+'Arm',s+'ForeArm',s+'Hand',[o*x,y,z],new T.Vector3(o*.75,-.7,.25));point(s+'Hand',s+'HandMiddle1',V3(.8,-.6,-o*.12),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=s+'Hand'+f;point(h+1,h+2,V3(.35,-1,0),1);point(h+2,h+3,V3(-.9,-.5,0),1)}}
+    if(style.grip){const g=style.grips?.[o<0?0:1],[x,y,z]=g||[o*style.grip[0],style.grip[1],style.grip[2]];limb(s+'Arm',s+'ForeArm',s+'Hand',[x,y,z],new T.Vector3(o*.75,-.7,.25));point(s+'Hand',s+'HandMiddle1',V3(.8,-.6,-o*.12),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=s+'Hand'+f;point(h+1,h+2,V3(.35,-1,0),1);point(h+2,h+3,V3(-.9,-.5,0),1)}}
     if(style.peg){const [x,y,z]=style.peg;limb(s+'UpLeg',s+'Leg',s+'Foot',[o*x,y,z],new T.Vector3(o*.3,.5,-1));point(s+'Foot',s+'ToeBase',V3(1,-.32,o*.12),1)}
    }
   }else if(toes.length&&!jump&&(!free||legs.length!==2)){

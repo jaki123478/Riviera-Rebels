@@ -6,6 +6,7 @@ import {PRONTA} from './officine.js'
 import {PLAZAS,CAFE} from './distributori.js'
 import {MONACO,SALONE,STANZA,ESPOSTE,GIOSTRA} from './concessionario.js'
 import {CASINO,STANZA as SANREMO} from './casino.js'
+import {RIVIERA,STANZA as MOTOSALA,MOTO_ESPOSTE} from './motosalone.js'
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
 
@@ -182,6 +183,11 @@ ROOMS.push({name:'Monaco Prestige Motors',type:'prestige',sign:'MONACO PRESTIGE'
   {d:21.4,w:.9,act:'legacy',label:'Parla con la consulente · hypercar e supercar'},{d:23.6,w:-15.4,act:'legacy',label:'Configuratore · scegli la tua auto'}]})
 // Casinò Sanremo: palazzo sul lungomare (grafica in sanremo.js e sala.js)
 ROOMS.push({name:'Casinò Sanremo',type:'casino',sign:'CASINO SANREMO',hue:'#ff5a4c',road:CASINO.road,dir:CASINO.dir,z:CASINO.z,...SANREMO,hall:1,clerk:'business_female_01',items:[]})
+// Riviera Moto: concessionaria di moto vere (grafica in riviera.js); ogni moto in pedana si accende e si compra
+ROOMS.push({name:'Riviera Moto',type:'moto',sign:'RIVIERA MOTO',hue:'#ff4a3c',road:RIVIERA.road,dir:RIVIERA.dir,z:RIVIERA.z,...MOTOSALA,hall:1,uscita:[-6,21],porta:6,counter:[24.4,-3.5,6],clerk:'business_female_01',items:[],
+ people:[[25.6,-15.8,'P','male_adult_06',1],[16.4,16,'-','male_adult_14',0],[6.6,-2.2,'F','male_adult_04',0],[14.6,-12.2,'F','female_adult_14',0]],
+ spots:[...MOTO_ESPOSTE.flatMap(([kind,X,Z,g],n)=>{const a=g*Math.PI/180,r=n?1.02:2.05;return (n?[[-1,-.35],[1,-.35],[-1,.6],[1,.6]]:[[-1,0],[1,0],[0,-1],[0,1],[.7,.7],[-.7,.7]]).map(([u,v])=>{const x=n?u*r:u*r,z=n?v:v*r;return {d:12-Z-(-x*Math.sin(a)+z*Math.cos(a)),w:-X-(x*Math.cos(a)+z*Math.sin(a)),act:'moto',n,car:kind,label:'Avvia il motore, guarda e compra'}})}),
+  {d:23.2,w:-3.5,act:'legacy',label:'Parla con la consulente · tutte le moto'}]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica

@@ -9,7 +9,7 @@ export const KIND={
  powder:{size:.7,grow:1.9,life:1.05,o:.27,drag:2.1,rise:-.5,c:[1.2,1.22,1.26]},
  dust:{size:.9,grow:2.2,life:1.8,o:.26,drag:1.5,rise:.15,c:[.62,.5,.36]},
  spray:{size:.65,grow:2.6,life:.7,o:.3,drag:2.2,rise:-.5,c:[.95,.98,1]},
- vapor:{size:.12,grow:.55,life:1.2,o:.16,drag:1.4,rise:.35,c:[.9,.92,.95]},
+ vapor:{size:.1,grow:.5,life:1.1,o:.06,drag:1.4,rise:.35,c:[.9,.92,.95]},
  engine:{size:.45,grow:1.2,life:2,o:.36,drag:.6,rise:.9,c:[.66,.67,.69]},
  black:{size:.8,grow:1.55,life:2.9,o:.72,drag:.55,rise:1.5,c:[.055,.053,.05]},
  fire:{size:.6,grow:.3,life:.6,o:.9,drag:.9,rise:3.4,heat:1.35,c:[.1,.07,.05]},

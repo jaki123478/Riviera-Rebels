@@ -44,6 +44,7 @@ import {interior} from './cockpit.js'
 import {buildRooms} from './interiors.js'
 import {stationsIn,wayside} from './stazione.js'
 import {monacoIn} from './monaco.js'
+import {rivieraIn} from './riviera.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra} from './cantiere.js'
@@ -337,7 +338,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -395,7 +396,7 @@ export function engine(canvas){
    }
   }else wheelT=0
   // al minimo, col freddo, dallo scarico esce vapore
-  if(fast<4&&!area&&(season.now===3||cityGlow.value>.9)&&(idleT-=dt)<0){idleT=.13;const x=p.x-sx*(bike?1:2.25)+cx*.3,z=p.z-sz*(bike?1:2.25)+cz*.3;fx.puff('vapor',x,ground(x,z)+.32,z,-sx*.8,.1,-sz*.8,.7,.45)}
+  if(fast<4&&!area&&(season.now===3||cityGlow.value>.9)&&(idleT-=dt)<0){idleT=bike?.34:.2;const x=p.x-sx*(bike?1:2.25)+cx*.3,z=p.z-sz*(bike?1:2.25)+cz*.3;fx.puff('vapor',x,ground(x,z)+.32,z,-sx*.8,.1,-sz*.8,.7,.45)}
  }
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
@@ -616,7 +617,7 @@ export function engine(canvas){
   // il pilota si vede seduto al volante quando guidi
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
   pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!player.kind||!!player.seat||!!player.rider)
-  pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&player.kind!=='acqua'?1:0;pilotIn.style.tuta=pilotIn.style.astride&&player.kind==='m1000'?1:0;pilotIn.style.grip=player.grip;pilotIn.style.peg=player.peg;
+  pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&player.kind!=='acqua'?1:0;pilotIn.style.tuta=pilotIn.style.astride&&/^(m1000|panigale|gsxr|r3|desmo|h2r|supersport)$/.test(player.kind)?1:0;pilotIn.style.grip=player.grip;pilotIn.style.grips=player.grips||null;pilotIn.style.peg=player.peg;
   if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.tuck=0;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
   else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   // il partner seduto accanto a te, o dietro in moto
@@ -785,9 +786,13 @@ export function engine(canvas){
   const lucido=hall&&cfgReflect&&specchio.floors.some(f=>f.parent.visible);specchio.on.value=lucido?1:0
   if(lucido){
    for(const f of specchio.floors)f.visible=false
+   const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible);for(const o of via)o.visible=false
    reflected.copy(camera);reflected.position.y=2*.284-cam.y;reflected.lookAt(aim.x,2*.284-aim.y,aim.z);sopra(reflected,.29)
+   const cielo=scene.background;if(!cielo&&scene.fog)scene.background=scene.fog.color
    specchio.on.value=0;renderer.setRenderTarget(buffer);renderer.shadowMap.autoUpdate=false;renderer.render(scene,reflected);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
    for(const f of specchio.floors)f.visible=true
+   for(const o of via)o.visible=true
+   scene.background=cielo
    specchio.map.value=buffer.texture;specchio.on.value=1
   }
   if(quality>.75)draw(scene,camera,boost&&!settings.calm,time)

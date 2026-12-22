@@ -1,5 +1,6 @@
 import {gear} from './race.js'
 import {tuner} from './diretta.js'
+import {suono} from './moto.js'
 
 const hz=n=>440*Math.pow(2,(n-69)/12)
 // Radio italiane vere in diretta (stream MP3 ufficiali, servono internet attivo)
@@ -203,23 +204,24 @@ export function audio(prefs){
   if(driving&&lastGas>.5&&!gas&&smoothRpm>.68&&Math.random()<.35)effect('burble')
   lastGas=gas?1:0
   lastGear=g
-  smoothRpm+=(targetRpm-smoothRpm)*.16
+  // moto: giri veri del suo motore (anche in salone, sul cavalletto) e voce del suo bicilindrico o quattro cilindri
+  const moto=performance.now()-suono.t<160?suono:null,voce=moto?.voce;if(moto&&driving||moto?.banco)smoothRpm=moto.rev;else smoothRpm+=(targetRpm-smoothRpm)*.16
   const intensity=driving&&(Math.abs(v)>37||boost)
   if(intensity!==hot){hot=intensity;tune(lead.gain,hot?.94:.43,.44)}
 
   // Distinct engine harmonics per car class (V6, Turbo-4, V8, V12)
   const motorType=[0,3,2,1,1,2][(prefs.model||0)%6]
-  const baseHz=[26,30,22,34][motorType]
-  const spanHz=[76,84,68,104][motorType]
-  const vib=Math.sin(ctx.currentTime*31)*.38
+  const baseHz=voce?voce[0]:[26,30,22,34][motorType]
+  const spanHz=voce?voce[1]:[76,84,68,104][motorType]
+  const vib=Math.sin(ctx.currentTime*31)*(voce?.38+voce[2]*(1-smoothRpm)*1.6:.38)
   const rev=baseHz+smoothRpm*spanHz+(gas?5.5:0)+vib
   const mVol=(prefs.engineVol??.85)
   tune(engine.frequency,rev,.035)
-  tune(sub.frequency,rev*(motorType===2?.5:.75),.035)
-  tune(whine.frequency,rev*(motorType===3?3.01:2.01),.035)
+  tune(sub.frequency,rev*(voce?voce[2]>.25?.5:1:motorType===2?.5:.75),.035)
+  tune(whine.frequency,rev*(voce?voce[2]>.25?1.5:4.01:motorType===3?3.01:2.01),.035)
   tune(formant.frequency,180+smoothRpm*310,.05)
   tune(filter.frequency,220+smoothRpm*(gas?1280:620),.045)
-  tune(motor.gain,driving?(gas?.21:.105)*mVol:0,.04)
+  tune(motor.gain,driving&&!(moto&&!moto.vivo)?(gas?.21:.105)*(voce?1.25:1)*mVol:moto?.banco?(moto.vivo?.12+moto.rev*.16:.05)*mVol:0,.04)
   tune(air.gain,driving?Math.min(.05,Math.abs(v)*.0012):0)
   tune(skid.gain,driving&&drift?.52:0)
   tune(rush.gain,driving&&boost?.35:0)

@@ -139,7 +139,7 @@ function projection(m,frame,mode,scale,road){
 }
 
 function windowGlass(m,k,n){
- const ride=/^(mt09|m1000|nc|motoscafo)$/.test(k)
+ const ride=/^(mt09|m1000|nc|motoscafo)$/.test(k)||n.startsWith('ruolo_')
  const alpha=k==='458'?.36:k==='gt3rs'?.45:k==='eli'?.6:ride?(n==='glass_scuro'?.8:.38):null
  if(m.isMeshPhysicalMaterial){m.transmission=0;m.clearcoat=0;m.ior=1.52}
  m.metalness=0;m.roughness=m.roughnessMap?.15:.085
@@ -187,6 +187,8 @@ const parts={
 // colori da correggere: pezzi rimasti bianchi o trasparenti perché la loro texture non c'è nel modello
 const TINTE={laferrari:{grill:0x09090a,glass:0x24272b,silverglossy:0x70757a,badgewheel:0xd8b21e,black:0x0d0e10},jesko:{chromeblurred:0x1b1c1f,glasspaint:0x101820},pista:{'material.003':0x3a3c40,rims1:0x26282b},p1:{lightglass:0x2a2e33,a_001dd8e0:0x1a1b1d,a_001dd8e00:0xc9a400}}
 function surface(o,k,paint,wheel){
+ // moto della concessionaria: il convertitore scrive il ruolo nel nome del materiale
+ if(o.material.name.startsWith('ruolo_')){const r=o.material.name.split('_')[1].replace(/\.\d+$/,'');return r==='lens'?'lens':/^(paint|metal|chrome|plastic|gloss|tyre|rim|disc|glass|mirror|leather)$/.test(r)?r:undefined}
  const name=o.material.name,n=name.toLowerCase(),node=o.name.toLowerCase()
  if(k==='458'){
   if(/^tire/.test(node))return 'tyre'

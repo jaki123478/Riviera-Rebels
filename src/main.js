@@ -20,12 +20,13 @@ import {conto} from './conto.js'
 import {showTel} from '../server/src/row.js'
 import {weather} from './light.js'
 import {STREET,HEROES,isWoman} from './people.js'
-import {fresh,places,jobs,models,LUSSO,cr,nearest,tinta,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
+import {fresh,places,jobs,models,LUSSO,MOTORI,cr,nearest,tinta,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
 import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
 import {inWash,LOTS,place} from './distributori.js'
 import {WATCHES,alive as aliveWatch,run as runWatches,crono,hasCrono} from './orologi.js'
 import {giocata} from './casino.js'
+import {mostra,SCHEDA} from './motosalone.js'
 import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
@@ -199,12 +200,12 @@ function bar(){
  actions.innerHTML=s
 }
 /** negozi dove si comprano auto: Riva Motors (0) e il salone di lusso, ognuno con il suo listino */
-const salone=()=>shop===0||places[shop]?.type==='prestige',listino=()=>shop===0?models.map((_,i)=>i).filter(i=>!models[i].lusso):LUSSO
+const salone=()=>shop===0||places[shop]?.type==='prestige'||places[shop]?.type==='moto'&&desk!=='moto',listino=()=>shop===0?models.map((_,i)=>i).filter(i=>!models[i].lusso&&!models[i].moto):places[shop]?.type==='moto'?MOTORI:LUSSO
 function show(next,focus){
  if(looking){app.center();looking=false}
  if(screen==='store'&&salone()&&next!=='store')app.load(null,prefs.paint,data.chosen)
- document.body.classList.toggle('showroom',next==='store'&&salone())
- if(next!=='store')giocata.vista=null
+ document.body.classList.toggle('showroom',next==='store'&&(salone()||desk==='moto'))
+ if(next!=='store'){giocata.vista=null;mostra.idx=-1;mostra.on=false}
  screen=next;document.body.dataset.view=next;hud.hidden=next!=='drive'
  keys.clear();held.clear();document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))
  bar();let html=''
@@ -260,7 +261,7 @@ function show(next,focus){
  }else if(next==='store'){
   if(salone()){if(!listino().includes(item))item=listino()[0];app.load(null,tinta(item),item)}
   const p=places[shop]||{name:stall,room:1},owned=data.shops.includes(shop),car=models[item],has=data.owned.includes(item),job=jobs[item]
-  const looks={aventador:'Hypercar V12',agera:'Hypercar',miata:'Spider',p930:'Coupé classica',m3gtr:'Coupé da corsa',sc300:'Gran turismo',delta:'Rally',r34:'Coupé sportiva',rx7:'Coupé rotativa',nsx:'Sportiva a motore centrale',testarossa:'Berlinetta anni 80',s14:'Coupé da drift',urus:'Super SUV',xj220:'Supercar anni 90',gallardo:'Supercar V10',gtr:'Coupé elaborata',sian:'Hypercar ibrida',mt09:'Stradale tre cilindri',m1000:'Superbike da pista',gt3rs:'Porsche da pista',gt500:'Muscle car moderna',fastback:'Muscle car del ’67',laferrari:'Hypercar ibrida V12 · 963 CV',huayra:'Hypercar V12 biturbo · 760 CV',jesko:'Hypercar V8 biturbo · 1600 CV',f812:'Gran turismo V12 · 800 CV',pista:'V8 biturbo da pista · 720 CV',chiron:'Hypercar W16 · 1500 CV',p1:'Hypercar ibrida V8 · 916 CV'}
+  const looks={aventador:'Hypercar V12',agera:'Hypercar',miata:'Spider',p930:'Coupé classica',m3gtr:'Coupé da corsa',sc300:'Gran turismo',delta:'Rally',r34:'Coupé sportiva',rx7:'Coupé rotativa',nsx:'Sportiva a motore centrale',testarossa:'Berlinetta anni 80',s14:'Coupé da drift',urus:'Super SUV',xj220:'Supercar anni 90',gallardo:'Supercar V10',gtr:'Coupé elaborata',sian:'Hypercar ibrida',mt09:'Stradale tre cilindri',m1000:'Superbike da pista',gt3rs:'Porsche da pista',gt500:'Muscle car moderna',fastback:'Muscle car del ’67',laferrari:'Hypercar ibrida V12 · 963 CV',huayra:'Hypercar V12 biturbo · 760 CV',jesko:'Hypercar V8 biturbo · 1600 CV',f812:'Gran turismo V12 · 800 CV',pista:'V8 biturbo da pista · 720 CV',chiron:'Hypercar W16 · 1500 CV',p1:'Hypercar ibrida V8 · 916 CV',xdiavel:'Cruiser sportiva · 152 CV',roadking:'Touring bicilindrica',hdfxt:'Custom anni 70',fatboy:'Custom bicilindrica',cb750:'Quattro cilindri del 1970',supersport:'Sportiva bicilindrica · 110 CV',gsxr:'Supersportiva · 150 CV',panigale:'Superbike V4 · 214 CV',r3:'Sportiva leggera · 42 CV',desmo:'Prototipo MotoGP V4',monster:'Bicilindrica stradale · 95 CV',africa:'Avventura · 95 CV',h2r:'Quattro cilindri con compressore · 310 CV'}
   const text=salone()?choice('item','Auto',car.name)+'<p class="info">'+(looks[car.kind]||(car.body===6?'GT3 da corsa':'Berlinetta V8'))+' · '+Math.round(car.max*3.6)+' km/h · Accel. '+Math.round(car.accel*100)+'% · '+(has?'Nel garage':cr(car.price))+'</p>':
    shop===1?choice('item','Consegna',job.name)+'<p class="info">'+job.seconds+' secondi · Segui gli anelli verdi per guadagnare '+cr(job.reward)+'.</p>':
    '<p class="info">'+(owned?'Attività acquistata':'Costo '+cr(p.cost))+' · Rendita '+cr(p.rent)+' ogni 90 secondi di guida libera.</p>'
@@ -324,6 +325,7 @@ function deskPanel(p){
  if(desk==='deed')return panel(head(p.name)+'<p class="info">Vista mare, letto, armadio e garage per i tuoi mezzi. Costo '+cr(p.cost)+'.</p>'+stack(data.credits>=p.cost?pick('buyhome','Compra casa','go'):'<p>Fondi insufficienti</p>',out))
  if(desk==='surrender')return panel(head(p.name)+'<p class="info">'+(sim.stars?'«Sei ricercato. Paghi la multa e chiudiamo qui, oppure ti sbatto dentro.»':'«Tutto in regola, circolare. E niente armi qui dentro.»')+'</p>'+stack(sim.stars?pick('payfine','Paga la multa · '+cr(400*sim.stars),'go'):'',out))
  const info='<p class="info">'+(luck||'Crediti del gioco, niente soldi veri.')+'</p>',B=choice('bet','Puntata',cr(bet))
+ if(desk==='moto'){const m=models[item],has=data.owned.includes(item);return panel(title(cr(data.credits),m.name)+'<p class="info">'+(SCHEDA[m.kind]||'')+' · '+Math.round(m.max*3.6)+' km/h · '+(has?'Nel garage':cr(m.price))+'</p>'+stack(pick('motoOn',mostra.on?'Spegni il motore':'Avvia il motore','play'),mostra.on?pick('motoGas','Dai gas','go'):'',pick('motoCam','Cambia inquadratura','cam'),has||data.credits>=m.price?pick('motoCompra',has?'Usa questa':'Compra · '+cr(m.price),'car'):'<p>Fondi insufficienti</p>',out))}
  if(desk==='slot')return panel(head('Slot machine')+'<p class="reels">'+(luck.reels||['🍒','🔔','7️⃣']).join(' ')+'</p>'+info+B+stack(pick('spin','Gira','play'),out))
  if(desk==='roulette')return panel(head('Roulette')+info+B+choice('beton','Punta su',ONS[betOn])+stack(pick('spin','Fai girare','play'),out))
  if(desk==='blackjack')return panel(head('Blackjack')+(hand?'<p class="info">Banco: '+cards(hand.bank)+' ('+handValue(hand.bank)+')<br>Tu: '+cards(hand.me)+' ('+handValue(hand.me)+')</p>':'')+info+(hand&&!hand.over?stack(pick('hit','Carta','go'),pick('stand','Sto','play')):B+stack(pick('spin','Dai le carte','play'),out)))
@@ -366,6 +368,7 @@ function useSpot(q){
   const no=liftStart(sim,data,q.move,pose());if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
  case 'store':desk=q.desk||places[shop].type;show('store');break
  case 'legacy':desk='';show('store');break
+ case 'moto':desk='moto';Object.assign(mostra,{idx:q.n,on:false,gas:0,inq:0});giocata.vista=mostra.inquadra?.()||null;show('store');break
  default:desk=q.act;giocata.vista=place?.room?.hall&&(desk==='slot'||desk==='roulette')?giocata.inquadra?.(desk,sim.x,sim.z):null;show('store')
  }
 }
@@ -522,6 +525,10 @@ function action(id,dir=1){
   data.credits-=n;sim.clearWanted('MULTA PAGATA · -'+cr(n));save();show('drive');break}
  case 'bet':bet=BETS[mod(BETS.indexOf(bet)+dir,BETS.length)];show('store','bet');break
  case 'beton':betOn=mod(betOn+dir,ONS.length);show('store','beton');break
+ case 'motoOn':mostra.on=!mostra.on;sound.effect('click');show('store','motoOn');break
+ case 'motoGas':mostra.gas=.75;break
+ case 'motoCam':mostra.inq=(mostra.inq+1)%4;break
+ case 'motoCompra':desk='';action('buy');break
  case 'spin':gamble();show('store',hand&&!hand.over?'hit':'spin');break
  case 'hit':case 'stand':if(hand&&!hand.over)settle(id==='hit');show('store',hand?.over?'spin':id);break
  case 'respray':
@@ -545,7 +552,7 @@ function action(id,dir=1){
   else if(transaction(data,salone()?'car':'property',salone()?item:shop)){
    if(salone()){
     // l'auto ti aspetta fuori, col muso verso la strada
-    const p=places[shop];if(p.room&&sim.parked){const u=p.room.uscita;[sim.x,sim.z]=u?place(LOTS.find(l=>l.kind==='monaco'),...u):[p.x,p.z];sim.a=u?-p.dir*Math.PI/2:Math.PI;sim.vx=sim.vz=sim.turn=0;sim.inside=-1;app.center()}
+    const p=places[shop];if(p.room&&sim.parked){const u=p.room.uscita;[sim.x,sim.z]=u?place(LOTS.find(l=>l.kind===(p.type==='moto'?'riviera':'monaco')),...u):[p.x,p.z];sim.a=u?-p.dir*Math.PI/2:Math.PI;sim.vx=sim.vz=sim.turn=0;sim.inside=-1;app.center()}
     prefs.model=item;sim.spec=models[item];prefs.paint=tinta(item)
     goHome(sim);sim.spec=models[item];app.load(null,prefs.paint,item);sim.parked=null;sim.v=0
    }

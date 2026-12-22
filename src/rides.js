@@ -13,6 +13,19 @@ export const RIDES={
  vespa:{name:'Vespa',type:'moto',size:{hw:.36,hl:.89,m:200},spec:{accel:.72,max:27,turn:1.3},rider:[0,.84,.22],eye:[0,1.45,-.1]},
  mt09:{name:'Yamaha MT-09',type:'moto',size:{hw:.4,hl:1.05,m:290},spec:{accel:1.62,max:74,turn:1.2},rider:[0,.86,.18],eye:[0,1.5,.08],grip:[.305,1.125,-.185],peg:[.19,.41,.35]},
  m1000:{name:'BMW M 1000 RR',type:'moto',size:{hw:.4,hl:1.05,m:280},spec:{accel:1.66,max:92,turn:1.12},lean:.62,rider:[0,.88,.36],eye:[0,1.38,-.02],grip:[.29,.985,-.285],peg:[.19,.43,.37]},
+ xdiavel:{name:'Ducati XDiavel S',type:'moto',size:{hw:.42,hl:1.12,m:320},spec:{accel:1.6,max:70,turn:1.06},rider:[0,.8,.31],eye:[0,1.42,.3],grip:[.41,1.062,-.19],peg:[.24,.3,-.05]},
+ roadking:{name:'Harley-Davidson Road King',type:'moto',size:{hw:.44,hl:1.22,m:450},spec:{accel:1.16,max:52,turn:.94},rider:[0,.74,.27],eye:[0,1.42,.24],grip:[.37,1.075,-.3],peg:[.27,.27,-.18]},
+ hdfxt:{name:'Harley-Davidson Seventy-Two',type:'moto',size:{hw:.42,hl:1.2,m:390},spec:{accel:1.2,max:54,turn:.97},rider:[0,.76,.3],eye:[0,1.43,.28],grip:[.33,1.185,-.15],peg:[.25,.35,-.33]},
+ fatboy:{name:'Harley-Davidson Fat Boy',type:'moto',size:{hw:.44,hl:1.2,m:400},spec:{accel:1.2,max:54,turn:.96},rider:[0,.73,.28],eye:[0,1.4,.26],grip:[.42,1.04,-.19],peg:[.26,.28,-.3]},
+ cb750:{name:'Honda CB 750 F',type:'moto',size:{hw:.38,hl:1.1,m:310},spec:{accel:1.32,max:57,turn:1.1},rider:[0,.92,.2],eye:[0,1.55,.18],grip:[.33,1.085,-.32],peg:[.25,.35,.13]},
+ supersport:{name:'Ducati SuperSport S',type:'moto',size:{hw:.38,hl:1.04,m:290},spec:{accel:1.56,max:72,turn:1.17},lean:.4,rider:[0,.87,.28],eye:[0,1.42,.16],grip:[.325,.94,-.385],peg:[.21,.42,.26]},
+ gsxr:{name:'Suzuki GSX-R 750',type:'moto',size:{hw:.38,hl:1.02,m:280},spec:{accel:1.62,max:80,turn:1.17},lean:.58,rider:[0,.86,.32],eye:[0,1.36,.18],grip:[.3,.85,-.36],peg:[.21,.45,.24]},
+ panigale:{name:'Ducati Panigale V4',type:'moto',size:{hw:.37,hl:1.05,m:275},spec:{accel:1.73,max:91,turn:1.17},lean:.62,rider:[0,.86,.32],eye:[0,1.35,.16],grip:[.3,.85,-.44],peg:[.21,.45,.28]},
+ r3:{name:'Yamaha YZF-R3',type:'moto',size:{hw:.36,hl:1.04,m:250},spec:{accel:1.4,max:58,turn:1.26},lean:.42,rider:[0,.83,.29],eye:[0,1.38,.16],grip:[.3,.955,-.345],peg:[.21,.42,.24]},
+ desmo:{name:'Ducati Desmosedici GP',type:'moto',size:{hw:.38,hl:1.05,m:250},spec:{accel:1.86,max:100,turn:1.2},lean:.7,rider:[0,.87,.22],eye:[0,1.28,.02],grip:[.3,.765,-.555],peg:[.2,.45,.27]},
+ monster:{name:'Ducati Monster 1100',type:'moto',size:{hw:.4,hl:1.04,m:280},spec:{accel:1.5,max:66,turn:1.22},lean:.2,rider:[0,.82,.28],eye:[0,1.46,.2],grip:[.34,.985,-.36],peg:[.21,.38,.28]},
+ africa:{name:'Honda Africa Twin',type:'moto',size:{hw:.5,hl:1.16,m:360},spec:{accel:1.42,max:62,turn:1.12},rider:[0,.91,.24],eye:[0,1.58,.18],grip:[.35,1.19,-.24],peg:[.25,.42,.14]},
+ h2r:{name:'Kawasaki Ninja H2R',type:'moto',size:{hw:.4,hl:1.04,m:290},spec:{accel:1.92,max:108,turn:1.12},lean:.6,rider:[0,.87,.27],eye:[0,1.36,.12],grip:[.32,.815,-.475],peg:[.21,.44,.25]},
  motoscafo:{name:'Motoscafo Marea',type:'boat',size:{hw:1.13,hl:4.9,m:3200},spec:{accel:1,max:31,turn:.8},rider:[.42,1.42,1.25],eye:[.42,2.1,1.05],sink:.52},
  acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3}
 }
@@ -22,7 +35,9 @@ export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind]
 /** veicolo da un nome arrivato dalla rete, o null se non esiste */
 export const fromLook=(kind,look)=>RIDES[kind]?rideFor(kind,String(look).slice(0,40)):null
 const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
- ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2]]
+ ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2],
+ // moto vere parcheggiate in città: si possono prendere
+ ['r3',10.9,180,0],['cb750',-134.9,205,Math.PI],['fatboy',-258.9,-20,Math.PI],['monster',-382.8,180,Math.PI],['africa',-10.9,-182,Math.PI],['hdfxt',-134.9,-300,Math.PI],['gsxr',10.9,-68,0],['xdiavel',-258.9,305,Math.PI],['supersport',-506.9,60,Math.PI],['roadking',-10.9,305,Math.PI]]
 /** moto parcheggiate in giro e barche ormeggiate */
 export const startFleet=()=>PLACES.map(([k,x,z,a],i)=>({ride:rideFor(k,k+'#'+i),x,z,a,hp:100}))
 const gap=(s,q)=>{const w=q.ride.size,f=Math.abs((s.x-q.x)*Math.sin(q.a)-(s.z-q.z)*Math.cos(q.a)),r=Math.abs((s.x-q.x)*Math.cos(q.a)+(s.z-q.z)*Math.sin(q.a));return Math.hypot(Math.max(0,f-w.hl),Math.max(0,r-w.hw))}

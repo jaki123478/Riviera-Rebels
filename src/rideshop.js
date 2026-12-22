@@ -13,9 +13,23 @@ import classica from './assets/rides/classica.glb'
 import vespa from './assets/rides/vespa.glb'
 import mt09 from './assets/rides/mt09.glb'
 import m1000 from './assets/rides/m1000.glb'
+import xdiavel from './assets/rides/xdiavel.glb'
+import roadking from './assets/rides/roadking.glb'
+import hdfxt from './assets/rides/hdfxt.glb'
+import fatboy from './assets/rides/fatboy.glb'
+import cb750 from './assets/rides/cb750.glb'
+import supersport from './assets/rides/supersport.glb'
+import gsxr from './assets/rides/gsxr.glb'
+import panigale from './assets/rides/panigale.glb'
+import r3 from './assets/rides/r3.glb'
+import desmo from './assets/rides/desmo.glb'
+import monster from './assets/rides/monster.glb'
+import africa from './assets/rides/africa.glb'
+import h2r from './assets/rides/h2r.glb'
+import {MOTO,pezzi} from './moto.js'
 import motoscafo from './assets/rides/motoscafo.glb'
 import acqua from './assets/rides/acqua.glb'
-const URL={nc,classica,vespa,mt09,m1000,motoscafo,acqua},protos={},WHEEL={nc:.3,classica:.327,vespa:.222,mt09:.305,m1000:.305}
+const URL={nc,classica,vespa,mt09,m1000,motoscafo,acqua,xdiavel,roadking,hdfxt,fatboy,cb750,supersport,gsxr,panigale,r3,desmo,monster,africa,h2r},protos={},WHEEL={nc:.3,classica:.327,vespa:.222,mt09:.305,m1000:.305}
 const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true
  if(k==='motoscafo')o.material.side=T.DoubleSide});vehicleFinish(g.scene,k);return g.scene})
 /** elicottero della polizia: rotori veri che girano, faro che ti segue e scritta sulle fiancate */
@@ -54,24 +68,27 @@ function stems(at){
 /** root = veicolo, bank = parte che si piega in curva (chi guida sta lì dentro) */
 export function rideMesh(kind){
  const R=RIDES[kind],root=new T.Group(),bank=new T.Group(),wheels=[];root.add(bank)
- let spin=0,steer=0,lean=0,rise=0
+ let spin=0,steer=0,lean=0,rise=0,vera=null
+ const zr=MOTO[kind]?.r[0]??R.size.hl*.68,hr=MOTO[kind]?.r[1]??WHEEL[kind]??.3,zf=MOTO[kind]?-MOTO[kind].f[0]:zr
  const car={root,bank,kind,type:R.type,rider:R.rider,lean:R.lean||0,grip:R.grip,peg:R.peg,eye:R.eye,door:null,seat:null,sink:R.sink||0,
   drive(v,turn,drift,brake,boost,dt,g){
    if(dt<=0)return
    if(R.type==='moto'){
-    spin=(spin+v*dt/WHEEL[kind])%(Math.PI*2);steer+=(turn*.45/(1+Math.abs(v)/9)-steer)*Math.min(1,dt*8)
+    if(!vera){spin=(spin+v*dt/hr)%(Math.PI*2)};steer+=(turn*.45/(1+Math.abs(v)/9)-steer)*Math.min(1,dt*8)
     lean+=(turn*Math.min(1,Math.abs(v)/17)*.62-lean)*Math.min(1,dt*5)
     wheels.forEach((w,i)=>{w.rotation.x=spin;w.rotation.y=i?0:-steer})
     // ruota davanti in aria: la moto ruota sull'appoggio di quella dietro; in staccata su quella davanti
-    const up=g?.wheelie||0,base=R.size.hl*.68;bank.rotation.set(up,0,-lean*(up>.1?.7:1));const h=WHEEL[kind]||.3,q=up>0?base:-base;bank.position.set(0,h*(1-Math.cos(up))+q*Math.sin(up),q-h*Math.sin(up)-q*Math.cos(up))
+    const up=g?.wheelie||0,s=vera?.corri(v,turn,drift,brake,boost,dt,g,lean);bank.rotation.set(up+(s?.pitch||0),0,-lean*(up>.1?.7:1)+(s?.roll||0));const h=hr,q=up>0?zr:-zf;bank.position.set(0,h*(1-Math.cos(up))+q*Math.sin(up)+(s?.y||0),q-h*Math.sin(up)-q*Math.cos(up))
    }else{
     lean+=(turn*Math.min(1,Math.abs(v)/14)*.24-lean)*Math.min(1,dt*2.4);rise+=(Math.max(0,Math.min(1,v/15)-Math.max(0,v-15)/40)*.11-rise)*Math.min(1,dt*1.6)
     bank.rotation.set(rise,0,-lean)
    }
   },
   /** ferma: moto sul cavalletto (o coricata dopo una caduta) */
-  rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;bank.rotation.set(0,0,down?1.33:kind==='vespa'?.06:.13)}else{bank.rotation.set(0,0,0);lean=rise=0}}}
- car.ready=load(kind).then(p=>{const m=p.clone(true);if(kind==='mt09')stems(bank);for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
+  rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;const p=vera?.ferma();bank.rotation.set(0,0,down?1.33:p??(kind==='vespa'?.06:.13))}else{bank.rotation.set(0,0,0);lean=rise=0}},
+  /** in mostra sul cavalletto: motore acceso o spento, gas a vuoto e manubrio */
+  mostra(dt,on,gas,turn){if(vera)bank.rotation.set(0,0,vera.ferma(dt,on,gas,turn));else bank.rotation.set(0,0,kind==='vespa'?.06:.13)}}
+ car.ready=load(kind).then(p=>{const m=p.clone(true);if(kind==='mt09')stems(bank);if(MOTO[kind]){bank.add(m);vera=pezzi(kind,bank,m,car);vera.ferma();return}for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
  return car
 }
 /** mette una barca sull'acqua: segue le onde vere e si inclina con loro */

@@ -40,10 +40,14 @@ models.push(...[
  ['Ferrari LaFerrari',24800,1.72,97,1.17,3,'laferrari'],['Pagani Huayra BC',22600,1.66,95,1.18,1,'huayra'],['Koenigsegg Jesko Attack',28500,1.78,104,1.16,2,'jesko'],
  ['Ferrari 812 Superfast',13900,1.52,92,1.08,3,'f812'],['Ferrari 488 Pista',12800,1.56,93,1.17,1,'pista'],['Bugatti Chiron',26900,1.75,106,1.02,3,'chiron'],['McLaren P1',19500,1.68,96,1.19,1,'p1']
 ].map(([name,price,accel,max,turn,motor,kind])=>({name,price,accel,max,turn,body:0,motor,kind,lusso:1})))
+// Riviera Moto: moto vere, tutte guidabili (moto:1 = si vendono solo lì)
+models.push(...[['xdiavel',11800],['roadking',9900],['hdfxt',8600],['fatboy',9200],['cb750',5400],['supersport',8300],['gsxr',9400],['panigale',15600],['r3',4700],['desmo',29000],['monster',7200],['africa',8900],['h2r',27500]].map(([k,price])=>({name:RIDES[k].name,price,...RIDES[k].spec,body:0,motor:1,kind:k,type:'moto',size:RIDES[k].size,moto:1})))
 /** colore con cui si vede e si compra un modello (indice in paints): le supercar hanno il loro, gli altri a rotazione */
 const FIRMA={laferrari:1,huayra:5,jesko:0,f812:2,pista:1,chiron:5,p1:3}
 export const tinta=i=>FIRMA[models[i]?.kind]??[0,5,1,3,4,2][i%6]
 export const LUSSO=models.map((m,i)=>m.lusso?i:-1).filter(i=>i>=0)
+/** tutte le moto, in vendita da Riviera Moto: prima quelle nuove */
+export const MOTORI=[...models.keys()].filter(i=>models[i].moto).concat([...models.keys()].filter(i=>models[i].type==='moto'&&!models[i].moto))
 
 export const places=[
  {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},
