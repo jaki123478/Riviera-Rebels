@@ -190,6 +190,10 @@ export function engine(canvas){
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
  const officerMeshes=Array.from({length:16},(_,i)=>{const [k,c=null,o=1]=SQUAD[i],p=human(c,[1,.98,1.02,.99,1.01,.97][i%6],k,o);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
  const cast={},castUsed=[]
+ // lettera colorata sopra chi ti dà lavoro, casse da prendere e borsa di chi scappa
+ const letters={},letterOf=(l,color)=>{const k=l+color;if(!letters[k]){const map=texture(128,128,c=>{c.beginPath();c.arc(64,64,56,0,7);c.fillStyle=color;c.fill();c.lineWidth=8;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 84px "Barlow Condensed",Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(l,64,70)}),s=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,toneMapped:false}));s.userData.noAO=true;s.scale.setScalar(.62);business.add(s);letters[k]=s}return letters[k]}
+ const cargo=[],cargoOf=i=>{if(!cargo[i]){const g=new T.Group(),box=(w,h,d,y,mat)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.y=y;m.castShadow=m.receiveShadow=true;g.add(m);return m},card=new T.MeshStandardMaterial({color:0x9a7146,roughness:.92}),tape=new T.MeshStandardMaterial({color:0xcbb387,roughness:.5});box(.62,.46,.5,.23,card);box(.1,.464,.504,.232,tape);box(.624,.03,.504,.44,card);business.add(g);cargo[i]=g}return cargo[i]}
+ const brief=new T.Group();{const skin=new T.MeshStandardMaterial({color:0x2a1c14,roughness:.45}),brass=new T.MeshStandardMaterial({color:0xc9a24b,metalness:1,roughness:.3}),b=new T.Mesh(new T.BoxGeometry(.12,.32,.46),skin);b.castShadow=true;brief.add(b);const h=new T.Mesh(new T.TorusGeometry(.065,.013,6,12,Math.PI),skin);h.rotation.y=Math.PI/2;h.position.y=.16;brief.add(h);for(const z of [-.13,.13]){const c=new T.Mesh(new T.BoxGeometry(.125,.05,.04),brass);c.position.set(0,.11,z);brief.add(c)}business.add(brief)}
  // fumo e fiamme dell'auto rovinata, palla di fuoco delle esplosioni
  const fumes=Array.from({length:44},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),transparent:true,depthWrite:false,opacity:0}));s.visible=false;business.add(s);return {s,life:0,max:1,v:V(0,0,0),size:1,o:1}})
  let fumeT=0
@@ -496,12 +500,16 @@ export function engine(canvas){
     })
     // personaggi della storia: chi ti dà il lavoro e gli uomini di Conti
     for(const m of castUsed)m.root.visible=false
+    for(const k in letters)letters[k].visible=false
+    brief.visible=false;for(let i=0;i<Math.max(cargo.length,sim.items?.length||0);i++){const it=sim.items?.[i],g=cargoOf(i);g.visible=!!it;if(it){g.position.set(it.x,ground(it.x,it.z)+.02,it.z);g.rotation.y=it.x*3}}
     castUsed.length=0;for(let i=13;i<23;i++)flashes[i].visible=false
     ;(sim.actors||[]).forEach((o,i)=>{
      const list=cast[o.skin]??=[];let m=list.find(m=>!castUsed.includes(m));if(!m){m=human(null,1,o.skin);business.add(m.root);list.push(m)}
      castUsed.push(m);m.root.visible=true;m.style.gun=o.gun||'nove';m.style.fall=o.down>0?1:0;m.style.hands=o.hands&&!(o.down>0)?1:0
      m.style.armed=o.foe?1:0;m.style.aim=o.foe&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
+     if(o.letter&&o.contact&&!sim.story){const s=letterOf(o.letter,o.color);s.visible=true;s.position.set(o.x,ground(o.x,o.z)+2.3+Math.sin(time*2.4)*.05,o.z)}
+     if(o.bag){const y=ground(o.x,o.z),fall=o.down>0||o.hands;brief.visible=true;brief.position.set(o.x+Math.cos(o.a)*(fall?.6:.3),y+(fall?.18:.66),o.z+Math.sin(o.a)*(fall?.6:.3));brief.rotation.y=-o.a}
      const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;if(!m.muzzle(f.position))f.position.set(o.x,ground(o.x,o.z)+1.35,o.z)}
     })
     wrecks(sim,dt)

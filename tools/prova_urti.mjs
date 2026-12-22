@@ -1,6 +1,8 @@
 import {Drive} from '../src/free.js'
 import {clerkAt,speak,stealable,steal,swapBack,choices,person} from '../src/crime.js'
 import {route,length,turn} from '../src/gps.js'
+import {GIVERS,job,known,meet,giverCall} from '../src/givers.js'
+import {FLEET} from '../src/crash.js'
 import {STORY,contract,storyStep,failStory} from '../src/story.js'
 import {ARMS,freshArms,giveArm,buyArm} from '../src/arms.js'
 import {interact,places,stands,spotHere} from '../src/town.js'
@@ -110,6 +112,34 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
   if(data.story===from+1)done++;else console.log('bloccata',M.title,d.story?.i,d.task)
  }
  ok('storia e contratti completabili',done===STORY.length+6,done);ok('armi in premio',data.arms.own.length===4&&!!data.ending&&!!data.finale,data.ending+' '+data.finale)}
+// i personaggi della mappa: ogni missione si può finire, compresi furti d'auto, casse e borse
+{let done=0,bad=[];const data={story:0,credits:0,arms:freshArms(),met:GIVERS.map(g=>g.id)},tot=GIVERS.reduce((n,g)=>n+g.jobs.length,0)
+ for(const g of GIVERS)for(let k=0;k<=g.jobs.length;k++){
+  const d=mk();d.arms=data.arms;d.parked={x:5,z:48,a:0};d.x=g.at[0];d.z=g.at[1]+1;let T=0,was=-1;const paid=data.credits,title=job(g,data).title
+  for(;T<120*120&&(data.work?.[g.id]||0)===k;T++){
+   d.hp=100;d.stars=0;d.report=null;const st=d.story?.m.steps[d.story.i],q=d.story
+   if(st){
+    if(st.go||st.bring){const p=st.go||st.bring;d.x=p[0];d.z=p[1];if(st.bring){d.parked=null;d.v=0}}
+    if(st.race){const p=st.race[q.n||0];d.x=p[0];d.z=p[1]}
+    if(st.back){d.parked??={x:5,z:48,a:0};d.x=g.at[0];d.z=g.at[1]}
+    if(st.want&&q.car){d.ride={look:3,kind:FLEET[q.car.kind][0],size:{hw:.87,hl:2.1,m:1050}};d.parked=null}
+    if(st.take&&q.items?.[0]){d.parked??={x:5,z:48,a:0};d.x=q.items[0].x;d.z=q.items[0].z}
+    if(st.snatch&&q.mark){d.parked??={x:5,z:48,a:0};d.armed=6;d.x=q.mark.x+1;d.z=q.mark.z;d.updateActors(1/120)}
+    if(st.ride){d.parked=null;d.ride={kind:st.ride==='boat'?'acqua':'vespa',type:st.ride,size:{hw:.5,hl:1,m:200}}}
+    if(st.foes&&q.made){d.parked??={x:5,z:48,a:0};const f=d.actors.find(a=>a.foe&&!a.down);if(f){f.hp=0;f.down=25}}
+    if(st.rob!=null&&q.made)d.lastHeist={shop:st.rob,full:true}
+   }
+   storyStep(d,data,1/120)
+  }
+  if((data.work?.[g.id]||0)===k+1&&data.credits>paid)done++;else bad.push(title+' '+d.story?.i+' '+d.task)
+ }
+ ok('missioni dei personaggi',done===tot+GIVERS.length&&data.story===0,done+' '+bad)}
+// chi non conosci ti telefona, poi compare sulla mappa; ogni luogo è raggiungibile a piedi
+{const data={},ids=[];for(let i=0;i<3;i++){const c=giverCall(data);ids.push(c.id);meet(data,c.id)}ok('telefonate dei personaggi',new Set(ids).size===3&&GIVERS.every(g=>known(data,g.id))&&giverCall(data).lines[0].length>10,ids)
+ const pts=GIVERS.flatMap(g=>[g.at,...g.jobs.flatMap(j=>j.steps.flatMap(s=>[...(s.take||[]),...(s.snatch?[s.snatch]:[])]))]),stuck=pts.filter(p=>near(p[0],p[1],.45,'foot').length>0);ok('posti liberi da muri',!stuck.length,JSON.stringify(stuck))
+ const dup=GIVERS.map(g=>g.skin).filter(k=>STREET.includes(k)||Object.values(HEROES).flat().some(h=>h[1]===k));ok('volti unici dei personaggi',!dup.length,dup)}
+// chi ha la borsa scappa davvero, e si arrende se punti l'arma
+{const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=12.8;d.z=-60;const o={x:12.8,z:-70,a:0,walk:0,down:0,hp:2,fire:0,reload:1,prey:true};d.actors=[o];for(let i=0;i<120*4;i++)d.updateActors(1/120);const far=Math.hypot(o.x-d.x,o.z-d.z);d.x=o.x;d.z=o.z+8;d.armed=3;d.updateActors(1/120);ok('scippo: scappa e si arrende',far>18&&o.hands,far.toFixed(1))}
 // sparatoria vera: tre nemici avanzano, sparano e si possono abbattere
 {const d=mk();d.traffic=[];d.parked={x:-124,z:-300,a:0};d.x=-124;d.z=-290;const data={story:2,credits:0,arms:d.arms};d.story={m:STORY[2],i:1};for(let i=0;i<10;i++)storyStep(d,data,1/120);let hurt=0,T=0
  // prima 10 s senza rispondere al fuoco: devono avvicinarsi e colpire; poi si risponde

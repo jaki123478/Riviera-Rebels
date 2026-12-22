@@ -186,6 +186,18 @@ export class Drive{
    if(o.down>0){o.down-=dt;if(o.down<=0)o.gone=true;continue}
    const dx=this.x-o.x,dz=this.z-o.z,d=Math.hypot(dx,dz)||1
    o.walk=0;if(d<60)o.a=Math.atan2(dx,-dz)
+   // chi ha la borsa cammina, scappa se ti avvicini e si arrende se gli punti l'arma
+   if(o.prey){
+    if(d<24&&this.armed>0&&this.parked&&d<14)o.hands=true
+    if(!o.hands){
+     const run=d<20||o.seen;if(run)o.seen=true;o.tired=(o.tired||0)+(run?dt:0)
+     const v=!run?1.1:o.tired>14?3:4.6;o.walk=v;const x=o.x,z=o.z
+     o.dir??=dz>0?-1:1;if(run&&d<9&&!(o.turned>0)){o.dir=dz>0?-1:1;o.turned=1.5}o.turned=(o.turned||0)-dt
+     o.z+=o.dir*v*dt;this.keepOut(o);if(Math.abs(o.z-z)<v*dt*.4){o.x+=(o.side??=1)*v*dt;this.keepOut(o);if(Math.abs(o.x-x)<v*dt*.3)o.side=-o.side}
+     o.a=Math.atan2(o.x-x,-(o.z-z))
+    }
+    continue
+   }
    if(!o.foe)continue
    if(!this.parked&&d<2.6&&Math.abs(this.v)>5){o.down=25;this.v*=.9;this.fx('crash');continue}
    if(d>60)continue

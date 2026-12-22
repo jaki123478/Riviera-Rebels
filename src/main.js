@@ -16,6 +16,7 @@ import {Share,COURSES} from './share.js'
 import {weather} from './light.js'
 import {STREET,HEROES,isWoman} from './people.js'
 import {fresh,places,jobs,models,cr,nearest,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
+import {GIVERS,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
 import {MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards,fitness} from './rooms.js'
 import {dayClock} from './light.js'
@@ -850,7 +851,11 @@ function map(el,track,driver){
   if(driver.parked)mark(driver.parked.x,driver.parked.z,'#ffffff',9)
   if(driver.people)for(const peer of driver.people.values())mark(peer.px,peer.pz,'#80a1ff',6.5)
   if(nav)mark(dest.x,dest.z,driver.goal?'#ffd23e':'#55ffe1',14)
-  if(driver.lead)mark(driver.lead.x,driver.lead.z,'#ffd23e',11)
+  for(const l of driver.leads||[]){
+   // lettera di chi ti dà lavoro: sempre sul bordo, come una bussola
+   const ang=Math.atan2(l.x-x,z-l.z)-driver.a,dist=Math.min(150,Math.hypot(l.x-x,l.z-z)*r),lx=Math.sin(ang)*dist,ly=-Math.cos(ang)*dist
+   dot(lx,ly,14,l.color);c.fillStyle='#14141f';c.font='900 21px Cond';c.textAlign='center';c.fillText(l.letter,lx,ly+7)
+  }
   for(const o of driver.actors||[])if(o.foe&&!(o.down>0)&&Math.hypot(o.x-x,o.z-z)<200)mark(o.x,o.z,'#ff3b30',7)
   if(dest&&dest.dist>216&&!nav){
    const dir=Math.atan2(dest.x-x,z-dest.z)-a
@@ -898,7 +903,7 @@ function atlas(){
  })
  const nav=navpoint(sim)
  if(nav){c.beginPath();for(const q of route(sim.x,sim.z,nav.x,nav.z))c.lineTo(...q);c.lineWidth=13;c.lineJoin='round';c.strokeStyle=sim.goal?'#ffd23e':'#55ffe1';c.stroke();c.beginPath();c.arc(nav.x,nav.z,21,0,7);c.fillStyle=c.strokeStyle;c.fill()}
- if(sim.lead){c.beginPath();c.arc(sim.lead.x,sim.lead.z,26,0,7);c.fillStyle='#ffd23e';c.fill();c.fillStyle='#14141f';c.font='900 40px Cond';c.fillText('!',sim.lead.x,sim.lead.z+14)}
+ for(const l of sim.leads||[]){c.beginPath();c.arc(l.x,l.z,46,0,7);c.fillStyle=l.color;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 70px Cond';c.textAlign='center';c.fillText(l.letter,l.x,l.z+25)}
  c.translate(sim.x,sim.z);c.rotate(sim.a)
  c.beginPath();c.moveTo(0,-29);c.lineTo(-23,23);c.lineTo(0,14);c.lineTo(23,23);c.closePath()
  c.lineWidth=5;c.strokeStyle='#151324';c.stroke();c.fillStyle='#74f6ed';c.fill()
@@ -1070,20 +1075,24 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();$('#loa
 // ===== Telefono (freccia su del pad o tasto P): avatar, chiamate tra giocatori, fotocamera e social "Rivagram" =====
 const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0']]
 /** compare 'Riceve' nella schermata bloccata finché non rispondi: {id,plan,left} */
-let ringing=null,ringIn=70,ringSound=0,delivery=0
+let ringing=null,ringIn=25,ringSound=0,delivery=0
 const badge=()=>(data.msgs||[]).filter(m=>!m.seen).length
 function message(id,text,quiet){(data.msgs??=[]).unshift({id,text,seen:0});data.msgs.length=Math.min(14,data.msgs.length);if(!quiet)toastMsg(contact(id).name,text);save()}
+/** Elenco dei lavori disponibili: la storia e chi hai conosciuto */
+const jobList=()=>{if(sim.story)return [];const m=mission(data);return [{id:'main',label:m.who[0]+' · '+m.who+': '+m.title},...GIVERS.filter(g=>known(data,g.id)).map(g=>({id:g.id,label:g.letter+' · '+g.name+': '+job(g,data).title}))]}
+function pinGiver(id){const g=giver(id);sim.pin={x:g.at[0],z:g.at[1],name:g.name.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}
 function ringCard(){
  let e=document.getElementById('ring');if(!e){e=document.createElement('div');e.id='ring';document.body.append(e);e.addEventListener('click',x=>{const b=x.target.closest('[data-r]');if(b)b.dataset.r==='1'?answer():refuse()})}
  e.classList.toggle('on',!!ringing);if(ringing){const c=contact(ringing.id);e.innerHTML='<i style="background:'+c.color+'">'+c.icon+'</i><div><small>Chiamata in arrivo</small><b>'+c.name+'</b></div><button data-r="1" class="yes">'+(padActive?'↑':'P')+' · Rispondi</button><button data-r="0" class="no">'+(padActive?'B':'⌫')+' · Rifiuta</button>'}
 }
 function answer(){
- const {id,plan}=ringing;ringing=null;ringCard();call={id,who:contact(id).name,state:'live',t0:Date.now(),npc:true,errand:plan.errand}
+ const {id,plan}=ringing;ringing=null;ringCard();call={id,who:contact(id).name,state:'live',t0:Date.now(),npc:true,errand:plan.errand,giver:plan.giver};if(plan.giver)meet(data,plan.giver)
  phoneView='call';phoneSel=0;openPhone();for(const text of plan.lines)sim.lines.push({who:contact(id).name.split(' ')[0],text,t:1.8+text.length*.055})
  if(plan.gift){data.credits+=plan.gift;(data.log??=[]).unshift(['Bonifico da '+contact(id).name,plan.gift]);sim.tell('BONIFICO  +'+cr(plan.gift),3);sound.effect('cash')}
  save()
 }
-function refuse(){const {id,plan}=ringing;ringing=null;ringCard();message(id,'Chiamata persa. '+(plan.errand?'Avevo un lavoro da '+cr(plan.errand.pay)+', richiamami.':'Ti richiamo dopo.'),true)}
+function refuse(){const {id,plan}=ringing;if(plan.giver){meet(data,plan.giver);ringing=null;ringCard();message(id,plan.lines[0]+' Mi trovi sulla mappa, lettera '+giver(plan.giver).letter+'.');save();return}
+ ringing=null;ringCard();message(id,'Chiamata persa. '+(plan.errand?'Avevo un lavoro da '+cr(plan.errand.pay)+', richiamami.':'Ti richiamo dopo.'),true)}
 /** chiama un personaggio della rubrica: risponde con frasi sue e, se può, fa qualcosa */
 function dial(id){
  const c=contact(id),say=(...l)=>{for(const text of l)sim.lines.push({who:c.name.split(' ')[0],text,t:1.8+text.length*.055})},pay=n=>data.credits<n?(say('Mi risulta che non hai abbastanza soldi. Servono '+cr(n)+'.'),false):(data.credits-=n,true)
@@ -1092,6 +1101,11 @@ function dial(id){
  else if(id==='vera'||id==='nico'){
   if(sim.errand||sim.job||sim.story)say('Finisci quello che stai facendo, poi ne parliamo.')
   else{let n=data.calls||0;for(let k=0;k<12&&!(nextCall(n).id===id&&nextCall(n).errand);k++)n++;const p=nextCall(n);call.errand=p.errand;data.calls=n+1;say(...p.lines)}
+ }
+ else if(giver(id)){
+  if(!known(data,id))say('Chi parla? Non ti conosco. Se mi servi, ti chiamo io.')
+  else if(sim.story)say('Prima finisci quello che stai facendo.')
+  else{const m=job(giver(id),data);say('Ho questo per te: «'+m.title+'», '+cr(m.reward)+'. Vieni qui e ne parliamo.');call.giver=id}
  }
  else if(id==='taxi'){say('Radio Taxi Riviera, buongiorno. Dove la porto?');phoneView='taxi';call=null}
  else if(id==='cibo'){if(delivery>0)say('È già in viaggio, un po’ di pazienza!');else if((data.food?.length||0)>=BAG)say('Hai lo zaino pieno, dove la metti la pizza?');else if(pay(90)){delivery=25;say('Una margherita e una bibita, perfetto. Venticinque secondi e siamo da te.');save()}}
@@ -1109,9 +1123,12 @@ function phoneTick(dt){
  const done=errandStep(sim,dt,data);if(done==='fatto'){sim.tell('INCARICO FATTO · BONIFICO RICEVUTO',3);sound.effect('finish');save()}else if(done==='perso'){sim.tell('INCARICO FALLITO · TROPPO TARDI',3);sound.effect('crash')}
  if(sim.errand&&!sim.story)sim.task='Incarico · '+sim.errand.name.toLowerCase()+' · '+Math.ceil(sim.errand.left)+' s';else if(done)sim.task=''
  if(delivery>0&&(delivery-=dt)<=0){const b=data.food??=[];if(b.length<BAG)b.push(['Margherita',60]);if(b.length<BAG)b.push(['Bibita',12]);message('cibo','Consegnato! Trovi tutto nello zaino. Buon appetito.');save()}
+ if(sim.calling){ringIn=Math.min(ringIn,sim.calling);data.turn=0;sim.calling=0}
  if(ringing){ringing.left-=dt;ringSound-=dt;if(ringSound<=0){ringSound=1.7;sound.effect('ring')}if(ringing.left<=0||!canRing(sim))refuse();return}
  if(call||!canRing(sim))return
- if((ringIn-=dt)<=0){const n=data.calls||0,plan=nextCall(n);data.calls=n+1;ringIn=150+Math.random()*120;ringing={id:plan.id,plan,left:14};ringSound=0;ringCard();save()}
+ if((ringIn-=dt)<=0){
+  // una telefonata su due è di qualcuno che ha un lavoro per te
+  const n=data.calls||0,odd=(data.turn=(data.turn||0)+1)%2===1,plan=odd?giverCall(data):nextCall(n);if(!odd)data.calls=n+1;ringIn=(odd?110:70)+Math.random()*60;ringing={id:plan.id,plan,left:14};ringSound=0;ringCard();save()}
 }
 let phoneSel=0,phoneView='home',call=null,feedSel=0
 const feed=JSON.parse(localStorage.getItem('rivagram')||'[]')
@@ -1153,7 +1170,8 @@ function closePhone(){if(call?.npc)call=null;document.getElementById('phone')?.c
 function items(){
  if(phoneView==='home')return phoneApps.map(a=>a[0])
  if(phoneView==='contacts')return [...CONTACTS.map(c=>c.name),'📡 Amico online','◀ Indietro']
- if(phoneView==='call'&&call?.npc)return call.errand?['✅ Accetto · '+cr(call.errand.pay),'❌ Non posso']:['❌ Riaggancia']
+ if(phoneView==='jobs')return [...jobList().map(j=>j.label),'◀ Indietro']
+ if(phoneView==='call'&&call?.npc)return call.giver?['✅ Sto arrivando','❌ Più tardi']:call.errand?['✅ Accetto · '+cr(call.errand.pay),'❌ Non posso']:['❌ Riaggancia']
  if(phoneView==='bag')return [...(data.food||[]).map(q=>q[0]+' · salute +'+q[1]),'◀ Indietro']
  if(phoneView==='bank')return ['⬆ Versa 500','⬆ Versa tutto','⬇ Preleva 500','⬇ Preleva tutto','◀ Indietro']
  if(phoneView==='taxi')return [...RIDES.map(n=>{const p=places.find(p=>p.name===n);return n+' · '+cr(fare(sim,p.x,p.z))}),'◀ Indietro']
@@ -1169,6 +1187,7 @@ function phoneDraw(){
  if(phoneView==='home'){
   html='<div class="hi"><b>'+String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')+'</b><span>'+(weather.rain>.3?season.now===3?'🌨️ Neve':'🌧️ Pioggia':dayClock.t<.25||dayClock.t>.8?'🌙 Sereno':'☀️ Sereno')+' · Riva Nova</span><em>'+cr(data.credits)+' · Salute '+Math.ceil(sim?.hp??100)+'%'+(sim?.stars?' · '+'★'.repeat(sim.stars):'')+'</em></div>'
  }else if(phoneView==='contacts')html='<b>Rubrica</b>'
+ else if(phoneView==='jobs')html='<b>Lavori</b><div class="info">'+(sim.story?'In corso: '+sim.story.m.title:'Chi ti cerca adesso. Scegli e segui il navigatore.')+'</div>'
  else if(phoneView==='call'&&call?.npc){
   const c=contact(call.id),sec=Math.floor((Date.now()-call.t0)/1000);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+'</div>'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')
  }else if(phoneView==='msgs')html='<b>Messaggi</b><div class="list">'+((data.msgs||[]).slice(0,6).map(m=>{const c=contact(m.id);return '<p><i style="background:'+c.color+'">'+c.icon+'</i><span><strong>'+c.name+'</strong>'+m.text+'</span></p>'}).join('')||'<div class="info">Nessun messaggio</div>')+'</div>'
@@ -1206,13 +1225,15 @@ function phoneDo(){
  if(phoneView==='home'){
   const a=phoneApps[phoneSel][1];phoneSel=0
   if(a==='msgs')(data.msgs||[]).forEach(m=>m.seen=1)
+  if(a==='job'&&sim.story){closePhone();return sim.tell(sim.task.toUpperCase(),2.5)}
+  if(a==='job'){phoneView='jobs';return phoneDraw()}
   if(['contacts','msgs','bag','bank','taxi','sky','news','cam','social'].includes(a)){phoneView=a;feedSel=0;return phoneDraw()}
   closePhone()
   if(a==='map')action('map')
-  else if(a==='job'){const m=mission(data);if(sim.story)sim.tell(sim.task.toUpperCase(),2.5);else{sim.pin={x:m.at[0]+4,z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell(m.who.toUpperCase()+' · '+m.title.toUpperCase()+' ('+Math.min(data.story+1,STORY.length)+'/'+STORY.length+')',3)}}
   else if(a==='radio')action('radioNext')
   return
  }
+ if(phoneView==='jobs'){const j=jobList()[phoneSel];if(!j)return phoneBack();if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
  if(phoneView==='contacts'){if(label.startsWith('📡')){phoneView='call';phoneSel=0;return phoneDraw()}dial(CONTACTS[phoneSel].id);return phoneDraw()}
  if(phoneView==='bag'){const r=eatFood(data,phoneSel,sim.hp);sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;sim.eating=3;sound.effect('eat');save();closePhone()}return phoneDraw()}
  if(phoneView==='bank'){sim.tell(move(data,[500,1e12,-500,-1e12][phoneSel]),2);sound.effect('cash');save();return phoneDraw()}
@@ -1224,6 +1245,7 @@ function phoneDo(){
   data.credits-=n;closePhone();nap();pass(.35);const [x,z]=inPlace(p,-3.4,0);Object.assign(sim,{x,z,a:p.dir*Math.PI/2,look:p.dir*Math.PI/2,jump:0,up:0,walk:0,inside:-1});app.center();sim.tell('ARRIVATO · '+p.name.toUpperCase()+'  -'+cr(n),2.6);save();return
  }
  if(phoneView==='call'&&call?.npc){
+  if(call.giver&&label.startsWith('✅'))pinGiver(call.giver)
   if(call.errand&&label.startsWith('✅')){takeErrand(sim,call.errand);sim.tell('SEGUI IL NAVIGATORE',2.4);sound.effect('lap')}
   call=null;return closePhone()
  }

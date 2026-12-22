@@ -2,6 +2,7 @@
 import {places,cr} from './town.js'
 import {near} from './solid.js'
 import {giveArm} from './arms.js'
+import {GIVERS,known,job,wanted} from './givers.js'
 const D=124
 const VERA='business_female_01',NICO='male_adult_12',CONTI='business_male_02',ALMA='business_female_02',FERRI='business_male_07'
 const VERA_AT=[-136.8,-143],HOME_AT=[-12.8,180],FERRI_AT=[-3*D+12.8,-174],PIER=[12.8,108]
@@ -77,13 +78,14 @@ const actor=(s,o)=>{const a={x:0,z:0,a:0,walk:0,down:0,hp:3,fire:0,reload:1+s.ac
 /** Missione fallita: si ricomincia parlando di nuovo con chi l'ha data */
 export function failStory(s,why='MISSIONE FALLITA'){
  if(!s.story)return
- s.story=s.goal=null;s.task='';s.timer=0;s.lines=[];s.actors=[];s.wait=true;s.tell(why,3)
+ s.story=s.goal=s.items=null;s.task='';s.timer=0;s.lines=[];s.actors=[];s.wait=true;s.tell(why,3)
 }
 function next(s,data,store){
  const q=s.story,m=q.m,st=m.steps[++q.i];q.made=false;s.goal=null;s.timer=0
  if(st){talk(s,st.say,data);if(q.i)s.fx('lap');return}
  data.credits+=m.reward;if(m.gun)giveArm(data.arms,m.gun)
- data.story++;s.story=null;s.task='';s.wait=true;s.actors=s.actors.filter(a=>a.down>0);talk(s,m.end,data);if(m.credits)s.credits=true
+ if(m.giver){data.work??={};data.work[m.giver]=(data.work[m.giver]||0)+1;s.calling=35}else data.story++
+ s.story=null;s.task='';s.wait=true;s.actors=s.actors.filter(a=>a.down>0);talk(s,m.end,data);if(m.credits)s.credits=true
  s.done1={title:m.title,reward:m.reward,t:4};s.fx('finish');store?.()
 }
 /** Un passo della storia. data.story = missione a cui sei arrivato */
@@ -93,21 +95,50 @@ export function storyStep(s,data,dt,store){
  if(s.lines.length&&(s.lines[0].t-=dt)<=0)s.lines.shift()
  const q=s.story
  if(!q){
-  const m=mission(data),d=Math.hypot(s.x-m.at[0],s.z-m.at[1])
-  s.lead={x:m.at[0],z:m.at[1],name:m.who+' · '+m.title}
-  let c=s.actors.find(a=>a.contact)
-  if(c&&(d>90||c.skin!==m.skin)){s.actors=s.actors.filter(a=>a!==c);c=null}
-  if(!c&&d<85)c=actor(s,{contact:true,safe:true,skin:m.skin,x:m.at[0],z:m.at[1]})
+  // la storia principale e tutti quelli che hanno lavoro per te: si parla con il più vicino
+  const main=mission(data),off=l=>Math.hypot(s.x-l.x,s.z-l.z)
+  s.leads=[{id:'main',letter:main.who[0],color:'#ffd23e',x:main.at[0],z:main.at[1],skin:main.skin,name:main.who+' · '+main.title},...GIVERS.filter(g=>known(data,g.id)).map(g=>({id:g.id,letter:g.letter,color:g.color,x:g.at[0],z:g.at[1],skin:g.skin,name:g.name+' · '+g.role}))]
+  s.lead=s.leads[0]
+  const here=s.leads.reduce((b,l)=>off(l)<off(b)?l:b),d=off(here)
+  s.actors=s.actors.filter(a=>!a.contact||s.leads.some(l=>l.id===a.lead&&l.skin===a.skin&&off(l)<90))
+  for(const l of s.leads)if(off(l)<85&&!s.actors.some(a=>a.lead===l.id))actor(s,{contact:true,safe:true,lead:l.id,letter:l.letter,color:l.color,skin:l.skin,x:l.x,z:l.z})
+  // chi ti dà lavoro ti chiama quando passi vicino
+  if(d>60)s.hailed=null
+  else if(d<24&&d>5&&here.id!=='main'&&s.hailed!==here.id&&!s.stars&&!s.lines.length&&!s.wait){s.hailed=here.id;const n=(data.work?.[here.id]||0);s.lines.push({who:here.name.split(' · ')[0],text:['Ehi, tu! Vieni un attimo, ho un lavoro.','Guarda chi si vede! Ho qualcosa per te.','Ehi! Fermati, si guadagna bene oggi.'][n%3],t:3.2})}
   if(d>9)s.wait=false
   if(d<3.4&&s.parked&&!s.wait&&!s.job&&!(s.armed>0)){
    if(s.stars)return void(s.ttl>0||s.tell('PRIMA SEMINA LA POLIZIA',2))
+   const m=here.id==='main'?main:job(GIVERS.find(g=>g.id===here.id),data)
    s.story={m,i:-1};s.lines=[];talk(s,m.intro,data);s.tell(m.chapter?m.chapter.toUpperCase():m.title.toUpperCase(),3.5);s.fx('go');next(s,data)
   }
   return
  }
- const st=q.m.steps[q.i];s.lead=null;s.task=st.text
+ const st=q.m.steps[q.i];s.lead=s.leads=null;s.task=st.text
  const at=([x,z],r=9)=>{s.goal={x,z,name:st.text};return Math.hypot(s.x-x,s.z-z)<r}
  if(st.go){if(at(st.go,st.r)&&(st.r>20||!s.lines.length||s.inside>=0||Math.abs(s.v)<9))next(s,data,store)}
+ else if(st.back){if(at([q.m.at[0],q.m.at[1]],s.parked?5:12)&&(s.parked||Math.abs(s.v)<5)&&!s.stars)next(s,data,store)}
+ else if(st.want){
+  if(s.ride&&!s.parked&&st.want.includes(s.ride.kind))return next(s,data,store)
+  q.car=wanted(s,st.want,q.car);if(q.car)s.goal={x:q.car.x,z:q.car.z,name:st.text};else s.task=st.text+' · aspetta che passi'
+ }else if(st.take){
+  if(!q.made){q.made=true;q.items=st.take.map(([x,z])=>{for(let k=0;k<20&&near(x,z,.4,'foot').length;k++)z+=1;return {x,z}});q.hold=0;s.items=q.items}
+  const it=q.items.reduce((b,o)=>!b||Math.hypot(o.x-s.x,o.z-s.z)<Math.hypot(b.x-s.x,b.z-s.z)?o:b,null)
+  s.goal={x:it.x,z:it.z,name:st.text};if(st.take.length>1)s.task=st.text+' · '+(st.take.length-q.items.length)+'/'+st.take.length
+  if(s.parked&&Math.hypot(it.x-s.x,it.z-s.z)<1.9){
+   q.hold+=dt;s.timer=0;s.task='Prendi… '+Math.min(99,Math.round(q.hold/1.4*100))+'%'
+   if(q.hold>1.4){
+    q.hold=0;q.items.splice(q.items.indexOf(it),1);s.fx('cash')
+    if(st.alarm&&q.items.length===st.take.length-1)s.accuse?.(st.alarm,'FURTO',true)
+    if(!q.items.length){s.items=null;next(s,data,store)}
+   }
+  }else q.hold=0
+ }else if(st.snatch){
+  if(!q.made){q.made=true;q.mark=actor(s,{prey:true,skin:st.skin,hp:2,x:st.snatch[0],z:st.snatch[1],bag:true})}
+  const o=q.mark,d=Math.hypot(s.x-o.x,s.z-o.z);s.goal={x:o.x,z:o.z,name:st.text}
+  if(!q.met&&d<22){q.met=true;s.lines=[];talk(s,[[st.who||'Uomo con la borsa','Ehi! Che vuoi?! Aiuto!']])}
+  if(d<(o.down>0||o.hands?2.2:1.5)&&s.parked){o.prey=false;o.bag=false;o.hands=true;q.met=false;s.accuse?.(1,'SCIPPO');return next(s,data,store)}
+  if(d>230&&q.met)failStory(s,'TI È SCAPPATO')
+ }
  else if(st.steal){if((s.ride||st.any)&&!s.parked)next(s,data,store)}
  else if(st.own){const i=places.findIndex(p=>p.type===st.own);at([places[i].x,places[i].z]);if(data.shops?.includes(i))next(s,data,store)}
  else if(st.ride){
@@ -133,6 +164,7 @@ export function storyStep(s,data,dt,store){
   const p=places[st.rob];if(!q.made){q.made=true;s.lastHeist=null;if(s.robbed)delete s.robbed[st.rob]}
   at([p.x,p.z]);if(s.lastHeist?.shop===st.rob){if(s.lastHeist.full)next(s,data,store);else failStory(s,'COLPO FALLITO · BORSONE MEZZO VUOTO')}
  }else if(st.race){
+  if(st.car&&q.made&&!s.ride&&!s.parked)return failStory(s,'HAI ABBANDONATO L\'AUTO')
   if(!q.made){q.made=true;q.n=0;q.left=st.sec}
   q.left-=dt;s.timer=q.left;s.task=st.text+' · '+(q.n+1)+'/'+st.race.length
   if(q.left<=0)return failStory(s,'TEMPO SCADUTO')

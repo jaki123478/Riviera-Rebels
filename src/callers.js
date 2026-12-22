@@ -1,5 +1,6 @@
 // Il telefono del protagonista: rubrica, chiamate in arrivo, messaggi e consegne. Solo dati e logica, niente grafica.
 import {cr} from './town.js'
+import {GIVERS} from './givers.js'
 const D=124
 /** Rubrica: chi è, che faccia ha (emoji) e di che colore è il cerchio */
 export const CONTACTS=[
@@ -10,7 +11,8 @@ export const CONTACTS=[
  {id:'auto',name:'Soccorso stradale',icon:'S',color:'#3d7a4c',role:'Riporta la tua auto'},
  {id:'mamma',name:'Mamma',icon:'M',color:'#a0567f',role:'Famiglia'},
  {id:'banca',name:'Banca Riviera',icon:'B',color:'#33806b',role:'Saldo e movimenti'},
- {id:'polizia',name:'Emergenze 112',icon:'!',color:'#2d57a8',role:'Polizia e ambulanza'}
+ {id:'polizia',name:'Emergenze 112',icon:'!',color:'#2d57a8',role:'Polizia e ambulanza'},
+ ...GIVERS.map(g=>({id:g.id,name:g.name,icon:g.letter,color:g.color,role:g.role,giver:true}))
 ]
 export const contact=id=>CONTACTS.find(c=>c.id===id)
 /** Incarichi che arrivano per telefono: dove andare (coordinate in strada), secondi e compenso */
