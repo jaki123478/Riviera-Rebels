@@ -51,6 +51,12 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Lamborghini Urus 2018" di Kai Xiang — https://sketchfab.com/3d-models/32964087f5d24c3e90482724ddfc2fef
   - "Jaguar XJ220 1991" di Comrade1280 — https://sketchfab.com/3d-models/d99bb7b0fc0e4e3c9553246679dd067f
 
+## Armi lunghe
+
+- HK MP5, di quick_loop, CC BY 4.0: https://sketchfab.com/3d-models/c503d96157614fb78b5953d49e643b78 (ridotta e orientata con tools/longgun_convert.py)
+- AK-47, di Billy Jackman, CC BY 4.0: https://sketchfab.com/3d-models/dc58144409534abbb60970638d171f9f (idem)
+- Remington 870 Police Magnum, di 8sianDude, CC BY 4.0: https://sketchfab.com/3d-models/eea11de7e9d24b6683962b8388c319eb (idem)
+
 ## Pistole
 
 - Beretta Pistol, di TORI106, CC BY 4.0: https://sketchfab.com/3d-models/f4dd70e419554f969e1b15fd2275ff55 (ridotta e orientata con tools/gun_convert.py)

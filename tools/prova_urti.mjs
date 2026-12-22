@@ -1,5 +1,8 @@
 import {Drive} from '../src/free.js'
 import {clerkAt,speak,stealable,steal,swapBack,choices,person} from '../src/crime.js'
+import {route,length,turn} from '../src/gps.js'
+import {STORY,contract,storyStep,failStory} from '../src/story.js'
+import {ARMS,freshArms,giveArm,buyArm} from '../src/arms.js'
 import {interact,places} from '../src/town.js'
 import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
@@ -20,7 +23,7 @@ const E=(d,t)=>.5*1450*(d.v**2+d.vx**2)+.5*t.m*((t.free?.vx||0)**2+(t.free?.vz||
 {const d=mk();d.x=5;d.z=48;let t0=performance.now();for(let i=0;i<120*180;i++)d.step(1/120,{steer:0});const ms=(performance.now()-t0)/21600
  const nan=d.traffic.some(t=>!isFinite(t.x+t.z+t.a)),still=d.traffic.filter(t=>t.throttle<.02).length;ok('traffico sano',!nan&&!d.traffic.some(t=>t.free),'fermi '+still+'/'+d.traffic.length+' '+ms.toFixed(3)+'ms/passo')}
 // guida a caso con polizia
-{const d=new Drive(()=>{});let r=1;const R=()=>(r=r*16807%2147483647)/2147483647;let st=0,crash=0;d.fx=n=>{if(n==='crash')crash++};for(let i=0;i<120*240;i++){if(i%60===0)st=R()*2-1;if(i===2000)d.escalate(4,'x',true);d.step(1/120,{gas:1,steer:st*.6});if(!isFinite(d.x+d.z+d.v+d.a)||into({x:d.x,z:d.z,a:d.a,...PLAYER})>.12){ok('guida a caso',false,i);break}}ok('guida a caso 4 min',isFinite(d.x),'urti '+crash+' v '+d.v.toFixed(1)+' auto coinvolte '+d.traffic.filter(t=>t.free).length)}
+{const d=new Drive(()=>{});let r=1;const R=()=>(r=r*16807%2147483647)/2147483647;let st=0,crash=0;d.fx=n=>{if(n==='crash')crash++};for(let i=0;i<120*240;i++){if(i%60===0)st=R()*2-1;if(i===2000)d.escalate(4,'x',true);d.carHp=1e9;d.step(1/120,{gas:1,steer:st*.6});if(!isFinite(d.x+d.z+d.v+d.a)||into({x:d.x,z:d.z,a:d.a,...PLAYER})>.12){ok('guida a caso',false,i);break}}ok('guida a caso 4 min',isFinite(d.x),'urti '+crash+' v '+d.v.toFixed(1)+' auto coinvolte '+d.traffic.filter(t=>t.free).length)}
 // pedone
 {const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;d.x=3;d.z=12;d.v=15;let y=0,dn=0;for(let i=0;i<200;i++){d.step(1/120,{steer:0});y=Math.max(y,p.y||0);dn=Math.max(dn,p.down||0)}ok('pedone investito',dn>3&&y>.2&&!!d.report,'alto '+y.toFixed(2)+' stelle '+d.stars)
  for(let i=0;i<120*9;i++)d.step(1/120,{steer:0,brake:1});ok('si rialza',!p.down&&!p.y)}
@@ -32,7 +35,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 // 20 partenze a caso, tutto gas tra marciapiedi e palazzi
 {let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;let deep=0,bads=0,far=0
  for(let k=0;k<20;k++){const d=mk();d.x=-124*Math.floor(R()*7)+3;d.z=-124*Math.floor(R()*6)+60;d.a=R()*6;let st=0,go=1
-  for(let i=0;i<120*40;i++){if(i%50===0){st=R()*2-1;go=R()>.25}d.step(1/120,go?{gas:1,steer:st,boost:R()>.5}:{brake:1,steer:st});const q=into({x:d.x,z:d.z,a:d.a,...PLAYER});deep=Math.max(deep,q);if(q>.15)bads++;if(!isFinite(d.x)||d.x>15||d.x<-890||d.z>640||d.z<-770)far++}
+  for(let i=0;i<120*40;i++){d.carHp=1e9;if(i%50===0){st=R()*2-1;go=R()>.25}d.step(1/120,go?{gas:1,steer:st,boost:R()>.5}:{brake:1,steer:st});const q=into({x:d.x,z:d.z,a:d.a,...PLAYER});deep=Math.max(deep,q);if(q>.15)bads++;if(!isFinite(d.x)||d.x>15||d.x<-890||d.z>640||d.z<-770)far++}
   }ok('800 s tra gli ostacoli',!far&&bads<20,'max '+deep.toFixed(2)+' m, passi oltre 15 cm '+bads)}
 // a piedi e passanti: mai dentro muri, pali o vetrine
 {const d=new Drive(()=>{});d.traffic=[];d.parked={x:5,z:48,a:0};d.x=8;d.z=48;let r=3;const R=()=>(r=r*16807%2147483647)/2147483647;let me=0,pd=0,blk=0,yaw=0
@@ -63,4 +66,43 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 {const d=mk(),t=d.traffic[0];d.traffic=[t];d.spec={max:66};d.parked={x:5,z:48,a:0};t.free={vx:0,vz:0,w:0};t.x=3;t.z=20;t.a=0;d.x=1;d.z=20;interact(d)
  ok('auto rubata',!!d.ride&&!d.parked&&!!d.spare&&Math.abs(d.z-20)<.1,d.ride?.kind);for(let i=0;i<120;i++)d.step(1/120,{gas:1});ok('si guida',d.v>4&&d.z<15&&t.x===5000,'z '+d.z.toFixed(1))
  d.parked={x:d.x,z:d.z,a:0};d.x=3;d.z=48;interact(d);ok('torno sulla mia',!d.ride&&d.spec.max===66&&Math.abs(d.x-5)<.1)}
+// armi: automatico, pallini, caricatore e acquisto
+{const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=8;d.z=48;d.look=0;giveArm(d.arms,'mp5');d.swap('mp5');for(let i=0;i<80;i++)d.step(1/120,{})
+ let n=0;for(let i=0;i<120*2;i++){if(d.fire())n++;d.step(1/120,{})}ok('raffica mp5',n>18&&n<=30,n);for(let i=0;i<120*6;i++){d.fire();d.step(1/120,{})}ok('ricarica da sola',d.arms.ammo.mp5<90&&d.arms.ammo.mp5>=0,JSON.stringify(d.arms))
+ const t={credits:3000,arms:freshArms()};ok('armeria',buyArm(t,'mp5')&&t.credits===600&&!buyArm(t,'ak'))}
+// navigatore: sempre su strada e mai più lungo del doppio della distanza a griglia
+{let w=0,r=5;const R=()=>(r=r*16807%2147483647)/2147483647;for(let k=0;k<3000;k++){const p=(v)=>v?[-124*Math.floor(R()*8)+3,-744+R()*1364]:[-868*R(),124*Math.floor(R()*12)-744+3],a=p(R()>.5),b=p(R()>.5),q=route(...a,...b);
+  for(let i=1;i<q.length;i++)if(Math.abs(q[i][0]-q[i-1][0])>4&&Math.abs(q[i][1]-q[i-1][1])>4)w++;if(length(q)>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+260)w++}ok('percorsi gps',!w,w)
+ ok('svolta',turn(route(0,48,-124,-60))?.side==='sinistra'&&turn(route(-124,48,0,-60))?.side==='destra')}
+// auto: danni, incendio, esplosione
+{const d=mk();d.traffic=[];d.carHp=13;d.wear(10);ok('auto in fiamme',d.burn>0);for(let i=0;i<120*8;i++)d.step(1/120,{});ok('esplode e ti butta fuori',!!d.parked&&d.carHp===0&&d.hp<100);interact(d);ok('non riparte',!!d.parked)}
+// cambio auto: la polizia non ti riconosce
+{const run=change=>{const d=new Drive(()=>{});d.traffic=[];d.escalate(2,'x',true);d.hotCar='mia';if(change)d.ride={look:9,kind:'logan',size:{hw:.87,hl:2.1,m:1050}};d.cool=10;d.cops.forEach(c=>c.active=false);let t=0;d.updateOfficers=()=>{};const up=d.updatePolice;for(;t<120*40&&d.stars;t++){for(const c of d.cops){c.x=-800;c.z=-700}d.updatePolice(1/120)}return t/120};const a=run(false),b=run(true);ok('cambio auto semina prima',b<a,a.toFixed(1)+' s contro '+b.toFixed(1)+' s')}
+// un passante riprende il reato
+{const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=8;d.z=40;d.time=100;for(const p of d.peds){p.x=-600;p.z=0;p.placed=true}Object.assign(d.peds[2],{x:12.8,z:52,base:12.8,axis:0});d.accuse(2,'OMICIDIO');d.updatePeds=Drive.prototype.updatePeds;let v=0;for(let i=0;i<120*7;i++){d.step(1/120,{});if(d.viral){v=1;break}}ok('video virale',v||d.peds[2].id===d.report?.by||d.peds.some(p=>p.shows),v)}
+// tutta la storia dall'inizio alla fine, più i contratti, con un giocatore automatico
+{const data={story:0,credits:0,arms:freshArms()};let done=0
+ for(let m=0;m<STORY.length+6;m++){
+  const d=mk();d.traffic=[];d.arms=data.arms;d.parked={x:5,z:48,a:0};const M=STORY[m]||contract(m-STORY.length);d.x=M.at[0];d.z=M.at[1]+1;let T=0
+  const from=data.story
+  for(;T<120*200&&data.story===from;T++){
+   d.hp=100;d.arrest=0;const st=d.story?.m.steps[d.story.i]
+   if(st){
+    if(st.go||st.bring){const g=st.go||st.bring;d.x=g[0];d.z=g[1];if(st.bring){d.parked=null;d.v=0}}
+    if(st.race){const g=st.race[d.story.n||0];d.x=g[0];d.z=g[1]}
+    if(st.steal){d.ride={look:3,kind:'logan',size:{hw:.87,hl:2.1,m:1050}};d.parked=null}
+    if(st.foes&&d.story.made){d.parked??={x:5,z:48,a:0};const f=d.actors.find(a=>a.foe&&!a.down);if(f){f.hp=0;f.down=25}}
+    if(st.rob!=null&&d.story.made)d.lastHeist={shop:st.rob,full:true}
+    if(st.lose){d.stars=0;d.report=null}
+    if(st.fate&&d.story.made){d.x=st.fate[0]-4;d.z=st.fate[1];if(T%40===0)d.story.nico.down=25}
+   }
+   d.stars=0;storyStep(d,data,1/120)
+  }
+  if(data.story===from+1)done++;else console.log('bloccata',M.title,d.story?.i,d.task)
+ }
+ ok('storia e contratti completabili',done===STORY.length+6,done);ok('armi in premio',data.arms.own.length===4&&!!data.ending,data.ending)}
+// sparatoria vera: tre nemici avanzano, sparano e si possono abbattere
+{const d=mk();d.traffic=[];d.parked={x:-124,z:-300,a:0};d.x=-124;d.z=-290;const data={story:2,credits:0,arms:d.arms};d.story={m:STORY[2],i:1};for(let i=0;i<10;i++)storyStep(d,data,1/120);let hurt=0,T=0
+ for(;T<120*60&&d.actors.some(a=>a.foe&&!a.down);T++){const f=d.actors.filter(a=>a.foe&&!a.down).sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0];d.look=Math.atan2(f.x-d.x,d.z-f.z);d.arms.ammo.beretta=99;if(Math.hypot(f.x-d.x,f.z-d.z)<30)d.fire();const h=d.hp;d.step(1/120,{});hurt=Math.max(hurt,h-d.hp);d.hp=Math.max(d.hp,40)}
+ ok('sparatoria con la banda',T<120*60&&hurt>0,(T/120).toFixed(1)+' s, colpo piu forte '+hurt.toFixed(1))}
 console.log(bad?'FALLITI '+bad:'TUTTO OK')

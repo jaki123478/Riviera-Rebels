@@ -212,10 +212,33 @@ export function engine(canvas){
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
  const squad=['police_male_01','police_male_03','police_male_06','police_male_07','police_male_03','police_male_06','police_male_07','police_male_01','police_male_02','police_female_01','police_female_01','police_male_02']
  const officerMeshes=Array.from({length:12},(_,i)=>{const p=human(null,1,squad[i]);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
+ const cast={},castUsed=[]
+ // fumo e fiamme dell'auto rovinata, palla di fuoco delle esplosioni
+ const fumes=Array.from({length:44},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),transparent:true,depthWrite:false,opacity:0}));s.visible=false;business.add(s);return {s,life:0,max:1,v:V(0,0,0),size:1,o:1}})
+ let fumeT=0
+ function fume(x,y,z,color,fire,size,life,vx=0,vy=1.4,vz=0,o=.5){
+  const f=fumes.find(f=>f.life<=0);if(!f)return
+  f.life=f.max=life;f.size=size;f.o=o;f.v.set(vx,vy,vz);f.s.position.set(x,y,z);f.s.material.color.setHex(color);f.s.material.blending=fire?T.AdditiveBlending:T.NormalBlending;f.s.visible=true
+ }
+ function wrecks(sim,dt){
+  const c=sim.parked||sim,hp=sim.carHp??100;fumeT-=dt
+  if(hp<45&&fumeT<=0){
+   fumeT=sim.burn>0?.05:hp<25?.1:.2
+   const x=c.x+Math.sin(c.a)*1.5+(Math.random()-.5)*.8,z=c.z-Math.cos(c.a)*1.5+(Math.random()-.5)*.8
+   if(sim.burn>0&&Math.random()<.7)fume(x,.9,z,0xff7a1c,true,.9,.5,0,2.2,0,.9);else fume(x,1,z,hp<25?0x15161a:0x9a9da3,false,1,1.7,.4,1.5,0,hp<25?.6:.3)
+  }
+  for(const b of sim.booms||[]){
+   if(!b.lit){b.lit=true;for(let i=0;i<30;i++){const a=Math.random()*6.28,r=1+Math.random()*5,f=i<18;fume(b.x+Math.cos(a)*.6,.8+Math.random(),b.z+Math.sin(a)*.6,f?(i%2?0xff6a1a:0xffb050):0x141416,f,f?3.8:6,f?.6+Math.random()*.6:2.2+Math.random()*1.4,Math.cos(a)*r,1+Math.random()*3,Math.sin(a)*r*.7,f?1:1)}}
+  }
+  for(const f of fumes){
+   if(f.life<=0){f.s.visible=false;continue}
+   f.life-=dt;f.s.position.addScaledVector(f.v,dt);const k=Math.max(0,f.life/f.max);f.s.scale.setScalar(f.size*(1.6-k*.9));f.s.material.opacity=k*f.o
+  }
+ }
  const tracerGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(48*6),3))
  const tracers=new T.LineSegments(tracerGeo,new T.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}))
  tracers.frustumCulled=false;business.add(tracers)
- const flashes=Array.from({length:13},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
+ const flashes=Array.from({length:23},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
  const heliMeshes=Array.from({length:2},()=>{
   const h=policeHeli();h.root.visible=false;business.add(h.root);return h
  })
@@ -446,7 +469,7 @@ export function engine(canvas){
      w.root.visible=true
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
      w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0
-     w.style.phone=p.down>0||p.hands>0?0:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
+     w.style.phone=p.down>0||p.hands>0?0:p.film>0?1:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
      w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
    }
@@ -463,11 +486,22 @@ export function engine(canvas){
     sim.officers.forEach((o,i)=>{
      const m=officerMeshes[i];m.root.visible=o.active
      if(!o.active)return
-     m.style.fall=o.down>0?1:0;m.style.armed=1;m.style.aim=o.down>0||o.walk?0:1;m.style.recoil=Math.max(0,o.fire/.07)
+     m.style.gun=sim.stars>3?(i%2?'mp5':'pompa'):'nove';m.style.fall=o.down>0?1:0;m.style.armed=1;m.style.aim=o.down>0||o.walk?0:1;m.style.recoil=Math.max(0,o.fire/.07)
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
      const f=flashes[i];f.visible=o.fire>0
      if(f.visible&&!m.muzzle(f.position))f.position.set(o.x+Math.sin(o.a)*.7,1.35,o.z-Math.cos(o.a)*.7)
     })
+    // personaggi della storia: chi ti dà il lavoro e gli uomini di Conti
+    for(const m of castUsed)m.root.visible=false
+    castUsed.length=0;for(let i=13;i<23;i++)flashes[i].visible=false
+    ;(sim.actors||[]).forEach((o,i)=>{
+     const list=cast[o.skin]??=[];let m=list.find(m=>!castUsed.includes(m));if(!m){m=human(null,1,o.skin);business.add(m.root);list.push(m)}
+     castUsed.push(m);m.root.visible=true;m.style.gun=o.gun||'nove';m.style.fall=o.down>0?1:0;m.style.hands=o.hands&&!(o.down>0)?1:0
+     m.style.armed=o.foe?1:0;m.style.aim=o.foe&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
+     m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
+     const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;if(!m.muzzle(f.position))f.position.set(o.x,1.35,o.z)}
+    })
+    wrecks(sim,dt)
     const arr=tracerGeo.attributes.position.array;let k=0
     for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,s.y,s.z,s.tx,1.1,s.tz],k);k+=6}
     arr.fill(0,k);tracerGeo.attributes.position.needsUpdate=true;tracerGeo.setDrawRange(0,k/3)
@@ -482,9 +516,11 @@ export function engine(canvas){
   }
 
   const room=business.visible&&sim?.inside>=0?places[sim.inside]:null
-  shopLight.intensity=room?17:0;if(room)shopLight.position.set((room.x0+room.x1)/2,3.5,room.z+1.2)
+  shopLight.intensity=room?17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=17
+  {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,2.5,b.z)}}
+  if(room)shopLight.position.set((room.x0+room.x1)/2,3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
-  beacon.visible=!!target
+  beacon.visible=!!target&&!(sim.goal&&sim.parked&&target.dist<30)
   if(target){beacon.position.set(target.x,3,target.z);beacon.lookAt(cam)}
 
   player?.lights?.(!!settings.lights)
@@ -530,12 +566,12 @@ export function engine(canvas){
   if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
-   {avatar.style.armed=sim.armed>0?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
+   {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
    if(!back)sim.aimA=a
    aimCam+=((sim.armed>0?1:sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*8)
-   {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position)}
+   {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position);f.scale.setScalar(sim.arms?.gun==='pompa'?.75:.45)}
    const inRoom=sim.inside>=0?places[sim.inside]:null
    const d=(inRoom?1.88:3.05)-aimCam*(inRoom?.3:1)
    const maxH=inRoom?2.85:5

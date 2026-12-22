@@ -123,6 +123,13 @@ export function audio(prefs){
    // colpo di pistola: schiocco secco, corpo basso e coda che rimbalza tra i palazzi
    const k=type==='shot'?1:.45
    hiss(fx,1.5*k,t,.05,3200);hiss(fx,1.1*k,t+.004,.16,900);hiss(fx,.28*k,t+.05,.7,420);note(fx,'square',170,.35*k,t,.09,45)
+  }else if(type==='burst'||type==='rifle'||type==='shotgun'){
+   // mitra secco, fucile più pieno, pompa profonda con lo scarrellamento
+   const k=type==='shotgun'?1.5:type==='rifle'?1.1:.7,l=type==='shotgun'?2:type==='rifle'?1.2:.6
+   hiss(fx,1.3*k,t,.045*l,type==='burst'?3600:2300);hiss(fx,.95*k,t+.004,.13*l,type==='shotgun'?520:980);hiss(fx,.24*k,t+.05,.55*l,340);note(fx,'square',type==='shotgun'?105:165,.34*k,t,.1*l,36)
+   if(type==='shotgun'){hiss(fx,.3,t+.38,.05,2100);hiss(fx,.34,t+.52,.05,2800)}
+  }else if(type==='boom'){
+   hiss(fx,2.2,t,.25,1400);hiss(fx,1.9,t+.02,1.1,300);hiss(fx,.7,t+.2,2.4,140);note(fx,'sine',78,.9,t,1.2,22);for(let i=0;i<6;i++)hiss(fx,.16,t+.5+i*.13,.05,2600+i*300)
   }else if(type==='cash'){
    // mazzette e monete nel borsone
    for(let i=0;i<5;i++){hiss(fx,.13,t+i*.07,.05,2300+i*260);note(fx,'sine',2100+i*190,.035,t+i*.07,.09)}

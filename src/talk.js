@@ -1,4 +1,5 @@
 // Finestra di dialogo con i passanti: risposte a voce scelta con tasti 1-6, frecce, mouse o pad.
+import {speakLine} from './voice.js'
 import {choices,speak,person} from './crime.js'
 /** ctx: {sim(),data,save(),sound,woman(id)} */
 export function dialogue(ctx){
@@ -15,7 +16,7 @@ export function dialogue(ctx){
   const r=speak(s,ped,c[0],ctx.data().credits);line=r.line;sel=i
   if(r.credits){ctx.data().credits+=r.credits;ctx.save()}
   if(r.loot)line+='  (+'+r.loot+' CR)'
-  ctx.sound('click');if(r.end){bye=performance.now()+1700;s.talk=null}
+  speakLine(ped.name,r.line,ctx.volume());ctx.sound('click');if(r.end){bye=performance.now()+1700;s.talk=null}
   draw()
  }
  el.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)pick(+b.dataset.t)})

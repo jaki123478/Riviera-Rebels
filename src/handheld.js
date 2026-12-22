@@ -5,12 +5,17 @@ import {glb} from './draco.js'
 import {texture} from './geo.js'
 import beretta from './assets/guns/beretta.glb'
 import nove from './assets/guns/nove.glb'
+import mp5 from './assets/guns/mp5.glb'
+import pompa from './assets/guns/pompa.glb'
+import ak from './assets/guns/ak.glb'
+/** bocca della canna rispetto all'impugnatura: [altezza, distanza]; le armi lunghe si tengono con due mani */
+export const BARREL={beretta:[.045,.2],nove:[.045,.2],mp5:[.1,.36],pompa:[.085,.68],ak:[.063,.6]}
 const guns={}
-for(const [k,u] of Object.entries({beretta,nove}))glb.load(u,g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true});guns[k]=g.scene})
+for(const [k,u] of Object.entries({beretta,nove,mp5,pompa,ak}))glb.load(u,g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh)o.castShadow=true});guns[k]=g.scene})
 /** pistola con la canna verso -z e l'origine sull'impugnatura; null finché il modello non è pronto */
 export function pistol(kind='beretta'){
  if(!guns[kind])return null
- const g=new T.Group();g.add(guns[kind].clone());return g
+ const g=new T.Group();g.add(guns[kind].clone());g.kind=kind;return g
 }
 let sack=null
 /** borsone del bottino, da portare a tracolla sulla schiena */

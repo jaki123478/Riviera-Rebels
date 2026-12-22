@@ -1,6 +1,7 @@
 import {allowed} from './free.js'
 import {ray} from './solid.js'
 import {stealable,steal,swapBack} from './crime.js'
+import {freshArms} from './arms.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -61,7 +62,7 @@ export const jobs=[
  {name:'Pezzi di ricambio',reward:1850,seconds:92,path:[[0,-D],[-2*D,-D],[-3*D,-D],[-3*D-6,43]]},
  {name:'Notte al club',reward:2850,seconds:125,path:[[0,-2*D],[-4*D,-2*D],[-6*D,-2*D],[-6*D,153]]}
 ]
-export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false})
+export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0})
 export const cr=n=>Math.floor(n).toLocaleString('it-IT')+' CR'
 export function nearest(sim){
  const inside=insideShop(sim.x,sim.z)
@@ -82,6 +83,7 @@ export function navpoint(s){
   const [x,z]=jobs[s.job.id].path[s.job.node]
   return {x,z,name:'Consegna',dist:Math.hypot(x-s.x,z-s.z)}
  }
+ const go=s.goal||s.pin;if(go)return {...go,dist:Math.hypot(go.x-s.x,go.z-s.z)}
  if(s.destination!=null){
   const p=places[s.destination]
   return {...p,dist:Math.hypot(p.x-s.x,p.z-s.z)}
@@ -124,7 +126,7 @@ export function progress(s,dt,data,store){
     s.tell('CONSEGNA  +'+cr(conf.reward),3);s.fx('finish')
    }else{s.tell('TAPPA RAGGIUNTA');s.fx('lap')}
   }
- }else if(target&&target.dist<10){s.destination=null;s.tell(target.name)}
+ }else if(target&&!s.goal&&target.dist<10){if(s.pin)s.pin=null;else s.destination=null;s.tell(target.name)}
 }
 export function interact(s){
  if(s.parked){
@@ -132,6 +134,8 @@ export function interact(s){
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
   if(t&&own>3.4){steal(s,t);s.fx('click');return}
   if(own>5.2){s.tell('AVVICINATI A UN’AUTO FERMA');return}
+  if(s.carHp<=0){s.tell('AUTO DISTRUTTA · CHIAMA IL MECCANICO DAL TELEFONO',2.6);return}
+  if(s.burn>0){s.tell('STA PER ESPLODERE · ALLONTANATI!',1.6);return}
   // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
   s.doorAnim={t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}
   Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')

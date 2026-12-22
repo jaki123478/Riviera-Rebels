@@ -2,6 +2,7 @@ import {clamp,mix,mod,delta} from './race.js'
 import {walking,insideShop} from './town.js'
 import {near as solids,ray} from './solid.js'
 import {threat,heist} from './crime.js'
+import {ARMS,freshArms} from './arms.js'
 import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D]]
@@ -48,7 +49,11 @@ export class Drive{
   this.hp=100;this.hurt=0;this.shots=[];this.gunCool=0
   // arma: armed = secondi prima di rimetterla via, recoil = rinculo, flash = vampa; report = telefonata di un testimone
   this.armed=0;this.recoil=0;this.flash=0;this.report=null;this.crime=''
+  // armi possedute (condivise col salvataggio), salute dell'auto, incendio, esplosioni e personaggi della storia
+  this.arms=freshArms();this.reloading=0;this.carHp=100;this.burn=0;this.booms=[];this.hotCar=null;this.actors=[];this.lines=[];this.task=''
  }
+ /** sigla dell'auto che stai usando: la polizia cerca quella */
+ get plate(){return this.ride?'r'+this.ride.look:'mia'}
  /** misure e massa dell'auto che stai guidando (la tua o una rubata) */
  get body(){return this.ride?.size||PLAYER}
  // Colpo sparato da (x,z) verso (tx,tz): registrato per i traccianti
@@ -96,29 +101,103 @@ export class Drive{
   for(const s of this.shots)s.life-=dt
   this.shots=this.shots.filter(s=>s.life>0)
  }
- /** Estrae la pistola: i colpi partono solo quando è davvero in pugno */
- draw(){this.armed=8;this.gunCool=.55;this.fx('draw')}
+ /** Estrae l'arma: i colpi partono solo quando è davvero in pugno */
+ draw(){this.armed=8;this.gunCool=.55;this.reloading=0;this.fx('draw')}
+ /** Cambia arma: k = nome, oppure +1/-1 per scorrere quelle che possiedi */
+ swap(k){
+  const a=this.arms;if(!this.parked||this.phone)return
+  if(typeof k==='number')k=a.own[mod(a.own.indexOf(a.gun)+k,a.own.length)]
+  if(!a.own.includes(k)||k===a.gun&&this.armed>0)return
+  a.gun=k;this.draw();this.tell(ARMS[k].name.toUpperCase(),1.2)
+ }
+ reload(){
+  const a=this.arms,w=ARMS[a.gun]
+  if(!this.parked||this.reloading>0||a.mag[a.gun]>=w.mag)return
+  if(!(a.ammo[a.gun]>0))return this.tell('MUNIZIONI FINITE · ARMERIA FARO',2)
+  this.reloading=w.reload;this.armed=8;this.fx('draw')
+ }
  /** Il giocatore spara dove mira: il primo clic impugna l'arma, i successivi fanno fuoco */
  fire(){
-  if(!this.parked||this.gunCool>0||this.hp<=0||this.doorAnim?.lock||this.phone)return false
+  if(!this.parked||this.gunCool>0||this.reloading>0||this.hp<=0||this.doorAnim?.lock||this.phone)return false
+  const g=this.arms.gun,w=ARMS[g]
   if(this.armed<=0){this.draw();this.tell('ARMA IN PUGNO · SPARA DI NUOVO PER FARE FUOCO',1.6);return false}
-  this.gunCool=.24;this.armed=8;this.recoil=1;this.flash=.05;this.fx('shot')
-  const a=this.aimA??this.look??this.a,fx=Math.sin(a),fz=-Math.cos(a)
-  let best=null,bd=ray(this.x,this.z,fx,fz,48,false),ped=false
-  for(const [who,isPed] of [[this.officers,false],[this.peds,true]])for(const o of who){
-   if(isPed?o.down>0:!o.active||o.down>0)continue
-   const dx=o.x-this.x,dz=o.z-this.z,along=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx)
-   if(along>0&&along<bd&&side<(isPed?.5+along*.02:1+along*.06)){bd=along;best=o;ped=isPed}
+  if(!(this.arms.mag[g]>0)){this.reload();return false}
+  this.arms.mag[g]--;if(!this.arms.mag[g])this.reloadSoon=.35
+  this.gunCool=w.cool;this.armed=8;this.recoil=w.kick;this.flash=.05;this.fx(w.fx)
+  const base=this.aimA??this.look??this.a,hits=new Map()
+  for(let n=0;n<w.pellets;n++){
+   const a=base+(Math.random()+Math.random()-1)*w.spread,fx=Math.sin(a),fz=-Math.cos(a)
+   let best=null,bd=ray(this.x,this.z,fx,fz,w.range,false)
+   for(const list of [this.officers,this.peds,this.actors])for(const o of list){
+    if(o.down>0||o.safe||list===this.officers&&!o.active)continue
+    const dx=o.x-this.x,dz=o.z-this.z,along=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx)
+    if(along>.4&&along<bd&&side<.42+along*.014){best=o;bd=along}
+   }
+   this.shot(this.x+fx*.7,this.z+fz*.7,this.x+fx*bd,this.z+fz*bd,1.45,false)
+   if(best)hits.set(best,(hits.get(best)||0)+w.dmg)
   }
-  this.shot(this.x+fx*.7,this.z+fz*.7,this.x+fx*bd,this.z+fz*bd,1.45,false)
+  const fight=this.actors.some(o=>o.foe&&!(o.down>0)),fx=Math.sin(base),fz=-Math.cos(base)
   for(const p of this.peds)if(!p.down&&Math.hypot(p.x-this.x,p.z-this.z)<32)p.scared=6
-  if(best&&ped){Object.assign(best,{down:14,kx:fx*1.6,kz:fz*1.6,up:.6,y:.02});this.accuse(2,'PASSANTE COLPITO')}
-  else if(best&&--best.hp<=0){best.down=6;this.escalate(1,'AGENTE A TERRA',true)}
-  else this.accuse(1,'SPARI IN CITTÀ')
+  let crime=null
+  for(const [o,dmg] of hits){
+   if(this.peds.includes(o)){Object.assign(o,{down:14,kx:fx*1.6,kz:fz*1.6,up:.6,y:.02});crime=[2,'PASSANTE COLPITO']}
+   else if((o.hp-=dmg)<=0){o.down=this.officers.includes(o)?6:25;if(this.officers.includes(o))this.escalate(1,'AGENTE A TERRA',true);else if(!o.foe)crime??=[2,'OMICIDIO']}
+   else crime??=[1,'SPARI IN CITTÀ']
+  }
+  // difendersi da chi ti spara non è un reato
+  if(crime&&!(fight&&crime[0]===1))this.accuse(...crime);else if(!fight)this.accuse(1,'SPARI IN CITTÀ')
   return true
+ }
+ /** Uomini della storia: chi è nemico avanza al riparo e spara, gli altri ti guardano */
+ updateActors(dt){
+  for(const o of this.actors){
+   if(o.down>0){o.down-=dt;if(o.down<=0)o.gone=true;continue}
+   const dx=this.x-o.x,dz=this.z-o.z,d=Math.hypot(dx,dz)||1
+   o.walk=0;if(d<60)o.a=Math.atan2(dx,-dz)
+   if(!o.foe)continue
+   if(!this.parked&&d<2.6&&Math.abs(this.v)>5){o.down=25;this.v*=.9;this.fx('crash');continue}
+   if(d>60)continue
+   const clear=ray(o.x,o.z,dx/d,dz/d,d,false)>d-.8
+   if(d>16||!clear&&d>4){o.walk=2.9;const x=o.x,z=o.z;o.x+=dx/d*2.9*dt;o.z+=dz/d*2.9*dt;this.keepOut(o);if(Math.hypot(o.x-x,o.z-z)<1.2*dt)o.z+=(o.side??=o.hp%2?1:-1)*2.4*dt}
+   o.fire=Math.max(0,o.fire-dt);o.reload-=dt
+   if(o.reload<=0&&d<40&&clear&&this.hp>0){
+    o.reload=1+Math.random()*1.1;o.fire=.07;this.fx('copshot')
+    const speed=this.parked?this.walk||0:Math.abs(this.v),hit=Math.random()<clamp(.5-d*.01-speed*.012,.05,.5),miss=hit?0:1.5+Math.random()*2.5
+    this.shot(o.x,o.z,this.x+(Math.random()-.5)*miss,this.z+(Math.random()-.5)*miss)
+    if(hit)this.damage((this.parked?7:4)+Math.random()*4)
+   }
+  }
+  if(this.actors.some(o=>o.gone))this.actors=this.actors.filter(o=>!o.gone)
+ }
+ /** Danni all'auto: un urto forte rovina il motore, sotto il 12% prende fuoco */
+ wear(hit){if(hit>4&&this.carHp>0){this.carHp=Math.max(1,this.carHp-(hit-4)*1.15);if(this.carHp<12&&!this.burn){this.burn=7;this.tell('L\'AUTO BRUCIA · ESCI E ALLONTANATI!',3)}}}
+ /** Esplosione: danni e spinta a tutto quello che sta vicino */
+ boom(x,z){
+  this.booms.push({x,z,t:0});this.fx('boom')
+  const k=Math.hypot(this.x-x,this.z-z);if(k<9)this.damage(k<2?85:75*(1-k/9));this.shock=Math.max(this.shock,clamp(1-k/40,0,.6))
+  for(const p of this.peds){const d=Math.hypot(p.x-x,p.z-z)||1;if(d<9&&!p.down)Object.assign(p,{down:9,kx:(p.x-x)/d*6,kz:(p.z-z)/d*6,up:4,y:.05});else if(d<45)p.scared=8}
+  for(const o of [...this.officers.filter(o=>o.active),...this.actors])if(!o.safe&&!(o.down>0)&&Math.hypot(o.x-x,o.z-z)<8)o.down=o.foe?25:6
+  for(const t of this.traffic){const d=Math.hypot(t.x-x,t.z-z)||1;if(d<8)t.free={vx:(t.x-x)/d*7,vz:(t.z-z)/d*7,w:1.5,rest:0}}
+ }
+ updateCar(dt){
+  if(this.burn>0&&(this.burn-=dt)<=0){
+   this.burn=0;this.carHp=0;const c=this.parked||this
+   if(!this.parked){this.parked={x:this.x,z:this.z,a:this.a,v:0,turn:0,vx:0,boost:false,drift:false};this.look=this.a;this.tilt=0;this.v=this.vx=0;this.x+=Math.cos(this.a)*-2.3;this.z+=Math.sin(this.a)*-2.3;this.walk=0;this.jump=0;this.up=0;this.doorAnim=null}
+   this.boom(c.x,c.z);this.tell('AUTO DISTRUTTA · MECCANICO DAL TELEFONO',3.5)
+  }
+  for(const b of this.booms)b.t+=dt
+  if(this.booms[0]?.t>1.6)this.booms.shift()
+ }
+ /** Un passante riprende il reato col telefono e poi lo pubblica (this.viral lo legge il telefono) */
+ witness(reason){
+  if(this.time<(this.nextFilm||0))return
+  let b=null,bd=26
+  for(const p of this.peds){const d=Math.hypot(p.x-this.x,p.z-this.z);if(!p.down&&!(p.hands>0)&&p.id!==this.report?.by&&d>5&&d<bd){bd=d;b=p}}
+  if(b){this.nextFilm=this.time+40;b.film=5;b.scared=0;b.shows=reason}
  }
  /** Un reato conta solo se qualcuno lo vede: un testimone impiega qualche secondo a chiamare la polizia */
  accuse(add,reason){
+  if(add>1)this.witness(reason)
   if(this.stars){if(add>1)this.escalate(1,reason);else this.cool=14+this.stars*3.2;return}
   let by=-1,bd=45
   for(const p of this.peds){const d=Math.hypot(p.x-this.x,p.z-this.z);if(!p.down&&d<bd){bd=d;by=p.id}}
@@ -156,7 +235,7 @@ export class Drive{
   if(this.stars>prev)this.tell((this.stars===7?'ALLERTA MASSIMA':reason),2.3)
  }
  clearWanted(msg='SEMINATI!'){
-  this.stars=0;this.cool=0;this.spotted=false;this.arrest=0;this.report=null;this.crime='';this.armed=0
+  this.stars=0;this.hotCar=null;this.cool=0;this.spotted=false;this.arrest=0;this.report=null;this.crime='';this.armed=0
   for(const c of this.cops)c.active=false
   for(const h of this.helis)h.active=false
   if(msg)this.tell(msg,2.4)
@@ -213,6 +292,7 @@ export class Drive{
     }
    }
    if(threat(this,p,dt))continue
+   if(p.film>0){p.film-=dt;p.curSpeed=0;p.a=Math.atan2(this.x-p.x,p.z-this.z);if(p.film<=0)this.viral=p.shows;continue}
    p.scared=Math.max(0,p.scared-dt)
    p.wave=Math.max(0,p.wave-dt)
    if(!this.parked&&dist<7.5&&(Math.abs(this.v)>12||horn)){
@@ -305,7 +385,9 @@ export class Drive{
    const d=Math.hypot(c.x-this.x,c.z-this.z)
    if(d<minD)minD=d
    const sameCorridor=Math.abs(c.x-this.x)<15||Math.abs(c.z-this.z)<15
-   if(d<36||(sameCorridor&&d<76+this.stars*6))seen=true
+   // se hai cambiato auto lontano dai loro occhi non ti riconoscono, a meno di passargli accanto
+   const known=this.parked||!this.hotCar||this.hotCar===this.plate
+   if(known?d<36||(sameCorridor&&d<76+this.stars*6):d<9)seen=true
 
    // Navigate city grid toward player (or hold roadblock angle until player is close)
    if(c.block&&d>32){
@@ -381,10 +463,11 @@ export class Drive{
 
   this.sirenDist=minD
   this.spotted=seen
+  if(seen&&!this.parked)this.hotCar=this.plate
   if(seen){
    this.cool=Math.max(this.cool,10+this.stars*2.6)
   }else{
-   this.cool-=dt*(sheltered?1.85:1)
+   this.cool-=dt*(sheltered?1.85:!this.parked&&this.hotCar&&this.hotCar!==this.plate?2.5:1)
    if(this.cool<=0){
     this.fx('lap');this.clearWanted('SEMINATI! · RICERCA CONCLUSA')
     return
@@ -421,6 +504,7 @@ export class Drive{
    }
    if(A.you&&hit>1){
     if(hit>2.5&&this.shock<.12){this.fx('crash');this.shock=clamp(hit/34,.12,.62)}
+    this.wear(hit)
     if(B.cop&&hit>7&&this.stars&&this.stars<7)this.escalate(1,'SPERONAMENTO POLIZIA')
    }
   }
@@ -437,7 +521,9 @@ export class Drive{
  step(dt,input){
   this.time+=dt;this.ttl-=dt;this.lock=Math.max(0,this.lock-dt);this.shock=Math.max(0,this.shock-dt)
   this.crimeWait=Math.max(0,(this.crimeWait||0)-dt);this.punch=Math.max(0,(this.punch||0)-dt)
-  if(this.doorAnim?.lock)input={}
+  if(this.doorAnim?.lock||this.dead>0)input={}
+  if(this.reloadSoon>0&&(this.reloadSoon-=dt)<=0)this.reload()
+  if(this.reloading>0&&(this.reloading-=dt)<=0){const a=this.arms,g=a.gun,n=Math.min(ARMS[g].mag-(a.mag[g]||0),a.ammo[g]||0);a.mag[g]=(a.mag[g]||0)+n;a.ammo[g]-=n;this.reloading=0}
   this.recoil=Math.max(0,this.recoil-dt*6);this.flash=Math.max(0,this.flash-dt)
   // con la polizia addosso impugna l'arma da solo; passato il pericolo la rimette via
   if(!this.parked||this.phone)this.armed=0
@@ -449,10 +535,10 @@ export class Drive{
   const {gas:pedal=false,brake=false,steer=0}=this.parked?{gas:false,brake:false,steer:0}:input
   // benzina: a secco il motore tossisce e spinge pochissimo, quanto basta per arrivare al benzinaio
   if(this.fuel==null)this.fuel=100
-  const gas=this.fuel>0?pedal:pedal*.2
+  const gas=(this.fuel>0?pedal:pedal*.2)*(this.carHp<=0?0:this.carHp<35?.55:1)
   this.turn=mix(this.turn,steer,1-Math.exp(-dt*10))
   this.drift=input.drift&&Math.abs(this.turn)>.22&&this.v>9
-  const boost=input.boost&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
+  const boost=input.boost&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
   if(boost&&!this.boost)this.fx('boost')
   this.boost=boost
   this.nitro=clamp(this.nitro+dt*(boost?-.25:((this.v>7?.036:0)+(this.drift?.23:0))),0,1)
@@ -476,6 +562,7 @@ export class Drive{
    this.x=b.x;this.z=b.z
    if(b.touched){
     this.v=b.vx*sn-b.vz*cs;this.vx=clamp(b.vx*cs+b.vz*sn,-14,14);this.spin=clamp(b.w,-3.2,3.2)
+    this.wear(hit)
     if(hit>2.5&&(!this.shock||hit>8)){this.shock=clamp(hit/36,.12,.62);this.crashCut=hit;this.fx('crash')}
    }
   }
@@ -543,9 +630,9 @@ export class Drive{
   heist(this,dt)
   if(this.spare&&!this.ride&&Math.hypot(this.spare.x-this.x,this.spare.z-this.z)>260)this.spare=null
   this.updatePolice(dt)
-  this.updateOfficers(dt)
+  this.updateOfficers(dt);this.updateActors(dt);this.updateCar(dt)
   this.gunCool=Math.max(0,this.gunCool-dt);this.hurt=Math.max(0,this.hurt-dt)
-  if(!this.stars&&this.hp<100)this.hp=Math.min(100,this.hp+dt*4)
+  if(!this.stars&&this.hp<100&&this.hp>0&&!this.actors.some(o=>o.foe&&!(o.down>0)))this.hp=Math.min(100,this.hp+dt*4)
   stops.forEach(([x,z],i)=>{
    if(!this.collected.has(i)&&Math.hypot(x-this.x,z-this.z)<6){
     this.collected.add(i);this.nitro=1

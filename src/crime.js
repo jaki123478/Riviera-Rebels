@@ -102,7 +102,7 @@ export function heist(s,dt){
  // l'allarme silenzioso parte comunque; se abbassi l'arma il cassiere lo preme subito
  if(!h.rang&&(h.t>h.alarm||h.off>1.6)){h.rang=true;s.fx('alarm');s.escalate(h.stars,places[h.shop].type==='bank'?'RAPINA IN BANCA':'RAPINA A MANO ARMATA',true)}
  if(h.t>=h.need||out||h.off>6){
-  s.heist=null;s.menace=0
+  s.heist=null;s.menace=0;s.lastHeist={shop:h.shop,full:h.t>=h.need}
   if(h.took){s.dirty=(s.dirty||0)+h.took;s.fx('cash');s.tell(h.t>=h.need?'BORSONE PIENO · '+cr(h.took)+' · SCAPPA!':'PRESO SOLO '+cr(h.took),3)}
   if(!h.rang)s.escalate(h.stars,'RAPINA A MANO ARMATA',true)
  }
@@ -130,7 +130,7 @@ const enter=(s,x,z,a)=>{
 /** Sale su un'auto del traffico: il guidatore viene tirato fuori e scappa */
 export function steal(s,t){
  // l'auto con cui sei arrivato resta parcheggiata dov'è
- s.spare={...s.parked,ride:s.ride||null};s.ownSpec??=s.spec
+ s.spare={...s.parked,ride:s.ride||null,hp:s.carHp};s.ownSpec??=s.spec;s.carHp=100;s.burn=0
  const a=t.a,x=t.x,z=t.z,sx=x-Math.cos(a)*(t.hw+.9),sz=z-Math.sin(a)*(t.hw+.9)
  const p=s.peds.reduce((b,q)=>q.down||q.id===s.talk?b:!b||Math.hypot(q.x-s.x,q.z-s.z)>Math.hypot(b.x-s.x,b.z-s.z)?q:b,null)
  if(p)Object.assign(p,{x:sx-Math.cos(a)*1.4,z:sz-Math.sin(a)*1.4,axis:Math.abs(Math.sin(a))>.7?1:0,placed:true,down:2.2,kx:-Math.cos(a)*2.2,kz:-Math.sin(a)*2.2,up:1.2,y:.05,hands:0,robbed:false,goal:null})
@@ -141,11 +141,13 @@ export function steal(s,t){
 }
 /** Risale sull'auto lasciata in giro e abbandona quella attuale */
 export function swapBack(s){
- const q=s.spare,now={...s.parked,ride:s.ride||null}
+ const q=s.spare,now={...s.parked,ride:s.ride||null,hp:s.carHp}
+ s.carHp=q.hp??100;s.burn=0
  s.ride=q.ride;s.spec=q.ride?q.ride.spec:s.ownSpec||s.spec;s.spare=now;enter(s,q.x,q.z,q.a);s.tell('AL VOLANTE')
 }
 /** Torna alla propria auto (arresto, ospedale, officina, negozio) */
 export function goHome(s,keepLoot=true){
+ s.carHp=100;s.burn=0
  if(s.ride&&s.ownSpec)s.spec=s.ownSpec
  s.ride=s.spare=s.heist=s.talk=null;if(!keepLoot)s.dirty=0
 }

@@ -2,7 +2,7 @@
 // animati con le clip Idle/Walk/Run del modello "Soldier" (usato solo per le animazioni)
 import * as T from 'three'
 import {glb as loader} from './draco.js'
-import {pistol,phone,bag} from './handheld.js'
+import {pistol,phone,bag,BARREL} from './handheld.js'
 import {ground} from './solid.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
@@ -152,6 +152,7 @@ export function human(tint=null,height=1,kind='man'){
   if(weapon)weapon.visible=g
   if(cell)cell.visible=p
   if(!g&&!p)return
+  if(weapon&&weapon.kind!==style.gun){root.remove(weapon);weapon=null}
   if(g&&!weapon){weapon=pistol(style.gun);if(!weapon)return;root.add(weapon)}
   if(p&&!cell){cell=phone();root.add(cell)}
   root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert()
@@ -170,7 +171,7 @@ export function human(tint=null,height=1,kind='man'){
   }
  }
  /** punto della bocca della pistola nel mondo, o null se non è in mano */
- function muzzle(out){return weapon?.visible?weapon.localToWorld(out.set(0,.045,-.2)):null}
+ function muzzle(out){return weapon?.visible?weapon.localToWorld(out.set(0,BARREL[weapon.kind][0],-BARREL[weapon.kind][1])):null}
  const V3=(f,u,r)=>new T.Vector3(r,u,-f).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()))
  function pose(x,z,a,walk=0,jump=0,dt=.016){
   // il corpo sale e scende dal marciapiede
@@ -201,8 +202,14 @@ export function human(tint=null,height=1,kind='man'){
   }
   if(now.aim>.01){
    const u=.02+style.recoil*.2
+   if(BARREL[style.gun][1]>.3){
+    // arma lunga: calcio alla spalla, sinistra sull'astina
+    point('RightArm','RightForeArm',V3(.35,-.85,.42),now.aim);point('RightForeArm','RightHand',V3(1,.62+u,-.42),now.aim);point('RightHand','RightHandMiddle1',V3(1,u,-.1),now.aim)
+    point('LeftArm','LeftForeArm',V3(.9,-.5,.1),now.aim);point('LeftForeArm','LeftHand',V3(1,.27+u,.5),now.aim)
+   }else{
    point('RightArm','RightForeArm',V3(1,.0+style.recoil*.1,.12),now.aim);point('RightForeArm','RightHand',V3(1,u,.02),now.aim);point('RightHand','RightHandMiddle1',V3(1,u,0),now.aim)
    point('LeftArm','LeftForeArm',V3(.85,-.22,.42),now.aim);point('LeftForeArm','LeftHand',V3(1,.1,.72),now.aim)
+   }
   }
   now.hands+=((style.hands?1:0)-now.hands)*Math.min(1,dt*9);now.talk+=((style.talk?1:0)-now.talk)*Math.min(1,dt*5)
   if(now.talk>.02){
