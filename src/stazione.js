@@ -24,16 +24,16 @@ function digit(c,n,x,y,w,h,on='#f4fbff'){
 }
 const price=(c,p,x,y,w,h,col)=>[...p].forEach((n,i)=>digit(c,n,x+i*w*1.26,y,w,h,col))
 const swoosh=(c,W,H,y0,col,col2=col)=>{const g=c.createLinearGradient(0,H,W,0);g.addColorStop(0,col2);g.addColorStop(1,col);c.fillStyle=g;c.beginPath();c.moveTo(0,H);c.lineTo(0,H*.96);c.bezierCurveTo(W*.4,H*.92,W*.86,H*(y0+.35),W,H*y0);c.lineTo(W,H);c.fill()}
-const dice=s=>()=>(s=s*16807%2147483647)/2147483647
-const grit=(c,W,H,n,a=.12,s=9)=>{const r=dice(s);for(let i=0;i<n;i++){c.fillStyle=r()<.5?'rgba(0,0,0,'+r()*a+')':'rgba(255,255,255,'+r()*a+')';c.fillRect(r()*W,r()*H,1+r()*2,1+r()*2)}}
+export const dice=s=>()=>(s=s*16807%2147483647)/2147483647
+export const grit=(c,W,H,n,a=.12,s=9)=>{const r=dice(s);for(let i=0;i<n;i++){c.fillStyle=r()<.5?'rgba(0,0,0,'+r()*a+')':'rgba(255,255,255,'+r()*a+')';c.fillRect(r()*W,r()*H,1+r()*2,1+r()*2)}}
 /** consuma la vernice: buchi irregolari dove passano le ruote */
 const worn=(c,W,H,n=5200,s=3)=>{const r=dice(s);c.globalCompositeOperation='destination-out';for(let i=0;i<n;i++){c.fillStyle='rgba(0,0,0,'+(.15+r()*.6)+')';const q=.5+r()**6*W*.006;c.beginPath();c.ellipse(r()*W,r()*H,q*(1+r()*2),q,r()*3,0,7);c.fill()}c.globalCompositeOperation='source-over'}
-const curve=(P,n,r,s=7)=>new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p))),n,r,s)
+export const curve=(P,n,r,s=7)=>new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p))),n,r,s)
 /** contorno arrotondato [x,z,nx,nz] di un rettangolo w x d */
-const outline=(w,d,r,n=9)=>{const P=[],C=[[w/2-r,d/2-r,0],[-w/2+r,d/2-r,1],[-w/2+r,-d/2+r,2],[w/2-r,-d/2+r,3]];for(const [cx,cz,q] of C)for(let i=0;i<=n;i++){const a=(q+i/n)*Math.PI/2;P.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r,Math.cos(a),Math.sin(a)])}P.push(P[0]);return P}
-const geo=(pos,nor,uv)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));if(nor)g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(!nor)g.computeVertexNormals();return g}
+export const outline=(w,d,r,n=9)=>{const P=[],C=[[w/2-r,d/2-r,0],[-w/2+r,d/2-r,1],[-w/2+r,-d/2+r,2],[w/2-r,-d/2+r,3]];for(const [cx,cz,q] of C)for(let i=0;i<=n;i++){const a=(q+i/n)*Math.PI/2;P.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r,Math.cos(a),Math.sin(a)])}P.push(P[0]);return P}
+export const geo=(pos,nor,uv)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));if(nor)g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(!nor)g.computeVertexNormals();return g}
 /** striscia verticale lungo il contorno, alta y0-y1 e spostata in fuori di out; skip(x,z) lascia un varco */
-function ribbon(w,d,r,y0,y1,out,per=1.5,skip){
+export function ribbon(w,d,r,y0,y1,out,per=1.5,skip){
  const o=outline(w,d,r),pos=[],nor=[],uv=[];let l=0
  for(let i=1;i<o.length;i++){
   const a=o[i-1],b=o[i],s=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(s/1.4)),f=t=>[0,1,2,3].map(j=>a[j]+(b[j]-a[j])*t)
@@ -45,9 +45,9 @@ function ribbon(w,d,r,y0,y1,out,per=1.5,skip){
  }
  return geo(pos,nor,uv)
 }
-const loop=(w,d,r,n)=>{const s=new T.Shape();outline(w,d,r,n).forEach(([x,z],i)=>i?s.lineTo(x,z):s.moveTo(x,z));return s}
+export const loop=(w,d,r,n)=>{const s=new T.Shape();outline(w,d,r,n).forEach(([x,z],i)=>i?s.lineTo(x,z):s.moveTo(x,z));return s}
 /** faccia orizzontale col contorno arrotondato; up=1 guarda in alto */
-const slab=(w,d,r,up,per=1)=>{const g=new T.ShapeGeometry(loop(w,d,r));g.rotateX(up?-Math.PI/2:Math.PI/2);const u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/per,p.getZ(i)/per);return g}
+export const slab=(w,d,r,up,per=1)=>{const g=new T.ShapeGeometry(loop(w,d,r));g.rotateX(up?-Math.PI/2:Math.PI/2);const u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/per,p.getZ(i)/per);return g}
 let kit=null
 function build(){
  if(kit)return kit

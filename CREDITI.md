@@ -107,7 +107,15 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Traffic Barricades" di Caboose3d — https://sketchfab.com/3d-models/f11a890c0edc4381a1942b1f368bf7fa
 - Modello CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) modificato con tools/ride_strada.py (Yamaha MT-09; ruote, freni e motore anche per la BMW M 1000 RR, la cui carena e' modellata nello script)
   - "Three Cylinder Naked Street Bike" di Jamie Hamel-Smith — https://sketchfab.com/3d-models/0897a975845647919728095d117a6255
-- Nomi e marchi delle moto appartengono ai rispettivi proprietari
+- Modelli CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) preparati con tools/car_shop.py per il salone Monaco Prestige Motors
+  - "Ferrari-laferrari" di theo9728 — https://sketchfab.com/3d-models/b9d276d098e543beaa1ff76d302cd842
+  - "Pagani Huaryra" di unleasharun — https://sketchfab.com/3d-models/9459144183d84434aabb592e540be03d
+  - "Koenigsegg Jesco" di tdh082 — https://sketchfab.com/3d-models/328d8a2b5db14133a1544fe4a371e8c4
+  - "Ferrari 812 Superfast" di samsidparty — https://sketchfab.com/3d-models/4b25e16371e945719463fa475449d0b4
+  - "Ferrari 488vpista" di theo9728 — https://sketchfab.com/3d-models/e6a5f5cbe7fd444cb858ee247926424a
+  - "Bugatti Chiron" di Christopher_Gaming — https://sketchfab.com/3d-models/c69ac6665dd84362b2a1b328d687d88d
+  - "McLaren P1" di hartwelkisaka — https://sketchfab.com/3d-models/e791b5aee5c6497c83994f4e5f1db84b
+- Nomi e marchi delle auto e delle moto appartengono ai rispettivi proprietari
 
 ## Voci
 - Le voci dei personaggi sono sintetiche, generate con intelligenza artificiale (Supertonic 3, licenza OpenRAIL-M, https://github.com/supertone-inc/supertonic) tramite tools/registra_voci.py. Nessuna voce di persona reale è stata copiata.

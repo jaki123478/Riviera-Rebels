@@ -34,15 +34,17 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
     float h=max(r.y,0.);
     float d=distance(sun,r);
     float side=distance(normalize(r.xz+1e-5),normalize(sun.xz));
-    vec3 c=mix(vec3(1.,.34,.16),vec3(.85,.138,.26),smoothstep(.0,.2,h));
+    // tramonto: arancio dalla parte del sole, rosa e malva dall'altra; quando fa buio i colori si spengono nel blu
+    float opp=smoothstep(.25,1.45,side);
+    vec3 c=mix(mix(vec3(1.,.45,.2),vec3(.66,.42,.47),opp),mix(vec3(.84,.3,.3),vec3(.46,.33,.46),opp),smoothstep(.0,.2,h));
     c=mix(c,vec3(.20,.197,.405),smoothstep(.065,.38,h));
     c=mix(c,vec3(.018,.056,.186),smoothstep(.28,.65,h));
     vec2 uv=r.xz/(h+.09)*1.25;
     float n=fbm(uv+vec2(.008*time,0.))*.72+fbm(uv*vec2(4.,12.)+time*.012)*.28;
     float layer=smoothstep(.44,.62,n)*smoothstep(.01,.22,h);
-    vec3 cloud=mix(vec3(1.,.32,.19),vec3(.135,.102,.28),smoothstep(.28,.81,n*.73+h*.69));
+    vec3 cloud=mix(mix(vec3(1.,.45,.27),vec3(.68,.4,.44),opp),vec3(.135,.115,.27),smoothstep(.28,.81,n*.73+h*.69));
     c=mix(c,cloud,layer*.81);
-    c+=vec3(.39,.076,.02)*smoothstep(.14,.28,h)*(1.-smoothstep(.30,.48,h))*smoothstep(.47,.54,n);
+    c+=vec3(.36,.12,.05)*(1.-opp*.7)*smoothstep(.14,.28,h)*(1.-smoothstep(.30,.48,h))*smoothstep(.47,.54,n);
     c+=vec3(.51,.26,.013)*exp(-d*3.35)+vec3(.37,.24,.048)*exp(-d*8.);
     c=mix(c,vec3(1.,.74+.68*h,.37+h),1.-smoothstep(.093,.095,d));
     // giorno: cielo azzurro con nuvole bianche; notte: blu scuro, stelle e luna
@@ -55,6 +57,7 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
     if(fine>.5)nc+=vec3(step(.9975,hash(floor(r.xz/(h+.15)*300.)))*smoothstep(.04,.25,h)*(1.-layer));
     vec3 moon=normalize(vec3(-sun.x,max(.35,-sun.y),-sun.z));
     nc=mix(nc,vec3(.92,.93,1.),1.-smoothstep(.028,.031,distance(r,moon)));nc+=vec3(.12,.14,.22)*exp(-distance(r,moon)*9.);
+    c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.72,.86,1.3),night*.8*(.45+.55*opp));
     c=mix(c,nc,night);
     // temporale: coperta di nuvole grigie in movimento
     c=mix(c,(vec3(.33,.36,.41)*(1.-night*.86))*(.7+.6*fbm(uv*.7+time*.02))*(1.-.25*day*h),rain*.93);

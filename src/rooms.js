@@ -4,6 +4,7 @@
 // `f` è dove guarda l'oggetto: 'P' porta, 'F' fondo, '+' e '-' i due lati.
 import {PRONTA} from './officine.js'
 import {PLAZAS,CAFE} from './distributori.js'
+import {MONACO,SALONE,STANZA,ESPOSTE,GIOSTRA} from './concessionario.js'
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
 
@@ -173,6 +174,11 @@ ROOMS.push(...PLAZAS.map((p,i)=>({name:'Eni Café '+['Lungomare','Centro','Ponen
   {m:'round_wooden_table_01',d:3,w:-6.6,f:'P',k:.76},{m:'dining_chair_02',d:3,w:-7.6,f:'+'},{m:'dining_chair_02',d:3,w:-5.6,f:'-'},{m:'round_wooden_table_01',d:5.6,w:-6.6,f:'P',k:.76},{m:'dining_chair_02',d:5.6,w:-7.6,f:'+'},{m:'dining_chair_02',d:5.6,w:-5.6,f:'-'},...lamps(8.4,[-5.6,-3.4,-1.2],2.6),{m:'wall_clock',d:4.4,w:-9.2,f:'+',y:2.7},{m:'korean_fire_extinguisher_01',d:.6,w:2.6,f:'F'}],
  people:[[3,-7.6,'+','male_adult_06',1],[6.9,4.6,'F','female_adult_08',0]],clerk:['female_adult_02','male_adult_04','female_adult_05'][i],
  spots:[...[-5.4,-3.4,-1.4].map(w=>({d:7.4,w,act:'store',label:'Ordina al banco'})),...[3.2,5.6,8].map(d=>({d,w:7.5,act:'store',desk:'vending',label:'Prendi dal frigo'}))]})))
+// Monaco Prestige Motors: salone a due piani (l'involucro e gli arredi sono in monaco.js)
+ROOMS.push({name:'Monaco Prestige Motors',type:'prestige',sign:'MONACO PRESTIGE',hue:'#e8cfa0',road:MONACO.road,dir:MONACO.dir,z:MONACO.z-SALONE.x,...STANZA,hall:1,tondo:8,uscita:[-24,26],porta:-11,counter:[22.9,.9,5.6],clerk:'business_female_01',items:[],
+ people:[[12.2,-7.6,'+','business_male_02',0],[21.6,-14.4,'F','male_adult_14',0],[5.4,9.2,'-','female_adult_14',0],[14.6,4.2,'F','business_male_02',0]],
+ spots:[...ESPOSTE.flatMap(([kind,,X,Z,,w])=>{if(w==='fuori')return [];const r=w==='giostra'?GIOSTRA+.7:2.3,n=w==='giostra'?6:4;return [...Array(n)].map((_,i)=>{const a=i/n*Math.PI*2+.4;return {d:12-Z-Math.cos(a)*r,w:-(X+2)-Math.sin(a)*r,act:'legacy',car:kind,label:'Guarda l’auto e compra'}})}),
+  {d:21.4,w:.9,act:'legacy',label:'Parla con la consulente · hypercar e supercar'},{d:23.6,w:-15.4,act:'legacy',label:'Configuratore · scegli la tua auto'}]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica

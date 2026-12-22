@@ -35,6 +35,16 @@ models.push({name:'Maestrale GT3',price:7900,accel:1.46,max:86,turn:1.13,body:0,
 models.push(...[['vespa',900],['classica',3400],['nc',5200]].map(([k,price])=>({name:RIDES[k].name,price,...RIDES[k].spec,body:0,motor:1,kind:k,type:'moto',size:RIDES[k].size})))
 models.push(...[['mt09',6900],['m1000',14800]].map(([k,price])=>({name:RIDES[k].name,price,...RIDES[k].spec,body:0,motor:1,kind:k,type:'moto',size:RIDES[k].size})))
 
+// Monaco Prestige Motors: solo auto vere di lusso, tutte guidabili (lusso:1 = non si vendono da Riva Motors)
+models.push(...[
+ ['Ferrari LaFerrari',24800,1.72,97,1.17,3,'laferrari'],['Pagani Huayra BC',22600,1.66,95,1.18,1,'huayra'],['Koenigsegg Jesko Attack',28500,1.78,104,1.16,2,'jesko'],
+ ['Ferrari 812 Superfast',13900,1.52,92,1.08,3,'f812'],['Ferrari 488 Pista',12800,1.56,93,1.17,1,'pista'],['Bugatti Chiron',26900,1.75,106,1.02,3,'chiron'],['McLaren P1',19500,1.68,96,1.19,1,'p1']
+].map(([name,price,accel,max,turn,motor,kind])=>({name,price,accel,max,turn,body:0,motor,kind,lusso:1})))
+/** colore con cui si vede e si compra un modello (indice in paints): le supercar hanno il loro, gli altri a rotazione */
+const FIRMA={laferrari:1,huayra:5,jesko:0,f812:2,pista:1,chiron:5,p1:3}
+export const tinta=i=>FIRMA[models[i]?.kind]??[0,5,1,3,4,2][i%6]
+export const LUSSO=models.map((m,i)=>m.lusso?i:-1).filter(i=>i>=0)
+
 export const places=[
  {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},
  {name:'Corrieri Nova',x:7,z:-81,sx:0,dir:1,depth:4.6,type:'job',sign:'MISSIONI',hue:'#ffb13e'},
@@ -74,8 +84,10 @@ export const pedQuotes=[
  'Il Club Aurora a Borgo Alto rende benissimo ogni novanta secondi!'
 ]
 
+/** negli edifici con gli angoli tondi il rettangolo da solo non basta */
+const tondo=(p,x,z)=>{const r=p.room?.tondo;if(!r)return true;const a=Math.max(0,p.x0+r-x,x-p.x1+r),b=Math.max(0,p.z0+r-z,z-p.z1+r);return a*a+b*b<=r*r}
 export function insideShop(x,z){
- return places.findIndex(p=>x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1)
+ return places.findIndex(p=>x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1&&tondo(p,x,z))
 }
 
 export function footAllowed(x,z){

@@ -4,12 +4,13 @@
 import bpy,bmesh,sys,os,numpy as np
 from mathutils import Matrix,Vector
 # lunghezza in metri, triangoli massimi
-CARS={'aventador':(4.84,75000),'agera':(4.29,75000),'miata':(3.97,60000),'p930':(4.29,60000),'sl65':(4.6,70000),'sc300':(4.86,65000),'delta':(3.9,65000),
+CARS={'laferrari':(4.7,110000),'huayra':(4.6,110000),'jesko':(4.85,90000),'f812':(4.66,150000),'pista':(4.61,100000),'chiron':(4.54,100000),'p1':(4.59,100000),
+ 'aventador':(4.84,75000),'agera':(4.29,75000),'miata':(3.97,60000),'p930':(4.29,60000),'sl65':(4.6,70000),'sc300':(4.86,65000),'delta':(3.9,65000),
  'r34':(4.6,62000),'rx7':(4.29,40000),'nsx':(4.43,70000),'testarossa':(4.49,56000),'s14':(4.5,40000),'urus':(5.11,75000),'xj220':(4.93,40000),'gallardo':(4.35,75000),
  'gtr':(4.71,75000),'sian':(4.98,80000),'m3gtr':(4.49,70000),'gt500':(4.78,90000),'gt3rs':(4.57,200000),'fastback':(4.67,90000),'pol_crown':(5.38,42000),'pol_charger':(5.08,31000),'pol_charger2':(5.08,26000)}
 # modelli con piu' livelli di dettaglio (Horizon Remade): suffisso da tenere per carrozzeria, interni e ruote
 LOD={'gt500':('','_lod1','_lod1'),'gt3rs':('_lod1','_lod2','_lod1'),'fastback':('_lod1','_lod2','_lod1')}
-FLIP={'aventador','urus'};DROP=('Ground','Suns_0')
+FLIP={'aventador','urus','jesko','chiron','f812','p1'};KEEP={'f812':{'Paint'}};DROP=('Ground','Suns_0')
 a=sys.argv[sys.argv.index('--')+1:];dst=a[0]
 def pts(o):
     v=np.empty(len(o.data.vertices)*3,np.float32);o.data.vertices.foreach_get('co',v);return v.reshape(-1,3)
@@ -47,6 +48,7 @@ for src in a[1:]:
     M=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.data.polygons]
     for o in M:
         if o.data.users>1: o.data=o.data.copy()
+        if o.data.shape_keys: o.shape_key_clear()
         for m in list(o.modifiers): o.modifiers.remove(m)
         mw=o.matrix_world.copy();o.parent=None;o.data.transform(mw);o.matrix_world.identity()
         if mw.determinant()<0: o.data.flip_normals()
@@ -137,9 +139,19 @@ for src in a[1:]:
             for l in f.loops: l[nl]=(-1,0,0)
         for v in nv: v.co.x-=.05
         bm.to_mesh(door.data);bm.free();door.data.transform(Matrix.Translation(-hinge));door.location=hinge;parts.append(door)
+    # carrozzerie con pannelli sottili: la vernice resta intera, si alleggerisce solo il resto
+    keep=[]
+    if n in KEEP:
+        bpy.ops.object.select_all(action='DESELECT');c.select_set(True);bpy.context.view_layer.objects.active=c
+        ix={i for i,m in enumerate(c.data.materials) if m and m.name.split('.')[0] in KEEP[n]}
+        bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='DESELECT');bpy.ops.object.mode_set(mode='OBJECT')
+        for p in c.data.polygons: p.select=p.material_index in ix
+        bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.separate(type='SELECTED');bpy.ops.object.mode_set(mode='OBJECT')
+        keep=[o for o in bpy.context.selected_objects if o is not c];parts+=keep;print('intere',[(o.name,tris(o)) for o in keep])
     alln=[c]+parts;tot=sum(tris(o) for o in alln)
+    if keep: k0=sum(tris(o) for o in keep);tot=tot-k0;target=max(30000,target-k0)
     for o in alln:
-        if tot>target:
+        if tot>target and o not in keep:
             m=o.modifiers.new('d','DECIMATE');m.ratio=target/tot;m.use_collapse_triangulate=True;bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='d')
         renorm(o)
         used={p.material_index for p in o.data.polygons}

@@ -75,12 +75,13 @@ export function gt3Car(paint){
 }
 
 // Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
-export const PAINT={gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
+export const PAINT={laferrari:'CarPaint',huayra:['mainbody','main_body1'],jesko:'WhitePaint',f812:'Paint',pista:'CarPaint',chiron:'2017BugattiChiron3Mtl',p1:'material_13',gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
  aventador:'Body_Colour',delta:'Paint',gallardo:'paint',gtr:'auto',miata:'Material.002',nsx:'Material.003',p930:'Material.001',r34:'Material.001',rx7:'Material.007',s14:'Material.003',sc300:'Material.002',sian:'Body_Color',testarossa:'Material.001',xj220:'body',urus:'body'}
+const isPaint=(k,n)=>n!=null&&(Array.isArray(PAINT[k])?PAINT[k].includes(n):PAINT[k]===n)
 const tinted=new WeakSet(),masks=new WeakMap()
 // Restituisce il materiale ricolorato, o lo stesso se non è vernice
 export function painted(kind,mat,color){
- if(mat?.name!==PAINT[kind])return mat
+ if(!isPaint(kind,mat?.name))return mat
  const m=vehiclePaint(mat,color),o=mat.map
  if(!o?.image||tinted.has(m))return m
  const {map,base}=tintMask(kind,o),hex=m.color.getHex()
@@ -122,7 +123,7 @@ function tintMask(kind,o){
  }
  const result={map,base};masks.set(o,result);return result
 }
-const TINT={delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
+const TINT={huayra:0,delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
 
 /** own: è l'auto che guidi, con quattro ruote che sterzano; nel traffico girano solo i due assi */
 export function brandCar(kind,paint,own=false){
@@ -130,7 +131,7 @@ export function brandCar(kind,paint,own=false){
  const roll=v=>{if(axle)for(const g of axle)g.rotation.x=-(ang/g.userData.r)}
  const attach=()=>{
   const m=protos[kind].clone(true)
-  if(paint!=null)m.traverse(o=>{if(o.isMesh&&o.material?.name===PAINT[kind])o.material=painted(kind,o.material,paint)})
+  if(paint!=null)m.traverse(o=>{if(o.isMesh&&isPaint(kind,o.material?.name))o.material=painted(kind,o.material,paint)})
   if(own)wheels.push(...fourWheels(m));else axle=['asse_f','asse_r'].map(n=>m.getObjectByName(n)).filter(Boolean)
   body.add(m)
  }

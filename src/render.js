@@ -43,9 +43,11 @@ import {clerkAt} from './crime.js'
 import {interior} from './cockpit.js'
 import {buildRooms} from './interiors.js'
 import {stationsIn,wayside} from './stazione.js'
+import {monacoIn} from './monaco.js'
+import {specchio,sopra} from './cantiere.js'
 import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
-import {places,models,navpoint,stations} from './town.js'
+import {places,models,navpoint,tinta,stations} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
 
 function buildInteriors(group){
@@ -163,7 +165,7 @@ export function engine(canvas){
    const want=near?sim.bays?.[i]:null,s=shown[i];if(s&&s.id===want)continue
    if(s){scene.remove(s.root);shown[i]=null}
    if(want==null)continue
-   const m=models[want],root=m.type?rideMesh(m.kind).root:m.kind?shopCar(m.kind,paints[[0,5,1,3,4,2][want%6]]).root:m.body===6?gt3Car(paints[2]).root:realCar(paints[[0,5,1,3,4,2][want%6]],coupe(paints[[0,5,1,3,4,2][want%6]],true,m.body??0)).root,[x,z]=at(loft,8.6,[-7.7,-5,-2.3][i])
+   const m=models[want],root=m.type?rideMesh(m.kind).root:m.kind?shopCar(m.kind,paints[tinta(want)]).root:m.body===6?gt3Car(paints[2]).root:realCar(paints[tinta(want)],coupe(paints[tinta(want)],true,m.body??0)).root,[x,z]=at(loft,8.6,[-7.7,-5,-2.3][i])
    root.position.set(x,.4,z);root.rotation.y=-loft.dir*Math.PI/2+Math.PI;scene.add(root);shown[i]={id:want,root}
   }
  }
@@ -333,7 +335,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();fuelTick=stationsIn(scenery,fuelGroup);for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -548,8 +550,9 @@ export function engine(canvas){
 
   const room=business.visible&&sim?.inside>=0?places[sim.inside]:lit
   shopLight.intensity=room?room.room?15+34*cityGlow.value:17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=room?.room?24:17
+  const big=room?.room?.hall;if(big){shopLight.distance=60;shopLight.intensity=(sim?.inside>=0?44:26)+14*cityGlow.value}
   {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,ground(b.x,b.z)+2.5,b.z)}}
-  if(room)shopLight.position.set((room.x0+room.x1)/2,3.5,room.z+1.2)
+  if(room)shopLight.position.set((room.x0+room.x1)/2,big?7.4:3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
   beacon.visible=!!target&&!(sim.goal&&sim.parked&&target.dist<30)
   if(target){beacon.position.set(target.x,ground(target.x,target.z)+3,target.z);beacon.lookAt(cam)}
@@ -633,8 +636,8 @@ export function engine(canvas){
    aimCam+=((sim.armed>0?.3+.7*(sim.raise||0):sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*9);zoomIn+=((sim.aiming?1:0)*(sim.raise||0)-zoomIn)*Math.min(1,dt*10)
    {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position);f.scale.setScalar(sim.arms?.gun==='pompa'?.8:.5);f.material.rotation=Math.random()*6.28;if(f.visible&&dt>0)fx.puff('gun',f.position.x,f.position.y,f.position.z,Math.sin(sim.a)*1.6,.3,-Math.cos(sim.a)*1.6)}
    const inRoom=sim.inside>=0?places[sim.inside]:null
-   const d=(inRoom?1.88:3.05)-aimCam*(inRoom?.3:1)-zoomIn*(inRoom?.1:.45)
-   const maxH=inRoom?2.85:5
+   const tight=inRoom&&!inRoom.room?.hall,d=(tight?1.88:3.05)-aimCam*(tight?.3:1)-zoomIn*(tight?.1:.45)
+   const maxH=tight?2.85:5
    let cx=sim.x-Math.sin(a)*d,cz=sim.z+Math.cos(a)*d
    // spalla destra quando miri; la telecamera non entra mai nei muri
    cx+=Math.cos(a)*.8*aimCam;cz+=Math.sin(a)*.8*aimCam
@@ -755,7 +758,7 @@ export function engine(canvas){
    const list=[];if(night>.35&&!area&&!show&&sim)for(const t of [...sim.cops.filter(c=>c.active&&!c.burnt&&!c.broken).map(c=>({x:c.x,z:c.z,a:c.a,l:2.1})),...driver.traffic.filter(t=>!t.ko&&!t.burnt&&t.x>-880&&Math.hypot(t.x-pos.x,t.z-pos.z)<130).sort((p,q)=>Math.hypot(p.x-pos.x,p.z-pos.z)-Math.hypot(q.x-pos.x,q.z-pos.z)).slice(0,12).map(t=>({x:t.x,z:t.z,a:t.a,l:t.hl-.1}))])list.push(t)
    pool.traffic(list,night>.35?3.4*night:0)}
  scenery.userData.cull(camera,inside&&!!player.cabin);if(!area)scenery.userData.land?.(camera,time)
-  scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;ocean.visible=(sim?.inside??-1)<0
+  scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;const hall=!area&&sim?.inside>=0&&places[sim.inside].room?.hall;ocean.visible=(sim?.inside??-1)<0||!!hall
   waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)
   // lo specchio serve alla strada bagnata in città e al lago in campagna
   const lake=!area&&scenery.userData.lake,byLake=!!lake&&cfgReflect&&quality>.75&&Math.hypot(cam.x-LAKE.x,cam.z-LAKE.z)<430&&pos.x<-890,level=byLake?LAKE.y:0
@@ -774,6 +777,15 @@ export function engine(canvas){
    renderer.setRenderTarget(null)
    renderer.shadowMap.autoUpdate=true
    road.visible=ocean.visible=true;if(lake)lake.visible=true
+  }
+  // pavimento lucido dei saloni: la sala vista da sotto il pavimento
+  const lucido=hall&&cfgReflect&&specchio.floors.some(f=>f.parent.visible);specchio.on.value=lucido?1:0
+  if(lucido){
+   for(const f of specchio.floors)f.visible=false
+   reflected.copy(camera);reflected.position.y=2*.284-cam.y;reflected.lookAt(aim.x,2*.284-aim.y,aim.z);sopra(reflected,.29)
+   specchio.on.value=0;renderer.setRenderTarget(buffer);renderer.shadowMap.autoUpdate=false;renderer.render(scene,reflected);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
+   for(const f of specchio.floors)f.visible=true
+   specchio.map.value=buffer.texture;specchio.on.value=1
   }
   if(quality>.75)draw(scene,camera,boost&&!settings.calm,time)
   else renderer.render(scene,camera)

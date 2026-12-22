@@ -13,6 +13,10 @@ export const FACES={
  bianco:{a:'#fbfbf8',b:'#c9ccd0',ink:'#15171b',red:'#d0140c',hand:[1.5,.1,.03],top:9},
  gialli:{a:'#17181b',b:'#070708',ink:'#ffc71e',red:'#e0261a',hand:[1.6,.7,.05],top:8,classic:true},
  classico:{a:'#17181a',b:'#0a0b0c',ink:'#e9e4d2',red:'#d2401e',hand:[1.6,.42,.06],top:8,classic:true},
+ // supercar, dai quadri veri (foto_auto/cruscotti.png): 488 Pista, Huayra, Chiron
+ rosso:{a:'#b8171d',b:'#4c070b',ink:'#fff4ee',red:'#ff9c86',hand:[1.7,1.6,1.5],top:10},
+ acciaio:{a:'#a39c94',b:'#46413c',ink:'#14110f',red:'#b0120c',hand:[1.5,.09,.04],top:9,classic:true,kmh:400},
+ bugatti:{a:'#272b32',b:'#090a0d',ink:'#e6edf6',red:'#e0261a',hand:[1.6,1.6,1.7],top:8,classic:true,kmh:500},
  digitale:{a:'#0a1730',b:'#03060c',ink:'#dff2ff',red:'#ff3a24',hand:[.5,1.5,1.7],top:9,glow:'#2fd0ff'}}
 /** quadrante tondo generico: n numeri da 0 a top, redline da k0 a 1 */
 export function round(c,s,f,n,label,o={}){
@@ -52,7 +56,7 @@ export function gauges(at,L,look='giallo'){
  let speed=null;const minis=[]
  if(f.classic){
   const panel=place(new T.Mesh(new T.PlaneGeometry(L.w,L.h),new T.MeshStandardMaterial({color:0x101113,roughness:.7})),L.left),R=L.h*.485,add=(x,y,r,draw)=>{const t=texture(512,512,draw);t.anisotropy=8;const q=new T.Group();q.position.set(x,y,.001);q.add(new T.Mesh(new T.CircleGeometry(r,48),flat(t,.95)),new T.Mesh(new T.TorusGeometry(r,r*.05,10,48),new T.MeshStandardMaterial({color:0xc9cdd2,metalness:1,roughness:.14})));const h=hand(r,f.hand);h.position.z=.002;q.add(h,cap(r,.0022));panel.add(q);return h}
-  speed=add(-L.w/2+R+.002,0,R,c=>round(c,512,f,8,['km/h'],{step:40}));for(const [y,t] of [[.24,'ACQUA'],[-.24,'BENZ.']])minis.push(add(L.w/2-L.h*.24,L.h*y,L.h*.215,c=>{round(c,512,{...f},2,[t],{step:50})}))
+  speed=add(-L.w/2+R+.002,0,R,c=>round(c,512,f,f.kmh?f.kmh/50:8,['km/h'],{step:f.kmh?50:40}));for(const [y,t] of [[.24,'ACQUA'],[-.24,'BENZ.']])minis.push(add(L.w/2-L.h*.24,L.h*y,L.h*.215,c=>{round(c,512,{...f},2,[t],{step:50})}))
  }else pane(lt,L.left)
  // spie ai lati del contagiri: fari, avaria, freno a mano · benzina, freno
  const spie=[-1,1].map(o=>{const t=texture(64,256,()=>{}),m=new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:new T.Color(1.5,1.5,1.5)}),q=place(new T.Mesh(new T.PlaneGeometry(.0105,.042),m),[L.dial[0]+o*(L.r+.0075),L.dial[1]-.021,L.dial[2]],.013);q.userData.noAO=true;return t});let lamps=''
@@ -77,7 +81,7 @@ export function gauges(at,L,look='giallo'){
   /** o = {gas, night 0..1, nav:{x,z,name}, odo, crash, lights, brake, hand, bad} */
   tick(sim,dt,o){
    rev=rpm(sim,dt,o.gas);needle.rotation.z=ang(rev);km+=Math.abs(sim.v)*dt;oil+=(clamp(.8+Math.abs(sim.v)*.002,0,1)-oil)*dt*.02
-   if(speed){speed.rotation.z=ang(clamp(Math.abs(sim.v)*3.6/320,0,1));minis[0].rotation.z=ang(oil*.7);minis[1].rotation.z=ang((sim.fuel??100)/100)}
+   if(speed){speed.rotation.z=ang(clamp(Math.abs(sim.v)*3.6/(f.kmh||320),0,1));minis[0].rotation.z=ang(oil*.7);minis[1].rotation.z=ang((sim.fuel??100)/100)}
    const G=gearName(sim,o.gas);if(G!==shown){shown=G;const c=g.image.getContext('2d');c.fillStyle='#0b0c10';c.fillRect(0,0,128,128);c.fillStyle=f.glow||'#ff5a1e';c.textAlign='center';c.textBaseline='middle';c.font='800 118px '+F;c.fillText(G,64,70);g.needsUpdate=true}
    {const low=(sim.fuel??100)<15,k=[o.lights,o.brake,low,o.crash||o.bad,o.hand].map(q=>q?1:0).join('');if(k!==lamps){lamps=k;light(spie[0],[['D',o.lights?'#38e06a':0],['!',o.crash||o.bad?'#ffb020':0],['P',o.hand?'#ff3a28':0]]);light(spie[1],[['F',low?'#ffb020':0],['S',o.brake?'#ff3a28':0],['A',0]])}}
    for(const m of lit)m.color.setScalar(m.userData.k*mix(.82,1.12,o.night||0))

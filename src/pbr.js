@@ -175,8 +175,17 @@ const parts={
  dodge:{'01___default':'paint',material__288:'glass',material__304:'lens',material__301:'rubber'},
  motoscafo:{'02___default':'gel','04___default':'gel'},acqua:{stingraypbs1sg:'gel'},
  pol_giulietta:{vernice:'paint',cerchio:'rim',cromo:'chrome',nero:'plastic',disco:'disc',fanale:'lens',faro:'lens'},
- eli:{blu:'gel',bianco:'gel'},nc:{main:'paint',main2:'paint'}
+ eli:{blu:'gel',bianco:'gel'},nc:{main:'paint',main2:'paint'},
+ laferrari:{'carpaint.001':'gloss',black:'plastic','chrome.001':'gloss',carbonfiber:'gloss',badgewheel:'metal',metalglossy:'metal',glass:'lens',grill:'plastic',clearglass:'glass','clearglass.001':'glass',blackglossy:'gloss',silverglossy:'metal',led_taillight:'lens',redglasstaillight:'lens','orangeglass.001':'lens','tire_thread.005':'tyre','tire_sidewall.005':'tyre',rims:'rim','standard_3.001':'disc',blackwheel:'plastic',mirrorglossy:'mirror','red.001':'paintedRim'},
+ huayra:{window:'glass',back:'metal',main_body1:'paint',backlight:'lens',rearviewmirror:'gloss',pagani:'metal',huayra:'metal'},
+ jesko:{tyre:'tyre',chromeblurred:'rim',rimschrome:'metal',glasspaint:'glass',blackmetal:'gloss',car_carbonfieber:'gloss',frameblack:'gloss',lightglassfront:'lens',lightsfrontled:'lens',lightsbackled:'lens',breaksredpaint:'paintedRim',blackplastic:'plastic'},
+ f812:{carbon:'gloss',glass:'glass',taillight:'lens',headlight:'lens',rubber:'plastic','aluminium_-_brushed':'rim',metal:'metal'},
+ pista:{redglass:'lens',clearglass:'glass',orangeglass:'lens',black:'plastic',carpaint_2:'gloss',carpaint_3:'gloss',ferrari_488pista_2019_modified__csblights:'lens',carbonfiber:'gloss',headlight:'lens',taillight:'lens',glass:'glass',rims1:'rim','material.003':'disc',grill:'plastic'},
+ chiron:{'2017bugattichiron4mtl':'paint','2017bugattichiron8mtl':'paint','2017bugattichiron1mtl':'gloss','2017bugattichiron7mtl':'rim','2017bugattichiron84mtl':'tyre','2017bugattichiron83mtl':'disc','2017bugattichiron25mtl':'lens','2017bugattichiron53mtl':'lens','2017bugattichiron60mtl':'lens','2017bugattichiron81mtl':'paintedRim'},
+ p1:{lightglass:'lens',carbon:'gloss',carbon3_black3:'plastic',siny:'metal',metal:'metal',glass:'glass',bklights:'lens',lights:'lens',lolo:'lens',light_reflect:'lens',material_38:'rim',disk:'disc',wheel:'tyre',inner_mirror:'plastic',mirror:'mirror',a_001dd8e00:'paintedRim',doohole:'plastic'}
 }
+// colori da correggere: pezzi rimasti bianchi o trasparenti perché la loro texture non c'è nel modello
+const TINTE={laferrari:{grill:0x09090a,glass:0x24272b,silverglossy:0x70757a,badgewheel:0xd8b21e,black:0x0d0e10},jesko:{chromeblurred:0x1b1c1f,glasspaint:0x101820},pista:{'material.003':0x3a3c40,rims1:0x26282b},p1:{lightglass:0x2a2e33,a_001dd8e0:0x1a1b1d,a_001dd8e00:0xc9a400}}
 function surface(o,k,paint,wheel){
  const name=o.material.name,n=name.toLowerCase(),node=o.name.toLowerCase()
  if(k==='458'){
@@ -221,6 +230,7 @@ const spec={
  cloth:[0,.91,'cloth',.34,6],lens:[0,.115,'lens',.045,4]
 }
 function dress(o,k,role,wheel){
+ const fix=TINTE[k]?.[o.material.name.toLowerCase()];if(fix!=null&&!o.material.userData.tinto){o.material.color.set(fix);o.material.userData.tinto=1;if(k==='jesko'||k==='p1'){if(o.material.opacity<.1){o.material.opacity=.62;o.material.transparent=true;o.material.alphaTest=0}}}
  const src=o.material,paint=role==='paint'||role==='gel',m=paint?physical(src):src.clone(),n=m.name.toLowerCase()
  if(role==='glass'){windowGlass(m,k,n);return m}
  const frame=o.matrixWorld.clone()

@@ -165,7 +165,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
   const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4),hit=new Set();while(q.length){const [x,z]=q.pop(),k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>(p.room.hall?46:11)||Math.abs(x-(p.x0+p.x1)/2)>(p.room.hall?46:11)||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])}
   for(const s of p.room.spots){n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
   // si entra camminando davvero dalla porta e si resta dentro
-  walk.x=at(p,-2,0)[0];walk.z=p.z;walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})
+  walk.x=at(p,-2,0)[0];walk.z=p.z+(p.room.porta||0);walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})
   if(places[walk.inside]!==p)stuck.push(p.name)
   if(p.room.counter){const c=clerkAt(places.indexOf(p));if(near(c.x,c.z,.15,'foot').length)stuck.push('commesso '+p.name)}
  }
