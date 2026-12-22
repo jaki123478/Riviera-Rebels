@@ -1,4 +1,5 @@
 import {allowed} from './free.js'
+import {ray} from './solid.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -51,9 +52,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- if(insideShop(x,z)>=0)return true
- return x>=-7*D-14.2&&x<=14.2&&z>=-6*D-14.2&&z<=5*D+14.2&&
-  (Math.abs(x-Math.round(x/D)*D)<=14.4||Math.abs(z-Math.round(z/D)*D)<=14.4)
+ return x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5
 }
 
 export const jobs=[
@@ -138,7 +137,7 @@ export function interact(s){
   s.look=s.a;s.tilt=0;s.heldJump=false
   for(const side of [-1,1]){
    const x=s.x+side*Math.cos(s.a)*2.1,z=s.z+side*Math.sin(s.a)*2.1
-   if(footAllowed(x,z)){s.x=x;s.z=z;break}
+   if(footAllowed(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),2.6)>2.5){s.x=x;s.z=z;break}
   }
   s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
   s.doorAnim={t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a}
@@ -159,6 +158,8 @@ export function walking(s,dt,i){
  const x=s.x+Math.sin(yaw)*speed*dt,z=s.z-Math.cos(yaw)*speed*dt
  if(footAllowed(x,s.z))s.x=x
  if(footAllowed(s.x,z))s.z=z
+ // con l'arma in pugno il corpo resta rivolto dove miri
+ if(s.armed>0&&!(i.boost&&length))s.a=wrap(s.a+wrap((s.aimA??s.look)-s.a)*(1-Math.exp(-dt*14)))
  s.inside=insideShop(s.x,s.z)
  s.walk=Math.hypot(s.x-oldX,s.z-oldZ)/dt
  if(i.drift&&!s.jump&&!s.heldJump){s.up=5.1;s.fx('focus')}

@@ -3,6 +3,7 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
+import {park as openPark,taken} from './solid.js'
 
 const amber=0xffac57,black=0x211c32,cream=0xffe6bc,teal=0x4ffffc
 function palmGeometry(){
@@ -134,7 +135,9 @@ export function city(group){
      const park=r()<.1&&x< -D
      if(park){
        b.box(u,.3,v,92,.14,92,0x2f4a2a)
-       for(let j=0;j<16;j++)trees.push([u+(r()-.5)*82,.32,v+(r()-.5)*84,.66+r()*.6,r()*6])
+       const own=[]
+       for(let j=0;j<16;j++){const t=[u+(r()-.5)*82,.32,v+(r()-.5)*84,.66+r()*.6,r()*6];trees.push(t);own.push([t[0],t[2],.25*t[3]])}
+       openPark(u,v,own)
      }else{
        b.box(u,2.58,v,89,4.7,89,0x4a4642,0,true)
        for(const side of [-1,1]){
@@ -172,9 +175,11 @@ export function city(group){
        for(let n=-9;n<=9;n++)line(n*1.204,s>0?13.5:D-13.5,.61,2.4)
        for(let n=0;n<4;n++){
          const a=24+n*25
-         trees.push([axis?x+a:x+13.8*s,.21,axis?z+13.8*s:z+a,.8+r()*.54,r()*6])
+         const t=[axis?x+a:x+13.8*s,.21,axis?z+13.8*s:z+a,.8+r()*.54,r()*6]
+         if(!taken(t[0],t[2]))trees.push(t)
        }
-       if(axis)lamp(b,x+42,0,z+12.6*s,0,-s)
+       if(taken(axis?x+42:x+12.6*s,axis?z+12.6*s:z+42));
+       else if(axis)lamp(b,x+42,0,z+12.6*s,0,-s)
        else lamp(b,x+12.6*s,0,z+42,-s,0)
        const t=axis?x+(s>0?D-13:13):x+12.42*s,u=axis?z+12.42*s:z+(s>0?13:D-13)
        b.box(t,3.55,u,.17,7.1,.17,black)
@@ -189,6 +194,9 @@ export function city(group){
    b.box(x,-1.62,(S+N)/2,6,3.67,S-N+36,0x7d7670)
    b.box(x,1,(S+N)/2,.28,.16,S-N+36,black)
  }
+ // parapetti anche sugli altri tre lati: la città finisce contro qualcosa di vero
+ for(const z of [N-15,S+15]){b.box(XL/2,1,z,-XL+30,.16,.28,black);for(let x=XL-15;x<=15;x+=3)b.box(x,.66,z,.2,.9,.2,0xc69387)}
+ for(let z=N-15;z<=S+15;z+=3)b.box(XL-15,.66,z,.2,.9,.2,0xc69387)
  for(const z of [N-15,S+15])b.box(XL/2,-1.4,z,-XL+26,3.23,6,0x7d7670)
  for(let z=N-13;z<S+16;z+=6){
    b.box(15,.66,z,.52,1.12,.52,0xc69387)

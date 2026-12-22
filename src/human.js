@@ -2,6 +2,8 @@
 // animati con le clip Idle/Walk/Run del modello "Soldier" (usato solo per le animazioni)
 import * as T from 'three'
 import {glb as loader} from './draco.js'
+import {pistol,phone} from './handheld.js'
+import {ground} from './solid.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
 import womanUrl from './assets/people/Michelle.glb'
@@ -113,13 +115,12 @@ function suit(mat,color,size){
  const tx=new T.CanvasTexture(c),o=mat.map;tx.flipY=o.flipY;tx.colorSpace=o.colorSpace;tx.wrapS=o.wrapS;tx.wrapT=o.wrapT;tx.channel=o.channel;tx.anisotropy=4
  m.map=tx;return suits[id]=m
 }
-const gunMat=new T.MeshStandardMaterial({color:0x15161a,metalness:.7,roughness:.4})
-const gun=()=>{const g=new T.Group(),a=new T.Mesh(new T.BoxGeometry(.028,.035,.19),gunMat),b=new T.Mesh(new T.BoxGeometry(.026,.11,.045),gunMat);a.position.z=-.07;b.position.set(0,-.06,0);b.rotation.x=.2;g.add(a,b);return g}
 // kind: 'man' | 'woman'; tint: colore leggero sui vestiti; height: 1 = 1.75 m
 export function human(tint=null,height=1,kind='man'){
- const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null
+ const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
- const style={sit:0,seat:.42,aim:0,fall:0,reach:0},now={fall:0,aim:0}
+ // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
+ const style={sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0},now={fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
  const build=()=>{
   const src=lib[kind]||lib.man,m=clone(src.scene)
   const s=1.75*height/src.h;m.scale.setScalar(s);m.position.y=-src.y*s
@@ -144,31 +145,70 @@ export function human(tint=null,height=1,kind='man'){
   q1.setFromUnitVectors(to,from.copy(dir).normalize());q1.slerp(q3.identity(),1-k)
   b.getWorldQuaternion(q2);q1.multiply(q2);b.parent.getWorldQuaternion(q2).invert();b.quaternion.copy(q2.multiply(q1))
  }
+ const at=new T.Vector3(),el=new T.Vector3(),mid=new T.Vector3(),fw=new T.Vector3(),FW=new T.Vector3(0,0,-1),inv=new T.Matrix4()
+ // mette pistola o telefonino nella mano destra, orientati come il braccio
+ function hold(){
+  const g=now.draw>.5,p=now.phone>.35&&!g
+  if(weapon)weapon.visible=g
+  if(cell)cell.visible=p
+  if(!g&&!p)return
+  if(g&&!weapon){weapon=pistol(style.gun);if(!weapon)return;root.add(weapon)}
+  if(p&&!cell){cell=phone();root.add(cell)}
+  root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert()
+  B.RightHand.updateWorldMatrix(true,true)
+  B.RightHand.getWorldPosition(at).applyMatrix4(inv);B.RightForeArm.getWorldPosition(el).applyMatrix4(inv)
+  ;(B.RightHandMiddle1||B.RightHand).getWorldPosition(mid).applyMatrix4(inv)
+  fw.copy(at).sub(el).normalize()
+  if(g){
+   // in mira la canna guarda avanti, altrimenti segue l'avambraccio verso terra
+   fw.lerp(el.set(0,style.recoil*.35,-1),now.aim).normalize()
+   weapon.quaternion.setFromUnitVectors(FW,fw);weapon.position.copy(at).lerp(mid,.75).addScaledVector(fw,.02);weapon.position.y+=.02*now.aim
+  }else{
+   cell.position.copy(at).lerp(mid,1.15)
+   q1.setFromEuler(new T.Euler(-.55,0,0));q2.setFromEuler(new T.Euler(-.25,-Math.PI/2-.35,0,'YXZ'));cell.quaternion.copy(q1.slerp(q2,now.ear))
+   cell.position.z-=.02*(1-now.ear);cell.position.y+=.04
+  }
+ }
+ /** punto della bocca della pistola nel mondo, o null se non è in mano */
+ function muzzle(out){return weapon?.visible?weapon.localToWorld(out.set(0,.045,-.2)):null}
  const V3=(f,u,r)=>new T.Vector3(r,u,-f).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()))
  function pose(x,z,a,walk=0,jump=0,dt=.016){
-  root.position.set(x,.012+(jump||0),z);root.rotation.y=-a
+  // il corpo sale e scende dal marciapiede
+  const gy=root.parent?.isScene||root.parent?.parent?.isScene?ground(x,z):0
+  now.y=now.y==null||Math.abs(now.y-gy)>.5?gy:now.y+(gy-now.y)*Math.min(1,dt*14)
+  root.position.set(x,.012+now.y+(jump||0),z);root.rotation.y=-a
   if(!ready)return
   const sp=Math.abs(walk||0)
+  now.draw=T.MathUtils.clamp(now.draw+(style.armed?dt:-dt)/.45,0,1)
+  now.phone+=((style.phone?1:0)-now.phone)*Math.min(1,dt*7);now.ear+=((style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
   const target={Idle:sp<.25?1:0,Walk:sp>=.25&&sp<3?1:0,Run:sp>=3?1:0}
   for(const k in w){w[k]+=(target[k]-w[k])*Math.min(1,dt*7);acts[k]?.setEffectiveWeight(w[k])}
   // passo sincronizzato con la velocità reale: niente piedi che scivolano
   if(acts.Walk)acts.Walk.timeScale=T.MathUtils.clamp(sp/1.4,.5,1.6)
   if(acts.Run)acts.Run.timeScale=T.MathUtils.clamp(sp/5.5,.7,1.5)
   mixer.update(dt)
-  now.fall+=(style.fall-now.fall)*Math.min(1,dt*(style.fall>now.fall?9:3));now.aim+=(style.aim-now.aim)*Math.min(1,dt*8)
+  now.fall+=(style.fall-now.fall)*Math.min(1,dt*(style.fall>now.fall?9:3));now.aim+=((now.draw>.55?style.aim:0)-now.aim)*Math.min(1,dt*11)
   root.rotation.order='YXZ';root.rotation.x=0
-  if(CITY[kind]&&w.Idle>.05&&!style.sit){
+  if(w.Idle>.05&&!style.sit){
    // fermi in piedi rilassati, non in guardia come il soldato
    const k=w.Idle*.75;for(const s of ['Left','Right']){const o=s==='Left'?-.07:.07;point(s+'UpLeg',s+'Leg',V3(.03,-1,o),k);point(s+'Leg',s+'Foot',V3(-.03,-1,0),k);point(s+'Foot',s+'ToeBase',V3(1,-.45,o*3),k)}
   }
   if(style.sit>0)for(const s of ['Left','Right']){const o=s==='Left'?-.12:.12;point(s+'UpLeg',s+'Leg',V3(1,.16,o),style.sit);point(s+'Leg',s+'Foot',V3(.75,-.66,0),style.sit);if(style.wheel){point(s+'Arm',s+'ForeArm',V3(.7,-.75,-o),style.sit);point(s+'ForeArm',s+'Hand',V3(1,.3,-o*1.4),style.sit)}}
   if(style.reach>0){point('LeftArm','LeftForeArm',V3(.8,-.7,-.15),style.reach);point('LeftForeArm','LeftHand',V3(1,-.15,0),style.reach)}
-  if(now.aim>.01){
-   point('RightArm','RightForeArm',V3(1,-.1,.05),now.aim);point('RightForeArm','RightHand',V3(1,.04,-.14),now.aim);point('RightHand','RightHandMiddle1',V3(1,0,-.05),now.aim)
-   point('LeftArm','LeftForeArm',V3(1,-.25,.35),now.aim);point('LeftForeArm','LeftHand',V3(1,.12,.5),now.aim)
+  if(now.draw>0&&now.draw<1){
+   // la mano va alla fondina sul fianco destro e risale con l'arma
+   const k=Math.sin(Math.PI*now.draw)*(1-now.aim);point('RightArm','RightForeArm',V3(-.45,-.85,.32),k);point('RightForeArm','RightHand',V3(.35,-.9,-.12),k)
   }
-  if(now.aim>.4){if(!weapon){weapon=gun();root.add(weapon)}B.RightHand.updateWorldMatrix(true,false);B.RightHand.getWorldPosition(tp);root.worldToLocal(tp);weapon.position.copy(tp);weapon.position.y+=.05;weapon.position.z-=.09}
-  if(weapon)weapon.visible=now.aim>.4
+  if(now.aim>.01){
+   const u=.02+style.recoil*.2
+   point('RightArm','RightForeArm',V3(1,.0+style.recoil*.1,.12),now.aim);point('RightForeArm','RightHand',V3(1,u,.02),now.aim);point('RightHand','RightHandMiddle1',V3(1,u,0),now.aim)
+   point('LeftArm','LeftForeArm',V3(.85,-.22,.42),now.aim);point('LeftForeArm','LeftHand',V3(1,.1,.72),now.aim)
+  }
+  if(now.phone>.01){
+   const e=now.ear,m=(a,b)=>a+(b-a)*e
+   point('RightArm','RightForeArm',V3(m(.45,.35),m(-.9,-.75),m(.06,.5)),now.phone);point('RightForeArm','RightHand',V3(m(.8,.12),m(.55,1),m(-.38,-.5)),now.phone);point('Neck','Head',V3(m(.45,.05),1,m(.05,.16)),now.phone)
+  }
+  hold()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
@@ -183,5 +223,5 @@ export function human(tint=null,height=1,kind='man'){
    if(B.Hips){B.Hips.getWorldPosition(tp);stand+=(tp.y-root.position.y-stand)*.2}
   }
  }
- return {root,pose,style}
+ return {root,pose,style,muzzle}
 }

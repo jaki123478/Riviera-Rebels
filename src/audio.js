@@ -118,7 +118,14 @@ export function audio(prefs){
  function effect(type){
   if(!ctx)return
   const t=ctx.currentTime
-  if(type==='crash'){
+  if(type==='shot'||type==='copshot'){
+   // colpo di pistola: schiocco secco, corpo basso e coda che rimbalza tra i palazzi
+   const k=type==='shot'?1:.45
+   hiss(fx,1.5*k,t,.05,3200);hiss(fx,1.1*k,t+.004,.16,900);hiss(fx,.28*k,t+.05,.7,420);note(fx,'square',170,.35*k,t,.09,45)
+  }else if(type==='draw'){
+   // fondina e carrello
+   hiss(fx,.1,t,.12,1500);hiss(fx,.3,t+.3,.03,3600);hiss(fx,.34,t+.4,.04,2600)
+  }else if(type==='crash'){
    hiss(fx,.88,t,.35,510+Math.random()*240)
    note(fx,'triangle',115,.36,t,.29,31)
    tune(music.gain,.23,.01);music.gain.setTargetAtTime(.8,t+.25,.13)

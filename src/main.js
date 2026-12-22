@@ -486,7 +486,7 @@ document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
   if(k==='KeyC')action('camera')
   if(k==='KeyH')sound.effect('horn')
   if(!run&&k==='KeyG')action('hitPed')
-  if(!run&&k==='KeyQ'&&sim?.parked&&sim.fire())sound.effect('crash')
+  if(!run&&k==='KeyQ'&&sim?.parked)sim.fire()
   if(!run&&k==='KeyE')action('exitcar')
   if(!run&&k==='KeyF')action('open')
   if(k==='KeyR'){
@@ -581,7 +581,7 @@ function pad(dt){
   const holdL=!!gamepad?.buttons[14]?.pressed
   if(holdL&&!wheelOn())openWheel()
   if(wheelOn()&&wheelBy==='pad'){const ax=gamepad.axes[2]||0,ay=gamepad.axes[3]||0;if(Math.hypot(ax,ay)>.45)wheelAim(Math.atan2(ay,ax));if(!holdL)closeWheel(true);previousPad=btn;return}
-  if(!run&&sim.parked&&(gamepad?.buttons[7]?.value||0)>.5&&sim.fire())sound.effect('crash')
+  if(!run&&sim.parked&&(gamepad?.buttons[7]?.value||0)>.5)sim.fire()
   if(!run&&pressed(4))action('open')
   if(pressed(15)){prefs.lights=!prefs.lights;sim.tell(prefs.lights?'FARI ACCESI':'FARI SPENTI',1.2);sound.effect('click')}
   if(!run&&sim.parked&&pressed(1))action('hitPed')
@@ -760,7 +760,7 @@ function dashboard(){
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  $('#dial').hidden=!!sim.parked
  $('#center').textContent=wait>0?Math.ceil(wait):run&&sim.time<.72?'VIA!':''
- const wantedTxt=sim.stars?('★'.repeat(sim.stars)+(sim.spotted?' INSEGUIMENTO  ':' IN FUGA '+Math.ceil(sim.cool)+'s  ')):''
+ const wantedTxt=sim.stars?('★'.repeat(sim.stars)+(sim.spotted?' INSEGUIMENTO  ':' IN FUGA '+Math.ceil(sim.cool)+'s  ')+(sim.ttl>0?'':'· '+sim.crime)):''
  $('#notice').textContent=wantedTxt+(sim.ttl>0?sim.notice:sim.drift?'DRIFT  + NITRO':'')
  $('#speed').textContent=Math.round(Math.abs(sim.v)*3.6)
  const [g,k]=gear(Math.abs(sim.v))
@@ -789,6 +789,7 @@ function step(dt){
  const drive=screen==='drive'&&!document.getElementById('room').open
  if(document.getElementById('room').open)return
  const cmd=input()
+ if(sim&&!run){sim.phone=phoneOpen()&&!!sim.parked?(phoneView==='call'?2:1):0;const on=drive&&sim.armed>0&&!!sim.parked;if($('#cross').hidden===on)$('#cross').hidden=!on}else $('#cross').hidden=true
  if(drive){
   carry+=dt
   const frame=1/120
@@ -850,7 +851,7 @@ async function boot(){
 boot()
 
 // Sparo col tasto sinistro del mouse quando sei a piedi (solo sul canvas di gioco, non sui menu)
-window.addEventListener('mousedown',e=>{if(e.button===0&&e.target.tagName==='CANVAS'&&sim?.parked&&!run&&sim.fire())sound.effect('crash')})
+window.addEventListener('mousedown',e=>{if(e.button===0&&e.target.tagName==='CANVAS'&&sim?.parked&&!run&&screen==='drive')sim.fire()})
 
 
 // ===== Telefono (freccia su del pad o tasto P): avatar, chiamate tra giocatori, fotocamera e social "Rivagram" =====
@@ -907,7 +908,9 @@ function phoneDraw(){
   const p=feed[feedSel]
   html='<b class="logo">Rivagram</b>'+(p?'<div class="post"><div class="by">@'+p.by+'</div><img src="'+p.img+'"><div class="by">❤️ '+p.likes+' · '+(feedSel+1)+'/'+feed.length+'</div></div>':'<div class="info">Nessuna foto. Scatta con la Fotocamera!</div>')
  }
- body.innerHTML=html+'<div class="apps">'+items().map((n,i)=>'<button data-i="'+i+'" class="'+(i===phoneSel?'sel':'')+'">'+n+'</button>').join('')+'</div>'
+ // ridisegna solo se cambia qualcosa: altrimenti l'animazione dei tasti ripartiva a ogni fotogramma e restavano invisibili
+ const all=html+'<div class="apps">'+items().map((n,i)=>'<button data-i="'+i+'" class="'+(i===phoneSel?'sel':'')+'">'+n+'</button>').join('')+'</div>'
+ if(body.now!==all){body.now=all;body.innerHTML=all;if(body.view!==phoneView){body.view=phoneView;body.classList.remove('new');void body.offsetWidth;body.classList.add('new')}}
  ph.querySelector('#phHelp').textContent=padActive?'↑↓ scegli · A apri · B indietro':'↑↓ scegli · INVIO apri · ESC indietro'
 }
 function phoneBack(){if(phoneView==='home')closePhone();else{phoneView='home';phoneSel=0;phoneDraw()}}

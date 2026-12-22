@@ -200,7 +200,7 @@ body[data-input=kb] #touch,body[data-input=pad] #touch{display:none!important}
 #phone{transform:translateY(40px) rotate(4deg) scale(.92);opacity:0;transition:bottom .35s cubic-bezier(.2,1.3,.4,1),transform .35s cubic-bezier(.2,1.3,.4,1),opacity .2s}
 #phone.on{transform:none;opacity:1}
 #phone .notch{position:absolute;top:14px;left:50%;width:70px;height:16px;margin-left:-35px;background:#000;border-radius:10px;z-index:2}
-#phBody{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;overflow:hidden;animation:phIn .25s ease}
+#phBody{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;overflow:hidden}#phBody.new{animation:phIn .25s ease}
 @keyframes phIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #phone .info{font-size:11px;text-align:center;opacity:.85}
 #phone .ring{display:grid;place-items:center;font-size:40px;background:#1f8f5a}
@@ -211,7 +211,8 @@ body[data-input=kb] #touch,body[data-input=pad] #touch{display:none!important}
 #phone .shot img{width:100%}
 #phone .post{width:100%}#phone .by{font-size:11px;opacity:.85;margin:3px 0}
 #phone .logo{font-family:cursive;font-style:normal}
-#phone .apps button{animation:phIn .3s ease backwards}
+#phone .ava{flex:none;width:52px;height:52px}#phone .apps{gap:4px}#phone .apps button{padding:6px 10px;font-size:13px}
+#phBody.new .apps button{animation:phIn .3s ease backwards}
 #phone .apps button:nth-child(2){animation-delay:.03s}#phone .apps button:nth-child(3){animation-delay:.06s}#phone .apps button:nth-child(4){animation-delay:.09s}#phone .apps button:nth-child(5){animation-delay:.12s}#phone .apps button:nth-child(6){animation-delay:.15s}
 
 /* Ruota radio */
@@ -237,3 +238,8 @@ body[data-input=kb] #touch,body[data-input=pad] #touch{display:none!important}
 .phToast i{font-style:normal;font-size:22px}.phToast b{font:800 13px Base,sans-serif;color:#5ef2e2}.phToast p{margin:2px 0 0;font-size:12px}
 .phToast img{width:64px;border-radius:6px;margin-left:auto}
 @keyframes tIn{from{opacity:0;transform:translateX(60px)}}
+
+/* mirino quando hai la pistola in pugno */
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border:2px solid #fffd;border-radius:50%;box-shadow:0 0 4px #000a}
+#cross:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ff5a3c}
+#cross[hidden]{display:none}

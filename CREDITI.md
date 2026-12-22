@@ -50,3 +50,8 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Ferrari Testarossa" di Lexyc16 — https://sketchfab.com/3d-models/82b38bec977044be82822ce598abafc6
   - "Lamborghini Urus 2018" di Kai Xiang — https://sketchfab.com/3d-models/32964087f5d24c3e90482724ddfc2fef
   - "Jaguar XJ220 1991" di Comrade1280 — https://sketchfab.com/3d-models/d99bb7b0fc0e4e3c9553246679dd067f
+
+## Pistole
+
+- Beretta Pistol, di TORI106, CC BY 4.0: https://sketchfab.com/3d-models/f4dd70e419554f969e1b15fd2275ff55 (ridotta e orientata con tools/gun_convert.py)
+- 9mm Pistol, di TORI106, CC BY 4.0: https://sketchfab.com/3d-models/43bc09f5aace4346a8a2b6e1580fc03f (idem)

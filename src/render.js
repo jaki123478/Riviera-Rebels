@@ -8,7 +8,8 @@ import {shopCar,patrol} from './shopcar.js'
 import {coupe,policeHeli} from './car.js'
 import {city,course} from './world.js'
 import {realCar} from './realcar.js'
-import {Drive,allowed} from './free.js'
+import {Drive} from './free.js'
+import {ray,ground} from './solid.js'
 import {atmosphere} from './light.js'
 import {finish} from './finish.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
@@ -210,11 +211,11 @@ export function engine(canvas){
  const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
  const squad=['police_male_01','police_male_03','police_male_06','police_male_07','police_male_03','police_male_06','police_male_07','police_male_01','police_male_02','police_female_01','police_female_01','police_male_02']
- const officerMeshes=Array.from({length:12},(_,i)=>{const p=human(null,1,squad[i]);p.root.visible=false;business.add(p.root);return p})
+ const officerMeshes=Array.from({length:12},(_,i)=>{const p=human(null,1,squad[i]);p.style.gun='nove';p.root.visible=false;business.add(p.root);return p})
  const tracerGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(48*6),3))
  const tracers=new T.LineSegments(tracerGeo,new T.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}))
  tracers.frustumCulled=false;business.add(tracers)
- const flashes=Array.from({length:12},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
+ const flashes=Array.from({length:13},()=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xffc060,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.9);s.visible=false;business.add(s);return s})
  const heliMeshes=Array.from({length:2},()=>{
   const h=policeHeli();h.root.visible=false;business.add(h.root);return h
  })
@@ -233,7 +234,10 @@ export function engine(canvas){
    for(const z of [-2.4,2.4]){add(new T.BoxGeometry(.8,1.7,1),red,1.2,.85,z);add(new T.BoxGeometry(.04,.36,.6),dark,.79,1.3,z,false)}
    add(new T.BoxGeometry(.22,5.6,.22),white,2.6,2.8,8.4);add(new T.PlaneGeometry(3,.75),signMat,2.6,5.9,8.4,false)
   }}
- let warm=false
+ let warm=false,ride=0,nose=0,aimCam=0
+ // altezza e beccheggio di un'auto con le ruote sul marciapiede
+ const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);return [(f+b)/2,Math.atan2(f-b,2.7)]}
+ const seat=(root,x,z,a)=>{const [y,p]=slope(x,z,a);root.position.set(x,.012+y,z);root.rotation.set(p,-a,0,'YXZ')}
  // il controllo errori degli shader ferma il gioco ad ogni nuovo materiale
  renderer.debug.checkShaderErrors=false
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
@@ -376,6 +380,7 @@ export function engine(canvas){
   }else{
    const p=area?area.sample(sim.s,sim.x):{x:sim.x,z:sim.z,a:sim.a,y:0,pitch:0}
    pos=V(p.x,p.y+.008,p.z);pitch=p.pitch
+   if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a);ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);pos.y+=ride;pitch=nose}
    angle=p.a+(area?turn*(drift?.31:.067):0)
    const fixed=settings.calm
    let target=p.a+(area?delta(area.sample(sim.s+9).a,p.a)*.37:0)
@@ -389,12 +394,8 @@ export function engine(canvas){
    cam=pos.clone().add(V(-Math.sin(a)*dist,h+orbitY-pitch*dist*Math.cos(a-p.a),Math.cos(a)*dist))
    aim=pos.clone().add(V(Math.sin(a)*focus,(hood?.66:camMode===1?.79:1.46)+pitch*focus*Math.cos(a-p.a),-Math.cos(a)*focus))
    if(!area&&!hood){
-    for(let j=1;j<=16;j++){
-     const q=pos.clone().lerp(cam,j/16)
-     if(!allowed(q.x,q.z)&&Math.min(Math.abs(q.x-124*Math.round(q.x/124)),Math.abs(q.z-124*Math.round(q.z/124)))>16){
-      cam.lerpVectors(pos,cam,(j-1)/16);cam.y=Math.max(cam.y,2.4);break
-     }
-    }
+    const lx=cam.x-pos.x,lz=cam.z-pos.z,l=Math.hypot(lx,lz)||1,free=ray(pos.x,pos.z,lx/l,lz/l,l+.5,false,'car')-.5
+    if(free<l){cam.lerpVectors(pos.clone().setY(pos.y+1.2),cam,Math.max(.12,free/l));cam.y=Math.max(cam.y,pos.y+1.9)}
    }
    cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake
    fov=(hood?66:49)+(fixed?0:Math.abs(v)*.095+(boost?5:0))+Math.max(0,1.2-ratio)*30
@@ -419,6 +420,8 @@ export function engine(canvas){
      if(!p||p.x<-790){w.root.visible=false;return}
      w.style.fall=p.down>1?1:0
      w.root.visible=true
+     // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
+     w.style.phone=p.down>0?0:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
      w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
    }
@@ -427,8 +430,7 @@ export function engine(canvas){
      const c=sim.cops[i]
      m.root.visible=!!c?.active
      if(!m.root.visible)return
-     m.root.position.set(c.x,.012,c.z)
-     m.root.rotation.y=-c.a
+     seat(m.root,c.x,c.z,c.a,c.v)
      m.flash(time+i*.3,c.v,c.turn,dt,(sim.officers||[]).some(o=>o.car===i&&o.active))
     })
    }
@@ -436,10 +438,10 @@ export function engine(canvas){
     sim.officers.forEach((o,i)=>{
      const m=officerMeshes[i];m.root.visible=o.active
      if(!o.active)return
-     m.style.fall=o.down>0?1:0;m.style.aim=o.down>0||o.walk?0:1
+     m.style.fall=o.down>0?1:0;m.style.armed=1;m.style.aim=o.down>0||o.walk?0:1;m.style.recoil=Math.max(0,o.fire/.07)
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
      const f=flashes[i];f.visible=o.fire>0
-     if(f.visible)f.position.set(o.x+Math.sin(o.a)*.7,1.35,o.z-Math.cos(o.a)*.7)
+     if(f.visible&&!m.muzzle(f.position))f.position.set(o.x+Math.sin(o.a)*.7,1.35,o.z-Math.cos(o.a)*.7)
     })
     const arr=tracerGeo.attributes.position.array;let k=0
     for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,s.y,s.z,s.tx,1.1,s.tz],k);k+=6}
@@ -488,7 +490,7 @@ export function engine(canvas){
     if(!doorOn&&da.lock){da.lock=false;const p=put(OX,OZ);sim.x=p.x;sim.z=p.z;sim.a=a}
    }
    if(doorOn){
-    const p=put(x,z);avatar.root.visible=true;avatar.style.sit=sit;avatar.style.reach=reach
+    const p=put(x,z);avatar.root.visible=true;avatar.style.armed=avatar.style.aim=avatar.style.phone=0;avatar.style.sit=sit;avatar.style.reach=reach
     avatar.pose(p.x,p.z,a,walk,0,dt)
    }
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false}
@@ -501,19 +503,29 @@ export function engine(canvas){
   if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
-   avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)
-   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0)
+   {avatar.style.armed=sim.armed>0?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0
+    avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
+   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
+   if(!back)sim.aimA=a
+   aimCam+=((sim.armed>0?1:0)-aimCam)*Math.min(1,dt*8)
+   {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position)}
    const inRoom=sim.inside>=0?places[sim.inside]:null
-   const d=inRoom?1.88:3.05
+   const d=(inRoom?1.88:3.05)-aimCam*(inRoom?.3:1)
    const maxH=inRoom?2.85:5
    let cx=sim.x-Math.sin(a)*d,cz=sim.z+Math.cos(a)*d
+   // spalla destra quando miri; la telecamera non entra mai nei muri
+   cx+=Math.cos(a)*.8*aimCam;cz+=Math.sin(a)*.8*aimCam
+   if(!inRoom){const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3);if(free<l){cx=sim.x+lx/l*free;cz=sim.z+lz/l*free}}
    if(inRoom){
     cx=clamp(cx,inRoom.x0+.32,inRoom.x1-.32)
     cz=clamp(cz,inRoom.z0+.35,inRoom.z1-.35)
    }
-   cam.set(cx,clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH),cz)
-   aim.set(sim.x,1.15+sim.jump*.5,sim.z)
-   pos=V(sim.parked.x,.01,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=inRoom?60:56
+   cam.set(cx,gy+clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH),cz)
+   aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
+   // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
+   if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
+   {const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1]}
+   pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=inRoom?60:56
   }
 
   player.root.position.copy(pos);player.root.rotation.set(pitch,-angle,0,'YXZ')
@@ -566,7 +578,7 @@ export function engine(canvas){
    for(const m of trafficCars.values())m.visible=false
    // una sola auto nuova per fotogramma: niente scatti quando si entra in città
    let made=0
-   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);m.visible=true;m.position.set(t.x,.012,t.z);m.rotation.y=-t.a
+   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);m.visible=true;seat(m,t.x,t.z,t.a)
     m.userData.stop.emissiveIntensity=t.throttle<.92||t.free?3.2:.45}
   }
 

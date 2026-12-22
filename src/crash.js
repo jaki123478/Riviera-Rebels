@@ -23,6 +23,8 @@ export function contact(A,B){
   if(!best||depth<best.depth-1e-6)best={depth,nx:d<0?-n[0]:n[0],nz:d<0?-n[1]:n[1]}
  }
  const p=[...corners(A).filter(c=>inside(B,...c)),...corners(B).filter(c=>inside(A,...c))]
+ // niente spigoli dentro: contro un ostacolo fisso conta il suo punto più vicino all'auto
+ if(!p.length&&B.m>1e8)p.push([clamp(A.x,B.x-B.hw,B.x+B.hw),clamp(A.z,B.z-B.hl,B.z+B.hl)])
  best.px=p.length?p.reduce((s,c)=>s+c[0],0)/p.length:(A.x+B.x)/2
  best.pz=p.length?p.reduce((s,c)=>s+c[1],0)/p.length:(A.z+B.z)/2
  return best
@@ -45,14 +47,13 @@ export function collide(A,B,c,bounce=.22,grip=.35){
  return -vn
 }
 // Auto urtata: scivola sulle gomme finché l'attrito la ferma. Restituisce true quando è ferma
-export function slide(t,dt,allowed){
+export function slide(t,dt){
  const f=t.free,[fw,r]=axes(t)
  let lon=f.vx*fw[0]+f.vz*fw[1],lat=f.vx*r[0]+f.vz*r[1]
  lon-=Math.sign(lon)*Math.min(Math.abs(lon),4*dt);lat-=Math.sign(lat)*Math.min(Math.abs(lat),9*dt)
  f.vx=fw[0]*lon+r[0]*lat;f.vz=fw[1]*lon+r[1]*lat
  f.w=clamp(f.w*Math.exp(-dt*1.9),-5,5)
- if(allowed(t.x+f.vx*dt,t.z))t.x+=f.vx*dt;else{f.vx*=-.25;f.w*=.7}
- if(allowed(t.x,t.z+f.vz*dt))t.z+=f.vz*dt;else{f.vz*=-.25;f.w*=.7}
+ t.x+=f.vx*dt;t.z+=f.vz*dt
  t.a+=f.w*dt
  return Math.hypot(f.vx,f.vz)<.2&&Math.abs(f.w)<.12
 }
