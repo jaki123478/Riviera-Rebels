@@ -2,7 +2,7 @@
 // animati con le clip Idle/Walk/Run del modello "Soldier" (usato solo per le animazioni)
 import * as T from 'three'
 import {glb as loader} from './draco.js'
-import {pistol,phone} from './handheld.js'
+import {pistol,phone,bag} from './handheld.js'
 import {ground} from './solid.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
@@ -117,10 +117,10 @@ function suit(mat,color,size){
 }
 // kind: 'man' | 'woman'; tint: colore leggero sui vestiti; height: 1 = 1.75 m
 export function human(tint=null,height=1,kind='man'){
- const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null
+ const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,sack=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
- const style={sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0},now={fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
+ const style={sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,gun:'beretta',recoil:0,phone:0,hands:0,talk:0,bag:0},now={hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
  const build=()=>{
   const src=lib[kind]||lib.man,m=clone(src.scene)
   const s=1.75*height/src.h;m.scale.setScalar(s);m.position.y=-src.y*s
@@ -204,6 +204,17 @@ export function human(tint=null,height=1,kind='man'){
    point('RightArm','RightForeArm',V3(1,.0+style.recoil*.1,.12),now.aim);point('RightForeArm','RightHand',V3(1,u,.02),now.aim);point('RightHand','RightHandMiddle1',V3(1,u,0),now.aim)
    point('LeftArm','LeftForeArm',V3(.85,-.22,.42),now.aim);point('LeftForeArm','LeftHand',V3(1,.1,.72),now.aim)
   }
+  now.hands+=((style.hands?1:0)-now.hands)*Math.min(1,dt*9);now.talk+=((style.talk?1:0)-now.talk)*Math.min(1,dt*5)
+  if(now.talk>.02){
+   // parla gesticolando con la destra
+   now.t=(now.t||0)+dt;const k=now.talk*(.6+.4*Math.sin(now.t*1.3)),u=Math.sin(now.t*3.1)*.22
+   point('RightArm','RightForeArm',V3(.35,-1,.18),k);point('RightForeArm','RightHand',V3(1,.15+u,-.1+u*.6),k);point('Neck','Head',V3(.06*Math.sin(now.t*4),1,.05*Math.sin(now.t*1.7)),k*.6)
+  }
+  if(now.hands>.01)for(const s of ['Left','Right']){
+   // mani in alto, un po' tremanti
+   const o=s==='Left'?-1:1;now.t=(now.t||0)+dt*.5;point(s+'Arm',s+'ForeArm',V3(.25,.25,o*.9),now.hands);point(s+'ForeArm',s+'Hand',V3(.12+.03*Math.sin(now.t*22+o),1,-o*.12),now.hands);point(s+'Hand',s+'HandMiddle1',V3(.1,1,0),now.hands)
+  }
+  if(sack||style.bag){if(!sack){sack=bag();root.add(sack)}sack.visible=!!style.bag&&!style.sit;const q=B.Spine2||B.Spine1||B.Spine;if(q){q.updateWorldMatrix(true,false);q.getWorldPosition(tp);root.updateWorldMatrix(true,false);root.worldToLocal(tp);sack.position.set(tp.x,tp.y-.1,tp.z+.21)}}
   if(now.phone>.01){
    const e=now.ear,m=(a,b)=>a+(b-a)*e
    point('RightArm','RightForeArm',V3(m(.45,.35),m(-.9,-.75),m(.06,.5)),now.phone);point('RightForeArm','RightHand',V3(m(.8,.12),m(.55,1),m(-.38,-.5)),now.phone);point('Neck','Head',V3(m(.45,.05),1,m(.05,.16)),now.phone)

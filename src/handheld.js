@@ -12,6 +12,13 @@ export function pistol(kind='beretta'){
  if(!guns[kind])return null
  const g=new T.Group();g.add(guns[kind].clone());return g
 }
+let sack=null
+/** borsone del bottino, da portare a tracolla sulla schiena */
+export function bag(){
+ if(!sack){const m=new T.MeshStandardMaterial({color:0x34452f,roughness:.95}),s=new T.MeshStandardMaterial({color:0x0f1210,roughness:.9});sack=[new T.CapsuleGeometry(.135,.3,8,20),m,new T.TorusGeometry(.24,.014,8,28),s]}
+ const g=new T.Group(),b=new T.Mesh(sack[0],sack[1]),t=new T.Mesh(sack[2],sack[3])
+ b.rotation.z=Math.PI/2-.35;b.scale.z=.8;b.castShadow=true;t.scale.y=1.25;t.position.set(0,.14,-.1);t.rotation.set(0,Math.PI/2,-.5);g.add(b,t);g.scale.setScalar(.85);return g
+}
 let parts=null
 /** telefonino con lo schermo acceso verso +z, alto lungo y */
 export function phone(){

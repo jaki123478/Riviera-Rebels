@@ -10,7 +10,7 @@ import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
-import {atmosphere} from './light.js'
+import {atmosphere,weather} from './light.js'
 import {finish} from './finish.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
@@ -18,7 +18,8 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
-import {pilot,pedestrian} from './pilot.js'
+import {pilot} from './pilot.js'
+import {clerkAt} from './crime.js'
 import {interior} from './cockpit.js'
 import {smooth} from './lan.js'
 import {places,models,navpoint,stations} from './town.js'
@@ -76,11 +77,10 @@ function buildInteriors(group){
   const counterTop=new T.Mesh(new RoundedBoxGeometry(1.18,.08,idx===0?3.48:4.48,2,.03),propMat)
   counterTop.position.set(counterX,1.14,counterZ);room.add(counterTop)
 
-  const clerk=pedestrian(21+idx*3)
-  const clerkX=backX-p.dir*.68,clerkYaw=p.dir>0?Math.PI/2:-Math.PI/2
-  clerk.pose(clerkX,counterZ,clerkYaw,0,0,.016,0)
-  room.add(clerk.root)
-  clerks.push({clerk,x:clerkX,z:counterZ,yaw:clerkYaw,shop:idx})
+  // dietro al banco c'è una persona vera, diversa in ogni negozio
+  const at=clerkAt(idx),clerk=human(null,1,civilians[(idx*5+1)%civilians.length])
+  group.add(clerk.root)
+  clerks.push({clerk,x:at.x,z:at.z,yaw:at.a,shop:idx})
 
   // Distinct themed 3D interior props per business
   if(idx===0){
@@ -262,13 +262,32 @@ export function engine(canvas){
  resize()
  window.addEventListener('resize',()=>resize())
 
- function ensurePlayer(paint=0,modelIdx=0){
-  const model=models[modelIdx],nextKey=(model?.kind||model?.body||0)+'/'+(paint%paints.length)
+ // luce calda del negozio in cui ti trovi (una sola, sempre presente: niente ricompilazioni)
+ const shopLight=new T.PointLight(0xffe2c0,0,17,1.3);scene.add(shopLight)
+ const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,60,.42,.5,1.6);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
+ // auto rubate: stesso modello e colore che avevano nel traffico
+ const rides=new Map(),look=(kind,id,k)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length]).root
+ function rideCar(r){
+  if(!rides.has(r.look))rides.set(r.look,{root:look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind)),kind:'street',seat:null,door:null,drive(){}})
+  return rides.get(r.look)
+ }
+ // l'auto lasciata in giro resta dov'è
+ let spareRoot=null
+ function spareCar(s,settings){
+  const q=s?.spare,want=q?(q.ride?rideCar(q.ride):getHero(models[settings.model??0],(settings.paint??0)%paints.length)).root:null
+  if(spareRoot&&spareRoot!==want&&spareRoot!==player?.root)scene.remove(spareRoot)
+  spareRoot=want;if(!want||want===player?.root)return
+  if(!want.parent)scene.add(want)
+  seat(want,q.x,q.z,q.a)
+ }
+ function ensurePlayer(paint=0,modelIdx=0,ride=null){
+  const model=models[modelIdx],nextKey=ride?'r'+ride.look:(model?.kind||model?.body||0)+'/'+(paint%paints.length)
   if(player&&playerKey===nextKey)return
   if(player)scene.remove(player.root)
-  player=getHero(model,paint%paints.length)
+  player=ride?rideCar(ride):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
-  {const beams=[];for(const s of [-1,1]){const sp=new T.SpotLight(0xfff4e0,0,60,.42,.5,1.6);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);player.root.add(sp,sp.target);beams.push(sp)}
+  for(const sp of beams)player.root.add(sp,sp.target)
+  if(!player.lights){
    const lamp=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d6,emissiveIntensity:0});if(!player.gt3&&!player.kind)for(const s of [-1,1]){const m=new T.Mesh(new T.CircleGeometry(.11,16),lamp);m.position.set(s*.62,.72,-2.12);m.rotation.y=Math.PI;player.root.add(m)}
    player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);lamp.emissiveIntensity=on?4:0;player.on=on;if(player.lamps)player.lamps.emissiveIntensity=on?4:0}}
   playerKey=nextKey
@@ -344,7 +363,7 @@ export function engine(canvas){
  }
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
-  ensurePlayer(settings.paint??0,settings.model??0)
+  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);spareCar(!area&&sim?.traffic?sim:null,settings)
   const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
   const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
   const driver=show?parade:sim
@@ -411,8 +430,13 @@ export function engine(canvas){
   if(business.visible){
    turntables.forEach(t=>{t.rotation.y=time*.55})
    clerks.forEach(c=>{
-    const greet=sim.inside===c.shop?1:0
-    c.clerk.pose(c.x,c.z,c.yaw,0,0,dt,greet)
+    c.clerk.root.visible=Math.abs(c.x-sim.x)+Math.abs(c.z-sim.z)<90
+    if(!c.clerk.root.visible)return
+    const h=sim.heist?.shop===c.shop?sim.heist:null,st=c.clerk.style
+    // sotto tiro: mani in alto, poi riempie il borsone; appena si sente libero preme l'allarme e chiama
+    st.hands=h&&(h.t<1.6||h.off>.3&&h.off<1.6)?1:0;st.talk=h?.held&&h.t>=1.6||sim.inside===c.shop&&!h&&!sim.robbed?.[c.shop]?1:0
+    st.phone=!h&&sim.robbed?.[c.shop]>270?2:0
+    c.clerk.pose(c.x,c.z,c.yaw,0,0,dt)
    })
    if(sim.peds){
     walkers.forEach((w,i)=>{
@@ -421,7 +445,8 @@ export function engine(canvas){
      w.style.fall=p.down>1?1:0
      w.root.visible=true
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
-     w.style.phone=p.down>0?0:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
+     w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0
+     w.style.phone=p.down>0||p.hands>0?0:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
      w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
    }
@@ -456,6 +481,8 @@ export function engine(canvas){
    }
   }
 
+  const room=business.visible&&sim?.inside>=0?places[sim.inside]:null
+  shopLight.intensity=room?17:0;if(room)shopLight.position.set((room.x0+room.x1)/2,3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
   beacon.visible=!!target
   if(target){beacon.position.set(target.x,3,target.z);beacon.lookAt(cam)}
@@ -490,7 +517,7 @@ export function engine(canvas){
     if(!doorOn&&da.lock){da.lock=false;const p=put(OX,OZ);sim.x=p.x;sim.z=p.z;sim.a=a}
    }
    if(doorOn){
-    const p=put(x,z);avatar.root.visible=true;avatar.style.armed=avatar.style.aim=avatar.style.phone=0;avatar.style.sit=sit;avatar.style.reach=reach
+    const p=put(x,z);avatar.root.visible=true;avatar.style.armed=avatar.style.aim=avatar.style.phone=avatar.style.talk=0;avatar.style.sit=sit;avatar.style.reach=reach
     avatar.pose(p.x,p.z,a,walk,0,dt)
    }
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false}
@@ -503,11 +530,11 @@ export function engine(canvas){
   if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   if(foot){
    if(!doorOn)
-   {avatar.style.armed=sim.armed>0?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0
+   {avatar.style.armed=sim.armed>0?1:0;avatar.style.aim=sim.armed>0&&(sim.walk<3||sim.recoil>0)?1:0;avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
    if(!back)sim.aimA=a
-   aimCam+=((sim.armed>0?1:0)-aimCam)*Math.min(1,dt*8)
+   aimCam+=((sim.armed>0?1:sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*8)
    {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position)}
    const inRoom=sim.inside>=0?places[sim.inside]:null
    const d=(inRoom?1.88:3.05)-aimCam*(inRoom?.3:1)
@@ -594,7 +621,7 @@ export function engine(canvas){
   particles(pos,dt,drift||brake&&v>23,shock>.34)
   camera.position.copy(cam);camera.lookAt(aim)
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
-  updateSky(camera,time,pos,view==='drive'?dt:0)
+  updateSky(camera,time,pos,view==='drive'?dt:0,!area,(sim?.inside??-1)>=0);if(sim)sim.rain=area?0:weather.rain
   scenery.userData.cull(camera)
   const reflect=!area&&cfgReflect&&quality>.75&&(sim?.inside??-1)<0
   road.material.userData.strength.value=reflect?.88:0

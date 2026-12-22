@@ -1,6 +1,7 @@
 import {clamp,mix,mod,delta} from './race.js'
 import {walking,insideShop} from './town.js'
 import {near as solids,ray} from './solid.js'
+import {threat,heist} from './crime.js'
 import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D]]
@@ -48,6 +49,8 @@ export class Drive{
   // arma: armed = secondi prima di rimetterla via, recoil = rinculo, flash = vampa; report = telefonata di un testimone
   this.armed=0;this.recoil=0;this.flash=0;this.report=null;this.crime=''
  }
+ /** misure e massa dell'auto che stai guidando (la tua o una rubata) */
+ get body(){return this.ride?.size||PLAYER}
  // Colpo sparato da (x,z) verso (tx,tz): registrato per i traccianti
  shot(x,z,tx,tz,y=1.35,cop=true){this.shots.push({x,z,tx,tz,y,cop,life:.09})}
  damage(n){
@@ -130,7 +133,9 @@ export class Drive{
   let hit=0
   for(let n=0;n<3;n++){
    let any=false
-   for(const o of solids(b.x,b.z,Math.hypot(b.hl,b.hw),'car')){
+   const list=solids(b.x,b.z,Math.hypot(b.hl,b.hw),'car')
+   if(this.spare)list.push({x:this.spare.x,z:this.spare.z,a:this.spare.a,...(this.spare.ride?.size||PLAYER),m:1e9,vx:0,vz:0,w:0})
+   for(const o of list){
     const c=contact(b,o);if(!c)continue
     any=true;hit=Math.max(hit,collide(b,o,c,.16,.24));o.vx=o.vz=o.w=0
     b.x-=c.nx*(c.depth+.003);b.z-=c.nz*(c.depth+.003)
@@ -180,7 +185,9 @@ export class Drive{
      p.x=nearX+(nearX===0&&i%2?12.4:(i%2?12.8:-12.8))
      p.z=clamp(this.z+(i-8)*11,N-8,S+8)
     }
-    p.placed=true;p.scared=0;p.down=0;p.y=0;p.base=p.axis?p.z:p.x
+    p.placed=true;p.scared=0;p.down=0;p.hands=0;p.fear=0;p.robbed=false;p.cash=null;p.y=0;p.base=p.axis?p.z:p.x
+    // mai comparire dentro un negozio, un palo o un muro
+    for(let k=0;k<12&&solids(p.x,p.z,.6,'car').length;k++)p[p.axis?'x':'z']+=p.id%2?2:-2
    }
    // investito: vola via, resta a terra e poi si rialza
    if(p.down>0){
@@ -194,7 +201,7 @@ export class Drive{
    const dist=Math.hypot(p.x-this.x,p.z-this.z)
    if(!this.parked&&dist<4){
     const v=Math.abs(this.v),q={x:p.x,z:p.z}
-    if(pushOut(q,{x:this.x,z:this.z,a:this.a,...PLAYER},.25)){
+    if(pushOut(q,{x:this.x,z:this.z,a:this.a,...this.body},.25)){
      if(v>3.5){
       const s=Math.sign(this.v),fx=Math.sin(this.a)*s,fz=-Math.cos(this.a)*s
       p.down=4.5+Math.min(3,v*.08);p.kx=fx*v*.75+(q.x-p.x)*2;p.kz=fz*v*.75+(q.z-p.z)*2;p.up=Math.min(6.5,1.2+v*.17);p.y=.02
@@ -205,6 +212,7 @@ export class Drive{
      p.x=q.x;p.z=q.z
     }
    }
+   if(threat(this,p,dt))continue
    p.scared=Math.max(0,p.scared-dt)
    p.wave=Math.max(0,p.wave-dt)
    if(!this.parked&&dist<7.5&&(Math.abs(this.v)>12||horn)){
@@ -254,7 +262,7 @@ export class Drive{
  dodge(p,pos,dt){
   const ax=p.axis,mid=Math.round((ax?p.z:p.x)/D)*D,side=Math.sign((p.base??0)-mid)||1
   let want=p.base??(ax?p.z:p.x)
-  const list=solids(p.x,p.z,5,'car');if(this.parked)list.push({x:this.parked.x,z:this.parked.z,hw:2.3,hl:2.3})
+  const list=solids(p.x,p.z,5,'car');if(this.spare)list.push({x:this.spare.x,z:this.spare.z,hw:2.3,hl:2.3});if(this.parked)list.push({x:this.parked.x,z:this.parked.z,hw:2.3,hl:2.3})
   for(const o of list){
    const c=ax?o.x:o.z,h=ax?o.hw:o.hl,l=ax?o.z:o.x,w=ax?o.hl:o.hw,ahead=(c-pos)*p.dir
    if(ahead<-h-.6||ahead>h+3.6||Math.abs(l-want)>w+.42)continue
@@ -387,7 +395,7 @@ export class Drive{
  }
  // Urti veri tra te, il traffico e le volanti: impulso, rotazione e attrito secondo massa e punto di contatto
  crashes(near,cops){
-  const P=this.parked?null:{x:this.x,z:this.z,a:this.a,...PLAYER,w:this.spin||0,
+  const P=this.parked?null:{x:this.x,z:this.z,a:this.a,...this.body,w:this.spin||0,
    vx:Math.sin(this.a)*this.v+Math.cos(this.a)*this.vx,vz:-Math.cos(this.a)*this.v+Math.sin(this.a)*this.vx,ref:this,you:true}
   const lane=t=>{const v=t.free||t.throttle===0?0:t.v*t.throttle;return [Math.sin(t.a)*v,-Math.cos(t.a)*v]}
   const wrap=t=>{const [vx,vz]=t.free?[t.free.vx,t.free.vz]:lane(t);return {x:t.x,z:t.z,a:t.a,hw:t.hw,hl:t.hl,m:t.m,vx,vz,w:t.free?t.free.w:0,ref:t}}
@@ -449,18 +457,20 @@ export class Drive{
   this.boost=boost
   this.nitro=clamp(this.nitro+dt*(boost?-.25:((this.v>7?.036:0)+(this.drift?.23:0))),0,1)
   if(this.nitro===0)this.lock=1.1
-  const drive=brake?brake*(this.v>0?-32:-7):boost?24:gas?gas*(this.v<0?26:14):0
+  // sul bagnato si frena e si sterza meno
+  const wet=this.rain||0
+  const drive=brake?brake*(this.v>0?-32+wet*11:-7):boost?24:gas?gas*(this.v<0?26:14):0
   const drag=drive?Math.abs(this.turn)*4.5+this.v**2*.0033:5
   this.v=clamp(this.v+drive*dt*(drive>0?this.spec?.accel||1:1),-10,boost?86:this.spec?.max||66)
   const was=this.fuel;this.fuel=Math.max(0,this.fuel-(pedal?Math.abs(this.v)*.0075*dt*(boost?2:1):0))
   if(was>15&&this.fuel<=15)this.tell('RISERVA · CERCA UN BENZINAIO',3)
   if(was>0&&this.fuel===0)this.tell('BENZINA FINITA · VAI PIANO FINO AL BENZINAIO',3.5)
   this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),(drag+(this.drift?7:0))*dt)
-  this.a+=this.turn*clamp(this.v*.16,-1.2,Math.max(.79,2.1-Math.abs(this.v)*.027))*(this.drift?1.5:1)*dt*(this.spec?.turn||1)
-  this.vx=mix(this.vx,this.drift?-this.turn*this.v*.39:0,1-Math.exp(-dt*5))
+  this.a+=this.turn*clamp(this.v*.16,-1.2,Math.max(.79,2.1-Math.abs(this.v)*.027))*(this.drift?1.5:1)*dt*(this.spec?.turn||1)*(1-wet*.14)
+  this.vx=mix(this.vx,this.drift?-this.turn*this.v*.39:-this.turn*this.v*.09*wet,1-Math.exp(-dt*5))
   this.a+=(this.spin||0)*dt;this.spin=(this.spin||0)*Math.exp(-dt*3.2)
   if(!this.parked){
-   const sn=Math.sin(this.a),cs=Math.cos(this.a),b={x:this.x,z:this.z,a:this.a,...PLAYER,vx:sn*this.v+cs*this.vx,vz:-cs*this.v+sn*this.vx,w:this.spin}
+   const sn=Math.sin(this.a),cs=Math.cos(this.a),b={x:this.x,z:this.z,a:this.a,...this.body,vx:sn*this.v+cs*this.vx,vz:-cs*this.v+sn*this.vx,w:this.spin}
    b.x+=b.vx*dt;b.z+=b.vz*dt
    const hit=this.ram(b)
    this.x=b.x;this.z=b.z
@@ -474,10 +484,13 @@ export class Drive{
   const near=this.traffic.filter(t=>Math.abs(t.x-this.x)<260&&Math.abs(t.z-this.z)<260),cops=this.cops.filter(c=>c.active)
   const car=this.parked||this
   // ostacoli che un automobilista vede davanti a sé: auto, volanti, la tua macchina, pedoni
-  const seen=[...near,...cops.map(c=>({x:c.x,z:c.z,...COP})),{x:car.x,z:car.z,...PLAYER},...this.peds.map(p=>({x:p.x,z:p.z,hl:.4,hw:.4}))]
+  const seen=[...near,...cops.map(c=>({x:c.x,z:c.z,...COP})),{x:car.x,z:car.z,...this.body},...this.peds.map(p=>({x:p.x,z:p.z,hl:.4,hw:.4}))]
   if(this.parked)seen.push({x:this.x,z:this.z,hl:.5,hw:.5})
+  if(this.spare)seen.push({x:this.spare.x,z:this.spare.z,...PLAYER})
   for(const t of this.traffic){
    const dir=t.axis?t.sign:-t.sign,lo=t.axis?XL:N,hi=t.axis?0:S
+   // auto rubata: torna nel traffico lontano, dopo un po'
+   if(t.gone>0){t.gone-=dt;if(t.gone>0||Math.hypot(t.x-this.x,t.z-this.z)<150)t.gone=Math.max(t.gone,.5);t.x=t.z=5000;if(t.gone<=.5){const s0=t.s;t.s=dir>0?lo-9:hi+9;const q=trafficPos(t);if(Math.hypot(q.x-this.x,q.z-this.z)>150){t.gone=0;Object.assign(t,q)}else t.s=s0}continue}
    const active=near.includes(t)
    if(t.free){
     if(!active){t.free=null;t.throttle=1;Object.assign(t,trafficPos(t));continue}
@@ -519,13 +532,16 @@ export class Drive{
    // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
    this.bruise=Math.max(0,(this.bruise||0)-dt)
    if(this.jump<1.1){
-    pushOut(this,{x:this.parked.x,z:this.parked.z,a:this.parked.a,...PLAYER})
+    pushOut(this,{x:this.parked.x,z:this.parked.z,a:this.parked.a,...this.body})
+    if(this.spare)pushOut(this,{x:this.spare.x,z:this.spare.z,a:this.spare.a,...(this.spare.ride?.size||PLAYER)})
     for(const t of near)if(Math.abs(t.x-this.x)+Math.abs(t.z-this.z)<8&&pushOut(this,t)){const v=t.free?Math.hypot(t.free.vx,t.free.vz):t.v*t.throttle;if(v>4&&!this.bruise){this.bruise=1;this.damage(v*2.2)}}
     for(const c of cops)if(Math.abs(c.x-this.x)+Math.abs(c.z-this.z)<8)pushOut(this,{x:c.x,z:c.z,a:c.a,...COP})
    }
   }
   else this.inside=-1
   this.updatePeds(dt,input.horn)
+  heist(this,dt)
+  if(this.spare&&!this.ride&&Math.hypot(this.spare.x-this.x,this.spare.z-this.z)>260)this.spare=null
   this.updatePolice(dt)
   this.updateOfficers(dt)
   this.gunCool=Math.max(0,this.gunCool-dt);this.hurt=Math.max(0,this.hurt-dt)

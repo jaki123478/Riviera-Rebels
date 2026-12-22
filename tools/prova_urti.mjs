@@ -1,4 +1,6 @@
 import {Drive} from '../src/free.js'
+import {clerkAt,speak,stealable,steal,swapBack,choices,person} from '../src/crime.js'
+import {interact,places} from '../src/town.js'
 import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
@@ -46,4 +48,19 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  const p=d.peds[0];p.x=8;p.z=60;ok('sparo visto',d.fire()&&!!d.report&&!d.stars);w(5);ok('polizia dopo la chiamata',d.stars===1,d.crime)
  let copsIn=0,t=0,sh=0;for(let i=0;i<120*60;i++){d.hp=100;d.step(1/120,{});for(const c of d.cops)if(c.active){t++;if(into({x:c.x,z:c.z,a:c.a,hw:.93,hl:2.13})>.15)copsIn++}}
  ok('volanti fuori dagli ostacoli',copsIn<t*.01,copsIn+'/'+t+' agenti scesi '+d.officers.filter(o=>o.active).length)}
+// rapina alla banca: tieni sotto tiro, borsone pieno, allarme e stelle
+{const d=mk();d.traffic=[];d.parked={x:-120,z:49,a:0};const c=clerkAt(5);d.x=c.x-3.4;d.z=c.z;d.look=Math.PI/2;d.draw();let st=0,heist=0
+ for(let i=0;i<120*24;i++){d.hp=100;d.arrest=0;d.armed=5;d.step(1/120,{});if(d.heist)heist++;st=Math.max(st,d.stars)}
+ ok('rapina in banca',d.dirty===4200&&st>=3&&heist>120*18,'refurtiva '+d.dirty+' stelle '+st);const m=d.dirty;for(let i=0;i<600;i++){d.armed=5;d.step(1/120,{})}ok('la cassa vuota non paga due volte',d.dirty===m)}
+// passanti: dialoghi e minacce
+{const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=8;d.z=40;let lines=0
+ for(const p of d.peds)for(const [k] of choices(d)){d.stars=0;d.report=null;p.scared=0;d.armed=0;const r=speak(d,p,k,500);if(r.line)lines++}
+ ok('tutti rispondono',lines===16*6,lines)}
+{const d=new Drive(()=>{});d.traffic=[];d.parked={x:5,z:48,a:0};d.x=8;d.z=40;d.step(1/120,{});d.updatePeds=Drive.prototype.updatePeds
+ for(const p of d.peds)p.x=-700,p.z=0;const p=d.peds[0];Object.assign(p,{x:12.8,z:36,base:12.8,axis:0,placed:true});d.look=Math.atan2(4.8,4);d.draw();let up=0;for(let i=0;i<120;i++){d.armed=5;d.step(1/120,{});if(p.hands>0)up++}
+ ok('sotto tiro alza le mani',up>60,up);d.armed=0;for(let i=0;i<300;i++)d.step(1/120,{});ok('poi scappa',p.scared>0&&!!(d.report||d.stars))}
+// furto d'auto e ritorno alla propria
+{const d=mk(),t=d.traffic[0];d.traffic=[t];d.spec={max:66};d.parked={x:5,z:48,a:0};t.free={vx:0,vz:0,w:0};t.x=3;t.z=20;t.a=0;d.x=1;d.z=20;interact(d)
+ ok('auto rubata',!!d.ride&&!d.parked&&!!d.spare&&Math.abs(d.z-20)<.1,d.ride?.kind);for(let i=0;i<120;i++)d.step(1/120,{gas:1});ok('si guida',d.v>4&&d.z<15&&t.x===5000,'z '+d.z.toFixed(1))
+ d.parked={x:d.x,z:d.z,a:0};d.x=3;d.z=48;interact(d);ok('torno sulla mia',!d.ride&&d.spec.max===66&&Math.abs(d.x-5)<.1)}
 console.log(bad?'FALLITI '+bad:'TUTTO OK')

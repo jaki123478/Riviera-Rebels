@@ -7,7 +7,7 @@ export const stations=['Riviera FM','Notte Club','Costa Chill','Spotify / Estern
 let player=null
 
 export function audio(prefs){
- let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain
+ let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain,rainGain
  let musicTime=0,tick=0,mode='menu',lastGear=1,hot=false,smoothRpm=.2,lastGas=0
  const connect=(node,dest)=>{node.connect(dest);return node}
  function gain(bus,value){const a=connect(ctx.createGain(),bus);a.gain.value=value;return a}
@@ -38,8 +38,9 @@ export function audio(prefs){
   const raw=noise.getChannelData(0)
   for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1
   const stream=ctx.createBufferSource();stream.buffer=noise;stream.loop=true
-  air=gain(fx,0);skid=gain(fx,0);rush=gain(fx,0);heliGain=gain(fx,0)
+  air=gain(fx,0);skid=gain(fx,0);rush=gain(fx,0);heliGain=gain(fx,0);rainGain=gain(fx,0)
   stream.connect(low(air,'lowpass',920));stream.connect(low(skid,'bandpass',1480,4.8))
+  stream.connect(low(rainGain,'highpass',1700,.4));stream.connect(low(rainGain,'lowpass',420,.3))
   stream.connect(low(rush,'bandpass',720,1.2));stream.connect(low(heliGain,'lowpass',190,3.2))
   stream.start()
   const tire=osc(gain(skid,.085),'triangle',980);tire.start()
@@ -122,6 +123,11 @@ export function audio(prefs){
    // colpo di pistola: schiocco secco, corpo basso e coda che rimbalza tra i palazzi
    const k=type==='shot'?1:.45
    hiss(fx,1.5*k,t,.05,3200);hiss(fx,1.1*k,t+.004,.16,900);hiss(fx,.28*k,t+.05,.7,420);note(fx,'square',170,.35*k,t,.09,45)
+  }else if(type==='cash'){
+   // mazzette e monete nel borsone
+   for(let i=0;i<5;i++){hiss(fx,.13,t+i*.07,.05,2300+i*260);note(fx,'sine',2100+i*190,.035,t+i*.07,.09)}
+  }else if(type==='alarm'){
+   for(let i=0;i<7;i++)note(fx,'square',i%2?880:1180,.09,t+i*.22,.21)
   }else if(type==='draw'){
    // fondina e carrello
    hiss(fx,.1,t,.12,1500);hiss(fx,.3,t+.3,.03,3600);hiss(fx,.34,t+.4,.04,2600)
@@ -146,8 +152,9 @@ export function audio(prefs){
   }else note(fx,'sine',type==='focus'?530:690,.09,t,.11,type==='focus'?651:1150,.003)
  }
 
- function update(next,v,gas,drift,boost,sirenDist=999,hasHeli=false){
+ function update(next,v,gas,drift,boost,sirenDist=999,hasHeli=false,rain=0){
   if(!ctx)return
+  tune(rainGain.gain,rain*.12)
   if(next!==mode){
    mode=next
    tune(music.gain,next==='pause'?.28:.89,.23)

@@ -3,7 +3,11 @@ import {skinUrl} from './pilot.js'
 import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
 import {audio,stations} from './audio.js'
-import {fresh,places,jobs,models,cr,nearest,nearestPed,pedQuotes,interact,transaction,navpoint,progress,stations as fuelStops,nearStation} from './town.js'
+import {dialogue} from './talk.js'
+import {canRob,clerkAt,goHome,stealable} from './crime.js'
+import {weather} from './light.js'
+import {civilians} from './human.js'
+import {fresh,places,jobs,models,cr,nearest,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation} from './town.js'
 import {dayClock} from './light.js'
 import {connect,lan} from './lan.js'
 import {friends} from './friends.js'
@@ -61,7 +65,7 @@ function loadProfile(idx){
 }
 
 const sound=audio(prefs)
-let quitLAN,shop=0,item=0,pedLineIdx=0
+let quitLAN,shop=0,item=0
 window.addEventListener('pagehide',()=>{quitLAN?.();save()})
 let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film=0,time=0,prev=0,carry=0
 let scores,standing,record,lapBest,roundDone,gamepad,previousPad=[],zone=4
@@ -200,10 +204,10 @@ function show(next,focus){
    '<p class="info">'+(owned?'Attività acquistata':'Costo '+cr(p.cost))+' · Rendita '+cr(p.rent)+' ogni 90 secondi di guida libera.</p>'
   const accept=shop===0?has?'Usa':data.credits>=car.price?'Compra':'Fondi insufficienti':shop===1?'Accetta':owned?'Di proprietà':data.credits>=p.cost?'Compra':'Fondi insufficienti'
    const respray=shop===3&&sim?.stars?pick('respray','Rivernicia e semina Polizia · 400 CR','car'):''
-   const heist=shop>=2&&shop!==3?pick('robShop',shop===5?'Rapina caveau (+2.500 CR · 3★ Polizia)':'Rapina cassa (+900 CR · 2★ Polizia)','close'):''
+   const heist=shop>=2&&shop!==3?pick('robShop',shop===5?'Rapina caveau (a mano armata · 3★)':'Rapina cassa (a mano armata · 2★)','close'):''
    html=panel(title(cr(data.credits),p.name)+text+(owned||accept==='Fondi insufficienti'?'<p>'+accept+'</p>'+stack(respray,heist,pick('resume','Esci','left')):stack(respray,heist)+buttons('buy',accept,'resume','Esci')))
-  if(shop===5)html=panel(title(cr(data.credits),p.name)+'<p class="info">Saldo conto protetto '+cr(data.bank||0)+'</p>'+stack(pick('deposit','Deposita 500 CR','go'),pick('withdraw','Preleva 500 CR','go'),pick('robShop','Rapina caveau (+2.500 CR · 3★ Polizia)','close'),pick('resume','Esci','left')))
-  if(shop===6)html=panel(title(cr(data.credits),p.name)+'<p class="info">Protezione tattica monouso · Evita un fermo della polizia</p>'+(data.armor?stack(pick('robShop','Rapina armeria (+1.100 CR · 2★ Polizia)','close'),pick('resume','Protezione attiva','left')):stack(pick('robShop','Rapina armeria (+1.100 CR · 2★ Polizia)','close'))+buttons('protect','Acquista 650 CR','resume','Esci')))
+  if(shop===5)html=panel(title(cr(data.credits),p.name)+'<p class="info">Saldo conto protetto '+cr(data.bank||0)+'</p>'+stack(pick('deposit','Deposita 500 CR','go'),pick('withdraw','Preleva 500 CR','go'),pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Esci','left')))
+  if(shop===6)html=panel(title(cr(data.credits),p.name)+'<p class="info">Protezione tattica monouso · Evita un fermo della polizia</p>'+(data.armor?stack(pick('robShop','Rapina armeria (a mano armata · 2★)','close'),pick('resume','Protezione attiva','left')):stack(pick('robShop','Rapina armeria (a mano armata · 2★)','close'))+buttons('protect','Acquista 650 CR','resume','Esci')))
  }else if(next==='map'){
   html=panel(title('Riva Nova · '+sim.collected.size+' / 12 gettoni','<em>Mappa</em>')+
    '<canvas id="atlas" width="590" height="660"></canvas>'+choice('zone','Destinazione',districts[zone][0])+buttons('travel',sim.job?'Annulla missione':'Vai qui','resume','Riprendi'),'atlas')
@@ -260,10 +264,7 @@ function action(id,dir=1){
  case 'exitcar':interact(sim);app.center();hintUntil=sim.time+5;break
  case 'talkPed':{
   const ped=nearestPed(sim)
-  if(ped){
-   ped.wave=2.5
-   sim.tell(pedQuotes[pedLineIdx++%pedQuotes.length],3.2)
-  }
+  if(ped)chat.open(ped)
   break
  }
  case 'hitPed':{
@@ -279,14 +280,13 @@ function action(id,dir=1){
   }else sound.effect('focus')
   break
  }
- case 'robShop':{
-  const loot=shop===5?2500:shop===6?1100:900
-  const addStars=shop===5?3:2
-  data.credits+=loot
-  sound.effect('boost')
-  sim.escalate(addStars,shop===5?'RAPINA IN BANCA!  +'+cr(loot):'RAPINA!  +'+cr(loot),true)
-  save();show('drive');break
- }
+ case 'robShop':
+  // la rapina si fa davvero: dentro il negozio, con l'arma puntata sul cassiere
+  show('drive')
+  if(sim.robbed?.[shop]){sim.tell('LA CASSA È VUOTA · RIPASSA PIÙ TARDI',2.6);break}
+  if(sim.parked&&sim.inside===shop){const c=clerkAt(shop);sim.look=Math.atan2(c.x-sim.x,sim.z-c.z);sim.tilt=0;app.center();if(!(sim.armed>0))sim.draw();sim.tell('PUNTA L’ARMA SUL CASSIERE',2.6)}
+  else sim.tell('SCENDI, ENTRA E PUNTA L’ARMA SUL CASSIERE',3)
+  break
  case 'refuel':{
   // pieno al benzinaio: 1,6 CR al litro, fermo vicino alla pompa
   const need=100-(sim.fuel??100),bill=Math.ceil(need*1.6)
@@ -296,6 +296,8 @@ function action(id,dir=1){
   data.credits-=bill;sim.fuel=100;sim.tell('PIENO FATTO · -'+cr(bill),2.4);sound.effect('lap');save();break}
  case 'open':
   if(!run&&nearStation(sim)>=0){action('refuel');break}
+  // chi hai davanti viene prima del negozio, se non sei già dentro
+  if(sim.parked&&sim.inside<0&&nearestPed(sim)){action('talkPed');break}
   shop=nearest(sim);item=0
   if(shop<0){
    if(nearestPed(sim)){action('talkPed');break}
@@ -308,7 +310,7 @@ function action(id,dir=1){
  case 'respray':
   if(data.credits<400)sim.tell('FONDI INSUFFICIENTI')
   else{
-   data.credits-=400;prefs.paint=(prefs.paint+1)%paints.length
+   goHome(sim);data.credits-=400;prefs.paint=(prefs.paint+1)%paints.length
    app.load(null,prefs.paint,data.chosen)
    sim.clearWanted('AUTO RIVERNICIATA · POLIZIA SEMINATA!')
    sound.effect('lap');save()
@@ -320,7 +322,7 @@ function action(id,dir=1){
   else if(transaction(data,shop===0?'car':'property',shop?shop:item)){
    if(!shop){
     prefs.model=item;sim.spec=models[item];prefs.paint=[0,5,1,3,4,2][item%6]
-    app.load(null,prefs.paint,item);sim.parked=null;sim.v=0
+    goHome(sim);sim.spec=models[item];app.load(null,prefs.paint,item);sim.parked=null;sim.v=0
    }
    sim.tell(shop?'ATTIVITÀ ACQUISTATA':models[item].name);sound.effect('lap')
   }
@@ -387,7 +389,7 @@ function action(id,dir=1){
  case 'zone':zone=mod(zone+dir,districts.length);show('map','zone');break
  case 'travel':{
   if(sim.job){sim.job=null;sim.tell('MISSIONE ANNULLATA');show('drive');break}
-  sim.parked=null;sim.inside=-1
+  goHome(sim);sim.parked=null;sim.inside=-1
   const [label,x,z]=districts[zone]
   sim.reset();sim.x=x;sim.z=z;sim.tell(label);app.center();show('drive');break
  }
@@ -406,7 +408,7 @@ function action(id,dir=1){
  case 'pause':show('pause');break
  case 'restart':
   if(run)start(run)
-  else{sim.parked=null;sim.inside=-1;sim.reset();show('drive')}
+  else{goHome(sim);sim.parked=null;sim.inside=-1;sim.reset();show('drive')}
   break
  case 'again':
  case 'start':scores=Array(6).fill(0);start(tracks[mode==='cup'?0:selected]);break
@@ -492,7 +494,7 @@ document.addEventListener('keydown',e=>{lastKeyAt=performance.now();
   if(k==='KeyR'){
    if(!run&&nearStation(sim)>=0)action('refuel')
    else{
-    if(!run){sim.parked=null;sim.inside=-1;sim.reset()}
+    if(!run){goHome(sim);sim.parked=null;sim.inside=-1;sim.reset()}
     else{sim.x=sim.vx=0;sim.v=0}
     app.center()
    }
@@ -574,6 +576,7 @@ function pad(dt){
  else if(screen==='drive'){
   // Xbox: Y sali/scendi, RB visuale, freccia su telefono, RT spara a piedi
   if(phoneOpen()){phonePad(pressed);previousPad=btn;return}
+  if(chat.on()){chat.pad(pressed);previousPad=btn;return}
   if(pressed(5))action('camera')
   if(!run&&pressed(3))action('exitcar')
   if(!run&&pressed(12)){openPhone();previousPad=btn;return}
@@ -754,13 +757,14 @@ function dashboard(){
  const city=!run,dest=city&&sim.next()
  const labels=city?m('Gettoni',sim.collected.size+'<span> / '+stops.length+'</span>')+m('Più vicino',dest?Math.round(dest.dist)+' <span>m</span>':'Fatto'):
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
- $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/12')+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
- const i=city?nearest(sim):-1,ped=city&&i<0?nearestPed(sim):null
- const btn=city?'<button data-act="exitcar">'+(padActive?'RB':'E')+' · '+(sim.parked?'Sali':'Scendi')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+(padActive?'LB':'R')+' · Fai il pieno</button>':'')+(i>=0?'<button data-act="open">'+(padActive?'LB':'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+(padActive?'LB':'F')+' · Parla</button><button data-act="hitPed">G · Attacca</button>':''):''
+ $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/12')+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
+ const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
+ const btn=city?'<button data-act="exitcar">'+(padActive?'RB':'E')+' · '+(!sim.parked?'Scendi':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+(padActive?'LB':'R')+' · Fai il pieno</button>':'')+(i>=0&&!ped?'<button data-act="open">'+(padActive?'LB':'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+(padActive?'LB':'F')+' · Parla</button><button data-act="hitPed">G · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  $('#dial').hidden=!!sim.parked
+ {const h=city&&sim.heist,e=$('#heist');e.hidden=!h;if(h){e.classList.toggle('off',!h.held);e.style.setProperty('--k',Math.min(100,h.t/h.need*100)+'%');const t=(h.held?'Riempie il borsone · ':'Tienilo sotto tiro! · ')+cr(h.took);if(e.firstChild?.data!==t)e.innerHTML=t+'<i></i>'}}
  $('#center').textContent=wait>0?Math.ceil(wait):run&&sim.time<.72?'VIA!':''
- const wantedTxt=sim.stars?('★'.repeat(sim.stars)+(sim.spotted?' INSEGUIMENTO  ':' IN FUGA '+Math.ceil(sim.cool)+'s  ')+(sim.ttl>0?'':'· '+sim.crime)):''
+ const wantedTxt=sim.stars?('★'.repeat(sim.stars)+(sim.spotted?' INSEGUIMENTO · ':' IN FUGA '+Math.ceil(sim.cool)+'s · ')+(sim.ttl>0?'':sim.crime)):''
  $('#notice').textContent=wantedTxt+(sim.ttl>0?sim.notice:sim.drift?'DRIFT  + NITRO':'')
  $('#speed').textContent=Math.round(Math.abs(sim.v)*3.6)
  const [g,k]=gear(Math.abs(sim.v))
@@ -790,6 +794,7 @@ function step(dt){
  if(document.getElementById('room').open)return
  const cmd=input()
  if(sim&&!run){sim.phone=phoneOpen()&&!!sim.parked?(phoneView==='call'?2:1):0;const on=drive&&sim.armed>0&&!!sim.parked;if($('#cross').hidden===on)$('#cross').hidden=!on}else $('#cross').hidden=true
+  chat.tick()
  if(drive){
   carry+=dt
   const frame=1/120
@@ -801,17 +806,19 @@ function step(dt){
     sim.step(frame,cmd)
     if(!run){
      progress(sim,frame,data,save)
+     // il bottino diventa tuo solo quando nessuno ti cerca più
+     if(sim.dirty>0&&!sim.stars&&!sim.report&&!sim.heist&&!sim.peds.some(p=>p.hands>0)){data.credits+=sim.dirty;sim.tell('BOTTINO AL SICURO  +'+cr(sim.dirty),2.6);sim.dirty=0;sound.effect('lap');save()}
      if(sim.hp<=0){
       const bill=Math.min(data.credits,400+120*sim.stars)
       data.credits-=bill;sim.clearWanted('ABBATTUTO · OSPEDALE -'+cr(bill))
-      sim.hp=100;sim.parked=null;sim.inside=-1;sim.v=0;sim.x=5;sim.z=48;save()
+      goHome(sim,false);sim.hp=100;sim.parked=null;sim.inside=-1;sim.v=0;sim.x=5;sim.z=48;save()
      }
      if(sim.arrest>4.5){
       const fine=180*sim.stars
       sim.clearWanted(data.armor?'PROTEZIONE TATTICA USATA · FUGA!':'FERMATO DALLA POLIZIA · -'+cr(fine))
       if(!data.armor){
        data.credits=Math.max(0,data.credits-fine)
-       sim.parked=null;sim.inside=-1;sim.v=0;sim.x=5;sim.z=48
+       goHome(sim,false);sim.parked=null;sim.inside=-1;sim.v=0;sim.x=5;sim.z=48
       }
       data.armor=false;save()
      }
@@ -825,7 +832,7 @@ function step(dt){
  const preview=screen==='store'&&shop===0
  const still=screen==='pause'||screen==='map'||screen==='store'&&!preview||screen==='result'||screen==='options'&&origin==='pause'
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
- sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli)
+ sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(sim.inside>=0?.3:1):0)
  if(still)return
  const view=preview?'garage':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
  app.render(view,sim,preview?{...prefs,model:item,paint:[0,5,1,3,4,2][item%6]}:prefs,prefs.calm&&view!=='drive'?1:time,dt,prefs.cam,cmd.back,drive&&cmd.brake,film)
@@ -848,6 +855,7 @@ async function boot(){
   console.error(err);$('#loading span').textContent='Avvio 3D non riuscito. Usa Chrome o Edge con WebGL 2 e accelerazione grafica attiva.'
  }
 }
+const chat=dialogue({sim:()=>sim,data:()=>data,save,sound:n=>sound.effect(n),woman:id=>/female/.test(civilians[id%civilians.length])})
 boot()
 
 // Sparo col tasto sinistro del mouse quando sei a piedi (solo sul canvas di gioco, non sui menu)

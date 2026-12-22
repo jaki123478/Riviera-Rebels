@@ -1,5 +1,6 @@
 import {allowed} from './free.js'
 import {ray} from './solid.js'
+import {stealable,steal,swapBack} from './crime.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -127,7 +128,10 @@ export function progress(s,dt,data,store){
 }
 export function interact(s){
  if(s.parked){
-  if(Math.hypot(s.x-s.parked.x,s.z-s.parked.z)>5.2){s.tell('AVVICINATI ALL’AUTO');return}
+  const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s)
+  if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
+  if(t&&own>3.4){steal(s,t);s.fx('click');return}
+  if(own>5.2){s.tell('AVVICINATI A UN’AUTO FERMA');return}
   // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
   s.doorAnim={t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}
   Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')
