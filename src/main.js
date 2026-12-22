@@ -1,5 +1,6 @@
 import {engine} from './render.js'
 import {skinUrl} from './pilot.js'
+import {roads,along,roadAt,inCountry,LAKE,EXITS,WEST,TOP,BOTTOM,VILLAGE} from './hills.js'
 import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
 import {audio,stations} from './audio.js'
@@ -176,7 +177,7 @@ function show(next,focus){
   html=panel(title('Salvataggi locali separati','<em>Profili</em> Pilota')+
    choice('switchProfile','Profilo attivo',(store.active+1)+'/'+store.list.length+' · '+(prefs.nick||'Pilota 07'))+
    '<input id="nickBox" class="profInput" maxlength="18" value="'+(prefs.nick||'Pilota 07').replace(/"/g,'')+'" aria-label="Nickname pilota">'+
-   '<p class="info">Crediti: <b>'+cr(data.credits)+'</b> · Auto in garage: <b>'+data.owned.length+'</b> · Gettoni: <b>'+(data.coins?.length||0)+'/12</b>.<br>I profili sono salvati localmente sul tuo PC. Gli account online richiedono un backend HTTPS autenticato.</p>'+
+   '<p class="info">Crediti: <b>'+cr(data.credits)+'</b> · Auto in garage: <b>'+data.owned.length+'</b> · Gettoni: <b>'+(data.coins?.length||0)+'/'+stops.length+'</b>.<br>I profili sono salvati localmente sul tuo PC. Gli account online richiedono un backend HTTPS autenticato.</p>'+
    stack(pick('saveNick','Salva nickname','go'),pick('newProfile','Nuovo profilo locale','user'),store.list.length>1?pick('delProfile','Elimina questo profilo','close'):'',pick('exportSave','Esporta backup JSON','go'),pick('title','Torna al menu','left')))
  }else if(next==='races'){
   const t=tracks[mode==='cup'?0:selected]
@@ -217,8 +218,8 @@ function show(next,focus){
    html=panel(title(cr(data.credits),p.name)+choice('item','Arma',w.name)+'<p class="info">'+(has?'Possiedi '+(data.arms.mag[k]||0)+' + '+(data.arms.ammo[k]||0)+' colpi':'Caricatore '+w.mag+' · '+(w.auto?'Automatica':w.pellets>1?'Devastante da vicino':'Semiautomatica'))+' · Portata '+w.range+' m</p>'+stack(pick('buygun',has?w.ammo+' munizioni · '+w.box+' CR':'Compra · '+cr(w.price),'go'))+(data.armor?stack(pick('robShop','Rapina armeria (a mano armata · 2★)','close'),pick('resume','Protezione attiva','left')):stack(pick('robShop','Rapina armeria (a mano armata · 2★)','close'))+buttons('protect','Giubbotto antifermo · 650 CR','resume','Esci')))}
  if(p.room)html=deskPanel(p).replace('class="panel ','class="panel desk')
  }else if(next==='map'){
-  html=panel(title('Riva Nova · '+sim.collected.size+' / 12 gettoni','<em>Mappa</em>')+
-   '<canvas id="atlas" width="590" height="660"></canvas>'+choice('zone','Destinazione',districts[zone][0])+buttons('travel',sim.job?'Annulla missione':'Vai qui','resume','Riprendi'),'atlas')
+  html=panel(title('Riva Nova · '+sim.collected.size+' / '+stops.length+' gettoni','<em>Mappa</em>')+
+   '<canvas id="atlas" width="990" height="660"></canvas>'+choice('zone','Destinazione',districts[zone][0])+buttons('travel',sim.job?'Annulla missione':'Vai qui','resume','Riprendi'),'atlas')
  }else if(next==='pause'){
   html=panel(title(run?labels[sim.mode]+' / '+run.name:'Riva Nova · '+(prefs.nick||'Pilota 07'),'In <em>pausa</em>')+stack(
    pick('resume','Riprendi','play'),pick('full',document.fullscreenElement?'Esci da schermo intero':'Schermo intero','fullscreen'),run?'':pick('map','Mappa','map'),pick('spotifyToggle','Radio Spotify','radio'),pick('restart',run?'Ricomincia':'Torna al porto','retry'),
@@ -476,7 +477,7 @@ function action(id,dir=1){
   if(sim.job){sim.job=null;sim.tell('MISSIONE ANNULLATA');show('drive');break}
   failStory(sim);goHome(sim);sim.parked=null;sim.inside=-1
   const [label,x,z]=districts[zone]
-  sim.reset();sim.x=x;sim.z=z;sim.tell(label);app.center();show('drive');break
+  sim.reset();sim.x=x;sim.z=z;if(inCountry(x)){const r=roadAt(x,z),q=along(roads[r.road],r.s);sim.a=q.a;sim.x=q.x+Math.cos(q.a)*2.9;sim.z=q.z+Math.sin(q.a)*2.9}sim.tell(label);app.center();show('drive');break
  }
  case 'deposit':case 'withdraw':case 'protect':{
   const amount=id==='deposit'?500:id==='withdraw'?-500:650
@@ -744,6 +745,7 @@ function map(el,track,driver){
   // Detailed coastline, sea promenade & urban building footprints
   c.fillStyle='#1b5878';c.fillRect(15,N-320,420,S-N+640)
   c.fillStyle='#2a7496';c.fillRect(15,N-320,10,S-N+640)
+  if(x<XL+260)rough(c,14,'#2c3042')
   for(let bx=XL;bx<0;bx+=D)for(let bz=N;bz<S;bz+=D){
    const isPark=(bx===-3*D&&bz===-D)||(bx===-5*D&&bz===D)
    c.fillStyle=isPark?'#1c3d38':'#1b1e34'
@@ -819,12 +821,22 @@ function map(el,track,driver){
  c.restore()
 }
 
-districts.push(...places.map(p=>[p.name,p.x,p.z]))
+districts.push(...places.map(p=>[p.name,p.x,p.z]),['Borgo Pineta',-1215,150],['Passo del Falco',-1590,-252],['Lago Smeraldo',-1560,82],['Provinciale Nord',-1400,-640])
+/** strade, lago e colline fuori città su una mappa */
+let ways
+const rough=(c,w,edge)=>{
+ if(!ways){ways=new Path2D();for(const r of roads)r.p.forEach((p,i)=>i?ways.lineTo(p[0],p[1]):ways.moveTo(p[0],p[1]))}
+ c.fillStyle='#22402f';c.fillRect(WEST,TOP,XL-18-WEST,BOTTOM-TOP)
+ c.fillStyle='#2f6d8c';c.beginPath();c.arc(LAKE.x,LAKE.z,LAKE.r,0,7);c.fill()
+ c.fillStyle='#4a4038';c.fillRect(VILLAGE.x0,VILLAGE.z-26,VILLAGE.x1-VILLAGE.x0,52)
+ c.save();c.lineJoin=c.lineCap='round';c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);c.restore()
+}
 function atlas(){
  const c=$('#atlas').getContext('2d')
- c.setTransform(1,0,0,1,0,0);c.fillStyle='#192e44';c.fillRect(0,0,590,660)
- c.translate(465,358);c.scale(.425,.425)
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#192e44';c.fillRect(0,0,990,660)
+ c.translate(925,358);c.scale(.425,.425)
  c.fillStyle='#101324';c.fillRect(XL-38,N-36,-XL+75,S-N+74)
+ rough(c,15,'#2c3042')
  c.strokeStyle='#e49a88';c.lineWidth=4;c.strokeRect(XL-23,N-23,-XL+46,S-N+46)
  c.strokeStyle='#595870';c.lineWidth=23;c.beginPath()
  for(let i=XL;i<=0;i+=D){c.moveTo(i,N);c.lineTo(i,S)}
@@ -839,7 +851,7 @@ function atlas(){
   // gli edifici in cui si entra sono pallini del colore dell'insegna: il nome compare quando li scegli
   const hall=places.find(p=>p.room&&p.name===name)
   if(hall&&i!==zone){c.beginPath();c.arc(x,z,19,0,7);c.fillStyle=hall.hue;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();return}
-  c.font='700 40px Cond';const w=c.measureText(name).width+26,y=z+(i<4||hall?0:i%2?-52:52)
+  c.font='700 40px Cond';const w=c.measureText(name).width+26,y=z+(i<4||hall||i>=4+places.length?0:i%2?-52:52)
   c.fillRect(x-w/2,y-26,w,52)
   c.textAlign='center';c.fillStyle='#fff4dd';c.fillText(name,x,y+14)
  })
@@ -855,7 +867,7 @@ function dashboard(){
  const city=!run,dest=city&&sim.next()
  const labels=city?m('Gettoni',sim.collected.size+'<span> / '+stops.length+'</span>')+m('Più vicino',dest?Math.round(dest.dist)+' <span>m</span>':'Fatto'):
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
- $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m('Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/12')+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
+ $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m('Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
  const spot=city?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
  const btn=city?'<button data-act="exitcar">'+(padActive?'RB':'E')+' · '+(!sim.parked?'Scendi':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+(padActive?'LB':'R')+' · Fai il pieno</button>':'')+(hall?spot?'<button data-act="open">'+(padActive?'LB':'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+(padActive?'LB':'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+(padActive?'LB':'F')+' · Parla</button><button data-act="hitPed">G · Attacca</button>':''):''
@@ -872,7 +884,7 @@ function dashboard(){
  $('#tank i').style.transform='scaleX('+sim.nitro+')'
  const fuel=(sim.fuel??100)/100,fb=$('#fuel');fb.hidden=!!run;fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
  const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
- $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
+ $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
  const hint=$('#hint')
  hint.hidden=sim.time>hintUntil
  if(!hint.hidden){
@@ -989,9 +1001,10 @@ window.addEventListener('wheel',e=>{if(screen==='drive'&&!run&&sim?.parked&&!cha
 // clic sulla mappa: segnalino e percorso; clic sul segnalino: lo toglie
 document.addEventListener('click',e=>{
  if(e.target.id!=='atlas'||screen!=='map')return
- const r=e.target.getBoundingClientRect(),s=Math.min(r.width/590,r.height/660),px=(e.clientX-r.left-(r.width-590*s)/2)/s,pz=(e.clientY-r.top-(r.height-660*s)/2)/s
- const x=clamp((px-465)/.425,XL,5),z=clamp((pz-358)/.425,N,S)
+ const r=e.target.getBoundingClientRect(),s=Math.min(r.width/990,r.height/660),px=(e.clientX-r.left-(r.width-990*s)/2)/s,pz=(e.clientY-r.top-(r.height-660*s)/2)/s
+ const x=clamp((px-925)/.425,WEST,5),z=clamp((pz-358)/.425,N,S)
  if(sim.pin&&Math.hypot(sim.pin.x-x,sim.pin.z-z)<45)sim.pin=null
+ else if(inCountry(x)){let b=null;for(const r of roads)for(const p of r.p){const d=Math.hypot(p[0]-x,p[1]-z);if(!b||d<b.d)b={d,x:p[0],z:p[1]}}sim.pin={x:b.x,z:b.z,name:'SEI ARRIVATO'}}
  else{const gx=Math.round(x/D)*D,gz=Math.round(z/D)*D;sim.pin=Math.abs(x-gx)<Math.abs(z-gz)?{x:gx+4,z,name:'SEI ARRIVATO'}:{x,z:gz+4,name:'SEI ARRIVATO'}}
  sound.effect('click');atlas()
 })

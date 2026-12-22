@@ -7,6 +7,7 @@ import {interact,places} from '../src/town.js'
 import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
 import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
+import {roads,along,roadAt,rails,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
 let bad=0;const ok=(n,c,x='')=>{console.log(c?'ok ':'NO ',n,x);if(!c)bad++}
 {let q=20261222;Math.random=()=>(q=q*48271%2147483647)/2147483647}
@@ -125,4 +126,33 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  const h=mk();h.hp=20;h.traffic=[];for(let k=0;k<120*30;k++)h.step(1/120,{});ok('la salute da sola risale solo a metà',h.hp===50,h.hp)
  let a=0,b=0,e=0;for(let k=0;k<60000;k++){a+=spinSlot(100).win;b+=spinRoulette(100,'rosso').win;const g=deal(100);while(!g.over)playHand(g,handValue(g.me)<17);e+=g.win}
  ok('il banco vince di poco',[a,b,e].every(v=>v/60000>80&&v/60000<100),[a,b,e].map(v=>(v/60000).toFixed(1)).join(' '))}
+// ---- campagna fuori città ----
+{const sampl=(r,g=9)=>Array.from({length:Math.floor(r.len/g)},(_,i)=>along(r,i*g)),ROADS=roads.map(r=>sampl(r))
+ const hit=ROADS.flat().filter(p=>near(p.x,p.z,3,'car').some(o=>contact({x:p.x,z:p.z,a:p.a,...{hw:PLAYER.hw,hl:PLAYER.hl}},o)));ok('strade di campagna libere',!hit.length,hit.length+' '+JSON.stringify(hit[0]||''))
+ // ogni luogo si raggiunge col navigatore da due punti della città, su strada
+ let off=0,mx=0;for(const [x,z] of [[-1230,150],[-1600,-250],[-1560,82],[-1200,-610],[-1000,-60]])for(const [a,b] of [[5,48],[-372,-620],[-744,372]])for(const q of [route(a,b,x,z),route(x,z,a,b)]){mx=Math.max(mx,length(q));for(const p of q.slice(1,-1))if(p[0]<-890&&!(roadAt(p[0],p[1])?.d<6))off++}
+ ok('navigatore fuori città',!off&&mx<5000&&mx>800,off+' punti fuori strada, max '+mx.toFixed(0)+' m')
+ // pilota automatico: segue il navigatore dalla città al belvedere, al borgo e ritorno, senza uscire di strada
+ const drive=(from,to,T=240)=>{const d=mk();d.traffic=[];Object.assign(d,from);d.v=0;d.hp=100;let t=0,crash=0;const fx=d.fx;d.fx=k=>{if(k==='crash')crash++}
+  for(;t<T*120&&Math.hypot(d.x-to[0],d.z-to[1])>14;t++){if(t%24===0)d.rt=route(d.x,d.z,...to);const q=d.rt.find((p,k)=>k&&Math.hypot(p[0]-d.x,p[1]-d.z)>9&&Math.cos(Math.atan2(p[0]-d.x,d.z-p[1])-d.a)>-.3)||to,e=Math.atan2(q[0]-d.x,d.z-q[1])-d.a,w=Math.atan2(Math.sin(e),Math.cos(e));d.fuel=100;d.step(1/120,{gas:d.v<(Math.abs(w)>.25?9:19),brake:d.v>22,steer:Math.max(-1,Math.min(1,w*3))})}
+  return {t:t/120,d,crash,done:t<T*120}}
+ for(const [n,f,to] of [['belvedere',{x:-740,z:3,a:-Math.PI/2},[-1590,-252]],['borgo',(()=>{const p=roads[4],q=along(p,p.len/2),w=route(q.x,q.z,-1230,150),h=Math.atan2(w[2][0]-q.x,q.z-w[2][1]);return {x:q.x,z:q.z,a:h}})(),[-1230,150]],['ritorno in città',{x:-1230,z:150,a:1.5},[-740,3]]]){const r=drive(f,to);ok('in auto: '+n,r.done,r.t.toFixed(0)+' s, urti '+r.crash+' fine '+r.d.x.toFixed(0)+','+r.d.z.toFixed(0))}
+ // limiti: lago, fine del mondo, guardrail, muretto tra i varchi
+ const push=(x,z,a,v=35)=>{const d=mk();d.traffic=[];Object.assign(d,{x,z,a,v});d.fx=()=>{};for(let i=0;i<600;i++){d.hp=100;d.step(1/120,{gas:true})}return d}
+ let bad=[];for(let a=0;a<6.28;a+=.4){const d=push(LAKE.x+Math.sin(a+Math.PI)*170,LAKE.z-Math.cos(a+Math.PI)*170,a);if(Math.hypot(d.x-LAKE.x,d.z-LAKE.z)<LAKE.r-8)bad.push('lago')}
+ for(const [x,z,a] of [[WEST+60,0,-Math.PI/2],[-1300,TOP+60,0],[-1300,BOTTOM-60,Math.PI]]){const d=push(x,z,a);if(d.x<WEST-1||d.z<TOP-1||d.z>BOTTOM+1)bad.push('bordo '+d.x.toFixed()+','+d.z.toFixed())}
+ {const d=push(-866,190,-Math.PI/2);if(d.x<-884)bad.push('muretto')}
+ {let through=0;for(const [x,z,a] of rails.filter((_,i)=>i%13===0)){for(const s of [1,-1]){const c=Math.cos(a),n=Math.sin(a),d=mk();d.traffic=[];d.fx=()=>{};Object.assign(d,{x:x-c*s*3.2,z:z-n*s*3.2,a:Math.atan2(c*s,-n*s),v:24});if(near(d.x,d.z,2.5,'car').length)continue;for(let i=0;i<50;i++){d.hp=100;d.step(1/120,{gas:true})}const side=(d.x-x)*c*s+(d.z-z)*n*s,along=Math.abs(-(d.x-x)*n+(d.z-z)*c);if(side>.5&&along<2.6)through++}}if(through)bad.push('guardrail '+through)}
+ ok('lago, bordi e guardrail fermano',!bad.length,bad.join('; '))
+ // salita e discesa
+ {const p=roads[4],q=along(p,p.len*.35),up=along(p,p.len*.35+20).y>q.y,run=a=>{const d=mk();d.traffic=[];d.fx=()=>{};Object.assign(d,{x:q.x,z:q.z,a,v:0});for(let i=0;i<150;i++)d.step(1/120,{gas:true});return d.v},A=run(q.a+(up?0:Math.PI)),B=run(q.a+(up?Math.PI:0));ok('in salita si va più piano',A<B-.5&&A>4,A.toFixed(1)+' '+B.toFixed(1))}
+ // traffico di campagna: gira senza ammucchiarsi e senza lasciare la corsia
+ {const d=mk();const c=d.traffic.filter(t=>t.path);d.x=-1300;d.z=150;d.parked={x:-1300,z:150,a:0};d.z=158;let lost=0,over=0;for(let i=0;i<120*90;i++){d.hp=100;d.step(1/120,{})}
+  for(const t of c){const r=roadAt(t.x,t.z);if(!r||r.d>4.5)lost++;for(const o of c)if(o.id>t.id&&contact({x:t.x,z:t.z,a:t.a,hw:t.hw,hl:t.hl},{x:o.x,z:o.z,a:o.a,hw:o.hw,hl:o.hl}))over++}
+  ok('traffico di campagna',c.length===34&&!lost&&!over,'fuori '+lost+' sovrapposte '+over)}
+ // la polizia arriva anche in collina, solo se c'è un reato
+ {const d=mk();d.traffic=[];const q=along(roads[4],600);Object.assign(d,{x:q.x,z:q.z,a:q.a,v:0});d.fx=()=>{};for(let i=0;i<120*20;i++)d.step(1/120,{});const calm=d.stars;let best=999;for(let i=0;i<120*40;i++){d.hp=100;d.arrest=0;d.stars=3;d.cool=20;d.step(1/120,{});for(const c of d.cops)if(c.active)best=Math.min(best,Math.hypot(c.x-d.x,c.z-d.z))}ok('polizia in collina',!calm&&best<18,'calma '+calm+', distanza minima '+best.toFixed(1))}
+ // gli abitanti restano nel borgo
+ {const d=new Drive(()=>{});d.traffic=[];d.fx=()=>{};d.x=-1230;d.z=157;d.parked={x:-1230,z:150,a:0};for(let i=0;i<120*30;i++){d.hp=100;d.step(1/120,{})}const out=d.peds.filter(p=>!(p.x>VILLAGE.x0-2&&p.x<VILLAGE.x1+2&&Math.abs(p.z-VILLAGE.z)<30)&&!p.down);ok('abitanti del borgo',!out.length,out.map(p=>p.x.toFixed()+','+p.z.toFixed()).join(' '))}
+}
 console.log(bad?'FALLITI '+bad:'TUTTO OK')

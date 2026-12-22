@@ -1,8 +1,31 @@
-// Navigatore: percorso più corto sulla griglia di strade.
+// Navigatore: percorso più corto sulla griglia di strade e, fuori città, sulle strade di campagna.
+import {countryRoute,inCountry,EXITS} from './hills.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D
 const near=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v/D)*D))
 /** punti da seguire da (x,z) a (tx,tz), compresi partenza e arrivo */
 export function route(x,z,tx,tz){
+ const a=inCountry(x),b=inCountry(tx)
+ if(!a&&!b)return streets(x,z,tx,tz)
+ if(a&&b)return [[x,z],...bends(countryRoute(x,z,tx,tz).pts),[tx,tz]]
+ // si passa dal varco che rende il giro più corto
+ let best=null
+ for(const e of EXITS){
+  const c=a?countryRoute(x,z,-880,e):countryRoute(-880,e,tx,tz),s=a?streets(XL,e,tx,tz):streets(x,z,XL,e),l=c.len+length(s)
+  if(!best||l<best.l)best={l,c,s}
+ }
+ return a?[[x,z],...bends(best.c.pts),...best.s]:[...best.s,...bends(best.c.pts),[tx,tz]]
+}
+/** toglie i punti superflui lasciando gli angoli netti degli incroci */
+function bends(p){
+ const o=[];let k=0
+ p.forEach((q,i)=>{
+  const a=p[i-1],b=p[i+1];let sharp=!a||!b
+  if(!sharp){const ux=q[0]-a[0],uz=q[1]-a[1],vx=b[0]-q[0],vz=b[1]-q[1];sharp=Math.abs(ux*vz-uz*vx)>.4*Math.hypot(ux,uz)*Math.hypot(vx,vz)}
+  if(sharp||++k>2){o.push(q);k=0}
+ })
+ return o
+}
+function streets(x,z,tx,tz){
  const ax=near(x,XL,0),az=near(z,N,S),bx=near(tx,XL,0),bz=near(tz,N,S)
  const av=Math.abs(x-ax)<=Math.abs(z-az),bv=Math.abs(tx-bx)<=Math.abs(tz-bz)
  let mid

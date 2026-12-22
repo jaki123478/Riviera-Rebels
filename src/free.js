@@ -4,16 +4,22 @@ import {near as solids,ray} from './solid.js'
 import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
 import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
+import {roads,along,roadAt,open,shore,hill,inCountry,VILLAGE} from './hills.js'
+import {route} from './gps.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
-export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D]]
+export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D],[-1290,-20],[-1600,-260],[-1230,150],[-1560,82],[-1200,-610],[-1935,160]]
 export function allowed(x,z){
+ if(x<XL-11)return open(x,z,1)
  return x>=XL-11&&x<=11&&z>=N-11&&z<=S+11&&
   (Math.abs(x-Math.round(x/D)*D)<=11||Math.abs(z-Math.round(z/D)*D)<=11)
 }
 export function trafficPos(t){
  const {axis,lane,off,sign,s}=t
+ if(t.path){const p=along(t.path,s),a=p.a+(sign>0?0:Math.PI);return {x:p.x+Math.cos(a)*off,z:p.z+Math.sin(a)*off,a}}
  return axis?{x:s,z:lane+sign*off,a:sign*Math.PI/2}:{x:lane+sign*off,z:s,a:sign>0?0:Math.PI}
 }
+/** posizione lungo la corsia di un'auto del traffico che si trova in (x,z) */
+const where=(t,x=t.x,z=t.z)=>{if(!t.path)return t.axis?x:z;const r=roadAt(x,z);return r&&roads[r.road]===t.path?r.s:t.s}
 export class Drive{
  constructor(sound){
   this.fx=sound;this.x=5;this.z=48;this.a=0;this.v=0;this.vx=0;this.turn=0
@@ -31,6 +37,11 @@ export class Drive{
     const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m
     this.traffic.push(Object.assign(t,trafficPos(t)))
    }
+  }
+  // auto che girano sulla provinciale e sulla via del lago, fuori città
+  for(let n=0;n<34;n++){
+   const path=roads[0],sign=n%2?1:-1,t={path,sign,s:path.len*n/34,off:2.85,v:15+n*7%6,throttle:1,style:n%4,id:this.traffic.length}
+   t.kind=(t.id*5+3)%FLEET.length;const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m;this.traffic.push(Object.assign(t,trafficPos(t)))
   }
   // 16 distinct civilian pedestrians patrolling nearby sidewalks & promenade
   this.peds=Array.from({length:16},(_,i)=>({
@@ -254,10 +265,14 @@ export class Drive{
  }
  updatePeds(dt,horn){
   const nearX=clamp(Math.round(this.x/D)*D,XL,0),nearZ=clamp(Math.round(this.z/D)*D,N,S)
+  // fuori città i passanti sono gli abitanti del borgo
+  const rural=this.x<XL-70
   for(const p of this.peds){
    const i=p.id
-   if(!p.placed||Math.hypot(p.x-this.x,p.z-this.z)>108){
-    if(p.axis){
+   if(!p.placed||rural!==!!p.rural||!rural&&Math.hypot(p.x-this.x,p.z-this.z)>108){
+    p.rural=rural;p.lo=p.hi=p.goal=null
+    if(rural){p.axis=1;p.lo=VILLAGE.x0+8;p.hi=VILLAGE.x1-8;p.x=p.lo+(i+.5)*(p.hi-p.lo)/16;p.z=VILLAGE.z+(i%2?1:-1)*(9.4+i%3)}
+    else if(p.axis=i%4===3?1:0){
      p.z=nearZ+(i%2?12.8:-12.8)
      p.x=clamp(this.x+(i-8)*11,XL-8,8)
     }else{
@@ -311,7 +326,7 @@ export class Drive{
    }
    // Camminata con una logica: ogni passante ha una meta sul marciapiede (negozio, incrocio, fermata),
    // ci va con passo suo, si ferma un po' (vetrine, telefono, attesa alle strisce) e poi sceglie la meta successiva
-   const lo=p.axis?XL-8:N-8,hi=p.axis?8:S+8,pos=p.axis?p.x:p.z
+   const lo=p.lo??(p.axis?XL-8:N-8),hi=p.hi??(p.axis?8:S+8),pos=p.axis?p.x:p.z
    if(p.goal==null){p.goal=clamp(pos+(Math.random()<.5?-1:1)*(20+Math.random()*60),lo,hi);p.pause=0;p.pace=p.speed*(.8+Math.random()*.4)}
    if(p.scared>0){p.goal=clamp(pos+p.dir*30,lo,hi);p.pause=0}
    let spd=0
@@ -367,7 +382,7 @@ export class Drive{
    const c=this.cops[i]
    if(i>=wantedUnits){c.active=false;continue}
    const dist=Math.hypot(c.x-this.x,c.z-this.z)
-   if(!c.active||dist>230){
+   if(!c.active||dist>(inCountry(this.x)?340:230)){
     // Spawn on a nearby road corridor ahead or behind player out of immediate camera clip
     const nearX=clamp(Math.round(this.x/D)*D,XL,0),nearZ=clamp(Math.round(this.z/D)*D,N,S)
     const ahead=this.stars>=5&&i===wantedUnits-1
@@ -377,6 +392,8 @@ export class Drive{
     }else{
      c.z=nearZ+(i%4===1?3.5:-3.5);c.x=clamp(this.x+off,XL,0)
     }
+    // in campagna arrivano dalla strada più vicina
+    if(inCountry(this.x)){const r=roadAt(this.x,this.z)||{road:0,s:0,...this.lastRoad},q=along(roads[r.road],r.s+off*1.3);c.x=q.x;c.z=q.z;if(Math.hypot(c.x-this.x,c.z-this.z)<45){const e=along(roads[0],roads[0].len*(i+.5)/6);c.x=e.x;c.z=e.z}}
     if(!allowed(c.x,c.z)){c.x=nearX;c.z=nearZ}
     c.a=Math.atan2(this.x-c.x,c.z-this.z)
     c.v=18;c.active=true;c.fast=i>=2||this.stars>=4
@@ -384,7 +401,8 @@ export class Drive{
    }
    const d=Math.hypot(c.x-this.x,c.z-this.z)
    if(d<minD)minD=d
-   const sameCorridor=Math.abs(c.x-this.x)<15||Math.abs(c.z-this.z)<15
+   const rural=inCountry(this.x)||inCountry(c.x)
+   const sameCorridor=rural?d<72:Math.abs(c.x-this.x)<15||Math.abs(c.z-this.z)<15
    // se hai cambiato auto lontano dai loro occhi non ti riconoscono, a meno di passargli accanto
    const known=this.parked||!this.hotCar||this.hotCar===this.plate
    if(known?d<36||(sameCorridor&&d<76+this.stars*6):d<9)seen=true
@@ -396,7 +414,13 @@ export class Drive{
     c.block=false
     // Pick intermediate intersection waypoint if not in same street corridor
     let tx=this.x,tz=this.z
-    if(!sameCorridor){
+    if(rural){
+     // fuori città segue la strada, come farebbe un navigatore
+     if(d>26){
+      if(!(c.routeT>this.time)){c.routeT=this.time+.35;c.route=route(c.x,c.z,this.x,this.z)}
+      const q=c.route.find((p,k)=>k&&Math.hypot(p[0]-c.x,p[1]-c.z)>11&&Math.cos(Math.atan2(p[0]-c.x,c.z-p[1])-c.a)>-.6)||c.route.at(-1);tx=q[0];tz=q[1]
+     }
+    }else if(!sameCorridor){
      const gx=clamp(Math.round(c.x/D)*D,XL,0),gz=clamp(Math.round(c.z/D)*D,N,S)
      if(Math.abs(c.x-gx)>9){tx=gx;tz=c.z}
      else if(Math.abs(c.z-gz)>9){tx=c.x;tz=gz}
@@ -421,6 +445,7 @@ export class Drive{
     const nx=c.x+Math.sin(c.a)*c.v*dt,nz=c.z-Math.cos(c.a)*c.v*dt
     if(allowed(nx,c.z))c.x=nx;else c.a+=dt*4*(c.id%2?1:-1)
     if(allowed(c.x,nz))c.z=nz;else c.a-=dt*4*(c.id%2?1:-1)
+    if(inCountry(c.x))shore(c,2.5)
    }
  // contro un palo o un muro sbatte davvero; se resta incastrata fa retromarcia
    if(c.back>0){c.back-=dt;c.v=mix(c.v,-6,1-Math.exp(-dt*5));c.x+=Math.sin(c.a)*c.v*dt;c.z-=Math.cos(c.a)*c.v*dt}
@@ -515,8 +540,16 @@ export class Drive{
    if(o.you){this.v=lon;this.vx=clamp(lat,-14,14);this.spin=clamp(o.w,-3.2,3.2)}
    else if(o.cop){r.v=lon;r.kx=k*lat;r.kz=s*lat;r.kw=clamp(o.w,-3,3)}
    else if(r.free){r.free.vx=o.vx;r.free.vz=o.vz;r.free.w=o.w;r.free.rest=0}
-   else{r.s=r.axis?o.x:o.z;Object.assign(r,trafficPos(r))}
+   else{r.s=where(r,o.x,o.z);Object.assign(r,trafficPos(r))}
   }
+ }
+ /** Pendenza e fondo in campagna: in salita si perde velocità, sull'erba si frena e si tiene meno */
+ terrain(dt,gas){
+  const s=Math.sin(this.a)*1.4,k=-Math.cos(this.a)*1.4,g=(hill(this.x+s,this.z+k)-hill(this.x-s,this.z-k))/2.8,r=roadAt(this.x,this.z)
+  if(Math.abs(this.v)>.6||gas)this.v-=(clamp(g,-.5,.5)*7.4+Math.sign(g)*Math.max(0,Math.abs(g)-.42)*34)*dt
+  this.offroad=!r||r.d>7.6
+  if(r)this.lastRoad=r
+  if(this.offroad)this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),(2.2+this.v**2*.011)*dt)
  }
  step(dt,input){
   this.time+=dt;this.ttl-=dt;this.lock=Math.max(0,this.lock-dt);this.shock=Math.max(0,this.shock-dt)
@@ -552,6 +585,7 @@ export class Drive{
   if(was>15&&this.fuel<=15)this.tell('RISERVA · CERCA UN BENZINAIO',3)
   if(was>0&&this.fuel===0)this.tell('BENZINA FINITA · VAI PIANO FINO AL BENZINAIO',3.5)
   this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),(drag+(this.drift?7:0))*dt)
+  if(!this.parked&&this.x<XL-18)this.terrain(dt,gas)
   this.a+=this.turn*clamp(this.v*.16,-1.2,Math.max(.79,2.1-Math.abs(this.v)*.027))*(this.drift?1.5:1)*dt*(this.spec?.turn||1)*(1-wet*.14)
   this.vx=mix(this.vx,this.drift?-this.turn*this.v*.39:-this.turn*this.v*.09*wet,1-Math.exp(-dt*5))
   this.a+=(this.spin||0)*dt;this.spin=(this.spin||0)*Math.exp(-dt*3.2)
@@ -560,6 +594,7 @@ export class Drive{
    b.x+=b.vx*dt;b.z+=b.vz*dt
    const hit=this.ram(b)
    this.x=b.x;this.z=b.z
+   if(inCountry(this.x)&&shore(this,2.4)){if(Math.abs(this.v)>6)this.fx('crash');this.v*=Math.exp(-dt*9)}
    if(b.touched){
     this.v=b.vx*sn-b.vz*cs;this.vx=clamp(b.vx*cs+b.vz*sn,-14,14);this.spin=clamp(b.w,-3.2,3.2)
     this.wear(hit)
@@ -575,7 +610,7 @@ export class Drive{
   if(this.parked)seen.push({x:this.x,z:this.z,hl:.5,hw:.5})
   if(this.spare)seen.push({x:this.spare.x,z:this.spare.z,...PLAYER})
   for(const t of this.traffic){
-   const dir=t.axis?t.sign:-t.sign,lo=t.axis?XL:N,hi=t.axis?0:S
+   const dir=t.path||t.axis?t.sign:-t.sign,lo=t.path?0:t.axis?XL:N,hi=t.path?t.path.len:t.axis?0:S
    // auto rubata: torna nel traffico lontano, dopo un po'
    if(t.gone>0){t.gone-=dt;if(t.gone>0||Math.hypot(t.x-this.x,t.z-this.z)<150)t.gone=Math.max(t.gone,.5);t.x=t.z=5000;if(t.gone<=.5){const s0=t.s;t.s=dir>0?lo-9:hi+9;const q=trafficPos(t);if(Math.hypot(q.x-this.x,q.z-this.z)>150){t.gone=0;Object.assign(t,q)}else t.s=s0}continue}
    const active=near.includes(t)
@@ -588,7 +623,7 @@ export class Drive{
      this.ram(b);if(b.touched){t.x=b.x;t.z=b.z;t.free.vx=b.vx;t.free.vz=b.vz;t.free.w=b.w}
      t.free.rest=still?(t.free.rest||0)+dt:0
      if(t.free.rest>3.5){
-      const s=(t.axis?t.x:t.z)+dir*7,lane=trafficPos({...t,s})
+      const s=where(t)+dir*7,lane=trafficPos({...t,s})
       if(!seen.some(o=>o!==t&&Math.hypot(o.x-lane.x,o.z-lane.z)<6)){t.s=s;t.free.from={x:t.x,z:t.z,a:t.a};t.free.k=0;t.free.vx=t.free.vz=t.free.w=0}
       else t.free.rest=1.5
      }
@@ -599,23 +634,23 @@ export class Drive{
     continue
    }
    const toStop=mod(-dir*t.s,D)
-   const red=cycle!==t.axis&&toStop>=15&&toStop<32
+   const red=!t.path&&cycle!==t.axis&&toStop>=15&&toStop<32
    let next=red?clamp((toStop-15)/16,0,1):1
    if(active)for(const o of seen){
     if(o===t)continue
-    const ahead=(t.axis?o.x-t.x:o.z-t.z)*dir,lat=Math.abs(t.axis?o.z-t.z:o.x-t.x)
+    const dx=o.x-t.x,dz=o.z-t.z,ahead=t.path?dx*Math.sin(t.a)-dz*Math.cos(t.a):(t.axis?dx:dz)*dir,lat=Math.abs(t.path?dx*Math.cos(t.a)+dz*Math.sin(t.a):t.axis?dz:dx)
     if(ahead<=0||ahead>26||lat>t.hw+o.hw+.35)continue
     next=Math.min(next,clamp((ahead-t.hl-Math.max(o.hl,o.hw)-1.8)/13,0,1))
    }
    t.throttle=mix(t.throttle,next,1-Math.exp(-dt*(next<t.throttle?9:2.2)))
    if(next===0&&t.throttle<.04)t.throttle=0
    t.s+=t.v*dir*dt*t.throttle
-   if(t.s>hi+9||t.s<lo-9)t.s=dir>0?lo-9:hi+9
+   if(t.path)t.s=mod(t.s,hi);else if(t.s>hi+9||t.s<lo-9)t.s=dir>0?lo-9:hi+9
    Object.assign(t,trafficPos(t))
   }
   this.crashes(near,cops)
   if(this.parked){
-   walking(this,dt,input);this.keepOut(this)
+   walking(this,dt,input);this.keepOut(this);if(inCountry(this.x))shore(this,.6)
    // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
    this.bruise=Math.max(0,(this.bruise||0)-dt)
    if(this.jump<1.1){

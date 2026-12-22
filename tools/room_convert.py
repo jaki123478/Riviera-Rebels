@@ -23,7 +23,7 @@ for spec in a[2:]:
     if ROT:c.data.transform(Matrix.Rotation(math.radians(ROT),4,'Z'))
     P=np.array([v.co for v in c.data.vertices]);lo,hi=P.min(0),P.max(0);k=H/(hi[2]-lo[2]) if H else 1
     c.data.transform(Matrix.Scale(k,4)@Matrix.Translation((-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2])))
-    t=sum(len(p.vertices)-2 for p in c.data.polygons);LIM=7000
+    t=sum(len(p.vertices)-2 for p in c.data.polygons);LIM=int(os.environ.get('LIM',7000))
     if t>LIM:
         m=c.modifiers.new('d','DECIMATE');m.ratio=LIM/t;bpy.ops.object.modifier_apply(modifier='d')
     for i in list(bpy.data.images):

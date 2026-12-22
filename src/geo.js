@@ -1,9 +1,7 @@
 ﻿import * as T from 'three'
 export const V=(...p)=>new T.Vector3(...p)
 export const TAU=Math.PI*2
-export function seeded(seed){
- return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-}
+export {seeded} from './rnd.js'
 const colors=new Map()
 function rgb(c){
  if(c.isColor)return c

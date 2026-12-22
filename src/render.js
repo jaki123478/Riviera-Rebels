@@ -171,7 +171,7 @@ export function engine(canvas){
  const ao=new GTAOPass(scene,camera,1,1);ao.output=GTAOPass.OUTPUT.Default;ao.updateGtaoMaterial({radius:.6,distanceFallOff:1,thickness:1});ao.blendIntensity=.85
  // fumo, spruzzi e bagliori non devono fare ombra: altrimenti compaiono come rettangoli neri
  const aoHide=ao._overrideVisibility.bind(ao)
- ao._overrideVisibility=()=>{aoHide();scene.traverse(o=>{if(o.visible&&(o.isSprite||(o.isMesh&&o.material.transparent&&o.material.depthWrite===false&&!o.children.length))){o.visible=false;ao._visibilityCache.push(o)}})}
+ ao._overrideVisibility=()=>{aoHide();scene.traverse(o=>{if(o.visible&&(o.isSprite||o.userData.noAO||(o.isMesh&&o.material.transparent&&o.material.depthWrite===false&&!o.children.length))){o.visible=false;ao._visibilityCache.push(o)}})}
  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.35,.4,1.0) // solo fari, lampeggianti e stop
  composer.addPass(new RenderPass(scene,camera));composer.addPass(ao);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new SMAAPass())
  const draw=(world,view)=>{composer.render();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
@@ -221,7 +221,7 @@ export function engine(canvas){
  let fumeT=0
  function fume(x,y,z,color,fire,size,life,vx=0,vy=1.4,vz=0,o=.5){
   const f=fumes.find(f=>f.life<=0);if(!f)return
-  f.life=f.max=life;f.size=size;f.o=o;f.v.set(vx,vy,vz);f.s.position.set(x,y,z);f.s.material.color.setHex(color);f.s.material.blending=fire?T.AdditiveBlending:T.NormalBlending;f.s.visible=true
+  f.life=f.max=life;f.size=size;f.o=o;f.v.set(vx,vy,vz);f.s.position.set(x,y+ground(x,z),z);f.s.material.color.setHex(color);f.s.material.blending=fire?T.AdditiveBlending:T.NormalBlending;f.s.visible=true
  }
  function wrecks(sim,dt){
   const c=sim.parked||sim,hp=sim.carHp??100;fumeT-=dt
@@ -253,17 +253,19 @@ export function engine(canvas){
   const tex=texture(512,128,c=>{c.fillStyle='#d8282f';c.fillRect(0,0,512,128);c.fillStyle='#fff';c.font='900 76px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('BENZINA',256,68)});tex.colorSpace=T.SRGBColorSpace
   const signMat=new T.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.9,side:T.DoubleSide})
   for(const s of stations){
-   const g=new T.Group();g.position.set(s.sx+s.dir*8.6,0,s.z);g.rotation.y=s.dir>0?0:Math.PI;fuelGroup.add(g)
+   const g=new T.Group();g.position.set(s.sx+s.dir*8.6,ground(s.x,s.z),s.z);g.rotation.y=s.dir>0?0:Math.PI;fuelGroup.add(g)
    const add=(geo,mat,x,y,z,shadow=true)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;g.add(m);return m}
    add(new T.BoxGeometry(7,.5,13),white,0,5.4,0);add(new T.BoxGeometry(6.6,.04,12.4),glow,0,5.13,0,false)
    for(const z of [-5,5])add(new T.BoxGeometry(.4,5.2,.4),white,2.2,2.6,z)
    for(const z of [-2.4,2.4]){add(new T.BoxGeometry(.8,1.7,1),red,1.2,.85,z);add(new T.BoxGeometry(.04,.36,.6),dark,.79,1.3,z,false)}
    add(new T.BoxGeometry(.22,5.6,.22),white,2.6,2.8,8.4);add(new T.PlaneGeometry(3,.75),signMat,2.6,5.9,8.4,false)
   }}
- let warm=false,ride=0,nose=0,aimCam=0
+ let warm=false,ride=0,nose=0,lean=0,aimCam=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
- const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);return [(f+b)/2,Math.atan2(f-b,2.7)]}
- const seat=(root,x,z,a)=>{const [y,p]=slope(x,z,a);root.position.set(x,.012+y,z);root.rotation.set(p,-a,0,'YXZ')}
+ const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
+  // in campagna l'auto si inclina anche di lato
+  const c=Math.cos(a)*.8,n=Math.sin(a)*.8;return [(f+b)/2,Math.atan2(f-b,2.7),Math.atan2(ground(x+c,z+n)-ground(x-c,z-n),1.6)]}
+ const seat=(root,x,z,a)=>{const [y,p,r]=slope(x,z,a);root.position.set(x,.012+y,z);root.rotation.set(p,-a,r,'YXZ')}
  // il controllo errori degli shader ferma il gioco ad ogni nuovo materiale
  renderer.debug.checkShaderErrors=false
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
@@ -290,7 +292,7 @@ export function engine(canvas){
 
  // luce calda del negozio in cui ti trovi (una sola, sempre presente: niente ricompilazioni)
  const shopLight=new T.PointLight(0xffe2c0,0,17,1.3);scene.add(shopLight)
- const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,60,.42,.5,1.6);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
+ const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,85,.46,.6,1.4);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
  // auto rubate: stesso modello e colore che avevano nel traffico
  const rides=new Map(),look=(kind,id,k)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length]).root
  function rideCar(r){
@@ -325,7 +327,7 @@ export function engine(canvas){
   if(area!==track){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
-   change=track?course(scenery,track):city(scenery)
+   change=track?course(scenery,track):city(scenery,renderer)
    road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=buffer.texture
    trafficCars.clear()
@@ -345,7 +347,7 @@ export function engine(canvas){
  function skid(on){
   if(!on||!player||area){lastMark[0]=lastMark[1]=null;return}
   ;[-1,1].forEach((side,k)=>{
-   const w=V(side*.8,.018,1.3).applyQuaternion(player.root.quaternion).add(player.root.position);w.y=.018
+   const w=V(side*.8,.018,1.3).applyQuaternion(player.root.quaternion).add(player.root.position);w.y=ground(w.x,w.z)+.03
    const prev=lastMark[k];if(prev&&prev.distanceTo(w)<.12)return
    const dir=prev?Math.atan2(w.x-prev.x,w.z-prev.z):-player.root.rotation.y
    if(prev&&prev.distanceTo(w)>2){lastMark[k]=w;return}
@@ -425,7 +427,7 @@ export function engine(canvas){
   }else{
    const p=area?area.sample(sim.s,sim.x):{x:sim.x,z:sim.z,a:sim.a,y:0,pitch:0}
    pos=V(p.x,p.y+.008,p.z);pitch=p.pitch
-   if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a);ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);pos.y+=ride;pitch=nose}
+   if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a);ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);lean+=(s[2]-lean)*Math.min(1,dt*12);if(Math.abs(s[0]-ride)>2)ride=s[0];pos.y+=ride;pitch=nose}
    angle=p.a+(area?turn*(drift?.31:.067):0)
    const fixed=settings.calm
    let target=p.a+(area?delta(area.sample(sim.s+9).a,p.a)*.37:0)
@@ -441,6 +443,7 @@ export function engine(canvas){
    if(!area&&!hood){
     const lx=cam.x-pos.x,lz=cam.z-pos.z,l=Math.hypot(lx,lz)||1,free=ray(pos.x,pos.z,lx/l,lz/l,l+.5,false,'car')-.5
     if(free<l){cam.lerpVectors(pos.clone().setY(pos.y+1.2),cam,Math.max(.12,free/l));cam.y=Math.max(cam.y,pos.y+1.9)}
+    if(cam.x<-880)cam.y=Math.max(cam.y,ground(cam.x,cam.z)+.9)
    }
    cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake
    fov=(hood?66:49)+(fixed?0:Math.abs(v)*.095+(boost?5:0))+Math.max(0,1.2-ratio)*30
@@ -471,7 +474,7 @@ export function engine(canvas){
    if(sim.peds){
     walkers.forEach((w,i)=>{
      const p=sim.peds[i]
-     if(!p||p.x<-790){w.root.visible=false;return}
+     if(!p){w.root.visible=false;return}
      w.style.fall=p.down>1?1:0
      w.root.visible=true
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
@@ -496,7 +499,7 @@ export function engine(canvas){
      m.style.gun=sim.stars>3?(i%2?'mp5':'pompa'):'nove';m.style.fall=o.down>0?1:0;m.style.armed=1;m.style.aim=o.down>0||o.walk?0:1;m.style.recoil=Math.max(0,o.fire/.07)
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
      const f=flashes[i];f.visible=o.fire>0
-     if(f.visible&&!m.muzzle(f.position))f.position.set(o.x+Math.sin(o.a)*.7,1.35,o.z-Math.cos(o.a)*.7)
+     if(f.visible&&!m.muzzle(f.position))f.position.set(o.x+Math.sin(o.a)*.7,ground(o.x,o.z)+1.35,o.z-Math.cos(o.a)*.7)
     })
     // personaggi della storia: chi ti dà il lavoro e gli uomini di Conti
     for(const m of castUsed)m.root.visible=false
@@ -506,31 +509,31 @@ export function engine(canvas){
      castUsed.push(m);m.root.visible=true;m.style.gun=o.gun||'nove';m.style.fall=o.down>0?1:0;m.style.hands=o.hands&&!(o.down>0)?1:0
      m.style.armed=o.foe?1:0;m.style.aim=o.foe&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
-     const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;if(!m.muzzle(f.position))f.position.set(o.x,1.35,o.z)}
+     const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;if(!m.muzzle(f.position))f.position.set(o.x,ground(o.x,o.z)+1.35,o.z)}
     })
     wrecks(sim,dt)
     const arr=tracerGeo.attributes.position.array;let k=0
-    for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,s.y,s.z,s.tx,1.1,s.tz],k);k+=6}
+    for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,ground(s.x,s.z)+s.y,s.z,s.tx,ground(s.tx,s.tz)+1.1,s.tz],k);k+=6}
     arr.fill(0,k);tracerGeo.attributes.position.needsUpdate=true;tracerGeo.setDrawRange(0,k/3)
    }
    if(sim.helis){
     heliMeshes.forEach((m,i)=>{
      const h=sim.helis[i]
      m.root.visible=!!h?.active
-     if(m.root.visible)m.update(time+i,h.x,h.y,h.z,-h.a,h.tx,h.tz)
+     if(m.root.visible)m.update(time+i,h.x,h.y+ground(sim.x,sim.z),h.z,-h.a,h.tx,h.tz)
     })
    }
   }
 
   const room=business.visible&&sim?.inside>=0?places[sim.inside]:lit
   shopLight.intensity=room?room.room?15+34*cityGlow.value:17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=room?.room?24:17
-  {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,2.5,b.z)}}
+  {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,ground(b.x,b.z)+2.5,b.z)}}
   if(room)shopLight.position.set((room.x0+room.x1)/2,3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
   beacon.visible=!!target&&!(sim.goal&&sim.parked&&target.dist<30)
-  if(target){beacon.position.set(target.x,3,target.z);beacon.lookAt(cam)}
+  if(target){beacon.position.set(target.x,ground(target.x,target.z)+3,target.z);beacon.lookAt(cam)}
 
-  player?.lights?.(!!settings.lights)
+  player?.lights?.(!!settings.lights||!!sim&&sim.x<-880&&cityGlow.value>.55) // fuori città, col buio, si accendono da soli
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
   const da=sim?.doorAnim,tr=v=>T.MathUtils.smoothstep(v,0,1);let doorOn=false,open=0
   if(da&&!da.done){
@@ -590,15 +593,16 @@ export function engine(canvas){
     cx=clamp(cx,inRoom.x0+.32,inRoom.x1-.32)
     cz=clamp(cz,inRoom.z0+.35,inRoom.z1-.35)
    }
-   cam.set(cx,gy+clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH),cz)
+   const cg=cx<-880?ground(cx,cz)+.45:-9
+   cam.set(cx,Math.max(cg,gy+clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH)),cz)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
-   {const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1]}
+   {const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1];lean=s[2]}
    pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=inRoom?60:56
   }
 
-  player.root.position.copy(pos);player.root.rotation.set(pitch,-angle,0,'YXZ')
+  player.root.position.copy(pos);player.root.rotation.set(pitch,-angle,show||area?0:lean,'YXZ')
   if(inside){
    player.root.updateMatrixWorld(true)
    cam=V(-.37,1.06,.18).applyMatrix4(player.root.matrixWorld)
@@ -622,7 +626,7 @@ export function engine(canvas){
      if(o.car)network.remove(o.car)
      o.paint=peer.paint;o.car=brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
     }
-    o.car.visible=true;o.car.position.set(peer.X,.015,peer.Z);o.car.rotation.y=-peer.A
+    o.car.visible=true;seat(o.car,peer.X,peer.Z,peer.A)
     o.actor.root.visible=!!peer.foot
     if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,peer.jump,dt,false)
    }
@@ -665,8 +669,10 @@ export function engine(canvas){
   camera.position.copy(cam);camera.lookAt(aim)
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
   updateSky(camera,time,pos,view==='drive'?dt:0,!area,(sim?.inside??-1)>=0);if(sim)sim.rain=area?0:weather.rain
-  scenery.userData.cull(camera)
-  const reflect=!area&&cfgReflect&&quality>.75&&(sim?.inside??-1)<0
+  // fuori città non ci sono lampioni: i fari illuminano davvero la strada
+ for(const l of beams)l.intensity=player.on?(pos.x<-880?420:60):0
+ scenery.userData.cull(camera);if(!area)scenery.userData.land?.(camera,time)
+  const reflect=!area&&cfgReflect&&pos.x>-890&&quality>.75&&(sim?.inside??-1)<0
   road.material.userData.strength.value=reflect?.88:0
   if(reflect){
    road.visible=false

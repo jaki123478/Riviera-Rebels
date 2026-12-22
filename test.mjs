@@ -39,7 +39,7 @@ for(const [id,job] of jobs.entries()){
  }
  assert(!s.job)
 }
-assert.equal(town.jobs,3)
+assert.equal(town.jobs,jobs.length)
 assert(transaction(town,'property',3))
 const before=town.credits
 progress(s,91,town,()=>{})

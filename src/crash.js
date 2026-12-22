@@ -24,7 +24,7 @@ export function contact(A,B){
  }
  const p=[...corners(A).filter(c=>inside(B,...c)),...corners(B).filter(c=>inside(A,...c))]
  // niente spigoli dentro: contro un ostacolo fisso conta il suo punto più vicino all'auto
- if(!p.length&&B.m>1e8)p.push([clamp(A.x,B.x-B.hw,B.x+B.hw),clamp(A.z,B.z-B.hl,B.z+B.hl)])
+ if(!p.length&&B.m>1e8){const f=clamp(-dx*b[0][0]-dz*b[0][1],-B.hl,B.hl),s=clamp(-dx*b[1][0]-dz*b[1][1],-B.hw,B.hw);p.push([B.x+b[0][0]*f+b[1][0]*s,B.z+b[0][1]*f+b[1][1]*s])}
  best.px=p.length?p.reduce((s,c)=>s+c[0],0)/p.length:(A.x+B.x)/2
  best.pz=p.length?p.reduce((s,c)=>s+c[1],0)/p.length:(A.z+B.z)/2
  return best

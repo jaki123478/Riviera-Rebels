@@ -130,7 +130,8 @@ export function atmosphere(scene,renderer){
  }
 }
 
-export function roadMaterial(){
+/** puddles=false: pozzanghere solo quando piove */
+export function roadMaterial(puddles=true){
  const rand=seeded(88)
  const tex=texture(512,512,c=>{
    const d=c.createImageData(512,512)
@@ -148,6 +149,7 @@ export function roadMaterial(){
  // Asfalto fotoscansionato Poly Haven (CC0): colore, normal map e ruvidità reali
  const mat=new T.MeshStandardMaterial({color:0xb8b4b0,roughness:1,metalness:0,map:photo(asphaltUrl,true,'color'),normalMap:photo(asphaltN,false,'normal'),roughnessMap:photo(asphaltR,false,'roughness'),normalScale:new T.Vector2(1.4,1.4),side:T.DoubleSide})
  mat.userData.noise=tex
+ mat.customProgramCacheKey=()=>'strada'+puddles
  mat.userData.mirror={value:null}
  mat.userData.strength={value:0}
  mat.onBeforeCompile=shader=>{
@@ -156,7 +158,7 @@ export function roadMaterial(){
    shader.uniforms.strength=mat.userData.strength;shader.uniforms.dusk=duskGlow;shader.uniforms.rainy=rainy
    const wetFn='float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}float wetAt(vec2 p){float n=vn(p*.045)*.6+vn(p*.13)*.3+vn(p*.5)*.1;return smoothstep(.52,.62,n);}\n'
    shader.fragmentShader='varying vec3 wp; uniform mat4 projectionMatrix; uniform sampler2D mirror; uniform float strength; uniform float dusk; uniform float rainy;\n'+wetFn+shader.fragmentShader
-    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat wet=max(wetAt(wp.xz),rainy*(.55+.45*wetAt(wp.xz*1.7+9.)));roughnessFactor=mix(roughnessFactor,.08,wet);diffuseColor.rgb*=mix(1.,.55,wet);')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat wet=max(wetAt(wp.xz)*'+(puddles?'1.':'rainy')+',rainy*(.55+.45*wetAt(wp.xz*1.7+9.)));roughnessFactor=mix(roughnessFactor,.08,wet);diffuseColor.rgb*=mix(1.,.55,wet);')
     .replace('#include <opaque_fragment>',`
      vec3 rd=normalize(wp-cameraPosition);
      float n=texture2D(map,wp.xz*.08).g;

@@ -3,6 +3,7 @@
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
+import {countrySolids,hill,EXITS,GAP} from './hills.js'
 const parks=new Map(),CELL=16
 let grid=null
 const box=(x,z,hw,hl,only)=>({x,z,hw,hl,a:0,m:1e9,vx:0,vz:0,w:0,only,thin:Math.min(hw,hl)<.3&&Math.max(hw,hl)<.6})
@@ -38,7 +39,9 @@ function list(){
   }
  }
  // ringhiere tutto intorno
- for(const x of [XL-17.74,17.74])o.push(box(x,(S+N)/2,3,(S-N)/2+24))
+ o.push(box(17.74,(S+N)/2,3,(S-N)/2+24))
+ // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
+ for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
  for(const z of [N-17.74,S+17.74])o.push(box(XL/2,z,-XL/2+24,3))
  for(const [i,p] of places.entries()){
   if(p.room){for(const q of roomSolids(p)){const b=box(q.x,q.z,q.hw,q.hl,'foot');b.thin=!!q.low;o.push(b)}continue}
@@ -56,7 +59,7 @@ function list(){
 }
 function build(){
  grid=new Map()
- for(const o of list())for(let i=Math.floor((o.x-o.hw)/CELL);i<=Math.floor((o.x+o.hw)/CELL);i++)for(let j=Math.floor((o.z-o.hl)/CELL);j<=Math.floor((o.z+o.hl)/CELL);j++){
+ for(const o of list())for(let w=o.ex??o.hw,l=o.ez??o.hl,i=Math.floor((o.x-w)/CELL);i<=Math.floor((o.x+w)/CELL);i++)for(let j=Math.floor((o.z-l)/CELL);j<=Math.floor((o.z+l)/CELL);j++){
   const k=i*4096+j;grid.get(k)?.push(o)??grid.set(k,[o])
  }
 }
@@ -65,14 +68,14 @@ export function near(x,z,r,who){
  if(!grid)build()
  const out=[]
  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
-  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&Math.abs(o.x-x)<o.hw+r&&Math.abs(o.z-z)<o.hl+r&&!out.includes(o))out.push(o)
+  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
  return out
 }
 /** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali */
 export function ray(x,z,fx,fz,max,thin=true,who='foot'){
  let best=max
  for(const o of near(x+fx*max/2,z+fz*max/2,max/2+1,who)){
-  if(!thin&&o.thin)continue
+  if(o.a||!thin&&o.thin)continue
   let a=0,b=best,ok=true
   for(const [p,d,c,h] of [[x,fx,o.x,o.hw],[z,fz,o.z,o.hl]]){
    if(Math.abs(d)<1e-6){if(Math.abs(p-c)>h)ok=false;continue}
@@ -85,6 +88,7 @@ export function ray(x,z,fx,fz,max,thin=true,who='foot'){
 const grass=(x,z)=>parks.has((Math.floor(x/D)*D+D/2)+','+(Math.floor(z/D)*D+D/2))
 /** altezza del suolo: strada 0, marciapiede, parco; il cordolo è una piccola rampa */
 export function ground(x,z){
+ if(x<XL-11.8&&(x<XL-18||EXITS.some(e=>Math.abs(z-e)<GAP)))return hill(x,z)
  if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215
  const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28
  const e=Math.min(Math.abs(x-Math.round(x/D)*D),Math.abs(z-Math.round(z/D)*D))

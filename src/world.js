@@ -3,7 +3,9 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
-import {park as openPark,taken,carve,roomsIn} from './solid.js'
+import {country} from './country.js'
+import {EXITS,GAP} from './hills.js'
+import {park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
 const amber=0xffac57,black=0x211c32,cream=0xffe6bc,teal=0x4ffffc
 function palmGeometry(){
@@ -121,7 +123,7 @@ function skyline(group,r){
  }
  group.add(side.make())
 }
-export function city(group){
+export function city(group,renderer){
  const r=seeded(1327),b=new Batch(),f=new Batch(),trees=[],lights=[new Batch(),new Batch()]
  const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
  const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
@@ -193,13 +195,13 @@ export function city(group){
      }
    }
  }
- for(const x of [XL-15,15]){
-   b.box(x,-1.62,(S+N)/2,6,3.67,S-N+36,0x7d7670)
-   b.box(x,1,(S+N)/2,.28,.16,S-N+36,black)
- }
+ b.box(15,-1.62,(S+N)/2,6,3.67,S-N+36,0x7d7670);b.box(15,1,(S+N)/2,.28,.16,S-N+36,black)
+ // lato ovest: muretto interrotto dalle tre strade che escono dalla città
+ const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
+ {let z=N-18;for(const e of [...EXITS,null]){const q=e==null?S+18:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,black);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,0xc69387);b.box(XL-15,.6,e+GAP,.6,1.2,.6,0xc69387)}z=e+GAP}}
  // parapetti anche sugli altri tre lati: la città finisce contro qualcosa di vero
  for(const z of [N-15,S+15]){b.box(XL/2,1,z,-XL+30,.16,.28,black);for(let x=XL-15;x<=15;x+=3)b.box(x,.66,z,.2,.9,.2,0xc69387)}
- for(let z=N-15;z<=S+15;z+=3)b.box(XL-15,.66,z,.2,.9,.2,0xc69387)
+ for(let z=N-15;z<=S+15;z+=3)if(!gate(z))b.box(XL-15,.66,z,.2,.9,.2,0xc69387)
  for(const z of [N-15,S+15])b.box(XL/2,-1.4,z,-XL+26,3.23,6,0x7d7670)
  for(let z=N-13;z<S+16;z+=6){
    b.box(15,.66,z,.52,1.12,.52,0xc69387)
@@ -224,11 +226,12 @@ export function city(group){
    coin.add(stamp.make())
    const beam=new T.Mesh(new T.CylinderGeometry(.13,.5,34,8),new T.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.23,depthWrite:false}))
    beam.position.y=19;coin.add(beam)
-   coin.position.set(x,2,z);group.add(coin);coins.push(coin)
+   coin.userData.y=ground(x,z);coin.position.set(x,2,z);group.add(coin);coins.push(coin)
  }
+ group.userData.land=country(group,renderer)
  return (time,collected)=>{
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
-   coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=2+Math.sin(time*3+i)*.18})
+   coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})
  }
 }
 

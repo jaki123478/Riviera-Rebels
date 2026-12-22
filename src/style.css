@@ -164,7 +164,7 @@ body.showroom .buttons .pick{font-size:1.28em}
 @media(max-width:820px){body.showroom .panel{width:90vw;top:auto;bottom:2vh;transform:none;background:#0a0a23c9}}
 @media(max-width:670px){#events{top:calc(12vh + 41px);font-size:12px}#stats{flex-wrap:wrap;max-width:92vw}}
 body[data-view=map] #shade{background:#08091ac9}
-.atlas{left:50%;transform:translate(-50%,-50%);width:min(90vw,29em)}
+.atlas{left:50%;transform:translate(-50%,-50%);width:min(94vw,44em)}
 .atlas h2{font-size:clamp(23px,5vh,68px)}
 #atlas{display:block;max-height:58vh;max-width:95%;margin:1vh auto}
 .atlas .choice{font-size:1.28em}
@@ -260,7 +260,7 @@ body[data-input=kb] #touch,body[data-input=pad] #touch{display:none!important}
 #passed{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:100vw;padding:22px 0;text-align:center;background:linear-gradient(90deg,#0000,#000b 25% 75%,#0000);font:italic 900 58px Cond,sans-serif;color:#ffd23e;text-transform:uppercase}#passed small{display:block;color:#fff;font-size:21px}
 body.dead canvas#game,body.dead #view{filter:grayscale(1) contrast(1.1)}#passed.bad{color:#ff4b3e}
 @media(max-height:560px){#task{top:calc(4.2vh + 54px);font-size:12px}}
-.atlas #atlas,#atlas{height:58vh!important;width:auto!important;cursor:crosshair}
+.atlas #atlas,#atlas{height:auto!important;max-height:58vh;width:auto!important;max-width:100%!important;cursor:crosshair}
 /* rapina in corso */
 #heist{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:300px;text-align:center;font:800 15px Cond,sans-serif;text-transform:uppercase;text-shadow:0 1px 4px #000}
 #heist[hidden]{display:none}#heist i{display:block;height:9px;margin-top:5px;border-radius:5px;background:linear-gradient(90deg,#6dff9a var(--k),#0009 var(--k))}#heist.off{color:#ff6a55}

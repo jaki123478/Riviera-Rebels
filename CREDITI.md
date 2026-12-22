@@ -79,3 +79,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Pizza BigBoss Pancho" di ponomarovmax — https://sketchfab.com/3d-models/29832125251a44939fae1a21a3288f88
   - "Mannequin (1900s): M size" di Aleksei Moskvin — https://sketchfab.com/3d-models/edce03ca9ee8410b8e0485504597389b
   - "Clothes Rack" di sara3dbear — https://sketchfab.com/3d-models/f797e187b19c45e89c87ce8826421f90
+
+## Campagna fuori città
+- Terreno, roccia, muri in pietra, tegole, intonaco (forrest_ground_01, rock_face_03, rustic_stone_wall, clay_roof_tiles_02, yellow_plaster), massi (rock_07, rock_09) e panchina (painted_wooden_bench): Poly Haven, CC0 — https://polyhaven.com
+- Alberi generati con ez-tree di Daniel Greenheck, licenza MIT (testo in `src/vendor/eztree/LICENSE`), comprese le texture di cortecce e foglie — https://github.com/dgreenheck/ez-tree

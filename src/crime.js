@@ -137,7 +137,7 @@ export function steal(s,t){
  const a=t.a,x=t.x,z=t.z,sx=x-Math.cos(a)*(t.hw+.9),sz=z-Math.sin(a)*(t.hw+.9)
  const p=s.peds.reduce((b,q)=>q.down||q.id===s.talk?b:!b||Math.hypot(q.x-s.x,q.z-s.z)>Math.hypot(b.x-s.x,b.z-s.z)?q:b,null)
  if(p)Object.assign(p,{x:sx-Math.cos(a)*1.4,z:sz-Math.sin(a)*1.4,axis:Math.abs(Math.sin(a))>.7?1:0,placed:true,down:2.2,kx:-Math.cos(a)*2.2,kz:-Math.sin(a)*2.2,up:1.2,y:.05,hands:0,robbed:false,goal:null})
- if(p){const c=p.axis?z:x,mid=Math.round(c/124)*124;p.base=mid+(c>mid?12.8:-12.8)}
+ if(p&&!p.rural){const c=p.axis?z:x,mid=Math.round(c/124)*124;p.base=mid+(c>mid?12.8:-12.8)}
  s.ride=rideOf(t);s.spec=s.ride.spec
  t.free=null;t.throttle=1;t.gone=25
  enter(s,x,z,a);s.tell('AUTO RUBATA',1.6);s.accuse(1,'FURTO D\'AUTO')

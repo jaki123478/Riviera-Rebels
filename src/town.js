@@ -1,4 +1,5 @@
-import {allowed} from './free.js'
+import {stops} from './free.js'
+import {open,VIEW,VILLAGE} from './hills.js'
 import {ray} from './solid.js'
 import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
@@ -42,7 +43,7 @@ places.push(...ROOMS.map(r=>placeOf(r,D)))
 export const spotHere=s=>s.parked&&s.inside>=0?spotNear(places[s.inside],s):null
 
 // Benzinai: piazzola sulla corsia esterna con le pompe sul bordo strada (segnati sulla mappa)
-export const stations=[[0,-1,-40],[-D,1,-62],[-3*D,-1,-62],[-5*D,1,62]].map(([sx,dir,z])=>({sx,dir,z,x:sx+dir*7.8}))
+export const stations=[[0,-1,-40],[-D,1,-62],[-3*D,-1,-62],[-5*D,1,62],[-1000,1,-60]].map(([sx,dir,z])=>({sx,dir,z,x:sx+dir*7.8}))
 export function nearStation(s){return s.parked?-1:stations.findIndex(t=>Math.abs(s.x-t.x)<4&&Math.abs(s.z-t.z)<7.5)}
 
 export const pedQuotes=[
@@ -59,13 +60,15 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5
+ return x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5
 }
 
 export const jobs=[
  {name:'Caffè espresso',reward:1150,seconds:65,path:[[-D,-D],[-D-6,-D-31]]},
  {name:'Pezzi di ricambio',reward:1850,seconds:92,path:[[0,-D],[-2*D,-D],[-3*D,-D],[-3*D-6,43]]},
- {name:'Notte al club',reward:2850,seconds:125,path:[[0,-2*D],[-4*D,-2*D],[-6*D,-2*D],[-6*D,153]]}
+ {name:'Notte al club',reward:2850,seconds:125,path:[[0,-2*D],[-4*D,-2*D],[-6*D,-2*D],[-6*D,153]]},
+ {name:'Vino per il borgo',reward:3300,seconds:140,path:[[-7*D,0],[-1000,60],[-1230,VILLAGE.z]]},
+ {name:'Cena al belvedere',reward:4600,seconds:175,path:[[-7*D,0],[-1290,-20],[VIEW.x+16,VIEW.z-16]]}
 ]
 export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0,fit:0,outfit:0,outfits:[0]})
 export const cr=n=>Math.floor(n).toLocaleString('it-IT')+' CR'
@@ -111,7 +114,7 @@ export function transaction(data,what,i){
 export function progress(s,dt,data,store){
  if(data.coins.length!==s.collected.size){
   data.coins=[...s.collected];data.credits+=350;store()
-  s.tell(data.coins.length===12?'CITTÀ COMPLETATA!  +350 CR':'GETTONE  +350 CR')
+  s.tell(data.coins.length===stops.length?'TUTTI I GETTONI!  +350 CR':'GETTONE  +350 CR')
  }
  if(data.shops.length){
   data.income+=dt
