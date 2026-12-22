@@ -5,6 +5,7 @@
 import {PRONTA} from './officine.js'
 import {PLAZAS,CAFE} from './distributori.js'
 import {MONACO,SALONE,STANZA,ESPOSTE,GIOSTRA} from './concessionario.js'
+import {CASINO,STANZA as SANREMO} from './casino.js'
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
 
@@ -179,6 +180,8 @@ ROOMS.push({name:'Monaco Prestige Motors',type:'prestige',sign:'MONACO PRESTIGE'
  people:[[12.2,-7.6,'+','business_male_02',0],[21.6,-14.4,'F','male_adult_14',0],[5.4,9.2,'-','female_adult_14',0],[14.6,4.2,'F','business_male_02',0]],
  spots:[...ESPOSTE.flatMap(([kind,,X,Z,,w])=>{if(w==='fuori')return [];const r=w==='giostra'?GIOSTRA+.7:2.3,n=w==='giostra'?6:4;return [...Array(n)].map((_,i)=>{const a=i/n*Math.PI*2+.4;return {d:12-Z-Math.cos(a)*r,w:-(X+2)-Math.sin(a)*r,act:'legacy',car:kind,label:'Guarda l’auto e compra'}})}),
   {d:21.4,w:.9,act:'legacy',label:'Parla con la consulente · hypercar e supercar'},{d:23.6,w:-15.4,act:'legacy',label:'Configuratore · scegli la tua auto'}]})
+// Casinò Sanremo: palazzo sul lungomare (grafica in sanremo.js e sala.js)
+ROOMS.push({name:'Casinò Sanremo',type:'casino',sign:'CASINO SANREMO',hue:'#ff5a4c',road:CASINO.road,dir:CASINO.dir,z:CASINO.z,...SANREMO,hall:1,clerk:'business_female_01',items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
@@ -257,7 +260,7 @@ export function spinSlot(bet,rnd=Math.random){
  const w=[.36,.28,.2,.11,.05],pick=()=>{let r=rnd(),i=0;while(i<4&&(r-=w[i])>=0)i++;return i}
  const r=[pick(),pick(),pick()],pays=[4,8,18,50,250]
  const k=r[0]===r[1]&&r[1]===r[2]?pays[r[0]]:r.filter(i=>!i).length===2?1.05:0
- return {reels:r.map(i=>REEL[i]),win:Math.round(bet*k)}
+ return {idx:r,reels:r.map(i=>REEL[i]),win:Math.round(bet*k)}
 }
 const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36])
 /** Roulette europea: on = 'rosso' | 'nero' | 'pari' | 'dispari' | 'zero' */

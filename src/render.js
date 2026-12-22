@@ -44,6 +44,8 @@ import {interior} from './cockpit.js'
 import {buildRooms} from './interiors.js'
 import {stationsIn,wayside} from './stazione.js'
 import {monacoIn} from './monaco.js'
+import {sanremoIn} from './sanremo.js'
+import {giocata,rialzo} from './casino.js'
 import {specchio,sopra} from './cantiere.js'
 import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
@@ -335,7 +337,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -646,9 +648,10 @@ export function engine(canvas){
     cx=clamp(cx,inRoom.x0+.32,inRoom.x1-.32)
     cz=clamp(cz,inRoom.z0+.35,inRoom.z1-.35)
    }
-   const cg=cx<-880?ground(cx,cz)+.45:-9
+   const cg=cx<-880||rialzo(cx,cz)!=null?ground(cx,cz)+.45:-9
    cam.set(cx,Math.max(cg,gy+clamp((inRoom?1.52:1.66)+orbitY+(sim.tilt||0),.52,maxH)),cz)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
+   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);avatar.root.visible=false}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}

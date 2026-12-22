@@ -25,6 +25,7 @@ import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
 import {inWash,LOTS,place} from './distributori.js'
 import {WATCHES,alive as aliveWatch,run as runWatches,crono,hasCrono} from './orologi.js'
+import {giocata} from './casino.js'
 import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
@@ -203,6 +204,7 @@ function show(next,focus){
  if(looking){app.center();looking=false}
  if(screen==='store'&&salone()&&next!=='store')app.load(null,prefs.paint,data.chosen)
  document.body.classList.toggle('showroom',next==='store'&&salone())
+ if(next!=='store')giocata.vista=null
  screen=next;document.body.dataset.view=next;hud.hidden=next!=='drive'
  keys.clear();held.clear();document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))
  bar();let html=''
@@ -364,7 +366,7 @@ function useSpot(q){
   const no=liftStart(sim,data,q.move,pose());if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
  case 'store':desk=q.desk||places[shop].type;show('store');break
  case 'legacy':desk='';show('store');break
- default:desk=q.act;show('store')
+ default:desk=q.act;giocata.vista=place?.room?.hall&&(desk==='slot'||desk==='roulette')?giocata.inquadra?.(desk,sim.x,sim.z):null;show('store')
  }
 }
 /** una ripetizione: il tempo giusto fa crescere i muscoli */
@@ -375,12 +377,20 @@ function liftDone(kind){
 }
 function liftStop(){const kind=sim.act.kind;if(!MOVES[kind]){sim.act=null;return}if(liftEnd(sim,data))liftDone(kind)}
 const bodyHtml=()=>{const b=bodyOf(data);return ZONES.map(([k,l])=>'<div class="stat"><span>'+l+'</span><i style="--v:'+b[k]+'%"></i><em>'+Math.round(b[k])+'</em></div>').join('')+'<div class="stat en"><span>Energia</span><i style="--v:'+b.energia+'%"></i><em>'+Math.round(b.energia)+'</em></div>'}
+/** al Casinò Sanremo slot e roulette girano davvero nella sala: il risultato arriva quando si fermano */
+let gira=0
+function attesa(cosa,secondi,fine){
+ const s=sim,dove=shop,q={x:s.x,z:s.z,t:performance.now()/1000,...cosa};if('n' in cosa)giocata.roul=q;else giocata.slot=q
+ luck=new String('n' in cosa?'La pallina gira…':'I rulli girano…');luck.reels=['❔','❔','❔'];sound.effect('click');const d=desk
+ gira=setTimeout(()=>{gira=0;fine();if(sim!==s)return;if(screen==='store'&&desk===d&&shop===dove)show('store','spin');else s.tell(String(luck).toUpperCase(),2.6)},secondi*1000)
+}
 /** una giocata al tavolo aperto */
 function gamble(){
+ if(gira)return
  if(data.credits<bet){luck='Crediti insufficienti.';return}
  data.credits-=bet;let win=0
- if(desk==='slot'){const r=spinSlot(bet);win=r.win;luck=new String(win?'Hai vinto '+cr(win)+'!':'Niente da fare. Riprova.');luck.reels=r.reels}
- else if(desk==='roulette'){const r=spinRoulette(bet,ONS[betOn]);win=r.win;luck='Esce il '+r.n+' '+r.color+'. '+(win?'Hai vinto '+cr(win)+'!':'Vince il banco.')}
+ if(desk==='slot'){const r=spinSlot(bet);win=r.win;const fine=()=>{luck=new String(win?'Hai vinto '+cr(win)+'!':'Niente da fare. Riprova.');luck.reels=r.reels};if(places[shop]?.room?.hall){attesa({idx:r.idx},2.5,()=>{fine();data.credits+=win;sound.effect(win>bet?'cash':'click');save()});save();return}fine()}
+ else if(desk==='roulette'){const r=spinRoulette(bet,ONS[betOn]);win=r.win;const fine=()=>{luck='Esce il '+r.n+' '+r.color+'. '+(win?'Hai vinto '+cr(win)+'!':'Vince il banco.')};if(places[shop]?.room?.hall){attesa({n:r.n},4.2,()=>{fine();data.credits+=win;sound.effect(win>bet?'cash':'click');save()});save();return}fine()}
  else{hand=deal(bet);luck='';if(handValue(hand.me)===21)settle(false);return}
  data.credits+=win;sound.effect(win>bet?'cash':'click');save()
 }
@@ -1153,11 +1163,11 @@ function step(dt){
   dashboard()
  }
  const preview=screen==='store'&&salone()
- const still=screen==='pause'||screen==='map'||screen==='store'&&!preview||screen==='result'||screen==='options'&&origin==='pause'
+ const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista||screen==='result'||screen==='options'&&origin==='pause'
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  if(still)return
- const view=preview?'garage':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
+ const view=preview?'garage':giocata.vista?'drive':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
  if(sim&&!run)sim.bays=data.shops.some(i=>places[i]?.type==='loft')?bays():[]
  {const want=sim?.share&&sim.share.players.length&&!sim.share.leads&&sim.sharedSeason!=null?sim.sharedSeason:prefs.season??'auto';if(season.choice!==want){season.choice=want;season.ready=false}}
  app.render(view==='hero'&&heroNext!=='pause'?'title':view,sim,preview?{...prefs,model:item,paint:tinta(item)}:prefs,prefs.calm&&view!=='drive'?1:time,dt,prefs.cam,cmd.back,drive&&cmd.brake,film)

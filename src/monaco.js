@@ -9,8 +9,7 @@ import {indoorEnv,indoorAll} from './chiuso.js'
 import viewA from './assets/hf/tramonto.jpg'
 import viewB from './assets/hf/lungomare_notte.jpg'
 import {MONACO,SALONE,PORTALE,ESPOSTE,GIOSTRA,PILASTRI,AIUOLE,VASI,contorno} from './concessionario.js'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {yard,std,tex,rb,bx,cy,pl,stretch,tiled,flip,ring,along,fence,smoothLine,pane,polished,specchio,lettering,ribbon,slab,loop,curve,dice,grit,travertine,marble,slate,pavers,walnut,brushed} from './cantiere.js'
+import {still,yard,std,tex,rb,bx,cy,pl,stretch,tiled,flip,ring,along,fence,smoothLine,pane,polished,specchio,lettering,ribbon,slab,loop,curve,dice,grit,travertine,marble,slate,pavers,walnut,brushed} from './cantiere.js'
 /** palme in vaso dentro il salone */
 const TERRAZZA=[[-20.6,7.6],[-15.2,9.6],[-6.4,9.9],[-4.6,8.8],[4.4,9.9],[17.6,8.2],[19.4,4.6]]
 const PIANTE=[[-6.4,9.6],[20.5,2.2],[-23.6,1.6],[4.6,-15.6],[-12.6,-13.4]]
@@ -22,13 +21,6 @@ function sofa(f,I,x,y,z,a){
  const s=Math.sin(a),c=Math.cos(a),P=(m,g,u,v,w,rx=0,t=0)=>f(m,g,x+u*c+w*s,y+v,z-u*s+w*c,a+t,rx)
  P(I.leather,rb(.72,.17,.68,.07),0,.38,.03);P(I.leather,rb(.76,.52,.15,.07),0,.66,-.33,-.16);for(const e of [-1,1]){P(I.leather,rb(.13,.34,.7,.06),e*.41,.47,.01);P(I.leather,rb(.2,.44,.14,.06),e*.34,.6,-.27,-.12,e*.5)}
  P(I.leather,rb(.6,.09,.56,.04),0,.49,.05);P(I.steel,cy(.035,.035,.26,12),0,.17,0);P(I.steel,cy(.3,.32,.025,28),0,.0125,0)
-}
-/** una carrozzeria ferma: tutti i pezzi con lo stesso materiale diventano una mesh sola */
-function still(car,shade){
- const root=car.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map()
- root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.visible)return;const g=new T.BufferGeometry(),a=o.geometry.attributes,n=a.position.count;for(const k of ['position','normal','uv','color']){const s=a[k];if(!s||k==='color'&&!o.material.vertexColors)continue;const z=s.itemSize,F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=s.getComponent(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
-  if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)})
- root.clear();for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;const o=new T.Mesh(g,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;root.add(o)}
 }
 function build(){
  const B=yard(),{put,lit}=B,sheet=brushed(),stoneT=travertine()

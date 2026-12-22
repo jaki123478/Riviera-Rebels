@@ -71,7 +71,7 @@ export function yard(){
  return Y
 }
 /** testo su fondo trasparente per le scritte in rilievo */
-export const lettering=(text,w,h,font,space=0)=>tex(w,h,c=>{c.font=font;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';if(space)c.letterSpacing=space+'px';text.forEach((t,i)=>c.fillText(t,w/2+space/2,h*(i+.5)/text.length+h*.02,w*.98))})
+export const lettering=(text,w,h,font,space=0,fat=0)=>tex(w,h,c=>{c.font=font;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';if(space)c.letterSpacing=space+'px';c.strokeStyle='#fff';c.lineWidth=fat;c.lineJoin='round';text.forEach((t,i)=>{if(fat)c.strokeText(t,w/2+space/2,h*(i+.5)/text.length+h*.02,w*.98)});text.forEach((t,i)=>c.fillText(t,w/2+space/2,h*(i+.5)/text.length+h*.02,w*.98))})
 // ---- pietre, legni e metalli ----
 const memo={},once=(k,f)=>memo[k]??=f()
 /** travertino a corsi: 6 x 3 m */
@@ -100,3 +100,10 @@ export const pavers=()=>once('cotto',()=>tex(512,512,(c,W,H)=>{const r=dice(53);
 export const walnut=(dark=1)=>once('noce'+dark,()=>tex(512,512,(c,W,H)=>{const r=dice(67);for(let i=0;i<8;i++){const k=dark*(.8+r()*.42);c.fillStyle='rgb('+Math.round(86*k)+','+Math.round(52*k)+','+Math.round(31*k)+')';c.fillRect(i*64,0,64,H);for(let n=0;n<34;n++){const x=i*64+r()*64;c.strokeStyle=r()<.6?'rgba(24,11,4,'+(.1+r()*.3)+')':'rgba(196,132,82,'+(.06+r()*.16)+')';c.lineWidth=.5+r()*2;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+r()*9-4,H*.3,x+r()*9-4,H*.7,x+r()*6-3,H);c.stroke()}c.fillStyle='rgba(8,4,2,.8)';c.fillRect(i*64,0,1.6,H)}},1))
 /** metallo spazzolato: righe sottili */
 export const brushed=()=>once('spazzolato',()=>tex(512,256,(c,W,H)=>{c.fillStyle='#b9b9b9';c.fillRect(0,0,W,H);const r=dice(71);for(let i=0;i<1400;i++){c.fillStyle='rgba('+(r()<.5?'0,0,0,':'255,255,255,')+r()*.05+')';c.fillRect(r()*W-60,r()*H,60+r()*400,1)}},1))
+/** una carrozzeria ferma: tutti i pezzi con lo stesso materiale diventano una mesh sola */
+export function still(car,shade){
+ const root=car.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map()
+ root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.visible)return;const g=new T.BufferGeometry(),a=o.geometry.attributes,n=a.position.count;for(const k of ['position','normal','uv','color']){const s=a[k];if(!s||k==='color'&&!o.material.vertexColors)continue;const z=s.itemSize,F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=s.getComponent(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
+  if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)})
+ root.clear();for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;const o=new T.Mesh(g,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;root.add(o)}
+}
