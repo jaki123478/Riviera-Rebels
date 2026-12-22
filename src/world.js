@@ -87,8 +87,8 @@ export function city(group,renderer){
      b.box(u,.114,v,gap,.23,gap,0xa5a29b)
      const fuel=plazaAt(u,v)
      if(fuel){ // stazione di servizio: solo il marciapiede attorno, con i passi carrabili sul davanti
-      const h=(gap-.7)/2,k=44.4,w=(X0,X1,Z0,Z1)=>{const [a,c]=place(fuel,(X0+X1)/2,(Z0+Z1)/2);pave.box(a,.24,c,Z1-Z0,.05,X1-X0,0xb9b1a6)};w(-h,h,-h,-k);w(-h,-k,-k,k);w(k,h,-k,k);let X=-h;for(const [a,c] of [...GATES,[h,h]]){w(X,a,k,h);X=c}
-      for(const [X,Z] of LAMPS){const [a,c]=place(fuel,X,Z),[e,g]=place(fuel,X,Z+(Z>0?-1:1));const p={x:a,z:c,dx:e-a,dz:g-c};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
+      const h=(gap-.7)/2,k=44.4,w=(X0,X1,Z0,Z1)=>{const [a,c]=place(fuel,(X0+X1)/2,(Z0+Z1)/2);pave.box(a,.24,c,Z1-Z0,.05,X1-X0,0xb9b1a6)};w(-h,h,-h,-k);w(-h,-k,-k,k);w(k,h,-k,k);let X=-h;for(const [a,c] of [...(fuel.gates||GATES),[h,h]]){w(X,a,k,h);X=c}
+      for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z),[e,g]=place(fuel,X,Z+(Z>0?-1:1));const p={x:a,z:c,dx:e-a,dz:g-c};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
       r();continue}
      pave.box(u,.24,v,gap-.7,.05,gap-.7,0xb9b1a6)
      const park=r()<.1&&x< -D&&!roomsIn(u,v).length

@@ -24,10 +24,9 @@ function sleeve(rings,mat,seg=26){
 }
 /** orologio comprato in gioielleria: cinturino attorno al polso e cassa vera, con l'ora giusta */
 export function bought(i){
- const g=new T.Group(),o=worn(i),[kind,col]=o.band,strap=new T.MeshStandardMaterial(kind==='m'?{color:col,metalness:1,roughness:.24}:{color:col,roughness:kind==='l'?.55:.7})
- if(kind==='m'){const n=30;for(let k=0;k<n;k++){const t=k/n*Math.PI*2,m=new T.Mesh(new T.BoxGeometry(.0064,.0026,.0205),strap);m.position.set(Math.cos(t)*.0345,Math.sin(t)*.0265,0);m.rotation.z=Math.atan2(Math.sin(t)*.0345,Math.cos(t)*.0265)+Math.PI/2;g.add(m)}}else g.add(sleeve([[-.0105,.0325,.0245],[-.0095,.0345,.0265],[.0095,.0348,.0268],[.0105,.033,.025]],strap))
- const head=new T.Group();head.name='quadrante';o.root.rotation.set(-Math.PI/2,0,-Math.PI/2,'YXZ');o.root.rotation.order='YXZ';o.root.rotation.set(-Math.PI/2,Math.PI/2,0);o.root.position.y=.0055;head.add(o.root);g.add(head)
- g.userData.face=f=>{head.position.set(-Math.sin(f)*.0325,Math.cos(f)*.0245,0);head.rotation.z=f};g.userData.face(0);return g
+ const g=new T.Group(),o=worn(i)
+ const head=new T.Group();head.name='quadrante';head.position.y=.0245;o.root.rotation.set(-Math.PI/2,0,-Math.PI/2,'YXZ');o.root.rotation.order='YXZ';o.root.rotation.set(-Math.PI/2,Math.PI/2,0);o.root.position.y=.004;head.add(o.root);g.add(head)
+ g.userData.face=f=>{head.position.set(-Math.sin(f)*.0245,Math.cos(f)*.0245,0);head.rotation.z=f};return g
 }
 function watch(){
  const g=new T.Group(),steel=new T.MeshStandardMaterial({color:0xc4c8cc,metalness:1,roughness:.22}),strap=new T.MeshStandardMaterial({color:0x17120f,roughness:.62})
@@ -84,16 +83,18 @@ export function hands(hub,turn,O){
   {const N=['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],dirs=O.thumb||[[.55,-.62,-.3],[.86,-.5,-.12],[.95,-.2,-.24]];let p=world(N[0])
    dirs.forEach(([u,v,w],i)=>{const d=V().addScaledVector(t,u).addScaledVector(r,v).addScaledVector(n,w).normalize();put(N[i],p,turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i]));p=p.clone().addScaledVector(d,L(N[i],N[i+1]));if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))})}
   // avambraccio con manica, orologio al polso sinistro
-  const arm=new T.Group();hub.add(arm);const fore=sleeve([[-.014,.0225,.0165],[.0,.0268,.019],[.03,.029,.0205],[.08,.0345,.0265],[.15,.0415,.034],[.3,.046,.041]],bare),cuff=sleeve([[.062,.034,.0265],[.057,.0385,.0305],[.061,.0412,.0335],[.078,.0425,.0348],[.086,.0412,.0338],[.093,.0425,.0352],[.16,.05,.0445],[.34,.064,.058]],cloth);arm.add(fore,cuff)
+  const arm=new T.Group();hub.add(arm);const fore=sleeve([[-.014,.0225,.0165],[.0,.0268,.0205],[.012,.0276,.0232],[.05,.0278,.0236],[.08,.0345,.0265],[.15,.0415,.034],[.3,.046,.041]],bare),cuff=sleeve([[.062,.034,.0265],[.057,.0385,.0305],[.061,.0412,.0335],[.078,.0425,.0348],[.086,.0412,.0338],[.093,.0425,.0352],[.16,.05,.0445],[.34,.064,.058]],cloth);arm.add(fore,cuff)
   if(o<0){const w=watch();w.position.z=.031;arm.add(w)}
   for(const m of [fore,cuff])m.receiveShadow=true
-  sides.push({o,arm,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:arm.children[2]})
+  sides.push({o,arm,cuff,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:arm.children[2]})
  }).catch(e=>console.warn('mani',e))
  const X=V(),Y=V(),Z=V(),M=new T.Matrix4(),w=V(),e=V()
  return {skin,bare,cloth,sides,
   /** gira gli avambracci: dal polso, che segue il volante, al gomito che accompagna */
-  tick(){
+  look:0,tick(){
    for(const s of sides){
+    // la manica sinistra sale quando si guarda l'ora
+    if(s.o<0&&s.cuff){const k=this.look*this.look*(3-2*this.look);s.cuff.position.z=.045*k;s.cuff.scale.set(1+.06*k,1+.06*k,1)}
     w.copy(s.wrist).applyQuaternion(turn.quaternion)
     e.set(s.o*O.elbow[0],O.elbow[1],O.elbow[2]).add(X.copy(w).sub(s.wrist).multiplyScalar(.42))
     Z.copy(e).sub(w).normalize();Y.copy(s.back).applyQuaternion(turn.quaternion);Y.addScaledVector(Z,-Y.dot(Z)).normalize();X.copy(Y).cross(Z);M.makeBasis(X,Y,Z);s.arm.quaternion.setFromRotationMatrix(M);s.arm.position.copy(w)

@@ -26,6 +26,7 @@ import {lamps} from './fari.js'
 import {dissolveAll} from './dissolve.js'
 import {rideMesh,float,wake,policeHeli,barriers} from './rideshop.js'
 import {dent,mend} from './dents.js'
+import {headPool} from './fascio.js'
 import {RIDES as VEHICLES} from './rides.js'
 import {finish} from './finish.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
@@ -213,8 +214,8 @@ export function engine(canvas){
  let shotT=0,fumeT=0,wheelT=0,idleT=0
  function wrecks(sim,dt){
   const c=sim.parked||sim,hp=sim.carHp??100;fumeT-=dt
-  if(hp<45&&fumeT<=0){
-   fumeT=sim.burn>0?.05:hp<25?.1:.17
+  if(hp<38&&fumeT<=0){
+   fumeT=sim.burn>0?.05:hp<25?.1:.3
    const x=c.x+Math.sin(c.a)*1.5+(Math.random()-.5)*.8,z=c.z-Math.cos(c.a)*1.5+(Math.random()-.5)*.8,y=ground(x,z)
    if(sim.burn>0&&Math.random()<.65)fx.puff('fire',x,y+.85,z);else fx.puff(hp<25?'black':'engine',x,y+.95,z,0,.8,0,hp<25?.6:1)
    if(sim.burn>0&&Math.random()<.3)fx.spark(x,y+1,z,(Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2,.9,0,2)
@@ -222,9 +223,9 @@ export function engine(canvas){
   // fumo e fiamme delle auto colpite dagli spari
   if((shotT-=dt)<=0){shotT=.09
    for(const t of [...sim.traffic||[],...sim.cops||[]]){
-    if(!(t.hp<45||t.burn>0||t.burnt)||t.active===false||Math.hypot(t.x-sim.x,t.z-sim.z)>120)continue
+    const life=t.hp??100;if(!(life<45||t.burn>0||t.burnt)||t.active===false||Math.hypot(t.x-sim.x,t.z-sim.z)>120)continue
     const h=(t.hl||2.13)*.66,x=t.x+Math.sin(t.a)*h+(Math.random()-.5)*.8,z=t.z-Math.cos(t.a)*h+(Math.random()-.5)*.8,y=ground(x,z)
-    if(t.burn>0){fx.puff('fire',x,y+.85,z,0,.6,0,.9);if(Math.random()<.5)fx.puff('black',x,y+1.2,z,0,1,0,.7)}else if(Math.random()<(t.burnt?.35:t.hp<15?.9:.5))fx.puff(t.hp<15?'black':'engine',x,y+.95,z,0,.8,0,.7)
+    if(t.burn>0){fx.puff('fire',x,y+.85,z,0,.6,0,.9);if(Math.random()<.5)fx.puff('black',x,y+1.2,z,0,1,0,.7)}else if(Math.random()<(t.burnt?.35:life<15?.9:.5))fx.puff(life<15?'black':'engine',x,y+.95,z,0,.8,0,.7)
    }
   }
   for(const m of sim.marks||[]){
@@ -286,11 +287,12 @@ export function engine(canvas){
 
  // luce calda del negozio in cui ti trovi (una sola, sempre presente: niente ricompilazioni)
  const shopLight=new T.PointLight(0xffe2c0,0,17,1.3);scene.add(shopLight)
- const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,85,.46,.6,1.4);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
+ const pool=headPool(scene,ground)
+ const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,85,.34,1,1.25);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
  // auto rubate: stesso modello e colore che avevano nel traffico
- const rides=new Map(),look=(kind,id,k)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length]).root
+ const rides=new Map(),look=(kind,id,k,own)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length],own)
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):{root:look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind)),kind:'street',seat:null,door:null,drive(){}})
+  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):Object.assign(look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind),true),{kind:'street',seat:null,door:null}))
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
@@ -317,9 +319,9 @@ export function engine(canvas){
   if(player)scene.remove(player.root)
   player=ride?rideCar(ride):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
-  for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,0,-14)}
+  for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,.75,-14)}
   if(!player.lights){
-   const car=player;if(!car.type)car.glow=lamps(car.root,'mia'+nextKey)
+   const car=player;if(!car.type)car.glow=lamps(car.root,ride?ride.kind:model?.kind||(model?.body===6?'gt3':'458'))
    player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);player.on=on;if(player.lamps)player.lamps.emissiveIntensity=on?4:0}}
   playerKey=nextKey
   scene.add(player.root)
@@ -367,6 +369,13 @@ export function engine(canvas){
   skid(active&&season.cover<.35)
   const land=player&&player.type!=='boat'&&!(sim&&sim.parked),bike=player?.type==='moto',a=player?-player.root.rotation.y:0,sx=Math.sin(a),sz=-Math.cos(a),cx=Math.cos(a),cz=Math.sin(a)
   if(crash&&player)fx.crash(p.x+sx*2.05+cx*(Math.random()-.5)*1.4,p.y+.5,p.z+sz*2.05+cz*(Math.random()-.5)*1.4,sx,sz)
+  if(sim&&dt>0&&!area){
+   const s=sim.smash;if(s){sim.smash=null;const y=ground(s.x,s.z),n=Math.min(1,s.k/12)
+    if(s.mat==='albero')for(let i=0;i<5+n*9;i++){const q=Math.random()*6.283,r=.4+Math.random()*1.9;fx.puff(season.cover>.35?'powder':'dust',s.x+Math.cos(q)*r,y+(season.cover>.35?3.4:.6)+Math.random()*2.4,s.z+Math.sin(q)*r,Math.cos(q)*.5,-.6,Math.sin(q)*.5,.9,.8)}
+    else if(s.mat==='muro'||s.mat==='ringhiera')for(let i=0;i<2+n*6;i++)fx.puff('chip',s.x,y+.3+Math.random()*.7,s.z,(Math.random()-.5)*3,.6+Math.random(),(Math.random()-.5)*3,1.4+n,.8)
+    if(s.mat!=='legno'&&s.mat!=='albero'&&s.k>3)fx.crash(s.x,y+.55,s.z,-sx,-sz,.5+n*1.4)}
+   if(sim.grind>0)for(let i=0;i<3;i++)fx.spark(sim.grindAt.x,ground(sim.grindAt.x,sim.grindAt.z)+.4+Math.random()*.35,sim.grindAt.z,sx*v*.5+(Math.random()-.5)*4,.6+Math.random()*2.6,sz*v*.5+(Math.random()-.5)*4,.22+Math.random()*.3)
+  }
   if(!land||!sim||dt<=0)return
   const fast=Math.abs(v),wet=area?0:soaked.value,snow=area?0:season.cover,dirt=sim.offroad&&!area&&p.x<-880
   const kind=active?(snow>.35?'powder':wet>.4?'spray':dirt?'dust':'tyre'):fast>7?(dirt&&snow<.35?'dust':snow>.35?null:wet>.35?'spray':null):null
@@ -382,7 +391,7 @@ export function engine(canvas){
    }
   }else wheelT=0
   // al minimo, col freddo, dallo scarico esce vapore
-  if(fast<4&&!area&&(season.now===3||cityGlow.value>.9)&&(idleT-=dt)<0){idleT=.13;const x=p.x-sx*(bike?1:2.25)+cx*.3,z=p.z-sz*(bike?1:2.25)+cz*.3;fx.puff('vapor',x,ground(x,z)+.32,z,-sx*.8,.1,-sz*.8)}
+  if(fast<4&&!area&&(season.now===3||cityGlow.value>.9)&&(idleT-=dt)<0){idleT=.13;const x=p.x-sx*(bike?1:2.25)+cx*.3,z=p.z-sz*(bike?1:2.25)+cz*.3;fx.puff('vapor',x,ground(x,z)+.32,z,-sx*.8,.1,-sz*.8,.7,.45)}
  }
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
@@ -493,7 +502,7 @@ export function engine(canvas){
      if(!m.root.visible)return
      seat(m.root,c.x,c.z,c.a,c.v)
      m.flash(time+i*.3,c.v,c.turn,dt,(sim.officers||[]).some(o=>o.car===i&&o.active))
-     char(m.root,c.burnt)
+     char(m.root,c.burnt);(m.glow??=lamps(m.root,'pol_giulietta')).set({head:c.burnt||c.broken?0:cityGlow.value>.35?.9:.35,tail:!c.burnt&&!c.broken&&cityGlow.value>.35?1:0,brake:!c.burnt&&!c.broken&&(c.v<(m.lastV??0)-.03||Math.abs(c.v)<.3)});m.lastV=mix(m.lastV??c.v,c.v,Math.min(1,dt*8))
      // a bordo si vede chi non è ancora sceso
      m.crew.forEach((p,j)=>{const o=sim.officers?.[i*2+j];p.visible=!!o&&!o.active&&!o.lost;if(p.visible)p.userData.fill()})
     })
@@ -546,7 +555,7 @@ export function engine(canvas){
   if(target){beacon.position.set(target.x,ground(target.x,target.z)+3,target.z);beacon.lookAt(cam)}
 
   // aloni sui fanali veri e proiettori davanti al paraurti: la luce non finisce più sul cofano
-  if(player?.glow){player.glow.set({head:player.on?1:0,tail:player.on?1:0,brake:!foot&&!show&&!!brake});const f=player.glow.at?.f;if(f&&beams[0].userData.on!==player){beams[0].userData.on=player;beams.forEach((b,i)=>{b.position.set((i?1:-1)*f[0],f[1],f[2]-.12);b.target.position.set((i?1:-1)*.4,0,f[2]-12)})}}else beams[0].userData.on=null
+  if(player?.glow){player.glow.set({head:player.on?1:0,tail:player.on?1:0,brake:!foot&&!show&&!!brake});const f=player.glow.at?.f;if(f&&beams[0].userData.on!==player){beams[0].userData.on=player;beams.forEach((b,i)=>{b.position.set((i?1:-1)*f[0],f[1],f[2]-.12);b.target.position.set((i?1:-1)*1.2,.95,f[2]-12)})}}else beams[0].userData.on=null
   player?.lights?.(!!settings.lights||!!sim&&sim.x<-880&&cityGlow.value>.55) // fuori città, col buio, si accendono da soli
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
   const da=sim?.doorAnim,tr=v=>T.MathUtils.smoothstep(v,0,1);let doorOn=false,open=0
@@ -603,8 +612,8 @@ export function engine(canvas){
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
   pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!player.kind||!!player.seat||!!player.rider)
   pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&player.kind!=='acqua'?1:0;pilotIn.style.tuta=pilotIn.style.astride&&player.kind==='m1000'?1:0;pilotIn.style.grip=player.grip;pilotIn.style.peg=player.peg;
-  if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
-  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
+  if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.tuck=0;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
+  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;pilotIn.style.seat=player.seat?.[0]??(player.gt3?.36:.4);pilotIn.root.scale.setScalar(player.seat?.[1]??1);pilotIn.pose(-.37,.25,0,0,0,dt)}
   // il partner seduto accanto a te, o dietro in moto
   {const m=sim?.mate,on=!!m?.riding&&pilotIn.root.visible;let k=on?m.skin:null
    for(const n in mates)mates[n].root.visible=n===k
@@ -710,7 +719,7 @@ export function engine(canvas){
    for(const m of trafficCars.values()){if(!m.visible&&m.userData.dented)mend(m);m.visible=false}
    // una sola auto nuova per fotogramma: niente scatti quando si entra in città
    let made=0
-   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);dissolveAll(m,298,46);m.visible=true;seat(m,t.x,t.z,t.a);const who=m.userData.seat;who.rotation.x=t.ko?-.5:0;char(m,t.burnt);who.visible=!t.burnt&&Math.hypot(t.x-camera.position.x,t.z-camera.position.z)<60;if(who.visible)who.userData.fill()
+   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);dissolveAll(m,298,46);m.visible=true;seat(m,t.x,t.z,t.a);m.userData.roll(t.free?t.free.vx*Math.sin(t.a)-t.free.vz*Math.cos(t.a):t.ko?0:t.v*t.throttle,dt);const who=m.userData.seat;who.rotation.x=t.ko?-.5:0;char(m,t.burnt);who.visible=!t.burnt&&Math.hypot(t.x-camera.position.x,t.z-camera.position.z)<60;if(who.visible)who.userData.fill()
     const dark=cityGlow.value>.35&&!t.ko&&!t.burnt?1:0;m.userData.lamps.set({head:dark*.85,tail:dark,brake:!t.burnt&&!t.ko&&(t.throttle<.92||!!t.free)})}
   }
 
@@ -727,8 +736,9 @@ export function engine(canvas){
   camera.position.copy(cam);camera.lookAt(aim)
   // guarda l'orologio: gli occhi scendono sul polso
   polsoK+=((sim?.polso&&!show&&!area&&(foot||inside)?1:0)-polsoK)*Math.min(1,(dt||.016)*6);if(polsoK<.003)polsoK=0
+  if(player.cabin?.arms)player.cabin.arms.look=foot?0:polsoK
   if(polsoK){let q=null;(foot?avatar.root:player.root).traverse(o=>{if(o.name==='quadrante')q=o})
-   if(q){q.updateWorldMatrix(true,false);const m=q.matrixWorld,P=V(0,0,0).setFromMatrixPosition(m),Y=V(0,0,0).setFromMatrixColumn(m,1).normalize(),U=V(0,0,0).setFromMatrixColumn(m,0).normalize().negate(),k=polsoK*polsoK*(3-2*polsoK),to=P.clone().addScaledVector(Y,foot?.25:.2).addScaledVector(U,-.05),c=polsoCam;c.position.copy(to);c.up.copy(U);c.lookAt(P);camera.position.lerp(to,k);camera.quaternion.slerp(c.quaternion,k)}
+   if(q){q.updateWorldMatrix(true,false);const m=q.matrixWorld,P=V(0,0,0).setFromMatrixPosition(m),Y=V(0,0,0).setFromMatrixColumn(m,1).normalize(),U=V(0,0,0).setFromMatrixColumn(m,0).normalize().negate(),k=polsoK*polsoK*(3-2*polsoK),eye=foot?Y.clone().multiplyScalar(.42).add(V(0,1,0)).normalize():Y,to=P.clone().addScaledVector(eye,foot?.27:.2).addScaledVector(U,-.05),c=polsoCam;c.position.copy(to);c.up.copy(U);c.lookAt(P);camera.position.lerp(to,k);camera.quaternion.slerp(c.quaternion,k)}
    fov=mix(fov,34,polsoK)}
   // linea del mirino: la pallottola va dove guardi, anche in alto e in basso
   if(foot&&sim){const g=sim.gaze??={};g.x=cam.x;g.y=cam.y;g.z=cam.z;const l=cam.distanceTo(aim)||1;g.dx=(aim.x-cam.x)/l;g.dy=(aim.y-cam.y)/l;g.dz=(aim.z-cam.z)/l}
@@ -740,7 +750,10 @@ export function engine(canvas){
   // i pezzi del paesaggio che arrivano dopo prendono anche loro la neve
   if((dressT-=dt||.016)<0){dressT=1.2;dress(scenery)}
   // fuori città non ci sono lampioni: i fari illuminano davvero la strada
- for(const l of beams)l.intensity=player.on?(pos.x<-880?420:60):0
+ for(const l of beams)l.intensity=player.on?(pos.x<-880?150:70):0
+  {const night=cityGlow.value,c=sim?.parked||pos;pool.own(c.x,c.z,c.a??driver.a,(sim?.body?.hl||2.2)-.1,!area&&!show&&player.on&&player.type!=='boat'?.4+night*(pos.x<-880?7:3.4):0)
+   const list=[];if(night>.35&&!area&&!show&&sim)for(const t of [...sim.cops.filter(c=>c.active&&!c.burnt&&!c.broken).map(c=>({x:c.x,z:c.z,a:c.a,l:2.1})),...driver.traffic.filter(t=>!t.ko&&!t.burnt&&t.x>-880&&Math.hypot(t.x-pos.x,t.z-pos.z)<130).sort((p,q)=>Math.hypot(p.x-pos.x,p.z-pos.z)-Math.hypot(q.x-pos.x,q.z-pos.z)).slice(0,12).map(t=>({x:t.x,z:t.z,a:t.a,l:t.hl-.1}))])list.push(t)
+   pool.traffic(list,night>.35?3.4*night:0)}
  scenery.userData.cull(camera,inside&&!!player.cabin);if(!area)scenery.userData.land?.(camera,time)
   scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;ocean.visible=(sim?.inside??-1)<0
   waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)

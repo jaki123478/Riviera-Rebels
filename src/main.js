@@ -5,7 +5,7 @@ import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
 import {audio,stations} from './audio.js'
 import {dialogue} from './talk.js'
-import {key,connected,pad as padInfo} from './tasti.js'
+import {key,pad as padInfo} from './tasti.js'
 import {ARMS,armList,buyArm} from './arms.js'
 import {spread} from './mira.js'
 import {route,length,turn} from './gps.js'
@@ -62,9 +62,13 @@ try{
 const prefs=store.list[store.active]
 let data=prefs.town
 prefs.model=data.chosen
+// la radio parte sempre spenta: la accendi tu
+prefs.radioOn=false;if(prefs.radioOff){prefs.music=prefs.radioOff;delete prefs.radioOff}
 names[0]=prefs.nick||'Pilota 07'
 
 const save=()=>{
+ // benzina, gomme e danni della tua auto restano tra una partita e l'altra
+ try{if(sim&&!run&&!sim.ride&&sim.fuel!=null)data.usura={fuel:Math.round(sim.fuel*10)/10,tyres:Math.round(sim.tyres),hp:Math.round(sim.carHp)}}catch{}
  try{
   store.list[store.active]={...prefs,town:data}
   const rawActive=JSON.stringify(prefs)
@@ -93,13 +97,19 @@ function loadProfile(idx){
  for(const k of Object.keys(prefs))delete prefs[k]
  Object.assign(prefs,defaultPrefs(),next,{town:{...fresh(),...(next.town||{})}})
  data=prefs.town;prefs.model=data.chosen;names[0]=prefs.nick||'Pilota 07'
- sound.sync()
+ prefs.radioOn=false;sound.sync()
  if(app)app.resize(prefs.quality,prefs.shadows,prefs.reflect)
  save()
 }
 
 const sound=audio(prefs);voices(sound.duck)
 sound.radio=t=>{if(screen==="drive")sim?.tell(t,2.4)}
+/** accende o spegne la radio e, se serve, cambia stazione. Spenta vuol dire tutto spento: stazioni, dirette e lettore Spotify */
+function setRadio(on,st=prefs.station||0){
+ prefs.station=st;prefs.radioOn=!!on;if(on&&!(prefs.music>.04))prefs.music=.65
+ sound.sync();const dock=$('#spotifyDock');if(on&&st===3)openSpotifyDock(true);else if(!dock.hidden)openSpotifyDock(false)
+ if(screen==='drive'){bar();sim?.tell(on?'RADIO · '+stations[st]:'RADIO SPENTA',1.8)}
+}
 /** voce tra giocatori: resta spenta finché non la accendi tu */
 const voip=new Voip({signal:(k,d)=>crew?.signal(k,d),me:()=>window.phoneNet.me(),context:()=>{sound.begin();return sound.context||new AudioContext()}})
 let heroNext='title',quitLAN,shop=0,item=0,desk='',stall='',bet=50,hand=null,luck=''
@@ -111,21 +121,21 @@ const districts=[['Lungomare',5,48],['Torri del Sole',-D+5,-D-48],['Borgo Alto',
 let padActive=false,touchActive=isMobile,looking=false,hintUntil=0
 const menuHint=()=>padActive?'<span><kbd>✚</kbd> Scegli</span><span><kbd>'+key(0)+'</kbd> Conferma</span><span><kbd>'+key(1)+'</kbd> Indietro</span>':touchActive?'':'<span><kbd>↑</kbd><kbd>↓</kbd> Scegli</span><span><kbd>INVIO</kbd> Conferma</span>'
 function setInputMode(mode){
- // finché un controller è collegato, via cavo o Bluetooth, a schermo ci sono i suoi tasti anche se tocchi tastiera o mouse
- if(mode==='kb'&&connected())mode='pad'
+ // a schermo ci sono sempre i tasti del controller; quelli della tastiera solo quando la usi davvero (tasto premuto o clic)
  padActive=padInfo.on=mode==='pad'
  touchActive=mode==='touch'
  if(document.body.dataset.input!==mode){
   document.body.dataset.input=mode
   const hint=$('.hintbar')
   if(hint)hint.innerHTML=menuHint()
+  if(screen==='drive'&&sim)bar()
  }
 }
-setInputMode(isMobile?'touch':'kb')
+setInputMode(isMobile?'touch':'pad')
 window.addEventListener('gamepadconnected',e=>{padInfo.id=e.gamepad.id;document.body.dataset.input='';setInputMode('pad');if(screen!=='drive')show(screen);else{bar();hintUntil=(sim?.time||0)+14}padToast('CONTROLLER COLLEGATO · '+e.gamepad.id.slice(0,38)+(e.gamepad.mapping==='standard'?'':' · mappatura non standard'))})
 // Avviso visibile anche nei menu, per capire subito se il browser vede il controller
 function padToast(t){let d=document.getElementById('padToast');if(!d){d=document.createElement('div');d.id='padToast';d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#0b0f1ee6;color:#5ef2e2;font:700 14px Base,sans-serif;padding:9px 16px;border-radius:8px;z-index:99;pointer-events:none';document.body.append(d)}d.textContent=t;d.style.opacity=1;clearTimeout(d.t);d.t=setTimeout(()=>d.style.opacity=0,5000)}
-window.addEventListener('gamepaddisconnected',()=>{if(![...(navigator.getGamepads?.()||[])].some(g=>g&&g.connected))setInputMode(isMobile?'touch':'kb')})
+window.addEventListener('gamepaddisconnected',()=>{if(![...(navigator.getGamepads?.()||[])].some(g=>g&&g.connected))setInputMode(isMobile?'touch':'pad')})
 window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setInputMode('touch');else if(e.pointerType==='mouse'&&padActive)setInputMode('kb')},{passive:true})
 const keys=new Set(),held=new Map()
 const colorNames=['Avorio','Corallo','Laguna','Arancio 07','Viola','Blu 07']
@@ -182,7 +192,7 @@ function openSpotifyDock(showIt=true){
 
 function bar(){
  let s=screen==='title'?nav('film','play','Intro',true)+nav('trailer','play','Trailer',true)+nav('profiles','user',prefs.nick||'Profilo',true)+nav('full','fullscreen','Schermo intero'):''
- if(screen==='drive')s+=(sim?.friends?nav('invite','friends','Invita amici'):'')+nav('radioNext','radio',stations[prefs.station||0])+(!run?nav('map','map',padActive?'Mappa ('+key(8)+')':'Mappa'):'')+nav('camera','cam','Visuale')+nav('full','fullscreen','Schermo intero')+nav('pause','pause','Pausa')
+ if(screen==='drive')s+=(sim?.friends?nav('invite','friends','Invita amici'):'')+nav('radioOnOff','radio',prefs.radioOn?'Spegni radio ('+stations[prefs.station||0]+')':'Accendi radio')+(!run?nav('map','map',padActive?'Mappa ('+key(8)+')':'Mappa'):'')+nav('camera','cam','Visuale')+nav('full','fullscreen','Schermo intero')+nav('pause','pause','Pausa')
  else if(screen==='film')s+=nav('title','close','Salta',true)+nav('full','fullscreen','Schermo intero')
  else if(screen!=='title')s+=nav('spotifyToggle','radio','Spotify')+nav('mute',prefs.mute?'mute':'sound',prefs.mute?'Attiva audio':'Silenzia')+nav('full','fullscreen','Schermo intero')
  actions.innerHTML=s
@@ -232,7 +242,7 @@ function show(next,focus){
   focus=focus||'start'
  }else if(next==='options'){
   html=panel(title('Impostazioni Audio, Radio e 3D','<em>Opzioni</em>')+
-   choice('station','Stazione Radio',stations[prefs.station||0])+
+   choice('radioOnOff','Radio',prefs.radioOn?'Accesa':'Spenta')+choice('station','Stazione Radio',stations[prefs.station||0])+
    choice('music','Volume Radio',Math.round(prefs.music*100)+'%')+
    choice('engineVol','Volume Motore',Math.round((prefs.engineVol??.9)*100)+'%')+
    choice('fx','Effetti e Sirene',Math.round(prefs.fx*100)+'%')+
@@ -378,7 +388,7 @@ function start(track){
  run=track
  sim=track?new Race(track,mode,prefs.level,sound.effect):new Drive(sound.effect)
  sim.spec=models[data.chosen]
- if(!track){sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
+ if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100)}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false;carry=0
  show('drive')
  if(track)sound.effect('tick')
@@ -540,14 +550,10 @@ function action(id,dir=1){
  case 'radioNext':
  case 'station':
   // se è spenta il primo tocco la riaccende sulla stessa stazione
-  if(prefs.radioOff){prefs.music=prefs.radioOff;prefs.radioOff=0}
-  else if(!(prefs.music>.04))prefs.music=.65
-  else prefs.station=mod((prefs.station||0)+dir,stations.length)
-  sound.sync()
-  if(prefs.station===3)openSpotifyDock(true);else if(!$('#spotifyDock').hidden)openSpotifyDock(false)
-  if(screen==='drive'){bar();sim?.tell('RADIO · '+stations[prefs.station])}
-  else show(screen,'station')
+  setRadio(true,prefs.radioOn?mod((prefs.station||0)+dir,stations.length):prefs.station||0)
+  if(screen!=='drive')show(screen,'station')
   break
+ case 'radioOnOff':setRadio(!prefs.radioOn);if(screen!=='drive')show(screen,'radioOnOff');break
  case 'spotifyToggle':
   openSpotifyDock($('#spotifyDock').hidden);break
  case 'closeSpotify':
@@ -721,7 +727,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Enter'||k==='Space')document.activeElement?.click()
  }
 })
-document.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyN'&&screen==='drive'){clearTimeout(nTimer);if(wheelOn())closeWheel(true);else action('radioNext')}})
+document.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyN'&&screen==='drive'){clearTimeout(nTimer);if(wheelOn())closeWheel(true);else action('radioOnOff')}})
 function pause(){
  keys.clear();held.clear()
  if(inRoom()||!$('#spotifyDock').hidden)return
@@ -778,8 +784,6 @@ function pad(dt){
  btn[16]=axis(1)<-.55;btn[17]=axis(1)>.55
  btn[18]=axis(0)<-.55;btn[19]=axis(0)>.55
  const pressed=i=>btn[i]&&!previousPad[i]
- if(!gamepad&&padActive)setInputMode(isMobile?'touch':'kb')
- if(gamepad&&!padActive&&!touchActive)setInputMode('pad')
  if(btn.some(Boolean)||axis(0)||axis(1)||axis(2)||axis(3)){
   setInputMode('pad')
   if(!sound.context)sound.begin()
@@ -810,10 +814,10 @@ function pad(dt){
   if(!run&&sim.parked&&pressed(13))sim.swap(1)
   if(!run&&sim.parked&&pressed(15))sim.reload()
   if(!run&&pressed(12)){openPhone();previousPad=btn;return}
-  // Radio: un colpo di freccia sinistra la accende o cambia stazione; tenendola premuta si apre la ruota (levetta destra, rilascia per confermare)
+  // Radio: un colpo di freccia sinistra la accende o la spegne; tenendola premuta si apre la ruota (levetta destra, rilascia per confermare)
   const holdL=!!gamepad?.buttons[14]?.pressed
   if(holdL&&!wheelOn()){if(!padRadio)padRadio=performance.now();else if(performance.now()-padRadio>260)openWheel()}
-  if(!holdL&&padRadio){if(!wheelOn())action('radioNext');padRadio=0}
+  if(!holdL&&padRadio){if(!wheelOn())action('radioOnOff');padRadio=0}
   if(wheelOn()&&wheelBy==='pad'){const ax=gamepad.axes[2]||0,ay=gamepad.axes[3]||0;if(Math.hypot(ax,ay)>.45)wheelAim(Math.atan2(ay,ax));if(!holdL)closeWheel(true);previousPad=btn;return}
   if(!run&&sim.parked&&(gamepad?.buttons[7]?.value||0)>.5)sim.fire()
   if(!run&&pressed(4))action('open')
@@ -1015,7 +1019,7 @@ function dashboard(){
  const city=!run,dest=city&&sim.next()
  const labels=city?m('Gettoni',sim.collected.size+'<span> / '+stops.length+'</span>')+m('Più vicino',dest?Math.round(dest.dist)+' <span>m</span>':'Fatto'):
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
- $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.tyres<60&&sim.vtype!=='boat'?m('Gomme',Math.ceil(sim.tyres)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
+ $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
  const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
@@ -1032,6 +1036,7 @@ function dashboard(){
  $('#rpm i').style.transform='scaleX('+k+')'
  $('#tank i').style.transform='scaleX('+sim.nitro+')'
  const fuel=(sim.fuel??100)/100,fb=$('#fuel');fb.hidden=!!run;fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
+ {const e=$('#tyre'),k=(sim.tyres??100)/100;e.hidden=!!run||sim.vtype==='boat';e.classList.toggle('low',k<.3);e.querySelector('i').style.transform='scaleX('+k+')';const d=$('#body'),h=(sim.carHp??100)/100;d.hidden=!!run;d.classList.toggle('low',h<.35);d.querySelector('i').style.transform='scaleX('+h+')'}
  const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
  $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
  sim.zone=$('#district').textContent.split(' · ')[0]
@@ -1430,7 +1435,7 @@ function phoneDo(){
   if(['contacts','msgs','bag','bank','taxi','sky','news','cam','social'].includes(a)){phoneView=a;feedSel=0;return phoneDraw()}
   closePhone()
   if(a==='map')action('map')
-  else if(a==='radio')action('radioNext')
+  else if(a==='radio')action('radioOnOff')
   return
  }
  if(phoneView==='body')return phoneBack()
@@ -1536,7 +1541,7 @@ document.addEventListener('keydown',e=>{
 },true)
 // ===== Ruota radio stile GTA =====
 let nDown=0,nTimer=0,wheelBy='pad',wheelPick=-1
-const wheelItems=()=>[...stations.map((s,i)=>({label:s.replace(' / Esterna',''),i})),{label:'RADIO OFF',i:-1}]
+const wheelItems=()=>[...stations.map((s,i)=>({label:s.replace(' / Esterna',''),i})),{label:'SPEGNI RADIO',i:-1}]
 function wheelOn(){return !!document.getElementById('rwheel')?.classList.contains('on')}
 function openWheel(by='pad'){
  if(screen!=='drive')return
@@ -1547,7 +1552,7 @@ function openWheel(by='pad'){
   w.addEventListener('click',()=>closeWheel(true))}
  const it=wheelItems(),n=it.length,R=170
  w.innerHTML='<div class="mid"><b id="rwName"></b><small>'+(by==='pad'?'Levetta destra · rilascia '+key(14):'Mouse · rilascia N')+'</small></div>'+it.map((s,k)=>{const a=k/n*Math.PI*2-Math.PI/2;return '<div class="slot" style="transform:translate('+Math.cos(a)*R+'px,'+Math.sin(a)*R+'px)">'+(s.i===-1?'⏻':s.label.startsWith('Spotify')?'🎧':s.i>=4?'📡':'📻')+'<span>'+s.label+'</span></div>'}).join('')
- const cur=prefs.radioOff?n-1:it.findIndex(s=>s.i===(prefs.station||0))
+ const cur=!prefs.radioOn?n-1:it.findIndex(s=>s.i===(prefs.station||0))
  wheelPick=cur;w.classList.add('on');wheelMark()
 }
 function wheelAim(ang){const n=wheelItems().length;wheelPick=((Math.round((ang+Math.PI/2)/(Math.PI*2)*n)%n)+n)%n;wheelMark()}
@@ -1557,10 +1562,7 @@ function closeWheel(apply){
  w.classList.remove('on')
  if(!apply||wheelPick<0)return
  const s=wheelItems()[wheelPick]
- if(s.i===-1){if(!prefs.radioOff){prefs.radioOff=prefs.music||.6;prefs.music=0}sound.sync();sim?.tell('RADIO OFF',1.5);return}
- if(prefs.radioOff){prefs.music=prefs.radioOff;prefs.radioOff=0}else if(!(prefs.music>.04))prefs.music=.65
- prefs.station=s.i;sound.sync();if(s.i===3)openSpotifyDock(true)
- bar();sim?.tell('RADIO · '+stations[s.i],1.8)
+ if(s.i===-1)setRadio(false);else setRadio(true,s.i)
 }
 // ===== Intro lunga con brano tutto suo (sintetizzato, potente: cassa, basso distorto, synth) e spiegazione del gioco =====
 // Immagini generate con Higgsfield: cartoline dell'intro e primi post di Rivagram
@@ -1583,7 +1585,7 @@ const introCaps=[
  [29,'POLIZIA','Arriva solo per crimini veri: spari, investimenti, rapine. Gli agenti scendono e sparano'],
  [35,'A PIEDI','Scendi dall\'auto, corri, salta, combatti. Salute e ospedale se ti abbattono'],
  [41,'TELEFONO','P, o freccia su col controller: chiama il tuo amico, scatta foto e pubblicale su Rivagram'],
- [47,'RADIO','N, o freccia sinistra col controller: un colpo cambia stazione, tenuto apre la ruota con tutte le radio'],
+ [47,'RADIO','Un colpo di '+key(14,'N')+' la accende e la spegne, tenuto premuto apre la ruota con tutte le stazioni'],
  [53,'CON GLI AMICI','“Gioca con amici”: stessa città, chiamate e social insieme'],
  [58,'PRONTO?','Premi INVIO, o il tasto in basso del controller'],
 ]

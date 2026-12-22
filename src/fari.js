@@ -1,40 +1,77 @@
-// Luci delle auto: trova dove sono davvero i fanali di ogni modello e ci mette un alone morbido.
-// Niente dischi o rettangoli appoggiati sulla carrozzeria: da spente non si vede nulla.
+// Luci delle auto: la superficie vera del fanale si illumina, seguendo la forma della carrozzeria.
+// Le posizioni sono misurate modello per modello: [x, y, mezza larghezza, mezza altezza] davanti e dietro, in metri.
 import * as T from 'three'
 import {glowMap} from './geo.js'
-const FRONT=/head_?lig|headlight|front_lamps|projector|head_lights|day_lights|lc_headlight|^ligths$|^lights?$|^lamps$/i,BACK=/tail|rear_?light|brake_?l|rearlights|back_blink|light_rear|lightbump_rear|lights_red|^lights?$/i
-const found={}
+const AT={
+ 458:[[.7,.64,.11,.12],[.78,.885,.09,.085]],aventador:[[.68,.58,.17,.08],[.7,.78,.18,.055]],agera:[[.72,.57,.2,.08],[.7,.72,.11,.045]],
+ miata:[[.51,.54,.15,.035],[.53,.66,.18,.065]],p930:[[.62,.67,.115,.115],[.58,.55,.16,.045]],m3gtr:[[.59,.54,.17,.055],[.53,.73,.18,.065]],
+ sc300:[[.66,.6,.14,.05],[.52,.7,.27,.045]],delta:[[.52,.66,.13,.065],[.66,.7,.095,.12]],r34:[[.55,.64,.18,.06],[.53,.83,.21,.1]],
+ rx7:[[.61,.52,.14,.055],[.62,.75,.16,.055]],nsx:[[.61,.41,.16,.03],[.5,.74,.23,.055]],testarossa:[[.51,.365,.16,.055],[.69,.6,.21,.085]],
+ s14:[[.52,.61,.24,.05],[.45,.77,.28,.045]],urus:[[.68,.9,.18,.065],[.66,1.07,.24,.04]],xj220:[[.72,.39,.1,.035],[.67,.62,.13,.065]],
+ gallardo:[[.7,.58,.14,.1],[.61,.78,.17,.06]],gtr:[[.66,.62,.14,.1],[.58,.735,.22,.11]],sian:[[.83,.56,.08,.09],[.62,.73,.26,.045]],
+ gt3:[[.77,.55,.2,.035],[.65,.59,.1,.05]],gt3rs:[[.7,.68,.11,.11],[.58,.73,.2,.04]],gt500:[[.73,.7,.17,.045],[.6,.81,.15,.075]],
+ fastback:[[.72,.69,.09,.09],[.57,.635,.145,.075]],porsche:[[.63,.635,.11,.12],[.55,.645,.2,.04]],pol_giulietta:[[.64,.72,.14,.085],[.62,.88,.18,.085]],
+ punto:[[.52,.6,.19,.055],[.655,.95,.08,.2]],mercedes_e:[[.6,.67,.2,.07],[.57,.72,.18,.09]],cinquecento:[[.42,.57,.09,.09],[.46,.5,.05,.095]],
+ audiq7:[[.7,.91,.18,.055],[.64,1.05,.24,.075]],m3e30:[[.5,.625,.19,.085],[.53,.69,.25,.08]],sprinter:[[.7,.8,.12,.14],[.745,.9,.08,.25]],
+ logan:[[.6,.71,.18,.075],[.74,.84,.07,.13]],evoque:[[.65,.97,.17,.06],[.67,1.06,.08,.065]],mustang:[[.71,.64,.095,.095],[.57,.67,.16,.08]],
+ classeg:[[.64,.88,.11,.11],[.69,.69,.13,.05]],e36:[[.49,.57,.16,.05],[.56,.735,.16,.085]],dodge:[[.67,.715,.18,.075],[.43,.81,.43,.055]],
+ audir8:[[.62,.6,.18,.05],[.6,.74,.24,.05]],bmw:[[.62,.68,.15,.06],[.62,.8,.16,.07]]
+}
+const cache={}
 let map=null
-const mat=(r,g,b)=>new T.SpriteMaterial({map:map??=glowMap(),color:new T.Color(r,g,b),blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false})
-/** Punto medio dei fanali davanti e dietro (x sempre positiva), misurato sui vertici del modello fermo */
-function locate(root){
- root.updateMatrixWorld(true)
- const inv=root.matrixWorld.clone().invert(),M=new T.Matrix4(),v=new T.Vector3(),box=new T.Box3(),parts=[]
- root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.material?.isMeshBasicMaterial||/wheel|tire|rim|ruota/i.test(o.name+o.parent.name))return;for(let q=o;q&&q!==root;q=q.parent)if(q.userData.seat||q.userData.fill)return;parts.push(o)})
- const each=f=>{for(const o of parts){M.multiplyMatrices(inv,o.matrixWorld);const P=o.geometry.attributes.position,n=[].concat(o.material).map(m=>m.name).join(' ')+' '+o.name;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);f(v,n)}}}
- each(p=>box.expandByPoint(p));if(box.isEmpty())return null
- const hw=box.max.x,L=box.max.z-box.min.z,out={}
- for(const [k,s,re] of [['f',-1,FRONT],['r',1,BACK]]){
-  const edge=s<0?-box.min.z:box.max.z,yes=[],any=[]
-  each((p,n)=>{const z=p.z*s;if(z<edge-L*.17||p.x<hw*.36||p.x>hw*.98||p.y<.42||p.y>1.12)return;(re.test(n)?yes:any).push([p.x,p.y,z])})
-  const pick=yes.length>12?yes:any.filter(p=>p[1]>.55&&p[1]<.86&&p[0]>hw*.5&&p[0]<hw*.85);if(!pick.length){out[k]=[hw*.7,.68,s*edge];continue}
-  const mid=i=>{const a=pick.map(p=>p[i]).sort((x,y)=>x-y);return a[a.length>>1]},x=mid(0),y=mid(1);let z=-1e9
-  for(const p of yes.concat(any))if(Math.hypot(p[0]-x,p[1]-y)<.12)z=Math.max(z,p[2])
-  out[k]=[x,y,s*(z>-1e8?z:edge)]
+const halo=(r,g,b)=>new T.SpriteMaterial({map:map??=glowMap(),color:new T.Color(r,g,b),blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false})
+/** La pelle luminosa: i triangoli della carrozzeria attorno al fanale, spostati di pochi millimetri verso l'esterno */
+function skins(root,kind){
+ const inv=root.matrixWorld.clone().invert(),M=new T.Matrix4(),N=new T.Matrix3(),p=[0,1,2].map(()=>new T.Vector3()),n=new T.Vector3(),e=new T.Vector3(),parts=[],box=new T.Box3()
+ root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.material?.isMeshBasicMaterial||o.material?.isShaderMaterial||/^wheel|^rim|^asse|contatto|livrea/i.test(o.name+'')||/^wheel|^asse/i.test(o.parent.name))return;for(let q=o;q&&q!==root;q=q.parent)if(q.userData.seat||q.userData.fill||q.userData.noAO)return;o.geometry.boundingBox||o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));parts.push([o,b]);box.union(b)})
+ if(box.isEmpty()||box.max.z-box.min.z<2.2)return null
+ const out={},L=AT[kind]||[[box.max.x*.68,.64,.13,.06],[box.max.x*.68,.74,.14,.06]]
+ for(const [k,s,[X,Y,W,H]] of [['f',-1,L[0]],['r',1,L[1]]]){
+  const mx=W*1.35+.04,my=H*1.35+.04,tri=[];let far=-1e9
+  const edge=s<0?-box.min.z:box.max.z
+  for(const [o,b] of parts){
+   if((s<0?-b.min.z:b.max.z)<edge-1.1||b.max.y<Y-my||b.min.y>Y+my)continue
+   M.multiplyMatrices(inv,o.matrixWorld);N.getNormalMatrix(M);const g=o.geometry,P=g.attributes.position,Q=g.attributes.normal,ix=g.index,c=ix?ix.count:P.count,lens=o.material.userData?.role==='lens'||/light|lamp|fanale|faro|lens|lente|phare|hlgl|hlmat|tlgl|glass_red|r_glass/i.test(o.material.name)?1:0
+   for(let i=0;i<c;i+=3){
+    const id=[0,1,2].map(j=>ix?ix.getX(i+j):i+j);for(let j=0;j<3;j++)p[j].fromBufferAttribute(P,id[j]).applyMatrix4(M)
+    const z=Math.max(p[0].z*s,p[1].z*s,p[2].z*s);if(z<edge-1.1||Math.max(p[0].y,p[1].y,p[2].y)<Y-my||Math.min(p[0].y,p[1].y,p[2].y)>Y+my)continue
+    const xs=p.map(q=>q.x),lo=Math.min(...xs),hi=Math.max(...xs);if(!(hi>X-mx&&lo<X+mx||lo<-(X-mx)&&hi>-(X+mx)))continue
+    if(Q){n.set(0,0,0);for(const j of id)n.add(e.fromBufferAttribute(Q,j));n.applyMatrix3(N).normalize()}else n.subVectors(p[1],p[0]).cross(e.subVectors(p[2],p[0])).normalize()
+    if(n.z*s<.06&&!lens)continue
+    for(const q of p)if(Math.abs(Math.abs(q.x)-X)<W&&Math.abs(q.y-Y)<H)far=Math.max(far,q.z*s)
+    tri.push([p.map(q=>[q.x+n.x*.004,q.y+n.y*.004,q.z+n.z*.004]),lens,z])
+   }
+  }
+  if(far<-1e8)for(const t of tri)far=Math.max(far,t[2])
+  const good=tri.filter(t=>t[2]>far-.5),some=good.some(t=>t[1]),pos=[],K=[]
+  for(const t of good)for(const q of t[0]){pos.push(...q);K.push(t[1]||!some?1:.3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aK',new T.Float32BufferAttribute(K,1));g.computeBoundingSphere()
+  out[k]={g,at:[X,Y,(far>-1e8?far:edge)*s],m:[X,Y,W,H]}
  }
  return out
 }
+const VS='attribute float aK;varying vec3 vP;varying float vK;void main(){vP=position;vK=aK;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
+const FS=`uniform vec4 uM;uniform vec3 uC;uniform float uI,uRib;varying vec3 vP;varying float vK;
+void main(){vec2 p=vec2((abs(vP.x)-uM.x)/uM.z,(vP.y-uM.y)/uM.w);vec2 q=p*p;float d=pow(q.x*q.x+q.y*q.y,.25);
+ float body=(1.-smoothstep(.78,1.12,d))*vK,core=exp(-(q.x*2.6+q.y*2.2))*vK,rim=exp(-dot(p,p)*1.1)*.16;
+ float rib=mix(1.,.8+.2*sin(vP.x*230.)*sin(vP.y*230.),uRib);
+ gl_FragColor=vec4(uC*(body*.55*rib+core*.9+rim)*uI,1.);}`
+const skin=(m,c,rib)=>new T.ShaderMaterial({uniforms:{uM:{value:new T.Vector4(...m)},uC:{value:new T.Color(...c)},uI:{value:0},uRib:{value:rib}},vertexShader:VS,fragmentShader:FS,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide})
 /** Accende un'auto. set({head,tail,brake}): head e tail 0..1, brake vero/falso. at: posizione dei fanali appena il modello è pronto */
-export function lamps(root,kind,{front=true}={}){
- const g=new T.Group(),head=mat(1.9,1.75,1.45),tail=mat(1.5,.06,.03),S=[];g.userData.noAO=true;root.add(g);let at=null,tries=0
+export function lamps(root,kind){
+ const g=new T.Group(),S=[];g.userData.noAO=true;root.add(g);let at=null,tries=0,F=null,R=null
  const build=()=>{
-  if(tries++%10)return;const p=root.position.clone(),q=root.quaternion.clone(),s=root.scale.clone();root.position.set(0,0,0);root.quaternion.identity();root.scale.setScalar(1)
-  const l=found[kind]||locate(root);root.position.copy(p);root.quaternion.copy(q);root.scale.copy(s);root.updateMatrixWorld(true);if(!l)return
-  found[kind]=at=l
-  for(const [k,m] of [['f',head],['r',tail]])for(const o of [-1,1]){if(k==='f'&&!front)continue;const h=new T.Sprite(m);h.userData.noAO=true;h.userData.k=k;h.position.set(o*l[k][0],l[k][1],l[k][2]+(k==='f'?-.05:.04));g.add(h);S.push(h)}
+  if(tries++%10)return;const p=root.position.clone(),q=root.quaternion.clone(),s=root.scale.clone(),up=root.parent;root.position.set(0,0,0);root.quaternion.identity();root.scale.setScalar(1);if(up)up.remove(root);root.updateMatrixWorld(true)
+  const l=cache[kind]||skins(root,kind);if(up)up.add(root);root.position.copy(p);root.quaternion.copy(q);root.scale.copy(s);root.updateMatrixWorld(true);if(!l)return
+  cache[kind]=l;at={f:l.f.at,r:l.r.at}
+  for(const k of ['f','r']){
+   const m=skin(l[k].m,k==='f'?[2.6,2.5,2.25]:[1.5,.035,.02],k==='f'?0:1),o=new T.Mesh(l[k].g,m);o.userData.noAO=true;o.userData.nodent=true;o.renderOrder=3;o.visible=false;g.add(o);if(k==='f')F=o;else R=o
+   const h=halo(...(k==='f'?[1,.94,.8]:[.75,.03,.02]));for(const x of [-1,1]){const c=new T.Sprite(h);c.userData.noAO=true;c.userData.k=k;c.position.set(x*at[k][0],at[k][1],at[k][2]+(k==='f'?-.07:.06));c.visible=false;g.add(c);S.push(c)}
+  }
  }
  return {get at(){return at},set({head:h=0,tail:t=0,brake=false}){
-  if(!at)build();const r=brake?1:t*.32;head.opacity=h;tail.opacity=r
-  for(const q of S){const f=q.userData.k==='f';q.visible=(f?h:r)>.02;q.scale.setScalar(f?.5:brake?.5:.34)}
+  if(!at){build();if(!at)return}
+  const r=brake?1:t*.42;F.visible=h>.02;R.visible=r>.02;F.material.uniforms.uI.value=h;R.material.uniforms.uI.value=r
+  for(const q of S){const f=q.userData.k==='f',v=f?h*.5:r*.55;q.visible=v>.02;q.material.opacity=v;q.scale.setScalar(f?.62:brake?.62:.42)}
  }}
 }

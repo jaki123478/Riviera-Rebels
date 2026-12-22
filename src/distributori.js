@@ -1,5 +1,6 @@
 // Stazioni di servizio: dove sono, come sono disposte e cosa è solido. Solo dati e conti: la grafica è in stazione.js.
 // Coordinate locali: X lungo la strada, Z verso la strada, origine al centro dell'isolato (o della piazzola in campagna).
+import {OFFICINA,PRONTA} from './officine.js'
 const D=124
 /** le stazioni grandi occupano un isolato intero: road/dir come per i negozi, z = centro dell'isolato */
 export const PLAZAS=[{road:0,dir:-1,z:-310},{road:-2,dir:-1,z:62},{road:-5,dir:1,z:-62}].map(p=>({...p,sx:p.road*D,u:p.road*D+p.dir*D/2}))
@@ -12,9 +13,11 @@ export const place=(p,X,Z)=>[p.u-p.dir*Z,p.z+p.dir*X]
 /** punto di città -> locale */
 export const local=(p,x,z)=>[(z-p.z)*p.dir,(p.u-x)*p.dir]
 /** la stazione che occupa l'isolato di centro (u,v) */
-export const plazaAt=(u,v)=>PLAZAS.find(p=>Math.abs(p.u-u)<1&&Math.abs(p.z-v)<1)
+/** tutti gli isolati aperti: distributori e officina */
+export const LOTS=[...PLAZAS,...(PRONTA?[OFFICINA]:[])]
+export const plazaAt=(u,v)=>LOTS.find(p=>Math.abs(p.u-u)<1&&Math.abs(p.z-v)<1)
 /** vero sul marciapiede davanti agli accessi: lì niente palme, pali o panchine */
-export const gateway=(x,z)=>PLAZAS.some(p=>{const [X,Z]=local(p,x,z);return Z>43&&Z<52&&GATES.some(([a,b])=>X>a-1&&X<b+1)})
+export const gateway=(x,z)=>LOTS.some(p=>{const [X,Z]=local(p,x,z);return Z>43&&Z<52&&(p.gates||GATES).some(([a,b])=>X>a-1&&X<b+1)})
 /** auto sotto la pensilina, abbastanza vicina a una pompa */
 export const atPump=(p,x,z)=>{const [X,Z]=local(p,x,z);return Math.abs(X-CANOPY.x)<CANOPY.w/2&&Math.abs(Z-CANOPY.z)<CANOPY.d/2&&ISLANDS.some(([a,b])=>Math.abs(X-a)<5&&Math.abs(Z-b)<4.4)}
 /** auto dentro il tunnel di lavaggio */

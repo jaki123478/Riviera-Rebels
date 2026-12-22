@@ -4,6 +4,7 @@ import {walking,insideShop} from './town.js'
 import {near as solids,ray,felled,ground} from './solid.js'
 import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
+import {MATERIALI,travolgi,volano} from './urti.js'
 import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
 import {roads,along,roadAt,open,shore,hill,inCountry,VILLAGE} from './hills.js'
 import {route} from './gps.js'
@@ -15,13 +16,13 @@ import {assist} from './agganci.js'
 import {HARM,lineUp,blocked,chestOf,trace,power,wound,heal,pierce} from './ferite.js'
 import {wheelie} from './guida.js'
 import {tick as aimTick,ready,spread,kick} from './mira.js'
-import {PLAZAS,HALFP,local,gateway} from './distributori.js'
+import {LOTS,HALFP,local,gateway} from './distributori.js'
 import {circuits,place,nearest,toBend,bendSpeed,light} from './traffico.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D],[-1290,-20],[-1600,-260],[-1230,150],[-1560,82],[-1200,-610],[-1935,160]]
 export function allowed(x,z){
  if(x<XL-11)return open(x,z,1)
- if(gateway(x,z)||PLAZAS.some(p=>{const [X,Z]=local(p,x,z);return Math.abs(X)<HALFP&&Math.abs(Z)<HALFP}))return true
+ if(gateway(x,z)||LOTS.some(p=>{const [X,Z]=local(p,x,z);return Math.abs(X)<HALFP&&Math.abs(Z)<HALFP}))return true
  return x>=XL-11&&x<=11&&z>=N-11&&z<=S+11&&
   (Math.abs(x-Math.round(x/D)*D)<=11||Math.abs(z-Math.round(z/D)*D)<=11)
 }
@@ -205,8 +206,15 @@ export class Drive{
   }
   if(this.actors.some(o=>o.gone))this.actors=this.actors.filter(o=>!o.gone)
  }
- /** Danni all'auto: un urto forte rovina il motore, sotto il 12% prende fuoco */
- wear(hit){if(hit>4&&this.carHp>0){this.carHp=Math.max(1,this.carHp-(hit-4)*1.15);if(this.carHp<12&&!this.burn){this.burn=7;this.tell('L\'AUTO BRUCIA · ESCI E ALLONTANATI!',3)}}}
+ /** Danni all'auto: crescono più in fretta della velocità d'urto. Un colpo forte storce anche lo sterzo; sotto il 12% prende fuoco */
+ wear(hit){if(hit>3.5&&this.carHp>0){this.carHp=Math.max(1,this.carHp-(hit-3)**1.55*.36/(this.spec?.armour||1));if(hit>8)this.bent=clamp((this.bent||0)+(this.spin<0?-1:1)*hit*.0016,-.07,.07);if(this.carHp<12&&!this.burn){this.burn=7;this.tell('L\'AUTO BRUCIA · ESCI E ALLONTANATI!',3)}}}
+ /** Chi guida sente l'urto: sopra i 45 km/h di colpo secco ci si fa male */
+ jolt(hit){if(hit>12.5&&this.vtype!=='moto'&&this.time>(this.joltAt||0)){this.joltAt=this.time+.9;this.damage(Math.min(60,(hit-12.5)*1.9))}}
+ /** Lamiere e motore di un'auto della città: cede a forza di urti e resta ferma */
+ batter(o,hit){
+  if(o.peer||o.you||hit<4)return;const t=o.ref;t.hp??=o.cop?HARM.patrol:HARM.car;t.hp=Math.max(t.hp>4?4:t.hp,t.hp-(hit-4)**1.5*1.05*Math.sqrt(1450/(o.m||1450)))
+  if(t.hp<14){if(o.cop)t.broken=true;else if(t.kind!=null)t.ko=true}
+ }
  /** Esplosione: danni e spinta a tutto quello che sta vicino */
  boom(x,z){
   this.booms.push({x,z,t:0});this.fx('boom')
@@ -261,10 +269,10 @@ export class Drive{
   const sn=Math.sin(o.a),cs=Math.cos(o.a),dx=c.px-o.x,dz=c.pz-o.z
   this.dents.push({who,x:clamp(dx*cs+dz*sn,-o.hw,o.hw),z:clamp(-(dx*sn-dz*cs),-o.hl,o.hl),nx:s*(c.nx*cs+c.nz*sn),nz:-s*(c.nx*sn-c.nz*cs),k})
  }
- /** gomme: si consumano derapando, frenando forte e fuori strada; restituisce quanta tenuta manca (0..1) */
+ /** gomme: si consumano rotolando, in curva, frenando, derapando e fuori strada; restituisce quanta tenuta manca (0..1) */
  wearTyres(dt,brake){
   const v=Math.abs(this.v),was=this.tyres;if(was>0){
-   this.tyres=Math.max(0,was-(this.drift?1.5:brake&&v>14?.5:v>4?.012+(this.offroad&&this.x<XL-18?.07:0):0)*dt)
+   this.tyres=Math.max(0,was-(v<1?0:.018+v*.0011+Math.abs(this.ay||0)*.007+(brake&&v>9?.42:0)+(this.drift?1.4:(this.slide||0)*.9)+(this.offroad&&this.x<XL-18?.07:0))*(this.vtype==='boat'?0:1)*dt)
    if(was>30&&this.tyres<=30)this.tell('GOMME LISCE · CAMBIALE AL GARAGE O DAL BENZINAIO',3)
    if(!this.tyres)this.flat()
   }
@@ -280,22 +288,52 @@ export class Drive{
   for(let n=0;n<3;n++){
    let any=false
    const list=solids(b.x,b.z,Math.hypot(b.hl,b.hw),'car')
-   if(this.spare)list.push({x:this.spare.x,z:this.spare.z,a:this.spare.a,...this.spareBody,m:1e9,vx:0,vz:0,w:0})
-   for(const q of this.fleet)if(Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<14)list.push({x:q.x,z:q.z,a:q.a,...q.ride.size,m:1e9,vx:0,vz:0,w:0})
+   if(this.spare)list.push({x:this.spare.x,z:this.spare.z,a:this.spare.a,...this.spareBody,...(this.spare.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:this.spare})
+   for(const q of this.fleet)if(Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<14)list.push({x:q.x,z:q.z,a:q.a,...q.ride.size,...(q.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:q})
    for(const o of list){
     const c=contact(b,o);if(!c)continue
     const push=b.vx*c.nx+b.vz*c.nz
     if(o.lamp&&b.m>700&&push>6.5){
      // il lampione cede alla base e cade nel verso dell'urto
-     const l=Math.hypot(b.vx,b.vz)||1;felled.set(o.lamp,{x:o.x,z:o.z,dx:b.vx/l,dz:b.vz/l,t:0,k:push});b.vx*=.6;b.vz*=.6;b.w+=(Math.random()-.5)*.5;b.touched=true;hit=Math.max(hit,push*.5);if(b.you)this.bump('me',b,c,-1,push*.55);continue
+     const l=Math.hypot(b.vx,b.vz)||1;felled.set(o.lamp,{x:o.x,z:o.z,dx:b.vx/l,dz:b.vz/l,t:0,k:push});b.vx*=.6;b.vz*=.6;b.w+=(Math.random()-.5)*.5;b.touched=true;b.mat='palo';b.cx=c.px;b.cz=c.pz;hit=Math.max(hit,push*.5);if(b.you)this.bump('me',b,c,-1,push*.55);continue
     }
-    any=true;const k=collide(b,o,c,.16,.24);if(b.you)this.bump('me',b,c,-1,k);hit=Math.max(hit,k);o.vx=o.vz=o.w=0
+    if(o.prop&&push>.6){const k=travolgi(o,b,c);b.touched=true;if(b.you)this.bump('me',b,c,-1,k);if(k>=hit){hit=k;b.mat='legno';b.cx=c.px;b.cz=c.pz}continue}
+    const R=MATERIALI[o.mat]||MATERIALI.muro;any=true
+    const k=collide(b,o,c,R.bounce,R.grip)*R.danno;if(b.you)this.bump('me',b,c,-1,k)
+    if(k>=hit){hit=k;b.mat=o.mat||'muro';b.cx=c.px;b.cz=c.pz}
+    // di striscio: la lamiera gratta lungo il muro o il guardrail e fa scintille
+    if(b.you&&push<4&&Math.abs(b.vz*c.nx-b.vx*c.nz)>5.5)b.graze={x:c.px,z:c.pz}
+    if(o.own){if(Math.abs(o.vx)+Math.abs(o.vz)+Math.abs(o.w)>.3)o.own.free={vx:o.vx,vz:o.vz,w:o.w}}else o.vx=o.vz=o.w=0
     b.x-=c.nx*(c.depth+.003);b.z-=c.nz*(c.depth+.003)
    }
    if(!any)break
    b.touched=true
   }
   return hit
+ }
+ /** auto tue parcheggiate che qualcuno ha urtato: scivolano finché le gomme le fermano */
+ drift2(dt){
+  for(const q of [this.spare,...this.fleet]){
+   if(!q?.free)continue
+   const still=slide(q,dt),b={x:q.x,z:q.z,a:q.a,...(q===this.spare?this.spareBody:q.ride.size),...q.free}
+   for(const o of solids(q.x,q.z,Math.hypot(b.hl,b.hw),'car')){const c=contact(b,o);if(!c)continue;const R=MATERIALI[o.mat]||MATERIALI.muro;collide(b,o,c,R.bounce,R.grip);o.vx=o.vz=o.w=0;b.x-=c.nx*(c.depth+.003);b.z-=c.nz*(c.depth+.003)}
+   q.x=b.x;q.z=b.z;q.free=still?null:{vx:b.vx,vz:b.vz,w:b.w}
+  }
+ }
+ /** Un veicolo o investe una persona p a velocità (vx,vz): sotto i 13 km/h la sposta, più forte la ferisce secondo la velocità */
+ strike(p,o,vx,vz,you){
+  const q={x:p.x,z:p.z},v=Math.hypot(vx,vz);if(!pushOut(q,o,.25))return false
+  if(v<3.6){p.x=q.x;p.z=q.z;if(you&&v>1)p.scared=Math.max(p.scared||0,2);return false}
+  const fx=vx/v,fz=vz/v,civil=this.peds.includes(p),max=civil?HARM.civil:3,n=max*clamp((v-4.5)/9.5,.08,1.5)**1.25
+  const dead=wound(this,p,v>10?'busto':'gambe',n,fx,fz,max)
+  Object.assign(p,{down:dead?40:4.5+Math.min(5,v*.22),kx:fx*v*.72+(q.x-p.x)*2,kz:fz*v*.72+(q.z-p.z)*2,up:Math.min(6.2,.8+v*.2),y:.02});if(dead){if(civil)p.dead=true;this.marks.push({t:'pozza',...chestOf(p)})}
+  if(!you)return true
+  // l'auto perde poca velocità, ma cofano e fari si ammaccano
+  this.v*=1-75/((this.body.m||1450)+75);this.fx('corpo');this.shock=Math.max(this.shock,clamp(v/60,.08,.34));this.wear(v*.32)
+  if(this.vtype!=='boat')this.bump('me',{x:this.x,z:this.z,a:this.a,...this.body},{px:p.x,pz:p.z,nx:fx,nz:fz},-1,3+v*.17)
+  if(this.vtype==='moto'&&v>7.5)this.throwOff(v,vx,vz)
+  if(!civil)this.escalate(dead?2:1,dead?'AGENTE UCCISO':'AGENTE INVESTITO',true);else if(dead)this.accuse(2,'OMICIDIO STRADALE');else if(v>8)this.accuse(1,'INVESTIMENTO PEDONE')
+  return true
  }
  tell(m,d=1.6){this.notice=m;this.ttl=d}
  escalate(add=1,reason='RICERCATO',force=false){
@@ -370,17 +408,8 @@ export class Drive{
    }
    const dist=Math.hypot(p.x-this.x,p.z-this.z)
    if(!this.parked&&dist<4){
-    const v=Math.abs(this.v),q={x:p.x,z:p.z}
-    if(pushOut(q,{x:this.x,z:this.z,a:this.a,...this.body},.25)){
-     if(v>3.5){
-      const s=Math.sign(this.v),fx=Math.sin(this.a)*s,fz=-Math.cos(this.a)*s
-      p.down=4.5+Math.min(3,v*.08);p.kx=fx*v*.75+(q.x-p.x)*2;p.kz=fz*v*.75+(q.z-p.z)*2;p.up=Math.min(6.5,1.2+v*.17);p.y=.02
-      this.v*=.95;this.fx('crash');this.shock=Math.max(this.shock,clamp(v/70,.08,.32))
-      if(v>11)this.accuse(1,'INVESTIMENTO PEDONE')
-      continue
-     }
-     p.x=q.x;p.z=q.z
-    }
+    const sn=Math.sin(this.a),cs=Math.cos(this.a)
+    if(this.strike(p,{x:this.x,z:this.z,a:this.a,...this.body},sn*this.v+cs*this.vx,-cs*this.v+sn*this.vx,true))continue
    }
    if(!p.wound&&threat(this,p,dt))continue
    if(p.film>0){p.film-=dt;p.curSpeed=0;p.a=Math.atan2(this.x-p.x,p.z-this.z);if(p.film<=0)this.viral=p.shows;continue}
@@ -550,7 +579,7 @@ export class Drive{
  /** Una volante contro muri, pali e altre volanti: rimbalza, sbanda e si riprende */
  patrolHit(c,dt){
   const s=Math.sin(c.a),k=Math.cos(c.a),b={x:c.x,z:c.z,a:c.a,...COP,vx:s*c.v,vz:-k*c.v,w:0}
-  this.ram(b);if(b.touched){c.x=b.x;c.z=b.z;c.v=b.vx*s-b.vz*k}
+  const hit=this.ram(b);if(b.touched){this.batter({cop:true,ref:c,m:COP.m},hit*.8);c.x=b.x;c.z=b.z;c.v=b.vx*s-b.vz*k}
   for(const o of this.cops){
    if(o===c||!o.active||o.id>c.id)continue
    const ox=c.x-o.x,oz=c.z-o.z,od=Math.hypot(ox,oz)
@@ -579,6 +608,7 @@ export class Drive{
    if(!c)continue
    const mine=A.vx*c.nx+A.vz*c.nz
    const hit=collide(A,B,c)
+   this.batter(A,hit);this.batter(B,hit)
    if(hit>4.5){const id=o=>o.peer?'':o.you?'me':o.cop?'c'+o.ref.id:o.ref.id;this.bump(id(A),A,c,-1,hit);this.bump(id(B),B,c,1,hit)}
    // separa i due corpi in proporzione alla massa, senza finire fuori strada
    const share=B.m/(A.m+B.m),d=c.depth+.01
@@ -594,7 +624,7 @@ export class Drive{
    if(A.you&&B.cop&&!B.peer)B.ref.ram=this.time+3.5+B.ref.id
    if(A.you&&hit>1){
     if(hit>2.5&&this.shock<.12){this.fx('crash');this.shock=clamp(hit/34,.12,.62)}
-    this.wear(hit);if(hit>9&&this.vtype==='moto')fall=[hit,A]
+    this.wear(hit);this.jolt(hit);if(hit>9&&this.vtype==='moto')fall=[hit,A]
     if(B.cop&&!B.peer&&mine>5&&hit>7&&this.stars&&this.stars<7)this.escalate(1,'SPERONAMENTO POLIZIA')
    }
   }
@@ -642,7 +672,7 @@ export class Drive{
   const {gas:pedal=false,brake=false,steer=0}=this.parked?{gas:false,brake:false,steer:0}:input
   // benzina: a secco il motore tossisce e spinge pochissimo, quanto basta per arrivare al benzinaio
   if(this.fuel==null)this.fuel=100
-  const gas=(this.fuel>0?pedal:pedal*.2)*(this.carHp<=0?0:this.carHp<35?.55:1)
+  const gas=(this.fuel>0?pedal:pedal*.2)*(this.carHp<=0?0:clamp(.45+this.carHp/110,.5,1))
   const afloat=!this.parked&&this.vtype==='boat'
   if(afloat||this.parked)this.turn=mix(this.turn,steer,1-Math.exp(-dt*10))
   this.drift=!afloat&&!this.parked&&this.v>7&&(input.drift&&Math.abs(this.turn)>.2||(this.slide||0)>.45)
@@ -658,7 +688,7 @@ export class Drive{
   // col cerchio a terra si va piano e l'auto tira da una parte
   if(!this.tyres&&!this.parked){if(Math.abs(this.v)>17)this.v*=Math.exp(-dt*1.4);this.a+=Math.sin(this.time*7)*.02*Math.min(1,Math.abs(this.v)/8)*dt*8+.05*Math.min(1,this.v/12)*dt}
   if(this.parked)this.v=this.vx=this.yaw=this.ax=this.ay=this.slide=0
-  else wheels(this,dt,{gas:+gas||0,brake:+brake||0,steer:steer*(this.wheelie>.1?.6:1),hand:!!input.drift,boost,wet,max:this.spec?.max})
+  else wheels(this,dt,{gas:+gas||0,brake:+brake||0,steer:clamp(steer*(this.wheelie>.1?.6:1)+(this.carHp>95?this.bent=0:this.bent||0),-1,1),hand:!!input.drift,boost,wet,max:this.spec?.max})
   if(this.parked||this.vtype!=='moto')this.wheelie=this.wheelieV=this.wheelT=this.wheelM=0
   else{
    wheelie(this,dt,{pull:input.lift||0,gas:+gas||0,brake:+brake||0,flat:!this.tyres})
@@ -668,7 +698,8 @@ export class Drive{
     this.wheelT=this.wheelM=0
    }
   }
-  const was=this.fuel;this.fuel=Math.max(0,this.fuel-(pedal?Math.abs(this.v)*.0075*dt*(boost?2:1):0))
+  // benzina: poco al minimo, di più a gas aperto e in velocità; auto potenti bevono, le moto molto meno
+  const was=this.fuel;if(!this.parked)this.fuel=Math.max(0,this.fuel-(.01+(+pedal||0)*(.045+Math.abs(this.v)*.0092)*(boost?1.9:1)*(this.vtype==='moto'?.55:clamp((this.spec?.accel||1)*.95,.8,1.5)))*dt)
   if(was>15&&this.fuel<=15)this.tell('RISERVA · CERCA UN BENZINAIO',3)
   if(was>0&&this.fuel===0)this.tell('BENZINA FINITA · VAI PIANO FINO AL BENZINAIO',3.5)
   if(!this.parked&&this.x<XL-18)this.terrain(dt,gas)
@@ -678,16 +709,21 @@ export class Drive{
    b.x+=b.vx*dt;b.z+=b.vz*dt
    const hit=this.ram(b)
    this.x=b.x;this.z=b.z
+   for(const o of this.officers)if(o.active&&!(o.down>0)&&Math.abs(o.x-b.x)+Math.abs(o.z-b.z)<5)this.strike(o,b,b.vx,b.vz,true)
    if(inCountry(this.x)&&shore(this,2.4)){if(Math.abs(this.v)>6)this.fx('crash');this.v*=Math.exp(-dt*9)}
    if(b.touched){
     this.v=b.vx*sn-b.vz*cs;this.vx=clamp(b.vx*cs+b.vz*sn,-14,14);this.spin=clamp(b.w,-3.2,3.2);this.yaw=(this.yaw||0)*.2
-    this.wear(hit)
-    if(hit>2.5&&(!this.shock||hit>8)){this.shock=clamp(hit/36,.12,.62);this.crashCut=hit;this.fx('crash')}
+    this.wear(hit);this.jolt(hit)
+    if(hit>2.5&&(!this.shock||hit>8)){this.shock=clamp(hit/36,.12,.62);this.crashCut=hit;this.fx(b.mat==='legno'?'legno':(MATERIALI[b.mat]||MATERIALI.muro).suono)}
+    if(hit>1.2)this.smash={mat:b.mat,x:b.cx,z:b.cz,k:hit}
+    if(b.graze){this.grind=.12;this.grindAt=b.graze;if(this.time>(this.grindT||0)){this.grindT=this.time+.17;this.fx('sfrega');this.carHp=Math.max(1,this.carHp-.12)}}
     if(hit>8.5&&this.vtype==='moto')this.throwOff(hit,b.vx,b.vz)
    }
   }
   }
   this.meters+=Math.abs(this.v)*dt
+  if(this.grind>0)this.grind-=dt
+  volano(dt,this.x,this.z,(x,z)=>solids(x,z,.3,'car').some(o=>!o.prop&&!o.thin));this.drift2(dt)
   for(const [k,l] of felled){l.t+=dt;if(l.t>40&&Math.hypot(l.x-this.x,l.z-this.z)>180)felled.delete(k)}
   const cycle=this.cycle=Math.floor((this.time+(this.lag||0))/9)%2
   const near=this.traffic.filter(t=>Math.abs(t.x-this.x)<260&&Math.abs(t.z-this.z)<260),cops=this.cops.filter(c=>c.active)
@@ -715,6 +751,8 @@ export class Drive{
      // ferma dopo l'urto: aspetta qualche secondo, poi rientra in corsia se la strada è libera
      const still=slide(t,dt),b={x:t.x,z:t.z,a:t.a,hw:t.hw,hl:t.hl,m:t.m,vx:t.free.vx,vz:t.free.vz,w:t.free.w}
      this.ram(b);if(b.touched){t.x=b.x;t.z=b.z;t.free.vx=b.vx;t.free.vz=b.vz;t.free.w=b.w}
+     // un'auto fuori controllo travolge chi trova
+     if(Math.hypot(t.free.vx,t.free.vz)>2)for(const p of this.peds)if(!(p.down>0)&&Math.abs(p.x-t.x)+Math.abs(p.z-t.z)<5)this.strike(p,t,t.free.vx,t.free.vz,false)
      t.free.rest=still?(t.free.rest||0)+dt:0
      if(t.free.rest>3.5){
       const s=where(t)+dir*7,lane=trafficPos({...t,s})

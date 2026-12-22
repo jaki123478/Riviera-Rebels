@@ -80,10 +80,10 @@ kbd{font:700 .96em Cond,Arial;display:inline-block;padding:.18em .5em;background
 #tank div{flex:1}
 #introPic{position:fixed;right:4vw;top:19vh;width:34vw;max-width:560px;border:3px solid #fff;border-radius:6px;box-shadow:0 18px 50px #000a;z-index:40;opacity:0;transform:translateY(14px) rotate(1.5deg);transition:opacity .6s,transform .6s;pointer-events:none}
 #introPic.on{opacity:1;transform:none}
-#fuel{display:flex;gap:.52em;align-items:center;color:#ffd23e;font-size:.94em;margin-top:.3em}
-#fuel div{flex:1;transform:skewX(-19deg);background:#121427ab;height:.4em;position:relative;overflow:hidden}
-#fuel i{position:absolute;inset:0;background:#ffd23e;transform-origin:left}
-#fuel.low{color:#ff5a4a}#fuel.low i{background:#ff5a4a;animation:blink .6s steps(2) infinite}
+.gauge{display:flex;gap:.52em;align-items:center;color:#ffd23e;font-size:.94em;margin-top:.3em}
+.gauge div{flex:1;transform:skewX(-19deg);background:#121427ab;height:.4em;position:relative;overflow:hidden}
+.gauge i{position:absolute;inset:0;background:#ffd23e;transform-origin:left}
+.gauge.low{color:#ff5a4a}.gauge.low i{background:#ff5a4a;animation:blink .6s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
 #rpm i,#tank i{position:absolute;inset:0;background:var(--mint);transform-origin:left}
 #rpm i{background:linear-gradient(90deg,#ffefea 72%,#ff6741 75%)}
@@ -332,3 +332,5 @@ body.phone #sub{display:none}
 /* dentro l'auto parla il cruscotto: niente tachimetro sovrapposto, e la mappa lascia libero lo specchietto sinistro */
 body.cabina:not([data-input=touch]) #dial{display:none}
 body.cabina:not([data-input=touch]) #map{left:auto;right:3.3vw}
+
+.gauge b{min-width:4.6em}#tyre{color:#9fd3ff}#tyre i{background:#9fd3ff}#body{color:#8ff0b0}#body i{background:#8ff0b0}#tyre.low,#body.low{color:#ff5a4a}#tyre.low i,#body.low i{background:#ff5a4a}

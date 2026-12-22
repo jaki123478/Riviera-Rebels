@@ -149,11 +149,11 @@ for(const [ri,r] of roads.entries())for(let i=0;i<r.p.length-1;i++)for(const e o
 /** ostacoli solidi della campagna, nel formato di solid.js */
 export function countrySolids(box){
  const o=[]
- for(const p of plants)if(p.k<4)o.push(box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s));else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
+ for(const p of plants)if(p.k<4)o.push({...box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s),mat:'albero'});else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
  for(const [x,z,w,d] of houses)o.push(box(x,z,w/2,d/2))
  o.push(box(CHURCH.x,CHURCH.z,CHURCH.w/2,CHURCH.d/2),box(CHURCH.x+8,CHURCH.z+5,2.4,2.4))
- for(const [x,z,a] of rails)o.push({...box(x,z,.12,3.1),a,thin:true})
- for(const [x,z,w,l] of parapet)o.push({...box(x,z,w,l),thin:true})
+ for(const [x,z,a] of rails)o.push({...box(x,z,.12,3.1),a,thin:true,mat:'guardrail'})
+ for(const [x,z,w,l] of parapet)o.push({...box(x,z,w,l),thin:true,mat:'ringhiera'})
  // confini, muretto della città interrotto ai varchi
  o.push(box(WEST-3,(TOP+BOTTOM)/2,3,(BOTTOM-TOP)/2+9),box((WEST+EDGE)/2,TOP-3,(EDGE-WEST)/2+6,3),box((WEST+EDGE)/2,BOTTOM+3,(EDGE-WEST)/2+6,3))
  let z=N-24;for(const e of [...EXITS,null]){const q=e==null?S+24:e-GAP;o.push(box(XL-15.2,(z+q)/2,.35,(q-z)/2));z=e+GAP}

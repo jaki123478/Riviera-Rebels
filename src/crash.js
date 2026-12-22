@@ -30,7 +30,7 @@ export function contact(A,B){
  return best
 }
 // Scambia l'impulso: A e B hanno vx,vz,w,m. Restituisce la velocità d'impatto (0 se si stanno già separando)
-export function collide(A,B,c,bounce=.22,grip=.35){
+export function collide(A,B,c,bounce=.32,grip=.38){
  const {nx,nz}=c,inv=o=>1/o.m,ine=o=>3/(o.m*(o.hl*o.hl+o.hw*o.hw))
  const ax=c.px-A.x,az=c.pz-A.z,bx=c.px-B.x,bz=c.pz-B.z
  const rel=()=>[B.vx-B.w*bz-A.vx+A.w*az,B.vz+B.w*bx-A.vz-A.w*ax]
@@ -41,7 +41,7 @@ export function collide(A,B,c,bounce=.22,grip=.35){
  const eff=(x,z)=>inv(A)+inv(B)+(ax*z-az*x)**2*ine(A)+(bx*z-bz*x)**2*ine(B)
  let [rx,rz]=rel();const vn=rx*nx+rz*nz
  if(vn>=0)return 0
- const j=-(1+bounce)*vn/eff(nx,nz);push(j,nx,nz)
+ const e=Math.max(.04,bounce+vn*.017),j=-(1+e)*vn/eff(nx,nz);push(j,nx,nz)
  ;[rx,rz]=rel();const tx=-nz,tz=nx
  push(clamp(-(rx*tx+rz*tz)/eff(tx,tz),-grip*j,grip*j),tx,tz)
  return -vn

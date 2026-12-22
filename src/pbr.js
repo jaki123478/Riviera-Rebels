@@ -165,7 +165,7 @@ const parts={
  r34:{material:'lens','010':'tyre','012':'rim','006':'glass','009':'lens'},
  rx7:{'003':'glass','011':'tyre','014':'rim','002':'lens','008':'lens','016':'lens'},
  nsx:{'011':'tyre','023':'rim','004':'glass','007':'lens','009':'lens','014':'lens'},
- sc300:{'004':'glass','013':'tyre','012':'rim','011':'rim','006':'lens','007':'lens','008':'lens'},
+ sc300:{'004':'glass','008':'glass','005':'glass','013':'tyre','012':'rim','011':'rim','006':'lens','007':'lens'},
  s14:{'021':'tyre','022':'rim','006':'glass','007':'lens','010':'lens','011':'lens'},
  testarossa:{'027':'tyre','026':'rim','018':'glass','007':'lens','008':'lens'},
  m3gtr:{'006':'tyre','008':'rim','016':'paint'},
@@ -265,6 +265,15 @@ function dress(o,k,role,wheel){
  return m
 }
 
+// Alcuni modelli dichiarano trasparente tutta la carrozzeria o le ruote: si vedevano attraverso.
+// Solo vetri e fanali restano trasparenti; griglie e scritte diventano ritagli netti.
+function solidify(m,role,wheel){
+ if(!m.transparent||m.userData.solido||role==='glass'||role==='lens')return
+ const n=m.name.toLowerCase();if(!role&&!wheel&&/glass|glas|vetro|window|light|lamp|acqua|led/.test(n))return
+ m.transparent=false;m.depthWrite=true;m.opacity=1;m.userData.solido=true
+ if(/grid|grill|mask|alpha|logo|decal|badge|button|text/.test(n))m.alphaTest=.45
+}
+
 // Una passata sul prototipo prima dei cloni. I materiali con più usi restano distinti.
 export function vehicleFinish(root,k,paint){
  const seen=new Map()
@@ -273,10 +282,10 @@ export function vehicleFinish(root,k,paint){
   if(!o.isMesh||!o.material?.isMeshStandardMaterial||o.name==='livrea')return
   const wheel=/^wheel_/i.test(o.parent?.name)||/^wheel_/i.test(o.name)
   const role=surface(o,k,paint,wheel)
-  if(!role)return
+  if(!role){solidify(o.material,'',wheel);return}
   const local=role==='paint'||role==='gel'||(spec[role]?.[2]&&!o.material.normalMap)
   const id=o.material.id+':'+role+':'+(!local?'':wheel?o.geometry.id:o.matrixWorld.elements.join(','))
-  if(!seen.has(id)){const m=dress(o,k,role,wheel);m.userData.role=role;seen.set(id,m)}
+  if(!seen.has(id)){const m=dress(o,k,role,wheel);m.userData.role=role;solidify(m,role);seen.set(id,m)}
   o.material=seen.get(id)
  })
 }

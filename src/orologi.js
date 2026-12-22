@@ -135,9 +135,9 @@ export function display(list){
 }
 /** orologio al polso, con lancette (o display) che camminano: {root,band} */
 export function worn(i){
- const w=WATCHES[i],root=new T.Group(),p=pieces(w,false);let map
+ const w=WATCHES[i],root=new T.Group(),p=pieces(w);let map
  if(w.k==='digit')map=digital();else{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.translate(256,256);dial(x,512*.36,w,undefined,false);map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;root.add(new T.Mesh(needles(w),needleM()))}
- root.add(new T.Mesh(p.metal,steelMat()),new T.Mesh(face(w),new T.MeshStandardMaterial({map,roughness:.2,metalness:.1})));return {root,band:w.band}
+ root.add(new T.Mesh(p.metal,steelMat()),new T.Mesh(face(w),new T.MeshStandardMaterial({map,roughness:.2,metalness:.1})));if(p.soft)root.add(new T.Mesh(p.soft,strapMat()));for(const o of root.children)o.castShadow=true;return {root,band:w.band}
 }
 const bases=new Map()
 /** ritratto vivo: l'orologio i con le lancette in movimento, raggio r, centrato in (x,y) */

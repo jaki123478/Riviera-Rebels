@@ -21,7 +21,9 @@ loader.load(carUrl,g=>{
  proto=g.scene
  proto.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
  splitDoor(proto)
- vehicleFinish(proto,'458','Body_Color')
+ vehicleFinish(proto,'458','Body_Color');rimBacks(proto)
+ // passaruota e fondo erano color chiaro: attorno alle gomme sembrava di vedere attraverso
+ proto.traverse(o=>{if(o.isMesh&&o.name==='interior_dark'){o.material=o.material.clone();o.material.color.set(0x141517);o.material.roughness=.9}})
  // Ombra di contatto morbida sotto l'auto (ambient occlusion precalcolata)
  const ao=new T.Mesh(new T.PlaneGeometry(.655*4,1.3*4),new T.MeshBasicMaterial({map:new T.TextureLoader().load(aoUrl),blending:T.MultiplyBlending,toneMapped:false,transparent:true,premultipliedAlpha:true,depthWrite:false}))
  ao.name='contatto';ao.userData.noAO=true
@@ -30,6 +32,7 @@ loader.load(carUrl,g=>{
 })
 
 import {vehicleFinish,vehiclePaint} from './pbr.js'
+import {rimBacks} from './ruote.js'
 
 // Movimento comune: ruote, rollio e beccheggio. dir=-1 se il modello è girato di 180° dentro body
 export function motion(body,wheels,dir=1){

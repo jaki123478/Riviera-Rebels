@@ -35,12 +35,12 @@ export function boardable(s){
 }
 /** quello che stai usando torna fermo dov'è, e il veicolo di prima resta in giro */
 export function leaveBehind(s){
- if(s.spare?.ride?.fleet)s.fleet.push({ride:s.spare.ride,x:s.spare.x,z:s.spare.z,a:s.spare.a,hp:s.spare.hp})
- s.spare={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres};s.tyres=100;s.ownSpec??=s.spec
+ if(s.spare?.ride?.fleet)s.fleet.push({ride:s.spare.ride,x:s.spare.x,z:s.spare.z,a:s.spare.a,hp:s.spare.hp,fuel:s.spare.fuel})
+ s.spare={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres,fuel:s.fuel??100,bent:s.bent};s.tyres=100;s.bent=0;s.ownSpec??=s.spec
 }
 export function board(s,q){
  leaveBehind(s);s.fleet=s.fleet.filter(o=>o!==q)
- s.ride=q.ride;s.spec=q.ride.spec;s.carHp=q.hp??100;s.burn=0;s.doorAnim=null
+ s.ride=q.ride;s.spec=q.ride.spec;s.carHp=q.hp??100;s.fuel=q.fuel??55+Math.abs(Math.round(q.x*7+q.z*3))%45;s.burn=0;s.doorAnim=null
  Object.assign(s,{x:q.x,z:q.z,a:q.a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
  s.tell(RIDES[q.ride.kind].name.toUpperCase(),1.6)
  if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO')

@@ -47,10 +47,13 @@ export function buildRooms(group,clerks,renderer){
   const turn=f=>f==='+'?0:f==='-'?Math.PI:(f==='P'?-1:1)*dir*Math.PI/2
   const put=(o,d,w,y=0,f='P')=>{const [x,z]=at(p,d,w);o.position.set(x,Y+y,z);o.rotation.y=turn(f);g.add(o);return o}
   const box=(w,h,d,m,r=.02)=>{const o=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.1,h/2.1,d/2.1)),m);o.castShadow=o.receiveShadow=true;return o}
+  let wall=null
+  // il capannone dell'officina ha il suo guscio in speedworks.js
+  if(!R.hall){
   // pavimento, soffitto, tre pareti e battiscopa
   const floorMat=R.carpet?std(R.carpet,.95,0,{normalMap:photo('dirty_carpet_n',7,11,false)}):std(R.tone||0xffffff,R.floor==='marble_01'?.22:R.floor==='rubber_tiles'?.8:.42,0,{map:photo(R.floor+'_d',4.5,7),...(R.floor==='herringbone_parquet'?{normalMap:photo('herringbone_parquet_n',4.5,7,false)}:{})})
   const floor=new T.Mesh(new T.PlaneGeometry(DEPTH+.5,HALF*2),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(cx-dir*.25,Y,p.z);floor.receiveShadow=true;g.add(floor)
-  const wall=(w)=>R.brick?std(0xffffff,.85,0,{map:photo('red_brick_03_d',w/2.2,1.9),normalMap:photo('red_brick_03_n',w/2.2,1.9,false)}):std(R.wall,.85,0,{normalMap:photo('white_plaster_02_n',w/3,1.4,false)})
+  wall=(w)=>R.brick?std(0xffffff,.85,0,{map:photo('red_brick_03_d',w/2.2,1.9),normalMap:photo('red_brick_03_n',w/2.2,1.9,false)}):std(R.wall,.85,0,{normalMap:photo('white_plaster_02_n',w/3,1.4,false)})
   const plane=(w,d,ww,f)=>{const o=put(new T.Mesh(new T.PlaneGeometry(w,H),wall(w)),d,ww,H/2-.02,f);o.receiveShadow=true;const s=put(new T.Mesh(new T.BoxGeometry(w,.12,.03),R.type==='casino'?wood:std(0xf2f0ea,.5)),d,ww,.06,f)}
   plane(HALF*2,DEPTH,0,'P');plane(DEPTH+.4,DEPTH/2-.2,-HALF,'+');plane(DEPTH+.4,DEPTH/2-.2,HALF,'-')
   const ceil=new T.Mesh(new T.PlaneGeometry(DEPTH+.5,HALF*2),std(R.type==='casino'||R.dark?0x2c1c20:0xe9e7e1,.9));ceil.rotation.x=Math.PI/2;ceil.position.set(cx-dir*.25,Y+H-.05,p.z);g.add(ceil)
@@ -75,7 +78,8 @@ export function buildRooms(group,clerks,renderer){
   put(box(7.4,1.02,.16,frame),-1.42,0,4.42);put(new T.Mesh(new T.PlaneGeometry(7.2,.9),new T.MeshBasicMaterial({map:sign})),-1.51,0,4.42)}
   // zerbino
   put(new T.Mesh(new T.BoxGeometry(2.4,.02,1.1),std(0x24262a,.95)),.75,0,.012)
-  if(R.counter&&!R.luxe){
+  }
+  if(R.counter&&!R.luxe&&!R.hall){
    const [d,w,l]=R.counter,dark=['pizza','casino','property','gear'].includes(R.type)
    put(box(l,1.06,.7,dark?wood:std(0xf0eee8,.45),.04),d,w,.53);put(box(l+.12,.07,.82,dark?std(0x2a1c14,.25):std(0xd9d2c4,.15),.03),d,w,1.1);put(new T.Mesh(new T.BoxGeometry(l-.1,.04,.02),glow(p.hue)),d-.37,w,.14)
   }

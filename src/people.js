@@ -7,6 +7,19 @@ export const HEROES={
 }
 /** Modello del protagonista: con un completo comprato indossa sempre quello elegante */
 export const heroKind=p=>{const l=HEROES[p.sex==='f'?'f':'m'];return l[p.outfit?0:Math.min(l.length-1,p.look||0)][1]}
+// Tessuto del busto e dei pantaloni. Le scarpe si riconoscono dai pesi dei piedi.
+export function fabrics(k){
+ if(/^business/.test(k))return ['lana','lana']
+ if(k==='female_adult_04')return ['pelle','cotone']
+ if(k==='male_adult_07')return ['lana','jeans']
+ if(/^female_party/.test(k))return ['raso','raso']
+ if(/police|security|construction|delivery|gardener|sports/.test(k))return ['tecnico','tecnico']
+ if(/^medical/.test(k))return ['cotone','cotone']
+ return ['cotone','jeans']
+}
+// Centro UV delle due iridi sovrapposte, ultimo valore 1 per il passamontagna.
+const eyes=[.2635,.932,0],hat=[.1892,.7165,0],mask=[.5,.0603,1]
+export const eyeAtlas=k=>k==='male_adult_17'?hat:k==='police_female_01'||k==='police_male_02'?mask:eyes
 /** Passanti per strada */
 export const STREET=[...n('female_adult',2,6,8,9,11,13,14),...n('female_party',1),...n('male_adult',2,3,5,10,11,13,15,18),...n('business_male',3,4,5),...n('construction_male',1,3),'gardener_male_01']
 export const isWoman=k=>/female/.test(k)

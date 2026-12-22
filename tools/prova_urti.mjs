@@ -12,6 +12,8 @@ import {STREET,HEROES,SQUAD} from '../src/people.js'
 import {nextCall,canRing,takeErrand,errandStep,move,RIDES,contact as friend} from '../src/callers.js'
 import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
+import {spinti} from '../src/urti.js'
+import {street} from '../src/street.js'
 import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
 import {roads,along,roadAt,rails,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
@@ -160,7 +162,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 // edifici: dal marciapiede si raggiunge a piedi ogni punto d'azione, e nessun commesso sta dentro un mobile
 {const walk=mk();walk.traffic=[];let miss=[],stuck=[],n=0;const free=(x,z)=>!near(x,z,.36,'foot').length
  for(const p of places.filter(p=>p.room)){
-  const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4),hit=new Set();while(q.length){const [x,z]=q.pop(),k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>11||Math.abs(x-(p.x0+p.x1)/2)>11||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])}
+  const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4),hit=new Set();while(q.length){const [x,z]=q.pop(),k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>(p.room.hall?46:11)||Math.abs(x-(p.x0+p.x1)/2)>(p.room.hall?46:11)||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])}
   for(const s of p.room.spots){n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
   // si entra camminando davvero dalla porta e si resta dentro
   walk.x=at(p,-2,0)[0];walk.z=p.z;walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})
@@ -213,4 +215,15 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  // gli abitanti restano nel borgo
  {const d=new Drive(()=>{});d.traffic=[];d.fx=()=>{};d.x=-1230;d.z=157;d.parked={x:-1230,z:150,a:0};for(let i=0;i<120*30;i++){d.hp=100;d.step(1/120,{})}const out=d.peds.filter(p=>!(p.x>VILLAGE.x0-2&&p.x<VILLAGE.x1+2&&Math.abs(p.z-VILLAGE.z)<30)&&!p.down);ok('abitanti del borgo',!out.length,out.map(p=>p.x.toFixed()+','+p.z.toFixed()).join(' '))}
 }
+// ogni materiale risponde a modo suo: panchina che vola, tronco che ferma, guardrail che accompagna, pedoni feriti secondo la velocità
+{const run=(x,z,a,v,n=60,set)=>{const d=mk();d.traffic=[];const s=[];d.fx=q=>s.push(q);Object.assign(d,{x,z,a,v,vx:0});set?.(d);const r={s,d,m:null,top:v};for(let i=0;i<n;i++){d.step(1/120,{steer:0});if(d.smash)r.m=d.smash.mat;d.smash=null}return r}
+ const b=street().find(q=>q.m==='bench'&&q.x>10&&[5,7,9].every(k=>!near(13,q.z+k,1.1,'car').length));spinti.clear()
+ {const r=run(b.x-.75,b.z+7,0,16,36),s=spinti.get(b);ok('la panchina vola via',s&&Math.hypot(s.vx,s.vz)>8&&r.d.carHp>85&&r.s.includes('legno'),s&&Math.hypot(s.x-b.x,s.z-b.z).toFixed(1)+' m, auto '+r.d.carHp.toFixed(0))}
+ spinti.clear()
+ const T=run(13.8,60,Math.PI,22,90);ok('il tronco ferma e ammacca',Math.abs(T.d.v)<4&&T.d.carHp<80&&T.m==='albero'&&T.s.includes('legno'),T.m+' '+T.d.v.toFixed(1)+' m/s, auto '+T.d.carHp.toFixed(0))
+ const g=rails.find(q=>{const c=Math.cos(q[2]),s=Math.sin(q[2]);return [1,-1].some(e=>!near(q[0]+c*e*3,q[1]+s*e*3,2.6,'car').length)}),c=Math.cos(g[2]),s=Math.sin(g[2]),e=[1,-1].find(e=>!near(g[0]+c*e*3,g[1]+s*e*3,2.6,'car').length)
+ const G=run(g[0]+c*e*2.4-s*2,g[1]+s*e*2.4+c*2,g[2]-e*.3,24,60);ok('il guardrail accompagna',Math.abs(G.d.v)>14&&G.d.carHp>70&&G.s.some(q=>/lamiera|sfrega/.test(q)),Math.abs(G.d.v).toFixed(1)+' m/s su 24, auto '+G.d.carHp.toFixed(0))
+ const P=v=>{const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds){q.placed=true;q.x=-800;q.z=-700}p.x=3;p.z=0;d.x=3;d.z=6;d.v=v;d.a=0;for(let i=0;i<160&&!(p.down>0);i++)d.step(1/120,{steer:0});return [p.dead?'morto':p.down>0?'a terra':'in piedi',(p.hp??2.2).toFixed(1)]}
+ const slow=P(2.6),mid=P(8),fast=P(22);ok('pedoni: danno secondo la velocità',slow[0]==='in piedi'&&mid[0]==='a terra'&&fast[0]==='morto',[slow,mid,fast].join(' | '))
+ const own=mk();own.traffic=[];own.spare={x:3,z:0,a:0,model:0};Object.assign(own,{x:3,z:7,a:0,v:15});own.spare.ride={size:{hw:.9,hl:2.2,m:1300}};for(let i=0;i<600;i++)own.step(1/120,{steer:0});ok('l auto parcheggiata si sposta',own.spare&&own.spare.z<-1&&!own.spare.free,own.spare?.z.toFixed(1))}
 console.log(bad?'FALLITI '+bad:'TUTTO OK')

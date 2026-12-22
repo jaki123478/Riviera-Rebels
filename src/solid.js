@@ -3,10 +3,12 @@
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
 import {street} from './street.js'
+import {officinaSolids} from './officine.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {countrySolids,hill,EXITS,GAP} from './hills.js'
+import {PESI,spinti} from './urti.js'
 const parks=new Map(),CELL=16
 let grid=null
 const box=(x,z,hw,hl,only)=>({x,z,hw,hl,a:0,m:1e9,vx:0,vz:0,w:0,only,thin:Math.min(hw,hl)<.3&&Math.max(hw,hl)<.6})
@@ -31,36 +33,36 @@ export const felled=new Map()
 export function moor(spots){anchored.length=0;for(const [x,z,k] of spots)anchored.push(box(x,z,2.2*k,2.2*k,'car'));grid=null}
 export function park(u,v,trees){parks.set(u+','+v,trees);grid=null}
 function list(){
- const o=[],pole=(x,z,r)=>{if(!taken(x,z))o.push(box(x,z,r,r))}
+ const o=[],as=(mat,b)=>Object.assign(b,{mat}),pole=(x,z,r)=>{if(!taken(x,z))o.push(as(r>.2?'albero':'palo',box(x,z,r,r)))}
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
-   if(fuel){plazaSolids((X,Z,hx,hz,only)=>o.push(box(...place(fuel,X,Z),hz,hx,only)));for(const [X,Z] of LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
-   else if(p)for(const [tx,tz,r] of p)o.push(box(tx,tz,r,r));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
+   if(fuel){(fuel.kind==='officina'?officinaSolids:plazaSolids)((X,Z,hx,hz,only)=>o.push(box(...place(fuel,X,Z),hz,hx,only)));for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
+   else if(p)for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
    if(axis?x===0:z===S)continue
    for(const s of [-1,1]){
     for(let n=0;n<4;n++){const a=24+n*25;pole(axis?x+a:x+13.8*s,axis?z+13.8*s:z+a,.24)}
-    {const a=axis?x+42:x+12.6*s,c=axis?z+12.6*s:z+42;if(!taken(a,c))o.push({...box(a,c,.13,.13),lamp:Math.round(a*10)+','+Math.round(c*10)})}
+    {const a=axis?x+42:x+12.6*s,c=axis?z+12.6*s:z+42;if(!taken(a,c))o.push({...box(a,c,.13,.13),mat:'palo',lamp:Math.round(a*10)+','+Math.round(c*10)})}
     pole(axis?x+(s>0?D-13:13):x+12.42*s,axis?z+12.42*s:z+(s>0?13:D-13),.12)
    }
   }
  }
  // ringhiere tutto intorno
  // sul lungomare c'è un varco: di lì si va a piedi sul pontile
- for(const [a,b] of [[N-24,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(box(17.74,(a+b)/2,3,(b-a)/2))
+ for(const [a,b] of [[N-24,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2)))
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored)
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
- for(const z of [N-17.74,S+17.74])o.push(box(XL/2,z,-XL/2+24,3))
+ for(const z of [N-17.74,S+17.74])o.push(as('ringhiera',box(XL/2,z,-XL/2+24,3)))
  for(const [i,p] of places.entries()){
   if(p.room){for(const q of roomSolids(p)){const b=box(q.x,q.z,q.hw,q.hl,'foot');b.thin=!!q.low;o.push(b)}continue}
   const mx=(p.x0+p.x1)/2,w=(p.x1-p.x0)/2,front=p.dir>0?p.x0:p.x1,back=p.dir>0?p.x1:p.x0
   o.push(box(mx,p.z,w,6.2,'car'),box(back,p.z,.15,6.2,'foot'),box(back-p.dir*1.45,i?p.z:p.z+3.4,.58,i?2.2:1.7,'foot'))
   for(const s of [-1,1])o.push(box(mx,p.z+s*6.2,w,.08,'foot'),box(front,p.z+s*4.25,.1,2,'foot'))
  }
- for(const q of street())if(q.hw)o.push(box(q.x,q.z,q.hw,q.hl))
+ for(const q of street())if(q.hw){const b=box(q.x,q.z,q.hw,q.hl);if(PESI[q.m])b.prop=q;else b.mat='palo';o.push(b)}
  for(const s of stations){
   if(s.plaza)continue
   const x=s.sx+s.dir*8.6,at=(dx,dz,hw,hl)=>o.push(box(x+s.dir*dx,s.z+s.dir*dz,hw,hl))
@@ -81,7 +83,7 @@ export function near(x,z,r,who){
  if(!grid)build()
  const out=[]
  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
-  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&!(o.lamp&&felled.has(o.lamp))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
+  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&!(o.lamp&&felled.has(o.lamp))&&!(o.prop&&spinti.has(o.prop))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
  return out
 }
 /** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali */

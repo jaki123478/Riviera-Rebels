@@ -47,8 +47,12 @@ export function palms(group,trees){
 export function strewn(group,geo,mat,list,far,shadow=true){
  const m=new T.InstancedMesh(geo,dissolve(mat.clone(),far,far*.2),Math.min(1600,Math.max(1,list.length)));m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=true;group.add(m)
  const o=new T.Object3D(),d=new T.Vector3(),M=list.map(([x,y,z,a,k])=>{o.position.set(x,y,z);o.rotation.y=a||0;o.scale.set(k||1,1,1);o.updateMatrix();return o.matrix.clone()});let px=1e9,pz=0,pa=0,pb=0
- return (cam,all)=>{cam.getWorldDirection(d);if(all)d.set(0,0,0);if(Math.abs(cam.position.x-px)+Math.abs(cam.position.z-pz)<4&&(d.x*pa+d.z*pb>.985||all&&!pa&&!pb))return
+ const tick=(cam,all)=>{cam.getWorldDirection(d);if(all)d.set(0,0,0);if(Math.abs(cam.position.x-px)+Math.abs(cam.position.z-pz)<4&&(d.x*pa+d.z*pb>.985||all&&!pa&&!pb))return
   px=cam.position.x;pz=cam.position.z;const l=Math.hypot(d.x,d.z)||1;pa=d.x/l;pb=d.z/l;let n=0
   for(let i=0;i<list.length&&n<m.instanceMatrix.count;i++){const x=list[i][0]-px,z=list[i][2]-pz;if(x*x+z*z>far*far||x*pa+z*pb<-14)continue;m.setMatrixAt(n++,M[i])}
   m.count=n;m.instanceMatrix.needsUpdate=true}
+ const home=M.map(q=>q.clone()),at=list.map(q=>[q[0],q[2]])
+ /** sposta l'elemento i (matrice nuova) oppure lo rimette al suo posto (senza matrice) */
+ tick.move=(i,q)=>{if(!M[i])return;M[i].copy(q||home[i]);list[i]=[...list[i]];list[i][0]=q?q.elements[12]:at[i][0];list[i][2]=q?q.elements[14]:at[i][1];px=1e9}
+ return tick
 }

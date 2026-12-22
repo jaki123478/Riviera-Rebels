@@ -54,13 +54,15 @@ export function audio(prefs){
   sequence()
  }
  /** Livello della radio in diretta: segue il volume scelto e si abbassa quando qualcuno parla */
- const liveVolume=(k=1)=>Math.min(1,(prefs.music??.65)**2*1.3)*k
+ /** volume della radio: zero quando è spenta */
+ const loud=()=>prefs.radioOn?prefs.music??.65:0
+ const liveVolume=(k=1)=>Math.min(1,loud()**2*1.3)*k
  function sync(){
   if(!ctx)return
   const st=prefs.station||0
   tune(master.gain,prefs.mute?0:.8)
-  tune(volume.gain,st>=3?0:(prefs.music??.65)**2)
-  const url=!prefs.mute&&st>=4&&(prefs.music??.65)>.01?live[st-4]?.[1]:null
+  tune(volume.gain,st>=3?0:loud()**2)
+  const url=!prefs.mute&&st>=4&&loud()>.01?live[st-4]?.[1]:null
   if(url&&!player)player=tuner(q=>api.radio?.(q==='aria'?'IN DIRETTA · '+(live[(prefs.station||0)-4]?.[0]||''):'RADIO SENZA SEGNALE · CONTROLLA INTERNET'))
   if(player){player.el.volume=liveVolume();player.tune(url||'')}
   tune(fx.gain,(prefs.fx??.74)**2)
@@ -146,6 +148,19 @@ export function audio(prefs){
    hiss(fx,.88,t,.35,510+Math.random()*240)
    note(fx,'triangle',115,.36,t,.29,31)
    tune(music.gain,.23,.01);music.gain.setTargetAtTime(.8,t+.25,.13)
+  }else if(type==='legno'){
+   // tronco o panchina: colpo sordo e schianto secco
+   hiss(fx,.6,t,.16,330+Math.random()*90);note(fx,'triangle',92,.42,t,.2,38);hiss(fx,.34,t+.03,.05,2100+Math.random()*700);hiss(fx,.2,t+.11,.06,1500)
+  }else if(type==='ferro'){
+   // palo: lamiera e metallo che risuona
+   hiss(fx,.7,t,.22,620);note(fx,'triangle',128,.34,t,.24,44);for(const [f,g,d] of [[412,.09,.7],[1130,.05,.5],[2240,.025,.32]])note(fx,'sine',f*(.97+Math.random()*.06),g,t+.01,d)
+  }else if(type==='lamiera'){
+   // guardrail: lamiera lunga che vibra
+   hiss(fx,.55,t,.3,980+Math.random()*300);note(fx,'triangle',150,.2,t,.18,62);for(const [f,g] of [[286,.07],[655,.05],[1490,.03]])note(fx,'sine',f*(.96+Math.random()*.08),g,t+.02,.55)
+  }else if(type==='sfrega'){
+   hiss(fx,.2,t,.2,2300+Math.random()*1500);hiss(fx,.13,t,.18,820+Math.random()*260)
+  }else if(type==='corpo'){
+   hiss(fx,.42,t,.12,240);note(fx,'triangle',84,.36,t,.15,40);hiss(fx,.1,t+.05,.1,1300)
   }else if(type==='boost'){
    hiss(fx,.42,t,.82,2410);note(fx,'sine',91,.17,t,.62,514)
   }else if(type==='shift'){
@@ -221,7 +236,7 @@ export function audio(prefs){
   tune(heliGain.gain,driving&&hasHeli?.08+.06*pulse:0,.04)
  }
  /** abbassa musica e radio mentre qualcuno parla */
- function duck(on){if(!ctx)return;tune(volume.gain,(prefs.station||0)>=3?0:(prefs.music??.65)**2*(on?.38:1),.12);if(player)player.el.volume=liveVolume(on?.38:1)}
+ function duck(on){if(!ctx)return;tune(volume.gain,(prefs.station||0)>=3?0:loud()**2*(on?.38:1),.12);if(player)player.el.volume=liveVolume(on?.38:1)}
  const api={begin(){begin();player?.watch(true)},sync,duck,effect,update,suspend:()=>{ctx?.suspend();player?.watch(false)},get context(){return ctx},radio:null,get live(){return player?.el}}
  return api
 }

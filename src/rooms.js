@@ -2,6 +2,7 @@
 // Solo dati e logica (niente grafica): li usano town.js, solid.js, interiors.js e tools/prova_urti.mjs.
 // Coordinate locali: d = metri dalla porta verso il fondo, w = metri di lato (asse z della città).
 // `f` è dove guarda l'oggetto: 'P' porta, 'F' fondo, '+' e '-' i due lati.
+import {PRONTA} from './officine.js'
 import {PLAZAS,CAFE} from './distributori.js'
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
@@ -66,7 +67,13 @@ export const ROOMS=[
  {name:'Palestra Ferro',type:'gym',sign:'PALESTRA FERRO',hue:'#ff6b5e',road:-2,dir:1,z:190.8,floor:'rubber_tiles',wall:0xb9bcc0,counter:[3,6.4,2.8],
   items:[...col('tapis','-',[2.4,4,5.6],-7.9),{m:'panca',d:9.6,w:-6.6,f:'P'},{m:'panca',d:9.6,w:-3.2,f:'P'},{m:'manubri',d:11,w:.6,f:'P'},...row('sacco','P',7.6,[3.6,5.6,7.6],{y:1.3}),...row('chain','P',7.6,[3.6,5.6,7.6]),{mirror:[7,2.2],d:11.9,w:-5,f:'P',y:1.5},{mirror:[4,2.2],d:4,w:-9.24,f:'+',y:1.5},{m:'distributore',d:11.3,w:8.4,f:'P'},{m:'wall_clock',d:11.93,w:3.4,f:'P',y:2.7,k:1.5},{m:'plastic_crate_02',d:.8,w:-4.4,f:'P'},{rack:1,d:4.2,w:-1.2,f:'P'}],
   people:[[9.6,-1.2,'-','male_adult_01',0]],clerk:'male_adult_08',
-  spots:[...[3.6,5.6,7.6].map(w=>({d:6.5,w,act:'punch',label:'Colpisci il sacco'})),...[2.4,4,5.6].map(d=>({d,w:-6.5,act:'train',move:'tapis',on:[d,-7.75,'-'],label:'Corri sul tapis roulant'})),...[-6.6,-3.2].map(w=>({d:8.2,w,act:'train',move:'bench',on:[9.6,w,'P'],label:'Panca piana'})),{d:9.6,w:.6,act:'train',move:'curl',on:[9.7,.6,'F'],label:'Usa i manubri'},{d:5.4,w:-1.2,act:'train',move:'squat',on:[5.1,-1.2,'F'],label:'Squat col bilanciere'}]}
+  spots:[...[3.6,5.6,7.6].map(w=>({d:6.5,w,act:'punch',label:'Colpisci il sacco'})),...[2.4,4,5.6].map(d=>({d,w:-6.5,act:'train',move:'tapis',on:[d,-7.75,'-'],label:'Corri sul tapis roulant'})),...[-6.6,-3.2].map(w=>({d:8.2,w,act:'train',move:'bench',on:[9.6,w,'P'],label:'Panca piana'})),{d:9.6,w:.6,act:'train',move:'curl',on:[9.7,.6,'F'],label:'Usa i manubri'},{d:5.4,w:-1.2,act:'train',move:'squat',on:[5.1,-1.2,'F'],label:'Squat col bilanciere'}]},
+
+ // officina Speedworks: capannone 32 x 28 con le porte grandi, si entra in macchina
+ ...(PRONTA?[{name:'Speedworks Performance',type:'tuning',sign:'SPEEDWORKS',hue:'#ff4b3a',road:-2,dir:-1,z:194,face:70,depth:28,half:16,hall:1,counter:[21,-11.4,3],clerk:'male_adult_12',
+  items:[{m:'security_camera_01',d:.7,w:15.4,f:'F',y:5.6,k:1.6},{m:'classic_laptop',d:21,w:-11.9,f:'F',y:1.05,k:.6},{m:'cardboard_box_01',d:26.6,w:8.4,f:'P',y:.34},{m:'cardboard_box_01',d:26.7,w:9.3,f:'+',y:.34},{m:'cardboard_box_01',d:1.2,w:-11.2,f:'P',y:.34},{m:'cardboard_box_01',d:5.4,w:-14.8,f:'P'},{m:'cardboard_box_01',d:6.1,w:-14.7,f:'+'},{m:'metal_stool_01',d:25.6,w:7.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P',y:.25},{m:'wall_clock',d:27.75,w:-3.4,f:'P',y:3.9,k:1.6}],
+  people:[[17.6,-4.2,'+','male_adult_17',0],[9.6,-4.6,'-','male_adult_04',0]],
+  spots:[{d:19.6,w:-11.4,act:'store',label:'Parla con il meccanico'},{d:7.6,w:6.4,act:'store',label:'Elabora l’auto'},{d:7.6,w:12.4,act:'store',label:'Elabora l’auto'}]}]:[])
 ]
 // Negozi che prima erano chioschi sul marciapiede: slot = il loro vecchio numero (lo usano salvataggi e missioni)
 const stools=(d,ws)=>row('metal_stool_01','P',d,ws,{k:.86}),lamps=(d,ws,y=2.7)=>row('hanging_industrial_lamp','P',d,ws,{y}),shelf=(d,w,f)=>[{m:'steel_frame_shelves_03',d,w,f},...food(d,w,f)]
@@ -173,8 +180,8 @@ for(const r of ROOMS)for(const i of r.items)if(i.m==='chain'){delete i.m;i.chain
 
 /** Posto in città di una stanza: il rettangolo interno, il punto dove si ferma l'auto e il banco */
 export function placeOf(r,D){
- const sx=r.road*D,a=sx+r.dir*(r.face||FACE),b=a+r.dir*DEPTH,c=r.counter||[6,0]
- return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:DEPTH,x:sx+r.dir*((r.face||FACE)-9.3),z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-HALF,z1:r.z+HALF,cx:a+r.dir*c[0],cz:r.z+c[1]}
+ const sx=r.road*D,a=sx+r.dir*(r.face||FACE),b=a+r.dir*(r.depth||DEPTH),c=r.counter||[6,0],half=r.half||HALF
+ return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:r.depth||DEPTH,x:sx+r.dir*((r.face||FACE)-9.3),z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-half,z1:r.z+half,cx:a+r.dir*c[0],cz:r.z+c[1]}
 }
 /** coordinate locali -> città */
 export const at=(p,d,w)=>[p.sx+p.dir*((p.room?.face||FACE)+d),p.z+w]
@@ -185,8 +192,8 @@ export function clerkSpot(p){const [d,w]=p.room.counter||[11,0],[x,z]=at(p,d+1,w
 /** ostacoli per chi va a piedi: muri, vetrina con porta aperta larga 2,8 m, banco e arredi {x,z,hw,hl,low} */
 export function roomSolids(p){
  const o=[],add=(d,w,sd,sw,low)=>{const [x,z]=at(p,d,w);o.push({x,z,hw:sd/2,hl:sw/2,low})}
- add(DEPTH+.1,0,.2,HALF*2);for(const s of [-1,1]){add(DEPTH/2,s*(HALF+.1),DEPTH,.2);add(-.1,s*(1.4+(HALF-1.4)/2),.2,HALF-1.4)}
- const c=p.room.counter;if(c)add(c[0],c[1],.8,c[2],true)
+ if(!p.room.hall){add(DEPTH+.1,0,.2,HALF*2);for(const s of [-1,1]){add(DEPTH/2,s*(HALF+.1),DEPTH,.2);add(-.1,s*(1.4+(HALF-1.4)/2),.2,HALF-1.4)}}
+ const c=p.room.counter;if(c&&!p.room.hall)add(c[0],c[1],.8,c[2],true)
  for(const i of p.room.items){
   if(i.lift){for(const s of [-1.45,1.45])add(i.d,i.w+s,.4,.4);continue}
   if(i.muro){add(i.d,i.w,i.f==='P'?1:i.muro,i.f==='P'?i.muro:1);continue}

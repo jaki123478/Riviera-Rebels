@@ -49,7 +49,7 @@ export function saddle(car){
  if(G.made)for(const o of [-1,1]){const stem=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[o*.2,.965,-.3],[o*.215,1.03,-.325],[o*.27,1.12,-.345],[o*G.c[0],1.165,G.c[2]-.012]].map(p=>new T.Vector3(...p))),24,.0048,10),chrome),bowl=new T.Mesh(new T.SphereGeometry(G.w/2+.004,32,16,0,Math.PI*2,0,Math.PI/2).rotateX(-Math.PI/2),chrome);bowl.scale.z=.42;bowl.position.set(o*G.c[0],G.c[1],G.c[2]-.001);for(const m of [stem,bowl]){m.castShadow=true;body.add(m)}}
  const list=[-1,1].map(o=>{const c=G.c||[(G.box[0][0]+G.box[1][0])/2,(G.box[0][1]+G.box[1][1])/2,G.box[0][2]];return {mesh:src,box:G.mesh&&(o>0?G.box:flip(G.box)),pane:G.c&&{c:[o*G.c[0],G.c[1],G.c[2]],w:G.w,h:G.h,tilt:(G.tilt||0)*o},n:[-o*.05,.03,1],from:[o*(c[0]+.06),c[1],c[2]+.1],dir:[o*.1,-.05,1],fov:19,w:320,h:256,rim:.0034,steel:!S.gloves}})
  const glass=mirrors(body,list),rpm=engine(),nav=navigator();let rev=.1,next=0,step=0,km=0,twist=0
- return {hub:root,dash:{root},body,glass,cut:true,arms:{dress(tone,sleeve,woman){for(const g of grips){g.arm.dress(S.gloves?0x1b1b1e:tone,S.gloves?0x121215:sleeve,woman);if(S.gloves){g.arm.skin.roughness=.6;g.arm.skin.sheen=0}}}},
+ return {hub:root,dash:{root},body,glass,cut:true,arms:{set look(k){for(const g of grips)g.arm.look=k},dress(tone,sleeve,woman){for(const g of grips){g.arm.dress(S.gloves?0x1b1b1e:tone,S.gloves?0x121215:sleeve,woman);if(S.gloves){g.arm.skin.roughness=.6;g.arm.skin.sheen=0}}}},
   tick({on,dt,sim,info}){
    twist+=((info.gas?1:0)-twist)*(1-Math.exp(-dt*9));grips[1].turn.rotation.y=-.42*twist
    for(const g of grips)for(const s of g.arm.sides)s.group.visible=s.arm.visible=on

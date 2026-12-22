@@ -2,6 +2,7 @@ import * as T from 'three'
 import {glb as loader} from './draco.js'
 import {motion} from './realcar.js'
 import {vehicleFinish,vehiclePaint} from './pbr.js'
+import {splitAxles,fourWheels,rimBacks} from './ruote.js'
 // Auto del traffico:
 // - BMW: modellata in Blender per questo gioco
 // - Porsche 911 Carrera 4S: "(FREE) Porsche 911 Carrera 4S" di Karol Miklas (Sketchfab), CC-BY-SA-4.0
@@ -49,7 +50,7 @@ for(const [k,[url,len,rot]] of Object.entries(SPEC)){
   const k2=len/Math.max(sz.x,sz.z);s.scale.multiplyScalar(k2);wrap.updateMatrixWorld(true)
   const b2=new T.Box3().setFromObject(s),c=b2.getCenter(new T.Vector3())
   s.position.x-=c.x;s.position.z-=c.z;s.position.y-=b2.min.y
-  vehicleFinish(wrap,k,PAINT[k])
+  vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap)
   protos[k]=wrap;waiting[k].splice(0).forEach(f=>f())
  },undefined,e=>console.warn('auto non caricata',k,e))
 }
@@ -123,13 +124,18 @@ function tintMask(kind,o){
 }
 const TINT={delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
 
-export function brandCar(kind,paint){
- const root=new T.Group()
+/** own: è l'auto che guidi, con quattro ruote che sterzano; nel traffico girano solo i due assi */
+export function brandCar(kind,paint,own=false){
+ const root=new T.Group(),body=new T.Group(),wheels=[],turn=motion(body,wheels,1);let axle=null,ang=0;root.add(body)
+ const roll=v=>{if(axle)for(const g of axle)g.rotation.x=-(ang/g.userData.r)}
  const attach=()=>{
   const m=protos[kind].clone(true)
   if(paint!=null)m.traverse(o=>{if(o.isMesh&&o.material?.name===PAINT[kind])o.material=painted(kind,o.material,paint)})
-  root.add(m)
+  if(own)wheels.push(...fourWheels(m));else axle=['asse_f','asse_r'].map(n=>m.getObjectByName(n)).filter(Boolean)
+  body.add(m)
  }
  protos[kind]?attach():waiting[kind].push(attach)
- return {root,drive(){}}
+ /** fa girare le ruote: v in m/s */
+ root.userData.roll=(v,dt)=>{ang=(ang+v*dt)%200;roll()}
+ return {root,drive(v,t,drift,brake,nitro,dt,g){if(own)turn(v,t,drift,brake,nitro,dt,g);else root.userData.roll(v,dt)}}
 }
