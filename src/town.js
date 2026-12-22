@@ -5,6 +5,7 @@ import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
 import {AIM} from './mira.js'
 import {ROOMS,placeOf,spotNear} from './rooms.js'
+import {PLAZAS,CANOPY,place,atPump} from './distributori.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 const D=124
 import {clamp,mod} from './race.js'
@@ -61,8 +62,8 @@ export const spotHere=s=>{
 }
 
 // Benzinai: piazzola sulla corsia esterna con le pompe sul bordo strada (segnati sulla mappa)
-export const stations=[[0,-1,-40],[-D,1,-62],[-3*D,-1,-62],[-5*D,1,62],[-1000,1,-60]].map(([sx,dir,z])=>({sx,dir,z,x:sx+dir*7.8}))
-export function nearStation(s){return s.parked?-1:stations.findIndex(t=>Math.abs(s.x-t.x)<4&&Math.abs(s.z-t.z)<7.5)}
+export const stations=[...PLAZAS.map(p=>{const [x,z]=place(p,CANOPY.x,CANOPY.z);return {...p,x,z,plaza:p}}),{sx:-1000,dir:1,z:-60,x:-992.2}]
+export function nearStation(s){return s.parked?-1:stations.findIndex(t=>t.plaza?atPump(t.plaza,s.x,s.z):Math.abs(s.x-t.x)<4&&Math.abs(s.z-t.z)<7.5)}
 
 export const pedQuotes=[
  'Che tramonto su Riva Nova! Occhio alle pattuglie sul Lungomare.',
@@ -88,7 +89,7 @@ export const jobs=[
  {name:'Vino per il borgo',reward:3300,seconds:140,path:[[-7*D,0],[-1000,60],[-1230,VILLAGE.z]]},
  {name:'Cena al belvedere',reward:4600,seconds:175,path:[[-7*D,0],[-1290,-20],[VIEW.x+16,VIEW.z-16]]}
 ]
-export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0,fit:0,outfit:0,outfits:[0],food:[]})
+export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0,fit:0,outfit:0,outfits:[0],food:[],watches:[],jewels:[]})
 export const cr=n=>Math.floor(n).toLocaleString('it-IT')+' CR'
 export function nearest(sim){
  const inside=insideShop(sim.x,sim.z)

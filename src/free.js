@@ -15,11 +15,13 @@ import {assist} from './agganci.js'
 import {HARM,lineUp,blocked,chestOf,trace,power,wound,heal,pierce} from './ferite.js'
 import {wheelie} from './guida.js'
 import {tick as aimTick,ready,spread,kick} from './mira.js'
+import {PLAZAS,HALFP,local,gateway} from './distributori.js'
 import {circuits,place,nearest,toBend,bendSpeed,light} from './traffico.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D],[-1290,-20],[-1600,-260],[-1230,150],[-1560,82],[-1200,-610],[-1935,160]]
 export function allowed(x,z){
  if(x<XL-11)return open(x,z,1)
+ if(gateway(x,z)||PLAZAS.some(p=>{const [X,Z]=local(p,x,z);return Math.abs(X)<HALFP&&Math.abs(Z)<HALFP}))return true
  return x>=XL-11&&x<=11&&z>=N-11&&z<=S+11&&
   (Math.abs(x-Math.round(x/D)*D)<=11||Math.abs(z-Math.round(z/D)*D)<=11)
 }

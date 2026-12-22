@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {helmet} from './helmet.js'
 import {glb as loader} from './draco.js'
+import {bought} from './mani.js'
 import {pistol,phone,bag,bite,BARREL,barbell,dumbbell,wine} from './handheld.js'
 import {ground} from './solid.js'
 import {gait} from './passo.js'
@@ -153,8 +154,14 @@ const used={},DYE=[0x3a4a66,0x6a3b34,0x4a5a42,0x8a7a60,0x55405f,0x2f3336]
 /** Una persona fissa (commesso, cliente): chi ricompare in un altro locale ha altri vestiti e un'altra carnagione */
 export function resident(kind){const i=used[kind]=(used[kind]??-1)+1;return human(i?DYE[(i*2+kind.length)%DYE.length]:null,1-(i%3)*.018,kind,i?[.86,1,.72][i%3]:1)}
 // kind: nome del modello (people.js); tint: colore dei vestiti; height: 1 = statura del modello; tone: carnagione (1 = originale)
+const wX=new T.Vector3(),wY=new T.Vector3(),wZ=new T.Vector3(),wM=new T.Matrix4()
+/** dorso della mano nel riferimento dell'osso: nella posa di partenza guarda in alto */
+function V3up(bone,model){
+ let q=null;model.traverse(o=>{if(q||!o.isSkinnedMesh)return;const i=o.skeleton.bones.indexOf(bone);if(i>=0)q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(o.skeleton.boneInverses[i].clone().invert()))})
+ return new T.Vector3(0,1,0).applyQuaternion((q||new T.Quaternion()).invert())
+}
 export function human(tint=null,height=1,kind='business_male_01',tone=1){
- const root=new T.Group(),toes=[],tp=new T.Vector3();let placed=false,mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,snack=null,sack=null
+ const root=new T.Group(),toes=[],tp=new T.Vector3();let placed=false,mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,snack=null,sack=null,wrist=null,handUp=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
  const style={casco:0,tuta:0,astride:0,lean:0,sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,grip:null,peg:null,gun:'beretta',recoil:0,pitch:0,reload:0,rise:0,swing:0,swingLeft:false,hit:0,hitZ:null,hitA:0,lame:0,hold:0,fallDir:1,twist:0,back:0,phone:0,eat:0,hands:0,talk:0,bag:0,lift:null,k:0},now={clutch:0,drop:0,dir:1,twist:0,ready:0,load:0,hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
@@ -363,6 +370,16 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    const o=s==='Left'?-1:1;now.t=(now.t||0)+dt*.5;point(s+'Arm',s+'ForeArm',V3(.25,.25,o*.9),now.hands);point(s+'ForeArm',s+'Hand',V3(.12+.03*Math.sin(now.t*22+o),1,-o*.12),now.hands);point(s+'Hand',s+'HandMiddle1',V3(.1,1,0),now.hands)
   }
   if(sack||style.bag){if(!sack){sack=bag();root.add(sack)}sack.visible=!!style.bag&&!style.sit;const q=B.Spine2||B.Spine1||B.Spine;if(q){q.updateWorldMatrix(true,false);q.getWorldPosition(tp);root.updateWorldMatrix(true,false);root.worldToLocal(tp);sack.position.set(tp.x,tp.y-.1,tp.z+.21)}}
+  // alza il braccio sinistro e gira il polso: il quadrante guarda gli occhi
+  now.look=(now.look||0)+((style.look?1:0)-(now.look||0))*Math.min(1,dt*6)
+  if(now.look>.01&&B.LeftHand){
+   const k=now.look;point('LeftArm','LeftForeArm',V3(.62,-.8,-.12),k);point('LeftForeArm','LeftHand',V3(.62,.42,.86),k);point('LeftHand','LeftHandMiddle1',V3(.5,.36,.9),k);point('Neck','Head',V3(.5,.95,-.04),k*.8)
+   if(!handUp||handUp.B!==B)handUp={B,v:V3up(B.LeftHand,model)}
+   B.LeftForeArm.updateWorldMatrix(true,true);B.LeftHand.getWorldPosition(at);B.LeftForeArm.getWorldPosition(el);B.Head.getWorldPosition(mid)
+   const z=wZ.copy(at).sub(el).normalize(),y=wY.copy(handUp.v).applyQuaternion(B.LeftHand.getWorldQuaternion(capR)),want=wX.copy(mid).sub(at);y.addScaledVector(z,-y.dot(z)).normalize();want.addScaledVector(z,-want.dot(z)).normalize()
+   const g=Math.atan2(new T.Vector3().crossVectors(y,want).dot(z),y.dot(want))*k
+   for(const [n,q] of [['LeftForeArm',.55],['LeftHand',.45]]){const o=B[n];o.getWorldQuaternion(capR).premultiply(capQ.setFromAxisAngle(z,g*q));o.quaternion.copy(o.parent.getWorldQuaternion(capQ).invert().multiply(capR));o.updateWorldMatrix(false,true)}
+  }
   if(now.phone>.01){
    const e=now.ear,m=(a,b)=>a+(b-a)*e
    point('RightArm','RightForeArm',V3(m(.45,.35),m(-.9,-.75),m(.06,.5)),now.phone);point('RightForeArm','RightHand',V3(m(.8,.12),m(.55,1),m(-.38,-.5)),now.phone);point('Neck','Head',V3(m(.45,.05),1,m(.05,.16)),now.phone)
@@ -407,6 +424,18 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    model.position.y-=(low-(root.position.y+.035))*Math.min(1,dt*12)
    if(B.Hips){B.Hips.getWorldPosition(tp);stand+=(tp.y-root.position.y-stand)*.2}
   }
+  strap()
+ }
+ /** orologio comprato: segue il polso sinistro, quadrante sul dorso della mano, fuori dal polsino */
+ function strap(){
+  if((style.watch??null)!==(wrist?.i??null)){wrist?.o.removeFromParent();wrist=style.watch==null?null:{i:style.watch,o:bought(style.watch)};if(wrist){wrist.o.name='polso';wrist.o.scale.setScalar(1.12);root.add(wrist.o)}}
+  if(!wrist||!B.LeftHand||!B.LeftForeArm)return
+  if(!handUp||handUp.B!==B)handUp={B,v:V3up(B.LeftHand,model)}
+  const h=B.LeftHand,e=B.LeftForeArm;root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert()
+  h.getWorldPosition(at).applyMatrix4(inv);e.getWorldPosition(el).applyMatrix4(inv);const z=wZ.copy(el).sub(at).normalize()
+  if(B.LeftHandMiddle1){B.LeftHandMiddle1.getWorldPosition(mid).applyMatrix4(inv);z.add(wX.copy(at).sub(mid).normalize()).normalize()}
+  const y=wY.copy(handUp.v).applyQuaternion(h.getWorldQuaternion(capR)).transformDirection(inv);y.addScaledVector(z,-y.dot(z)).normalize()
+  wrist.o.quaternion.setFromRotationMatrix(wM.makeBasis(wX.crossVectors(y,z),y,z));wrist.o.position.copy(at).addScaledVector(z,-.05).addScaledVector(y,-.003)
  }
  return {root,pose,style,muzzle,muscle}
 }

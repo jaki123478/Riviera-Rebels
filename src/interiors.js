@@ -9,6 +9,9 @@ import {places} from './town.js'
 import {DEPTH,HALF,at,heading} from './rooms.js'
 import {shopCar} from './shopcar.js'
 import {prop} from './props.js'
+import {jewel} from './gioielleria.js'
+import {indoorEnv,indoorAll} from './chiuso.js'
+import {display} from './orologi.js'
 import viewA from './assets/hf/tramonto.jpg'
 import viewB from './assets/hf/lungomare_notte.jpg'
 const url=n=>{const m=n.startsWith('gun_')?require('./assets/guns/'+n.slice(4)+'.glb'):require('./assets/rooms/'+n+'.glb');return m.default||m}
@@ -34,12 +37,13 @@ const glow=color=>new T.MeshBasicMaterial({color})
 const H=4.2,Y=.28 // soffitto e pavimento
 
 /** Costruisce tutte le stanze dentro group. clerks riceve i commessi, come per gli altri negozi */
-export function buildRooms(group,clerks){
+export function buildRooms(group,clerks,renderer){
+ const sala=indoorEnv(renderer)
  const rooms=[],dummy=new T.Object3D(),frame=std(0x1c1d20,.35,.7),glass=new T.MeshPhysicalMaterial({color:0xcfe3ea,roughness:.05,metalness:0,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}),wood=std(0x6b4a30,.5),steel=std(0xb9c0c6,.3,.85)
  for(const [idx,p] of places.entries()){
   const R=p.room;if(!R)continue
-  const g=new T.Group(),{dir}=p,cx=(p.x0+p.x1)/2,inst={},spin=[]
-  group.add(g)
+  const g=new T.Group(),near=new T.Group(),showcase=[],{dir}=p,cx=(p.x0+p.x1)/2,inst={},spin=[]
+  group.add(g);g.add(near)
   const turn=f=>f==='+'?0:f==='-'?Math.PI:(f==='P'?-1:1)*dir*Math.PI/2
   const put=(o,d,w,y=0,f='P')=>{const [x,z]=at(p,d,w);o.position.set(x,Y+y,z);o.rotation.y=turn(f);g.add(o);return o}
   const box=(w,h,d,m,r=.02)=>{const o=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.1,h/2.1,d/2.1)),m);o.castShadow=o.receiveShadow=true;return o}
@@ -53,7 +57,7 @@ export function buildRooms(group,clerks){
   // solai e muri veri: fanno ombra, così il sole entra solo dalla vetrina
   for(const [w,h,l,x,y,z] of [[DEPTH+.6,.3,HALF*2+.6,cx,Y+H+.12,p.z],[.2,H,HALF*2,cx+dir*(DEPTH/2+.12),Y+H/2,p.z],[DEPTH,H,.1,cx,Y+H/2,p.z-HALF-.07],[DEPTH,H,.1,cx,Y+H/2,p.z+HALF+.07]]){const o=new T.Mesh(new T.BoxGeometry(w,h,l),frame);o.position.set(x,y,z);o.castShadow=true;g.add(o)}
   const lampMat=glow(R.dark?0xd06bff:R.type==='casino'||R.type==='pizza'?0xffd9a0:R.type==='home'?0xffe9c8:0xffffff)
-  if(!['home','pizza'].includes(R.type))for(const d of [3,9])for(const w of [-6,0,6]){put(box(1.5,.05,.42,frame),d,w,H-.08);put(new T.Mesh(new T.BoxGeometry(1.4,.03,.34),lampMat),d,w,H-.105)}
+  if(!R.luxe&&!['home','pizza'].includes(R.type))for(const d of [3,9])for(const w of [-6,0,6]){put(box(1.5,.05,.42,frame),d,w,H-.08);put(new T.Mesh(new T.BoxGeometry(1.4,.03,.34),lampMat),d,w,H-.105)}
   // vetrina: montanti, vetri, zoccolo, porta scorrevole aperta
   for(const s of [-1,1]){
    for(const w of [1.4,4,6.65,HALF])put(box(.12,H,.14,frame),-.1,s*w,H/2)
@@ -67,11 +71,11 @@ export function buildRooms(group,clerks){
   }
   put(box(2.8,.12,.14,frame),-.1,0,2.9);put(new T.Mesh(new T.PlaneGeometry(2.7,H-3),glass),-.1,0,(H+2.95)/2);put(box(HALF*2,.24,.2,frame),-.1,0,H-.1)
   // insegna luminosa sulla pensilina
-  const sign=texture(1024,128,c=>{c.fillStyle='#14161b';c.fillRect(0,0,1024,128);c.fillStyle=p.hue;c.font='italic 900 92px Cond';c.textAlign='center';c.shadowColor=p.hue;c.shadowBlur=14;c.fillText(p.sign,512,97,980)})
-  put(box(7.4,1.02,.16,frame),-1.42,0,4.42);put(new T.Mesh(new T.PlaneGeometry(7.2,.9),new T.MeshBasicMaterial({map:sign})),-1.51,0,4.42)
+  if(R.facade!=='cafe'){const sign=texture(1024,128,c=>{c.fillStyle='#14161b';c.fillRect(0,0,1024,128);c.fillStyle=p.hue;c.font='italic 900 92px Cond';c.textAlign='center';c.shadowColor=p.hue;c.shadowBlur=14;c.fillText(p.sign,512,97,980)})
+  put(box(7.4,1.02,.16,frame),-1.42,0,4.42);put(new T.Mesh(new T.PlaneGeometry(7.2,.9),new T.MeshBasicMaterial({map:sign})),-1.51,0,4.42)}
   // zerbino
   put(new T.Mesh(new T.BoxGeometry(2.4,.02,1.1),std(0x24262a,.95)),.75,0,.012)
-  if(R.counter){
+  if(R.counter&&!R.luxe){
    const [d,w,l]=R.counter,dark=['pizza','casino','property','gear'].includes(R.type)
    put(box(l,1.06,.7,dark?wood:std(0xf0eee8,.45),.04),d,w,.53);put(box(l+.12,.07,.82,dark?std(0x2a1c14,.25):std(0xd9d2c4,.15),.03),d,w,1.1);put(new T.Mesh(new T.BoxGeometry(l-.1,.04,.02),glow(p.hue)),d-.37,w,.14)
   }
@@ -81,9 +85,10 @@ export function buildRooms(group,clerks){
   const side=(i,s,e=0)=>{const a=turn(i.f),[x,z]=at(p,i.d,i.w),X=x+Math.cos(a)*s+Math.sin(a)*e,Z=z-Math.sin(a)*s+Math.cos(a)*e;return [(X-at(p,0,0)[0])*dir,Z-p.z]}
   for(const i of R.items){
    const y=i.y||0
-   if(prop(i,{put,box,add,side,std,glow,glass,steel,wood,frame,texture,g,H,room:R}))continue
+   const kit={put,box,add,side,std,glow,glass,steel,wood,frame,texture,photo,g,near,showcase,H,room:R}
+   if(jewel(i,kit)||prop(i,kit))continue
    if(i.bay!=null){put(box(2.36,.12,5,std(0x24272c,.35,.6),.05),i.d,i.w,.06,i.f);for(const s of [-1.12,1.12]){const [d,w]=side(i,s);put(new T.Mesh(new T.BoxGeometry(.035,.02,4.8),glow(0xffe0a8)),d,w,.125,i.f)}continue}
-   if(i.car){const c=shopCar(i.car,i.c);put(c.root,i.d,i.w,y,i.f);c.root.rotation.y+=Math.PI;continue}
+   if(i.car){const c=shopCar(i.car,i.c);c.root.userData.auto=1;put(c.root,i.d,i.w,y,i.f);c.root.rotation.y+=Math.PI;continue}
    if(i.fill){
     const [n0,n1]=i.i===0?[0,2]:i.i===1?[2,4]:[4,5],B=[[-1,1.33],[1,1.7],[-1,.82],[1,1.11],[1,.6]],step=[.54,.18,.2][i.i]
     for(const [s,h] of B.slice(n0,n1))for(const e of [.18,-.14])for(let x=.12+step/2;x<1.1;x+=step){const [d,w]=side(i,s*x,e);add(i.fill,d,w,h,i.f,.95)}
@@ -123,22 +128,24 @@ export function buildRooms(group,clerks){
     }
    }
   }
+  if(showcase.length)near.add(display(showcase))
   const names=Object.keys(inst),people=[]
   Promise.all(names.map(load)).then(all=>all.forEach((parts,n)=>parts.forEach(({g:geo,m,x})=>{
    const L=inst[names[n]],o=new T.InstancedMesh(geo,m,L.length);L.forEach((q,k)=>o.setMatrixAt(k,q.clone().multiply(x)))
-   o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();o.name=names[n];g.add(o)
+   o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();o.name=names[n];indoorAll(o,sala,.85);g.add(o)
    if(names[n]==='sacco')spin.push({o,L,x})
   }))).catch(e=>console.warn('arredi',p.name,e))
   const clerk=resident(R.clerk||'female_adult_01')
   if(R.counter){const [x,z]=at(p,R.counter[0]+1,R.counter[1]);g.add(clerk.root);clerks.push({clerk,x,z,yaw:heading(p,'P'),shop:idx})}
   for(const [d,w,f,kind,sit] of R.people||[]){const h=resident(kind),[x,z]=at(p,d,w);h.style.sit=sit?1:0;h.style.seat=.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
-  rooms.push({g,p,idx,people,spin,swing:0})
+  indoorAll(g,sala,R.luxe?.62:.9,R.luxe?.16:.4)
+  rooms.push({g,near,p,idx,people,spin,swing:0})
  }
  /** Accende solo le stanze vicine, anima le persone e restituisce quella da illuminare */
  return (sim,time,dt,eye)=>{
   let best=null,bd=48
   for(const r of rooms){
-   const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120
+   const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120;r.near.visible=d<32
    if(d<bd){bd=d;best=r.p}
    if(!r.g.visible||d>60)continue
    const panic=sim.heist?.shop===r.idx||sim.inside===r.idx&&sim.armed>0&&r.p.type!=='police'

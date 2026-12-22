@@ -2,6 +2,8 @@
 // Solo dati e logica (niente grafica): li usano town.js, solid.js, interiors.js e tools/prova_urti.mjs.
 // Coordinate locali: d = metri dalla porta verso il fondo, w = metri di lato (asse z della città).
 // `f` è dove guarda l'oggetto: 'P' porta, 'F' fondo, '+' e '-' i due lati.
+import {PLAZAS,CAFE} from './distributori.js'
+const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
 
 // ingombro a terra [largo, profondo] con il davanti verso chi guarda; low = la vista ci passa sopra
@@ -142,16 +144,40 @@ const suite=(name,hue,road,dir,z,s,floor,wall,view)=>({name,type:'suite',sign:na
  spots:[{d:7.1,w:0,act:'relax',on:[8.35,0,'F'],label:'Siediti sul divano'},{d:5.3,w:6.2*s,act:'toast',on:[5,6.2*s,'P'],label:'Brinda al bancone'},{d:9.2,w:5.4*s,act:'sleep',label:'Dormi e salva'},{d:7.2,w:7.7*s,act:'wardrobe',label:'Cambia vestiti'},{d:1.6,w:7.4*s,act:'snack',label:'Mangia qualcosa'},
   {d:2,w:-6.4*s,act:'train',move:'tapis',on:[2,-7.75*s,s>0?'-':'+'],label:'Corri sul tapis roulant'},{d:5,w:-7*s,act:'train',move:'bench',on:[6.4,-7*s,'P'],label:'Panca piana'},{d:3.6,w:-7.1*s,act:'train',move:'curl',on:[4,-7.1*s,s>0?'-':'+'],label:'Usa i manubri'},{d:10.9,w:-6.2*s,act:'train',move:'squat',on:[10.7,-7*s,'P'],label:'Squat col bilanciere'}]})
 ROOMS.push(suite('Attico Vela','#bfe6ff',-4,-1,-190.8,1,'herringbone_parquet',0xdfe3e6,'tramonto'),suite('Attico Miramonti','#ffd0a0',-5,1,190.8,-1,'marble_01',0xe6ded2,'lungomare_notte'))
+// gioielleria degli orologi: due file di banchi in vetro, pareti attrezzate, cassa in fondo
+const seatsBy=(d,w,f)=>({m:'dining_chair_02',d,w,f})
+ROOMS.push({name:'Gioielleria Aurelia',type:'watches',sign:'AURELIA · OROLOGI E GIOIELLI',hue:'#ffdc9a',road:-1,dir:-1,z:-57.2,floor:'herringbone_parquet',tone:0xb07a48,wall:0x8f8272,luxe:1,counter:[9,0,3.6],
+ items:[{soffitto:[11.4,5.4],d:5.8,w:0,f:'P'},{fascia:[1.3,11.9],d:5.9,w:-2.95},{fascia:[1.2,11.9],d:5.9,w:5.2},{fascia:[1.2,11.9],d:5.9,w:-7.6},
+  {muro:10.6,d:6.3,w:9.28,f:'-',brand:['Rolex','','Bulova','','Omega'],mods:[['teca',14],['foto',[15,14]],['teca',0],['foto',[0,1]],['teca',10]]},
+  {muro:10.6,d:6.3,w:-9.28,f:'+',brand:['Aurelia','','Cartier','','Gioielli'],gioielli:1,mods:[['teca',0],['foto',[12]],['teca',0],['foto',[7,8]],['teca',0]]},
+  {muro:17.4,d:11.96,w:0,f:'P',brand:['Tissot','TAG Heuer','','Patek Philippe','','Hublot','Casio'],mods:[['teca',4],['teca',6],['foto',[17]],['teca',16],['foto',[13,9]],['teca',12],['teca',2]]},
+  {banco:3.6,d:3.6,w:4.1,f:'-',n:0},{banco:3.6,d:7.5,w:4.1,f:'-',n:7},{banco:3.6,d:3.6,w:-4.1,f:'+',n:0,gioielli:1},{banco:3.6,d:7.5,w:-4.1,f:'+',n:3,gioielli:1},{banco:3.6,d:9,w:0,f:'P',n:12},
+  {vaso:1,d:1,w:-4,f:'P'},{vaso:1,d:1,w:4,f:'P'},{tablet:1,d:9,w:1.3,f:'P'},
+  seatsBy(3,-3.15,'-'),seatsBy(4.3,-3.15,'-'),seatsBy(3,3.15,'+'),seatsBy(7.4,3.15,'+')],
+ people:[[6,-2.6,'-','female_adult_05',0],[5.6,2.6,'+','male_adult_14',0]],clerk:'female_adult_14',
+ spots:[{d:3.4,w:3.2,act:'store',item:0,label:'Esamina vetrina Bulova'},{d:5.6,w:5.4,act:'store',item:0,label:'Esamina vetrina Bulova'},{d:7.6,w:3.1,act:'store',item:6,label:'Esamina gli orologi'},{d:2.6,w:7.9,act:'store',item:14,label:'Esamina vetrina Rolex'},{d:10,w:7.6,act:'store',item:10,label:'Esamina vetrina Omega'},
+  {d:7.7,w:0,act:'store',item:16,label:'Parla con la gioielliera'},{d:10.6,w:-6.4,act:'store',item:5,label:'Esamina vetrina Tissot'},
+  {d:3.6,w:-3.1,act:'store',desk:'jewels',item:0,label:'Esamina i gioielli'},{d:7.5,w:-3.1,act:'store',desk:'jewels',item:2,label:'Esamina gli anelli'},{d:4,w:-7.8,act:'store',desk:'jewels',item:4,label:'Esamina la vetrina Cartier'}]})
+// bar delle stazioni di servizio: scaffali e frighi da un lato, banco del caffè dall'altro (l'involucro è in stazione.js)
+ROOMS.push(...PLAZAS.map((p,i)=>({name:'Eni Café '+['Lungomare','Centro','Ponente'][i],type:'cafe',sign:'eni café',hue:'#38d6f5',road:p.road,dir:p.dir,z:p.z+p.dir*CAFE.x,face:D2-CAFE.z,facade:'cafe',floor:'interior_tiles',tone:0xb9b2a6,wall:0xd9cdb8,counter:[8.6,-3.4,7],
+ items:[{menu:'cafe',d:11.93,w:-3.4,f:'P',y:2.95,s:[4.6,1.35]},{m:'block',box:[6.6,.92,.62],d:11.55,w:-3.4,f:'P',c:0x4d3626},{espresso:1,d:11.5,w:-5.2,f:'P',y:.92},{m:'tea_set_01',d:11.5,w:-3.8,f:'P',y:.92},{m:'croissant',d:11.5,w:-2.4,f:'P',y:.92,k:1.1},
+  {glass:[2.6,.42,.6],d:8.6,w:-4.6,f:'P',y:1.14},...[-5.5,-4.9,-4.3,-3.7].map((w,n)=>({m:n%2?'carrot_cake':'croissant',d:8.6,w,f:'P',y:1.17,k:n%2?.6:.9})),{m:'cashregister_01',d:8.6,w:-1.2,f:'F',y:1.14,k:.8},{packs:[2.6,1.7],d:11.86,w:1.4,f:'P',y:1.95},
+  ...row('frigo','-',9,[8.75],{}),...[3.2,4.8,6.4,8].map(d=>({m:'frigo',d,w:8.75,f:'-'})),...shelf(3,3.4,'P'),...shelf(5.8,3.4,'P'),...shelf(3,6.1,'P'),...shelf(5.8,6.1,'P'),
+  {m:'round_wooden_table_01',d:3,w:-6.6,f:'P',k:.76},{m:'dining_chair_02',d:3,w:-7.6,f:'+'},{m:'dining_chair_02',d:3,w:-5.6,f:'-'},{m:'round_wooden_table_01',d:5.6,w:-6.6,f:'P',k:.76},{m:'dining_chair_02',d:5.6,w:-7.6,f:'+'},{m:'dining_chair_02',d:5.6,w:-5.6,f:'-'},...lamps(8.4,[-5.6,-3.4,-1.2],2.6),{m:'wall_clock',d:4.4,w:-9.2,f:'+',y:2.7},{m:'korean_fire_extinguisher_01',d:.6,w:2.6,f:'F'}],
+ people:[[3,-7.6,'+','male_adult_06',1],[6.9,4.6,'F','female_adult_08',0]],clerk:['female_adult_02','male_adult_04','female_adult_05'][i],
+ spots:[...[-5.4,-3.4,-1.4].map(w=>({d:7.4,w,act:'store',label:'Ordina al banco'})),...[3.2,5.6,8].map(d=>({d,w:7.5,act:'store',desk:'vending',label:'Prendi dal frigo'}))]})))
+/** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
+export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
 for(const r of ROOMS)for(const i of r.items)if(i.m==='chain'){delete i.m;i.chain=1}
 
 /** Posto in città di una stanza: il rettangolo interno, il punto dove si ferma l'auto e il banco */
 export function placeOf(r,D){
- const sx=r.road*D,a=sx+r.dir*FACE,b=a+r.dir*DEPTH,c=r.counter||[6,0]
- return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:DEPTH,x:sx+r.dir*8,z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-HALF,z1:r.z+HALF,cx:a+r.dir*c[0],cz:r.z+c[1]}
+ const sx=r.road*D,a=sx+r.dir*(r.face||FACE),b=a+r.dir*DEPTH,c=r.counter||[6,0]
+ return {name:r.name,type:r.type,sign:r.sign,hue:r.hue,room:r,sx,dir:r.dir,depth:DEPTH,x:sx+r.dir*((r.face||FACE)-9.3),z:r.z,cost:r.cost,rent:r.rent,drive:r.drive,x0:Math.min(a,b),x1:Math.max(a,b),z0:r.z-HALF,z1:r.z+HALF,cx:a+r.dir*c[0],cz:r.z+c[1]}
 }
 /** coordinate locali -> città */
-export const at=(p,d,w)=>[p.sx+p.dir*(FACE+d),p.z+w]
+export const at=(p,d,w)=>[p.sx+p.dir*((p.room?.face||FACE)+d),p.z+w]
 /** angolo del personaggio (a=0 guarda verso -z) per un verso locale */
 export const heading=(p,f)=>f==='+'?Math.PI:f==='-'?0:(f==='F')===(p.dir>0)?Math.PI/2:-Math.PI/2
 /** posizione e verso del commesso */
@@ -163,7 +189,8 @@ export function roomSolids(p){
  const c=p.room.counter;if(c)add(c[0],c[1],.8,c[2],true)
  for(const i of p.room.items){
   if(i.lift){for(const s of [-1.45,1.45])add(i.d,i.w+s,.4,.4);continue}
-  const b=i.steel?[i.steel[0],i.steel[2],1]:i.tires?[.75,.75,1]:i.dj?[2.6,.9,1]:i.rack?SIZE.rack:i.box&&i.m?[i.box[0],i.box[2],i.box[1]<1.2]:SIZE[i.m];if(!b||(i.y>.3&&i.m!=='sacco'))continue
+  if(i.muro){add(i.d,i.w,i.f==='P'?1:i.muro,i.f==='P'?i.muro:1);continue}
+  const b=i.banco?[i.banco,.78,1]:i.vaso?[1.75,.6,1]:i.steel?[i.steel[0],i.steel[2],1]:i.tires?[.75,.75,1]:i.dj?[2.6,.9,1]:i.rack?SIZE.rack:i.box&&i.m?[i.box[0],i.box[2],i.box[1]<1.2]:SIZE[i.m];if(!b||(i.y>.3&&i.m!=='sacco'))continue
   const k=i.m==='frigo'||i.m==='round_wooden_table_01'?i.k||1:1,turn=i.f==='+'||i.f==='-';add(i.d,i.w,(turn?b[0]:b[1])*k,(turn?b[1]:b[0])*k,!!b[2])
  }
  return o
@@ -179,6 +206,7 @@ export function spotNear(p,s){
 export const MENU={
  market:[['Panino',60,35,1],['Barretta',25,15,1],['Frutta fresca',30,20,1],['Acqua',10,8,1],['Kit pronto soccorso',180,100,1]],
  pizza:[['Margherita',70,60],['Diavola e bibita',110,100],['Trancio da asporto',40,30,1],['Tiramisù',45,30],['Caffè',15,10]],
+ cafe:[['Espresso',10,8],['Cappuccino e cornetto',30,25],['Panino caldo',45,35,1],['Pizzetta',35,28,1],['Bibita energetica',40,25,1],['Snack da viaggio',20,14,1]],
  bar:[['Caffè',10,8],['Cornetto',18,15,1],['Cappuccino e cornetto',30,25],['Tramezzino',35,28,1],['Spritz',45,20],['Torta di carote',40,30]],
  burger:[['Hamburger',55,45,1],['Doppio Riviera',90,75,1],['Patatine',30,20,1],['Menu completo',130,100],['Bibita grande',20,12,1]],
  gelato:[['Cono due gusti',25,18],['Coppa grande',45,32],['Granita al limone',30,20],['Torta fragole e cioccolato',50,40],['Caffè affogato',30,18]],

@@ -11,7 +11,7 @@ import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
-import {atmosphere,weather,cityGlow,soaked} from './light.js'
+import {atmosphere,weather,cityGlow,soaked,dayClock} from './light.js'
 import {cabin} from './abitacolo.js'
 import {saddle} from './sella.js'
 import {sea,waterUniforms} from './water.js'
@@ -41,6 +41,7 @@ import {heroOf} from './online.js'
 import {clerkAt} from './crime.js'
 import {interior} from './cockpit.js'
 import {buildRooms} from './interiors.js'
+import {stationsIn,wayside} from './stazione.js'
 import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
 import {places,models,navpoint,stations} from './town.js'
@@ -180,10 +181,11 @@ export function engine(canvas){
 
  const parade=new Drive(()=>{})
  let cabinT=0;renderer.localClippingEnabled=true
+ const polsoCam=new T.PerspectiveCamera();let polsoK=0
  const cab=interior();let avatar=human(),pilotIn=human(),worn='business_male_01/0',lit=null;const network=new T.Group(),business=new T.Group(),peers=[]
  scene.add(avatar.root,network,business)
 
- const {clerks,turntables}=buildInteriors(business),roomsTick=buildRooms(business,clerks)
+ const {clerks,turntables}=buildInteriors(business),roomsTick=buildRooms(business,clerks,renderer)
  const beacon=new T.Mesh(new T.TorusGeometry(4,.22,12,36),new T.MeshBasicMaterial({color:0x42ffdb}))
  business.add(beacon)
 
@@ -256,20 +258,9 @@ export function engine(canvas){
  // faro dell'elicottero: illumina davvero la strada attorno a te, di notte
  const search=new T.SpotLight(0xe6f2ff,0,70,.19,.5,1.1);scene.add(search,search.target)
 
- // Benzinai: pensilina con luci, colonne, due pompe e insegna BENZINA (solo in città)
+ // Stazioni di servizio (stazione.js): qui la parte al coperto, dove non nevica
  const fuelGroup=new T.Group();scene.add(fuelGroup)
- {const white=new T.MeshStandardMaterial({color:0xf2f4f7,roughness:.45}),red=new T.MeshStandardMaterial({color:0xd8282f,roughness:.35,metalness:.2})
-  const dark=new T.MeshStandardMaterial({color:0x15171c,roughness:.3,emissive:0x2aff9a,emissiveIntensity:.35}),glow=new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff6e8,emissiveIntensity:2.2})
-  const tex=texture(512,128,c=>{c.fillStyle='#d8282f';c.fillRect(0,0,512,128);c.fillStyle='#fff';c.font='900 76px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('BENZINA',256,68)});tex.colorSpace=T.SRGBColorSpace
-  const signMat=new T.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.9,side:T.DoubleSide})
-  for(const s of stations){
-   const g=new T.Group();g.position.set(s.sx+s.dir*8.6,ground(s.x,s.z),s.z);g.rotation.y=s.dir>0?0:Math.PI;fuelGroup.add(g)
-   const add=(geo,mat,x,y,z,shadow=true)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;g.add(m);return m}
-   add(new T.BoxGeometry(7,.5,13),white,0,5.4,0);add(new T.BoxGeometry(6.6,.04,12.4),glow,0,5.13,0,false)
-   for(const z of [-5,5])add(new T.BoxGeometry(.4,5.2,.4),white,2.2,2.6,z)
-   for(const z of [-2.4,2.4]){add(new T.BoxGeometry(.8,1.7,1),red,1.2,.85,z);add(new T.BoxGeometry(.04,.36,.6),dark,.79,1.3,z,false)}
-   add(new T.BoxGeometry(.22,5.6,.22),white,2.6,2.8,8.4);add(new T.PlaneGeometry(3,.75),signMat,2.6,5.9,8.4,false)
-  }}
+ let fuelTick=null
  let dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
  const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
@@ -340,6 +331,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
+   if(!track){fuelGroup.clear();fuelTick=stationsIn(scenery,fuelGroup);for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -470,7 +462,7 @@ export function engine(canvas){
   if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
   lit=null
   if(business.visible){
-   lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)
+   fuelTick?.(sim,time,dt);lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)
    turntables.forEach(t=>{t.rotation.y=time*.55})
    clerks.forEach(c=>{
     c.clerk.root.visible=Math.abs(c.x-sim.x)+Math.abs(c.z-sim.z)<90
@@ -625,7 +617,7 @@ export function engine(canvas){
   if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   if(foot){
    if(!doorOn&&!act)
-   {avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
+   {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
    if(!back)sim.aimA=a
@@ -698,7 +690,7 @@ export function engine(canvas){
   if(player.ready&&player.here===undefined){const c=player;c.here=false;c.ready.then(()=>c.here=true)}
   if(player.cabin===undefined&&player.type!=='boat'&&player.here!==false&&(cabinT-=dt||.016)<0){cabinT=.25;let full=false;player.root.traverse(o=>full||=o.isMesh&&!o.userData.noAO&&o.geometry.attributes.position.count>200);if(full)player.cabin=player.type==='moto'?saddle(player):cabin(player,player.gt3?'gt3':!area&&!show&&sim.ride&&!sim.ride.type?sim.ride.kind:player.kind)}
   if(sim)sim.cabin=inside&&!!player.cabin?.arms
-  if(player.cabin&&!foot){const c=player.cabin,k=wear+'/'+(settings.sex||'m');if(c.worn!==k&&c.arms){c.worn=k;const f=settings.sex==='f';c.arms.dress(f?0xd09a78:0xc08763,OUTFITS[settings.outfit||0]?.[1]??0x17181c,f)}
+  if(player.cabin&&!foot){const c=player.cabin,k=wear+'/'+(settings.sex||'m');if(c.worn!==k&&c.arms){c.worn=k;const f=settings.sex==='f';c.arms.dress(f?0xd09a78:0xc08763,OUTFITS[settings.outfit||0]?.[1]??0x17181c,f)};c.arms?.wear?.(settings.watch??null,dayClock.t*24)
    const go=!show&&!area?navpoint(sim):null;c.tick({on:inside,steer:player.drive.steer??turn*.42/(1+Math.abs(v)/25),dt,sim:show?parade:sim,info:{gas:!show&&!!sim.gas,night:cityGlow.value,nav:go,bad:(sim?.carHp??100)<45,odo:12458,crash:shock>.5,near:!foot,lights:!!player.on,brake:!!brake,hand:!!drift}})}
   if(area){
    const paint=settings.paint??0
@@ -733,10 +725,15 @@ export function engine(canvas){
   }
   particles(pos,dt,player.type!=='boat'&&(drift||brake&&v>23),shock>.34,show?null:sim,v)
   camera.position.copy(cam);camera.lookAt(aim)
+  // guarda l'orologio: gli occhi scendono sul polso
+  polsoK+=((sim?.polso&&!show&&!area&&(foot||inside)?1:0)-polsoK)*Math.min(1,(dt||.016)*6);if(polsoK<.003)polsoK=0
+  if(polsoK){let q=null;(foot?avatar.root:player.root).traverse(o=>{if(o.name==='quadrante')q=o})
+   if(q){q.updateWorldMatrix(true,false);const m=q.matrixWorld,P=V(0,0,0).setFromMatrixPosition(m),Y=V(0,0,0).setFromMatrixColumn(m,1).normalize(),U=V(0,0,0).setFromMatrixColumn(m,0).normalize().negate(),k=polsoK*polsoK*(3-2*polsoK),to=P.clone().addScaledVector(Y,foot?.25:.2).addScaledVector(U,-.05),c=polsoCam;c.position.copy(to);c.up.copy(U);c.lookAt(P);camera.position.lerp(to,k);camera.quaternion.slerp(c.quaternion,k)}
+   fov=mix(fov,34,polsoK)}
   // linea del mirino: la pallottola va dove guardi, anche in alto e in basso
   if(foot&&sim){const g=sim.gaze??={};g.x=cam.x;g.y=cam.y;g.z=cam.z;const l=cam.distanceTo(aim)||1;g.dx=(aim.x-cam.x)/l;g.dy=(aim.y-cam.y)/l;g.dz=(aim.z-cam.z)/l}
   // piano vicino il più lontano possibile: in fondo alla strada i colori non sfarfallano più uno sull'altro
-  camera.near=inside?.05:(sim?.inside??-1)>=0||show?.08:foot?.16:.35
+  camera.near=inside||polsoK>.2?.05:(sim?.inside??-1)>=0||show?.08:foot?.16:.35
   camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
   updateSky(camera,time,pos,view==='drive'?dt:0,!area,(sim?.inside??-1)>=0);if(sim)sim.rain=area?0:Math.max(season.now===3?0:weather.rain,season.cover*.62)
   fx.step(dt,camera,atmosphere.key)

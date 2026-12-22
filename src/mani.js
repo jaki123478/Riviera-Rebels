@@ -4,6 +4,7 @@ import * as T from 'three'
 import {glb} from './draco.js'
 import leftUrl from './assets/mani/left.glb'
 import rightUrl from './assets/mani/right.glb'
+import {worn} from './orologi.js'
 const V=(x,y,z)=>new T.Vector3(x,y,z),FING=['index','middle','ring','pinky'],SEG=['phalanx-proximal','phalanx-intermediate','phalanx-distal','tip']
 const smooth=T.MathUtils.smoothstep
 let pores=null
@@ -20,6 +21,13 @@ function sleeve(rings,mat,seg=26){
  const P=[],U=[],I=[];rings.forEach(([z,a,b],i)=>{for(let k=0;k<=seg;k++){const t=k/seg*Math.PI*2;P.push(Math.cos(t)*a,Math.sin(t)*b,z);U.push(k/seg*3,z*9)}if(i)for(let k=0;k<seg;k++){const o=(i-1)*(seg+1)+k,p=o+seg+1;I.push(o,p,o+1,o+1,p,p+1)}})
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals()
  const m=new T.Mesh(g,mat);mat.side=T.DoubleSide;return m
+}
+/** orologio comprato in gioielleria: cinturino attorno al polso e cassa vera, con l'ora giusta */
+export function bought(i){
+ const g=new T.Group(),o=worn(i),[kind,col]=o.band,strap=new T.MeshStandardMaterial(kind==='m'?{color:col,metalness:1,roughness:.24}:{color:col,roughness:kind==='l'?.55:.7})
+ if(kind==='m'){const n=30;for(let k=0;k<n;k++){const t=k/n*Math.PI*2,m=new T.Mesh(new T.BoxGeometry(.0064,.0026,.0205),strap);m.position.set(Math.cos(t)*.0345,Math.sin(t)*.0265,0);m.rotation.z=Math.atan2(Math.sin(t)*.0345,Math.cos(t)*.0265)+Math.PI/2;g.add(m)}}else g.add(sleeve([[-.0105,.0325,.0245],[-.0095,.0345,.0265],[.0095,.0348,.0268],[.0105,.033,.025]],strap))
+ const head=new T.Group();head.name='quadrante';o.root.rotation.set(-Math.PI/2,0,-Math.PI/2,'YXZ');o.root.rotation.order='YXZ';o.root.rotation.set(-Math.PI/2,Math.PI/2,0);o.root.position.y=.0055;head.add(o.root);g.add(head)
+ g.userData.face=f=>{head.position.set(-Math.sin(f)*.0325,Math.cos(f)*.0245,0);head.rotation.z=f};g.userData.face(0);return g
 }
 function watch(){
  const g=new T.Group(),steel=new T.MeshStandardMaterial({color:0xc4c8cc,metalness:1,roughness:.22}),strap=new T.MeshStandardMaterial({color:0x17120f,roughness:.62})
@@ -92,5 +100,7 @@ export function hands(hub,turn,O){
     if(s.watch){e.set(...O.eye).sub(w);s.watch.userData.face(Math.atan2(-e.dot(X),e.dot(Y))*.72)}
    }
   },
+  /** cambia l'orologio: indice del catalogo o null, e l'ora del gioco */
+  wear(i){for(const s of sides)if(s.watch){if(s.own!==i){s.own=i;const k=s.watch.scale.x,w=i==null?watch():bought(i);w.position.z=.031;w.scale.setScalar(k);s.watch.removeFromParent();s.arm.add(w);s.watch=w}}},
   dress(tone,sleeve,woman){skin.color.setHex(tone);bare.color.setHex(tone);cloth.color.setHex(sleeve);for(const s of sides)if(s.watch)s.watch.scale.setScalar(woman?.86:1)}}
 }

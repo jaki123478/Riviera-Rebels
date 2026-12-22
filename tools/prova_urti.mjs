@@ -37,7 +37,7 @@ const E=(d,t)=>.5*1450*(d.v**2+d.vx**2)+.5*t.m*((t.free?.vx||0)**2+(t.free?.vz||
 {const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;d.x=3;d.z=12;d.v=15;let y=0,dn=0;for(let i=0;i<200;i++){d.step(1/120,{steer:0});y=Math.max(y,p.y||0);dn=Math.max(dn,p.down||0)}ok('pedone investito',dn>3&&y>.2&&!!d.report,'alto '+y.toFixed(2)+' stelle '+d.stars)
  for(let i=0;i<120*9;i++)d.step(1/120,{steer:0,brake:1});ok('si rialza',!p.down&&!p.y)}
 // contro gli oggetti fissi: palma, lampione, semaforo, negozio, palazzo, pompa, ringhiera, a 140 km/h
-for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Math.PI,42],['semaforo',-12.42,34,0,13],['negozio',-12.5,40,0,20.2],['pompa',-9.8,-20,0,-37.1],['ringhiera',3,30,Math.PI/2,14.74]]){
+for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Math.PI,42],['semaforo',-12.42,34,0,13],['negozio',-12.5,40,0,20.2],['pompa',-43.4,-272,0,-291.6],['ringhiera',3,30,Math.PI/2,14.74]]){
  const d=mk();d.traffic=[];d.x=x;d.z=z;d.a=a;d.v=39;let deep=0
  for(let i=0;i<240;i++){d.step(1/120,{gas:1,steer:0});deep=Math.max(deep,into({x:d.x,z:d.z,a:d.a,...PLAYER}))}
  ok('fermata da '+n,deep<.1&&Math.abs(d.v)<(n==='lampione'?36:30),'dentro '+deep.toFixed(3)+' m, x '+d.x.toFixed(1)+' z '+d.z.toFixed(1)+' v '+d.v.toFixed(1))}

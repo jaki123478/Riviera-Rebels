@@ -3,6 +3,7 @@
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
 import {street} from './street.js'
+import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {countrySolids,hill,EXITS,GAP} from './hills.js'
@@ -10,7 +11,7 @@ const parks=new Map(),CELL=16
 let grid=null
 const box=(x,z,hw,hl,only)=>({x,z,hw,hl,a:0,m:1e9,vx:0,vz:0,w:0,only,thin:Math.min(hw,hl)<.3&&Math.max(hw,hl)<.6})
 /** vero se nel punto c'è già un negozio o un benzinaio: lì niente palme o lampioni */
-export const taken=(x,z)=>places.some(p=>x>p.x0-1&&x<p.x1+1&&z>p.z0-1&&z<p.z1+1||p.room&&Math.abs(z-p.z)<3&&(x-p.sx)*p.dir>11&&(x-p.sx)*p.dir<FACE)||stations.some(s=>Math.abs(x-s.sx-s.dir*8.6)<4.2&&Math.abs(z-s.z)<9)
+export const taken=(x,z)=>places.some(p=>x>p.x0-1&&x<p.x1+1&&z>p.z0-1&&z<p.z1+1||p.room&&Math.abs(z-p.z)<3&&(x-p.sx)*p.dir>11&&(x-p.sx)*p.dir<FACE)||gateway(x,z)||stations.some(s=>!s.plaza&&Math.abs(x-s.sx-s.dir*8.6)<4.2&&Math.abs(z-s.z)<9)
 /** l'isolato al centro (u,v) è un parco: niente palazzo, solo gli alberi [x,z,raggio] */
 /** stanze scavate nell'isolato di centro (u,v) */
 export const roomsIn=(u,v)=>places.filter(p=>p.room&&Math.abs((p.x0+p.x1)/2-u)<45&&Math.abs(p.z-v)<45)
@@ -33,8 +34,9 @@ function list(){
  const o=[],pole=(x,z,r)=>{if(!taken(x,z))o.push(box(x,z,r,r))}
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
-   const u=x+D/2,v=z+D/2,p=parks.get(u+','+v)
-   if(p)for(const [tx,tz,r] of p)o.push(box(tx,tz,r,r));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
+   const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
+   if(fuel){plazaSolids((X,Z,hx,hz,only)=>o.push(box(...place(fuel,X,Z),hz,hx,only)));for(const [X,Z] of LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
+   else if(p)for(const [tx,tz,r] of p)o.push(box(tx,tz,r,r));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
    if(axis?x===0:z===S)continue
@@ -60,6 +62,7 @@ function list(){
  }
  for(const q of street())if(q.hw)o.push(box(q.x,q.z,q.hw,q.hl))
  for(const s of stations){
+  if(s.plaza)continue
   const x=s.sx+s.dir*8.6,at=(dx,dz,hw,hl)=>o.push(box(x+s.dir*dx,s.z+s.dir*dz,hw,hl))
   for(const z of [-5,5])at(2.2,z,.2,.2)
   for(const z of [-2.4,2.4])at(1.2,z,.4,.5)
