@@ -116,7 +116,7 @@ function suit(mat,color,size){
  m.map=tx;return suits[id]=m
 }
 // kind: 'man' | 'woman'; tint: colore leggero sui vestiti; height: 1 = 1.75 m
-export function human(tint=null,height=1,kind='man'){
+export function human(tint=null,height=1,kind='man',size=tint==null?1024:512){
  const root=new T.Group(),toes=[],tp=new T.Vector3();let mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,sack=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
@@ -124,7 +124,7 @@ export function human(tint=null,height=1,kind='man'){
  const build=()=>{
   const src=lib[kind]||lib.man,m=clone(src.scene)
   const s=1.75*height/src.h;m.scale.setScalar(s);m.position.y=-src.y*s
-  if(src===lib.man)m.traverse(o=>{if(o.isMesh&&/Outfit_(Top|Bottom)/.test(o.material?.name||''))o.material=suit(o.material,tint??0x30353f,tint==null?1024:512)})
+  if(src===lib.man)m.traverse(o=>{if(o.isMesh&&/Outfit_(Top|Bottom)/.test(o.material?.name||''))o.material=suit(o.material,tint??0x30353f,size)})
   else if(tint!=null)m.traverse(o=>{if(o.isMesh&&!/skin|body|head|eye|teeth|hair/i.test(o.name+(o.material?.name||''))){o.material=o.material.clone();o.material.color=new T.Color(tint).lerp(new T.Color(0xffffff),.45)}})
   model=m;root.add(m)
   // il gioco si aspetta persone rivolte verso -z
@@ -175,7 +175,7 @@ export function human(tint=null,height=1,kind='man'){
  const V3=(f,u,r)=>new T.Vector3(r,u,-f).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()))
  function pose(x,z,a,walk=0,jump=0,dt=.016){
   // il corpo sale e scende dal marciapiede
-  const gy=root.parent?.isScene||root.parent?.parent?.isScene?ground(x,z):0
+  const gy=root.parent?.isScene||root.parent?.parent?.isScene||root.parent?.parent?.parent?.isScene?ground(x,z):0
   now.y=now.y==null||Math.abs(now.y-gy)>.5?gy:now.y+(gy-now.y)*Math.min(1,dt*14)
   root.position.set(x,.012+now.y+(jump||0),z);root.rotation.y=-a
   if(!ready)return

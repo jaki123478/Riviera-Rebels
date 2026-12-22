@@ -3,7 +3,7 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
-import {park as openPark,taken} from './solid.js'
+import {park as openPark,taken,carve,roomsIn} from './solid.js'
 
 const amber=0xffac57,black=0x211c32,cream=0xffe6bc,teal=0x4ffffc
 function palmGeometry(){
@@ -139,15 +139,18 @@ export function city(group){
        for(let j=0;j<16;j++){const t=[u+(r()-.5)*82,.32,v+(r()-.5)*84,.66+r()*.6,r()*6];trees.push(t);own.push([t[0],t[2],.25*t[3]])}
        openPark(u,v,own)
      }else{
-       b.box(u,2.58,v,89,4.7,89,0x4a4642,0,true)
+       const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m)
+       for(const [cx,cz,hx,hz] of carve(u,v,44.5))b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x4a4642,0,true)
+       for(const p of halls)b.box((p.x0+p.x1)/2,4.72,p.z,12.2,.42,19,0x4a4642)
        for(const side of [-1,1]){
          for(let j=-4;j<=4;j++){
           const color=r()>.4?0xff9659:0x2a3950
-          b.box(u+side*44.6,2.22,v+j*9.67,.24,3.55,7.5,color)
+          const open=free(side,v+j*9.67,0)
+          if(open)b.box(u+side*44.6,2.22,v+j*9.67,.24,3.55,7.5,color)
           b.box(u+j*9.67,2.22,v+side*44.6,7.5,3.55,.24,color)
-          b.box(u+side*44.78,2.22,v+j*9.67,.14,3.58,.15,black)
+          if(open)b.box(u+side*44.78,2.22,v+j*9.67,.14,3.58,.15,black)
           b.box(u+j*9.67,2.22,v+side*44.78,.15,3.58,.14,black)
-          b.box(u+side*44.81,3.18,v+j*9.67,.15,.13,7.63,black)
+          if(open)b.box(u+side*44.81,3.18,v+j*9.67,.15,.13,7.63,black)
           b.box(u+j*9.67,3.18,v+side*44.81,7.63,.13,.15,black)
          }
          b.box(u+side*44.6,4.5,v,1.44,.21,89,amber)

@@ -61,3 +61,21 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 - Beretta Pistol, di TORI106, CC BY 4.0: https://sketchfab.com/3d-models/f4dd70e419554f969e1b15fd2275ff55 (ridotta e orientata con tools/gun_convert.py)
 - 9mm Pistol, di TORI106, CC BY 4.0: https://sketchfab.com/3d-models/43bc09f5aace4346a8a2b6e1580fc03f (idem)
+
+## Interni degli edifici
+
+- Mobili, lampade, scaffali, cibo e texture di pavimenti e muri: Poly Haven, CC0, https://polyhaven.com (ridotti con tools/room_convert.py)
+- Da Sketchfab, tutti CC BY 4.0, ridotti con tools/room_convert.py:
+  - "Slot Machine" di jacknelsonnsb — https://sketchfab.com/3d-models/3efc01588cd34eae99bc78a64fa0970c
+  - "Simple Roulette Table" di Designed By Jonathan — https://sketchfab.com/3d-models/a128e643ea6149e686fe6b73ceb48ef9
+  - "Casino Poker Table" di Nathan Powell — https://sketchfab.com/3d-models/f36fc75d825148618aa6e5cbfb43f28e
+  - "Punching Bag" di Blender Artist — https://sketchfab.com/3d-models/a1bf5853e3324d5c98d5afd44060f0be
+  - "Treadmill Machine" di Sousinho — https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89
+  - "Bench Press" di Chad Green — https://sketchfab.com/3d-models/e6c409f6d6b0469cb401dbd736286e06
+  - "Dumbbell Rack" di MH — https://sketchfab.com/3d-models/868439c605cf441e83d54a5fcfd64ab6
+  - "Hospital Bed" di Matt LeMoine — https://sketchfab.com/3d-models/9cd9464990d2456e98b69978447852aa
+  - "Glass Door Reach-In Refrigerator" di allenbranch — https://sketchfab.com/3d-models/c639ecb7af754050a8080a98eecce5ba
+  - "Vending machine - Blue cow" di tboiston — https://sketchfab.com/3d-models/df63b6dae8894116a9114a7d73af80af
+  - "Pizza BigBoss Pancho" di ponomarovmax — https://sketchfab.com/3d-models/29832125251a44939fae1a21a3288f88
+  - "Mannequin (1900s): M size" di Aleksei Moskvin — https://sketchfab.com/3d-models/edce03ca9ee8410b8e0485504597389b
+  - "Clothes Rack" di sara3dbear — https://sketchfab.com/3d-models/f797e187b19c45e89c87ce8826421f90

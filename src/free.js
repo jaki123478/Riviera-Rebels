@@ -632,7 +632,7 @@ export class Drive{
   this.updatePolice(dt)
   this.updateOfficers(dt);this.updateActors(dt);this.updateCar(dt)
   this.gunCool=Math.max(0,this.gunCool-dt);this.hurt=Math.max(0,this.hurt-dt)
-  if(!this.stars&&this.hp<100&&this.hp>0&&!this.actors.some(o=>o.foe&&!(o.down>0)))this.hp=Math.min(100,this.hp+dt*4)
+  if(!this.stars&&this.hp<100&&this.hp>0&&!this.actors.some(o=>o.foe&&!(o.down>0)))this.hp=Math.min(Math.max(50,this.hp),this.hp+dt*4)
   stops.forEach(([x,z],i)=>{
    if(!this.collected.has(i)&&Math.hypot(x-this.x,z-this.z)<6){
     this.collected.add(i);this.nitro=1

@@ -264,3 +264,8 @@ body.dead canvas#game,body.dead #view{filter:grayscale(1) contrast(1.1)}#passed.
 /* rapina in corso */
 #heist{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:300px;text-align:center;font:800 15px Cond,sans-serif;text-transform:uppercase;text-shadow:0 1px 4px #000}
 #heist[hidden]{display:none}#heist i{display:block;height:9px;margin-top:5px;border-radius:5px;background:linear-gradient(90deg,#6dff9a var(--k),#0009 var(--k))}#heist.off{color:#ff6a55}
+
+.reels{font-size:52px;letter-spacing:.2em;text-align:center;margin:6px 0}
+body.nap::after{content:"";position:fixed;inset:0;background:#000;z-index:60;pointer-events:none;animation:nap 1.9s both}
+@keyframes nap{0%,100%{opacity:0}25%,65%{opacity:1}}
+.desk .stack{width:min(440px,86vw)}.desk .stack .pick{width:100%;max-width:none}

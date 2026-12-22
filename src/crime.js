@@ -3,6 +3,7 @@
 import {places,insideShop,cr} from './town.js'
 import {FLEET} from './crash.js'
 import {clamp} from './race.js'
+import {clerkSpot} from './rooms.js'
 
 export const MOODS=['gentile','timido','coraggioso','sospettoso']
 const MEN=['Marco','Luca','Dario','Franco','Nino','Pietro','Sergio','Elio'],WOMEN=['Giulia','Sara','Elena','Marta','Chiara','Rosa','Irene','Bianca']
@@ -74,17 +75,19 @@ function bolt(s,p){p.hands=0;p.fear=0;p.scared=9;p.dir=Math.sign(p.axis?p.x-s.x:
 
 /** posizione del commesso dietro il banco */
 export function clerkAt(i){
- const p=places[i],back=p.dir>0?p.x1:p.x0
+ const p=places[i];if(p.room)return clerkSpot(p)
+ const back=p.dir>0?p.x1:p.x0
  return {x:back-p.dir*.68,z:i?p.z:p.z+3.4,a:p.dir>0?-Math.PI/2:Math.PI/2}
 }
 // bottino, secondi per riempire il borsone, stelle
-const TILL={bank:[4200,20,3],gear:[1300,11,2],property:[900,9,2],job:[700,8,2]}
+const TILL={bank:[4200,20,3],gear:[1300,11,2],property:[900,9,2],job:[700,8,2],market:[850,9,2],fashion:[1100,10,2],pizza:[650,8,2],casino:[5200,24,3]}
 export const canRob=i=>!!TILL[places[i]?.type]
 /** Rapina in corso: punta il commesso, tienilo sotto tiro mentre riempie il borsone, poi scappa */
 export function heist(s,dt){
  const i=s.parked?insideShop(s.x,s.z):-1
  s.robbed??={};for(const k in s.robbed)if((s.robbed[k]-=dt)<=0)delete s.robbed[k]
  let h=s.heist
+ if(i>=0&&places[i].type==='police'&&s.armed>0&&s.stars<3)s.escalate(3,'ARMA IN COMMISSARIATO',true)
  if(!h){
   if(i<0||!canRob(i)||s.robbed[i])return
   const c=clerkAt(i);if(!aimed(s,c.x,c.z,11,.9)){s.menace=0;return}
@@ -100,7 +103,7 @@ export function heist(s,dt){
  if(held)h.t+=dt
  h.took=Math.round(h.loot*Math.min(1,h.t/h.need)/10)*10
  // l'allarme silenzioso parte comunque; se abbassi l'arma il cassiere lo preme subito
- if(!h.rang&&(h.t>h.alarm||h.off>1.6)){h.rang=true;s.fx('alarm');s.escalate(h.stars,places[h.shop].type==='bank'?'RAPINA IN BANCA':'RAPINA A MANO ARMATA',true)}
+ if(!h.rang&&(h.t>h.alarm||h.off>1.6)){h.rang=true;s.fx('alarm');s.escalate(h.stars,places[h.shop].type==='bank'?'RAPINA IN BANCA':places[h.shop].type==='casino'?'RAPINA AL CASINÒ':'RAPINA A MANO ARMATA',true)}
  if(h.t>=h.need||out||h.off>6){
   s.heist=null;s.menace=0;s.lastHeist={shop:h.shop,full:h.t>=h.need}
   if(h.took){s.dirty=(s.dirty||0)+h.took;s.fx('cash');s.tell(h.t>=h.need?'BORSONE PIENO · '+cr(h.took)+' · SCAPPA!':'PRESO SOLO '+cr(h.took),3)}

@@ -2,19 +2,31 @@
 // Sono rettangoli allineati alla strada {x,z,hw,hl}: `only` limita un ostacolo alle auto o a chi va a piedi.
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
+import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 const parks=new Map(),CELL=16
 let grid=null
 const box=(x,z,hw,hl,only)=>({x,z,hw,hl,a:0,m:1e9,vx:0,vz:0,w:0,only,thin:Math.min(hw,hl)<.3&&Math.max(hw,hl)<.6})
 /** vero se nel punto c'è già un negozio o un benzinaio: lì niente palme o lampioni */
-export const taken=(x,z)=>places.some(p=>x>p.x0-1&&x<p.x1+1&&z>p.z0-1&&z<p.z1+1)||stations.some(s=>Math.abs(x-s.sx-s.dir*8.6)<4.2&&Math.abs(z-s.z)<9)
+export const taken=(x,z)=>places.some(p=>x>p.x0-1&&x<p.x1+1&&z>p.z0-1&&z<p.z1+1||p.room&&Math.abs(z-p.z)<3&&(x-p.sx)*p.dir>11&&(x-p.sx)*p.dir<FACE)||stations.some(s=>Math.abs(x-s.sx-s.dir*8.6)<4.2&&Math.abs(z-s.z)<9)
 /** l'isolato al centro (u,v) è un parco: niente palazzo, solo gli alberi [x,z,raggio] */
+/** stanze scavate nell'isolato di centro (u,v) */
+export const roomsIn=(u,v)=>places.filter(p=>p.room&&Math.abs((p.x0+p.x1)/2-u)<45&&Math.abs(p.z-v)<45)
+/** il palazzo pieno di centro (u,v) e semilato h tolte le stanze: rettangoli [x,z,semix,semiz] */
+export function carve(u,v,h){
+ const R=roomsIn(u,v);if(!R.length)return [[u,v,h,h]]
+ const dep=s=>R.some(p=>p.dir===-s)?FACE+DEPTH+.1-(D/2-h):0,l=dep(-1),r=dep(1),o=[[u+(l-r)/2,v,h-(l+r)/2,h]]
+ for(const [s,w] of [[-1,l],[1,r]])if(w){
+  let z=v-h;for(const p of [...R.filter(p=>p.dir===-s).sort((a,b)=>a.z-b.z),null]){const e=p?p.z-HALF-.15:v+h;if(e>z)o.push([u+s*(h-w/2),(z+e)/2,w/2,(e-z)/2]);if(p)z=p.z+HALF+.15}
+ }
+ return o
+}
 export function park(u,v,trees){parks.set(u+','+v,trees);grid=null}
 function list(){
  const o=[],pole=(x,z,r)=>{if(!taken(x,z))o.push(box(x,z,r,r))}
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v)
-   if(p)for(const [tx,tz,r] of p)o.push(box(tx,tz,r,r));else o.push(box(u,v,44.9,44.9))
+   if(p)for(const [tx,tz,r] of p)o.push(box(tx,tz,r,r));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
    if(axis?x===0:z===S)continue
@@ -29,6 +41,7 @@ function list(){
  for(const x of [XL-17.74,17.74])o.push(box(x,(S+N)/2,3,(S-N)/2+24))
  for(const z of [N-17.74,S+17.74])o.push(box(XL/2,z,-XL/2+24,3))
  for(const [i,p] of places.entries()){
+  if(p.room){for(const q of roomSolids(p)){const b=box(q.x,q.z,q.hw,q.hl,'foot');b.thin=!!q.low;o.push(b)}continue}
   const mx=(p.x0+p.x1)/2,w=(p.x1-p.x0)/2,front=p.dir>0?p.x0:p.x1,back=p.dir>0?p.x1:p.x0
   o.push(box(mx,p.z,w,6.2,'car'),box(back,p.z,.15,6.2,'foot'),box(back-p.dir*1.45,i?p.z:p.z+3.4,.58,i?2.2:1.7,'foot'))
   for(const s of [-1,1])o.push(box(mx,p.z+s*6.2,w,.08,'foot'),box(front,p.z+s*4.25,.1,2,'foot'))
@@ -69,10 +82,12 @@ export function ray(x,z,fx,fz,max,thin=true,who='foot'){
  }
  return best
 }
+const grass=(x,z)=>parks.has((Math.floor(x/D)*D+D/2)+','+(Math.floor(z/D)*D+D/2))
 /** altezza del suolo: strada 0, marciapiede, parco; il cordolo è una piccola rampa */
 export function ground(x,z){
  if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215
+ const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28
  const e=Math.min(Math.abs(x-Math.round(x/D)*D),Math.abs(z-Math.round(z/D)*D))
  if(e<11.8)return 0
- return Math.min(1,(e-11.8)/.4)*.23+(e>12.5?.035:0)+(e>16?Math.min(1,(e-16)/.3)*.105:0)
+ return Math.min(1,(e-11.8)/.4)*.23+(e>12.5?.035:0)+(h&&e>16?Math.min(1,(e-16)/.3)*.105:0)
 }

@@ -6,6 +6,7 @@ import {ARMS,freshArms,giveArm,buyArm} from '../src/arms.js'
 import {interact,places} from '../src/town.js'
 import {near,ray} from '../src/solid.js'
 import {contact,PLAYER} from '../src/crash.js'
+import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
 let bad=0;const ok=(n,c,x='')=>{console.log(c?'ok ':'NO ',n,x);if(!c)bad++}
 {let q=20261222;Math.random=()=>(q=q*48271%2147483647)/2147483647}
@@ -108,4 +109,20 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  for(let i=0;i<1200;i++){const h=d.hp;d.step(1/120,{});hurt+=Math.max(0,h-d.hp);d.hp=100}
  for(;T<120*60&&d.actors.some(a=>a.foe&&!a.down);T++){const f=d.actors.filter(a=>a.foe&&!a.down).sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0];d.look=Math.atan2(f.x-d.x,d.z-f.z);d.arms.ammo.beretta=99;if(Math.hypot(f.x-d.x,f.z-d.z)<30)d.fire();d.step(1/120,{});d.hp=100}
  ok('sparatoria con la banda',T<120*60&&hurt>0,(T/120).toFixed(1)+' s, danni in 10 s '+hurt.toFixed(1))}
+// edifici: dal marciapiede si raggiunge a piedi ogni punto d'azione, e nessun commesso sta dentro un mobile
+{const walk=mk();walk.traffic=[];let miss=[],stuck=[],n=0;const free=(x,z)=>!near(x,z,.36,'foot').length
+ for(const p of places.filter(p=>p.room)){
+  const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4),hit=new Set();while(q.length){const [x,z]=q.pop(),k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>11||Math.abs(x-(p.x0+p.x1)/2)>11||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])}
+  for(const s of p.room.spots){n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
+  // si entra camminando davvero dalla porta e si resta dentro
+  walk.x=at(p,-2,0)[0];walk.z=p.z;walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})
+  if(places[walk.inside]!==p)stuck.push(p.name)
+  if(p.room.counter){const c=clerkAt(places.indexOf(p));if(near(c.x,c.z,.15,'foot').length)stuck.push('commesso '+p.name)}
+ }
+ ok('ogni punto si raggiunge a piedi',!miss.length,miss.join('; ')||n+' punti');ok('si entra dalla porta',!stuck.length,stuck.join('; '))
+ const i=places.findIndex(p=>p.type==='casino'),c=clerkAt(i),d=mk();d.traffic=[];d.x=c.x-places[i].dir*4;d.z=c.z;d.parked={x:0,z:0,a:0};d.look=Math.atan2(c.x-d.x,d.z-c.z);d.jump=d.up=0;for(let k=0;k<120*26;k++){d.armed=5;d.aimA=d.look;d.hp=100;d.step(1/120,{})}
+ ok('rapina al casinò',d.dirty===5200&&d.stars>=3,d.dirty+' CR '+d.stars+' stelle')
+ const h=mk();h.hp=20;h.traffic=[];for(let k=0;k<120*30;k++)h.step(1/120,{});ok('la salute da sola risale solo a metà',h.hp===50,h.hp)
+ let a=0,b=0,e=0;for(let k=0;k<60000;k++){a+=spinSlot(100).win;b+=spinRoulette(100,'rosso').win;const g=deal(100);while(!g.over)playHand(g,handValue(g.me)<17);e+=g.win}
+ ok('il banco vince di poco',[a,b,e].every(v=>v/60000>80&&v/60000<100),[a,b,e].map(v=>(v/60000).toFixed(1)).join(' '))}
 console.log(bad?'FALLITI '+bad:'TUTTO OK')

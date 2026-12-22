@@ -2,6 +2,7 @@ import {allowed} from './free.js'
 import {ray} from './solid.js'
 import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
+import {ROOMS,placeOf,spotNear} from './rooms.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -35,6 +36,10 @@ export const places=[
  const inner=p.sx+p.dir*10.4,back=p.sx+p.dir*(10.6+p.depth)
  return {...p,x0:Math.min(inner,back),x1:Math.max(inner,back),z0:p.z-6.2,z1:p.z+6.2,cx:p.sx+p.dir*(10.5+p.depth*.72),cz:p.z}
 })
+// gli edifici dove si entra davvero, scavati nei palazzi (dati in rooms.js)
+places.push(...ROOMS.map(r=>placeOf(r,D)))
+/** punto d'azione davanti al giocatore quando è dentro una stanza, o null */
+export const spotHere=s=>s.parked&&s.inside>=0?spotNear(places[s.inside],s):null
 
 // Benzinai: piazzola sulla corsia esterna con le pompe sul bordo strada (segnati sulla mappa)
 export const stations=[[0,-1,-40],[-D,1,-62],[-3*D,-1,-62],[-5*D,1,62]].map(([sx,dir,z])=>({sx,dir,z,x:sx+dir*7.8}))
@@ -62,12 +67,12 @@ export const jobs=[
  {name:'Pezzi di ricambio',reward:1850,seconds:92,path:[[0,-D],[-2*D,-D],[-3*D,-D],[-3*D-6,43]]},
  {name:'Notte al club',reward:2850,seconds:125,path:[[0,-2*D],[-4*D,-2*D],[-6*D,-2*D],[-6*D,153]]}
 ]
-export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0})
+export const fresh=()=>({credits:3000,owned:[0],chosen:0,shops:[],coins:[],jobs:0,income:0,bank:0,armor:false,arms:freshArms(),story:0,fit:0,outfit:0,outfits:[0]})
 export const cr=n=>Math.floor(n).toLocaleString('it-IT')+' CR'
 export function nearest(sim){
  const inside=insideShop(sim.x,sim.z)
  if(inside>=0)return inside
- return places.findIndex(p=>Math.hypot(p.x-sim.x,p.z-sim.z)<10.5||Math.hypot(p.cx-sim.x,p.cz-sim.z)<8.5)
+ return places.findIndex(p=>!p.room&&(Math.hypot(p.x-sim.x,p.z-sim.z)<10.5||Math.hypot(p.cx-sim.x,p.cz-sim.z)<8.5))
 }
 export function nearestPed(sim){
  if(!sim.parked||!sim.peds)return null
@@ -161,7 +166,7 @@ export function walking(s,dt,i){
  s.tilt=clamp((s.tilt||0)+(i.pitch||0)*dt*1.95,-.61,1.3)
  const yaw=s.look+Math.atan2(side,forward)
  if(length||i.steer)s.a=wrap(s.a+wrap(yaw-s.a)*(1-Math.exp(-dt*15)))
- const speed=length*(i.boost?7.8:2.6)
+ const speed=length*(i.boost?7.8*(s.fit||1):2.6)
  const oldX=s.x,oldZ=s.z
  const x=s.x+Math.sin(yaw)*speed*dt,z=s.z-Math.cos(yaw)*speed*dt
  if(footAllowed(x,s.z))s.x=x

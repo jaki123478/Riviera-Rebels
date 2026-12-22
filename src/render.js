@@ -10,7 +10,7 @@ import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
-import {atmosphere,weather} from './light.js'
+import {atmosphere,weather,cityGlow} from './light.js'
 import {finish} from './finish.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
@@ -21,6 +21,8 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {pilot} from './pilot.js'
 import {clerkAt} from './crime.js'
 import {interior} from './cockpit.js'
+import {buildRooms} from './interiors.js'
+import {OUTFITS} from './rooms.js'
 import {smooth} from './lan.js'
 import {places,models,navpoint,stations} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
@@ -33,6 +35,7 @@ function buildInteriors(group){
  const clerks=[],turntables=[]
 
  for(const [idx,p] of places.entries()){
+  if(p.room)continue
   const room=new T.Group()
   const wX=p.x1-p.x0,wZ=p.z1-p.z0,midX=(p.x0+p.x1)*.5,midZ=p.z,h=4.2
   const hueCol=new T.Color(p.hue)
@@ -196,10 +199,10 @@ export function engine(canvas){
  }
 
  const parade=new Drive(()=>{})
- const cab=interior(),avatar=human(null),pilotIn=human(null),network=new T.Group(),business=new T.Group(),peers=[]
+ const cab=interior();let avatar=human(null),pilotIn=human(null),worn=0,lit=null;const network=new T.Group(),business=new T.Group(),peers=[]
  scene.add(avatar.root,network,business)
 
- const {clerks,turntables}=buildInteriors(business)
+ const {clerks,turntables}=buildInteriors(business),roomsTick=buildRooms(business,clerks)
  const beacon=new T.Mesh(new T.TorusGeometry(4,.22,12,36),new T.MeshBasicMaterial({color:0x42ffdb}))
  business.add(beacon)
 
@@ -450,7 +453,11 @@ export function engine(canvas){
   avatar.root.visible=foot
   business.visible=!area&&!show
 
+  // completo comprato da Moda Levante
+  if((settings.outfit||0)!==worn){worn=settings.outfit||0;const c=OUTFITS[worn]?.[1]??null,dress=o=>{const h=human(c,1,'man',1024);o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
+  lit=null
   if(business.visible){
+   lit=roomsTick(sim,time,dt)
    turntables.forEach(t=>{t.rotation.y=time*.55})
    clerks.forEach(c=>{
     c.clerk.root.visible=Math.abs(c.x-sim.x)+Math.abs(c.z-sim.z)<90
@@ -515,8 +522,8 @@ export function engine(canvas){
    }
   }
 
-  const room=business.visible&&sim?.inside>=0?places[sim.inside]:null
-  shopLight.intensity=room?17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=17
+  const room=business.visible&&sim?.inside>=0?places[sim.inside]:lit
+  shopLight.intensity=room?room.room?15+34*cityGlow.value:17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=room?.room?24:17
   {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,2.5,b.z)}}
   if(room)shopLight.position.set((room.x0+room.x1)/2,3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
@@ -578,7 +585,7 @@ export function engine(canvas){
    let cx=sim.x-Math.sin(a)*d,cz=sim.z+Math.cos(a)*d
    // spalla destra quando miri; la telecamera non entra mai nei muri
    cx+=Math.cos(a)*.8*aimCam;cz+=Math.sin(a)*.8*aimCam
-   if(!inRoom){const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3);if(free<l){cx=sim.x+lx/l*free;cz=sim.z+lz/l*free}}
+   if(!inRoom||inRoom.room){const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3);if(free<l){cx=sim.x+lx/l*free;cz=sim.z+lz/l*free}}
    if(inRoom){
     cx=clamp(cx,inRoom.x0+.32,inRoom.x1-.32)
     cz=clamp(cz,inRoom.z0+.35,inRoom.z1-.35)
