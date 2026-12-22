@@ -42,10 +42,11 @@
 <main id="menu"></main>
 <nav id="actions"></nav>
 <dialog id="room" aria-labelledby="crew">
- <div class="kicker">Guida libera · 8 posti</div><h2 id="crew">Gioca con <em>amici</em></h2>
+ <div class="kicker">Guida libera · online fino a 32</div><h2 id="crew">Gioca con <em>amici</em></h2>
  <div id="step"></div>
  <textarea id="code" aria-label="Codice da inviare" readonly hidden></textarea>
  <textarea id="incoming" aria-label="Codice ricevuto" placeholder="Incolla il codice ricevuto" maxlength="24500" spellcheck="false" hidden></textarea>
+ <div id="online" hidden><label>Server <input type="text" maxlength="120" spellcheck="false" autocomplete="off"></label><label>Nome stanza <input type="text" maxlength="16" spellcheck="false" autocomplete="off"></label></div>
  <div id="roomButtons"></div>
  <div id="status" role="status"></div>
  <label><input type="checkbox" checked> Internet · Usa il servizio STUN di Google</label>

@@ -211,7 +211,7 @@ function show(next,focus){
  }else if(next==='store'){
   if(shop===0)app.load(null,[0,5,1,3,4,2][item%6],item)
   const p=places[shop]||{name:stall,room:1},owned=data.shops.includes(shop),car=models[item],has=data.owned.includes(item),job=jobs[item]
-  const looks={aventador:'Hypercar V12',agera:'Hypercar',miata:'Spider',p930:'Coupé classica',m3gtr:'Coupé da corsa',sc300:'Gran turismo',delta:'Rally',r34:'Coupé sportiva',rx7:'Coupé rotativa',nsx:'Sportiva a motore centrale',testarossa:'Berlinetta anni 80',s14:'Coupé da drift',urus:'Super SUV',xj220:'Supercar anni 90',gallardo:'Supercar V10',gtr:'Coupé elaborata',sian:'Hypercar ibrida'}
+  const looks={aventador:'Hypercar V12',agera:'Hypercar',miata:'Spider',p930:'Coupé classica',m3gtr:'Coupé da corsa',sc300:'Gran turismo',delta:'Rally',r34:'Coupé sportiva',rx7:'Coupé rotativa',nsx:'Sportiva a motore centrale',testarossa:'Berlinetta anni 80',s14:'Coupé da drift',urus:'Super SUV',xj220:'Supercar anni 90',gallardo:'Supercar V10',gtr:'Coupé elaborata',sian:'Hypercar ibrida',gt3rs:'Porsche da pista',gt500:'Muscle car moderna',fastback:'Muscle car del ’67'}
   const text=shop===0?choice('item','Auto',car.name)+'<p class="info">'+(looks[car.kind]||(car.body===6?'GT3 da corsa':'Berlinetta V8'))+' · '+Math.round(car.max*3.6)+' km/h · Accel. '+Math.round(car.accel*100)+'% · '+(has?'Nel garage':cr(car.price))+'</p>':
    shop===1?choice('item','Consegna',job.name)+'<p class="info">'+job.seconds+' secondi · Segui gli anelli verdi per guadagnare '+cr(job.reward)+'.</p>':
    '<p class="info">'+(owned?'Attività acquistata':'Costo '+cr(p.cost))+' · Rendita '+cr(p.rent)+' ogni 90 secondi di guida libera.</p>'
@@ -325,7 +325,7 @@ function end(){
 function action(id,dir=1){
  sound.begin();sound.effect('click')
  switch(id){
- case 'friends':
+ case 'friends':if(!prefs.sex){prefs.sex='m';heroNext='friends';show('hero');break}
   start(null);crew=friends(sim,prefs);quitLAN=crew.close;bar();crew.open();break
  case 'invite':keys.clear();held.clear();crew.open();break
  case 'exitcar':interact(sim);app.center();hintUntil=sim.time+5;break
@@ -481,7 +481,7 @@ function action(id,dir=1){
  case 'mute':prefs.mute=!prefs.mute;sound.sync();bar();break
  case 'free':if(!prefs.sex){prefs.sex='m';heroNext='free';show('hero');break}start(null);break
  case 'hero':heroNext=screen==='pause'?'pause':'title';show('hero');break
- case 'heroOk':save();if(heroNext==='free')start(null);else show(heroNext);break
+ case 'heroOk':save();if(heroNext==='free')start(null);else if(heroNext==='friends')action('friends');else show(heroNext);break
  case 'sex-m':case 'sex-f':prefs.sex=id[4];prefs.look=0;save();sound.effect('click');show('hero',id);break
  case 'look-0':case 'look-1':case 'look-2':case 'look-3':prefs.look=+id[5];prefs.outfit=data.outfit=0;save();sound.effect('click');show('hero',id);break
  case 'zone':zone=mod(zone+dir,districts.length);show('map','zone');break

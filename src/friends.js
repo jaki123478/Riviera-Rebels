@@ -1,14 +1,11 @@
 import {mod} from './race.js'
+import {fields,valid} from '../server/src/row.js'
+import {join,lastServer} from './online.js'
 
 const max=8
-const fields=['x','z','a','v','turn','boost','drift','brake','paint','coins','foot','px','pz','pa','walk','jump']
-const ranges=[[-900,20],[-780,650],[0,7],[-13,90],[-1,1],[0,1],[0,1],[0,1],[0,5],[0,12],[0,1],[-900,20],[-780,650],[0,7],[0,10],[0,3]]
 function snapshot(s,prefs){
  const car=s.parked||s
  return [car.x,car.z,mod(car.a,Math.PI*2),car.v,car.turn,+car.boost,+car.drift,0,prefs.paint,s.collected.size,+!!s.parked,s.x,s.z,mod(s.a,Math.PI*2),s.walk||0,s.jump||0].map(v=>Math.round(v*1000)/1000)
-}
-function valid(row){
- return Array.isArray(row)&&row.length===fields.length&&row.every((v,i)=>Number.isFinite(v)&&v>=ranges[i][0]&&v<=ranges[i][1]&&(i<5||i>10||Number.isInteger(v)))
 }
 function apply(sim,n,row){
  const prior=sim.people.get(n)
@@ -39,16 +36,17 @@ function read(raw,tag){
 
 export function friends(sim,prefs){
  const room=document.querySelector('#room'),out=room.querySelector('#code'),input=room.querySelector('#incoming')
- const label=room.querySelector('#step'),status=room.querySelector('#status'),net=room.querySelector('input')
+ const label=room.querySelector('#step'),status=room.querySelector('#status'),net=room.querySelector('input[type=checkbox]')
  const buttons=room.querySelector('#roomButtons')
  const all=new Map()
- let host=false,me=0,pending=null,active=true
+ let host=false,me=0,pending=null,active=true,link=null
+ const web=room.querySelector('#online'),[server,code]=web.querySelectorAll('input')
  sim.people=new Map();sim.traffic=[];sim.friends=true
  function send(ch,data){
    if(ch?.readyState==='open'&&ch.bufferedAmount<32000)ch.send(JSON.stringify(data))
  }
  function tick(){
-   if(!active)return
+   if(!active||link)return
    if(host){
      const rows=[[0,snapshot(sim,prefs)]]
      for(const [id,p] of all)if(p.row)rows.push([id,p.row])
@@ -57,7 +55,7 @@ export function friends(sim,prefs){
    sim.net='P'+(me+1)+' · '+(sim.people.size+1)+'/'+max
  }
  const timer=setInterval(tick,85)
- window.phoneNet=window.phoneNet||{};window.phoneNet.send=ph=>{const s=JSON.stringify({ph});for(const [,q] of all)if(q.dc?.readyState==='open')q.dc.send(s)};window.phoneNet.online=()=>all.size>0
+ window.phoneNet=window.phoneNet||{};window.phoneNet.send=ph=>{if(link)return link.send(ph);const s=JSON.stringify({ph});for(const [,q] of all)if(q.dc?.readyState==='open')q.dc.send(s)};window.phoneNet.online=()=>link?sim.people.size>0:all.size>0
  function drop(p){
    if(!p||all.get(p.id)!==p)return
    all.delete(p.id);sim.people.delete(p.id);p.pc.close()
@@ -119,6 +117,7 @@ export function friends(sim,prefs){
    return peer
  }
  function page(message,ops,enter=false,code=''){
+    web.hidden=true
     label.textContent=message;input.hidden=!enter;input.value=''
     out.value=code;out.hidden=!code;status.textContent=''
     buttons.replaceChildren()
@@ -143,8 +142,18 @@ export function friends(sim,prefs){
  }
  function reset(){drop(pending);home()}
  function home(){
+   if(link)return page('Sei nella stanza '+link.code+' · '+(sim.people.size+1)+' piloti. Gli amici entrano con lo stesso server e lo stesso nome.',[['Esci dalla stanza',()=>{link.close();link=null;home()}]])
    const count=all.size+1
    const ops=[]
+   if(!all.size)ops.push(['Stanza online',()=>{
+     page('Tutti gli amici scrivono lo stesso server e lo stesso nome di stanza.',[['Entra',async()=>{
+       status.textContent='Connessione…'
+       const l=await join(sim,prefs,{server:server.value,code:code.value,row:()=>snapshot(sim,prefs),phone:m=>window.phoneNet?.on?.(m),ended(){link=null;sim.net='';if(active)sim.tell('CONNESSIONE PERSA')}})
+       if(!active)return l.close()
+       link=l;sim.tell('STANZA '+l.code);if(room.open)room.close()
+     }],['Indietro',home]])
+     server.value=lastServer();code.value=code.value||'RIVIERA';web.hidden=false
+   }])
    if(count<max&&(host||!all.size))ops.push(['Crea invito',async()=>{
      host=true;me=0
      const id=Array.from({length:max-1},(_,i)=>i+1).find(n=>!all.has(n))
@@ -180,7 +189,7 @@ export function friends(sim,prefs){
  }
  room.querySelector('form').onsubmit=e=>{e.preventDefault();room.close()}
  function close(){
-   active=false;clearInterval(timer)
+   active=false;clearInterval(timer);link?.close();link=null
    for(const p of all.values())drop(p)
    if(room.open)room.close()
    buttons.replaceChildren();out.value=input.value=''

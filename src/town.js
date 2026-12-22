@@ -25,6 +25,9 @@ for(const [i,[name,body,motor]] of catalogue.entries()){
 // Auto da corsa LC-GT3 (progetto LibreCorsa)
 models.push({name:'LC-GT3',price:2900,accel:1.45,max:80,turn:1.12,body:6,motor:2})
 
+// Porsche e Mustang dal progetto Horizon Remade (CC BY, vedi CREDITI.md)
+models.push({name:'Maestrale GT3',price:7900,accel:1.46,max:86,turn:1.13,body:0,motor:1,kind:'gt3rs'},{name:'Puledro 500',price:7200,accel:1.42,max:84,turn:1.02,body:4,motor:2,kind:'gt500'},{name:'Puledro 67',price:4300,accel:1.2,max:74,turn:.98,body:4,motor:2,kind:'fastback'})
+
 export const places=[
  {name:'Riva Motors',x:-9,z:14,sx:0,dir:-1,depth:6.6,type:'showroom',sign:'AUTO',hue:'#56fff3'},
  {name:'Corrieri Nova',x:7,z:-81,sx:0,dir:1,depth:4.6,type:'job',sign:'MISSIONI',hue:'#ffb13e'},

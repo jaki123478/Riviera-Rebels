@@ -1,0 +1,9 @@
+// Formato della posizione di un giocatore: lo usano sia il gioco sia il server, così restano sempre uguali.
+export const fields=['x','z','a','v','turn','boost','drift','brake','paint','coins','foot','px','pz','pa','walk','jump']
+const ranges=[[-900,20],[-780,650],[0,7],[-13,90],[-1,1],[0,1],[0,1],[0,1],[0,5],[0,12],[0,1],[-900,20],[-780,650],[0,7],[0,10],[0,3]]
+/** true se la riga ha tutti i campi, numerici e dentro i limiti della mappa */
+export function valid(row){
+ return Array.isArray(row)&&row.length===fields.length&&row.every((v,i)=>Number.isFinite(v)&&v>=ranges[i][0]&&v<=ranges[i][1]&&(i<5||i>10||Number.isInteger(v)))
+}
+/** nome stanza: lettere e numeri, massimo 16 */
+export const roomCode=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16)||'RIVIERA'

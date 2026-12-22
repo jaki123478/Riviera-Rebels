@@ -72,7 +72,7 @@ export function gt3Car(paint){
 }
 
 // Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
-const PAINT={bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
+const PAINT={gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
  aventador:'Body_Colour',delta:'Paint',gallardo:'paint',gtr:'auto',miata:'Material.002',nsx:'Material.003',p930:'Material.001',r34:'Material.001',rx7:'Material.007',s14:'Material.003',sc300:'Material.002',sian:'Body_Color',testarossa:'Material.001',xj220:'body',urus:'body'}
 const tins={}
 // Restituisce il materiale ricolorato, o lo stesso se non è vernice

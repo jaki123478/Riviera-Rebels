@@ -1,0 +1,16 @@
+{
+  "name": "midnight-rebels-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node src/index.js", "test": "node --test --test-force-exit" },
+  "dependencies": {
+    "@colyseus/schema": "^5.0.14",
+    "@colyseus/tools": "^0.18.1",
+    "@colyseus/ws-transport": "^0.18.0",
+    "colyseus": "^0.18.2",
+    "express": "^5.2.1"
+  },
+  "devDependencies": { "@colyseus/sdk": "^0.18.1" }
+}

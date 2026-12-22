@@ -6,7 +6,9 @@ from mathutils import Matrix,Vector
 # lunghezza in metri, triangoli massimi
 CARS={'aventador':(4.84,75000),'agera':(4.29,75000),'miata':(3.97,60000),'p930':(4.29,60000),'sl65':(4.6,70000),'sc300':(4.86,65000),'delta':(3.9,65000),
  'r34':(4.6,62000),'rx7':(4.29,40000),'nsx':(4.43,70000),'testarossa':(4.49,56000),'s14':(4.5,40000),'urus':(5.11,75000),'xj220':(4.93,40000),'gallardo':(4.35,75000),
- 'gtr':(4.71,75000),'sian':(4.98,80000),'m3gtr':(4.49,70000),'pol_crown':(5.38,42000),'pol_charger':(5.08,31000),'pol_charger2':(5.08,26000)}
+ 'gtr':(4.71,75000),'sian':(4.98,80000),'m3gtr':(4.49,70000),'gt500':(4.78,90000),'gt3rs':(4.57,200000),'fastback':(4.67,90000),'pol_crown':(5.38,42000),'pol_charger':(5.08,31000),'pol_charger2':(5.08,26000)}
+# modelli con piu' livelli di dettaglio (Horizon Remade): suffisso da tenere per carrozzeria, interni e ruote
+LOD={'gt500':('','_lod1','_lod1'),'gt3rs':('_lod1','_lod2','_lod1'),'fastback':('_lod1','_lod2','_lod1')}
 FLIP={'aventador','urus'};DROP=('Ground','Suns_0')
 a=sys.argv[sys.argv.index('--')+1:];dst=a[0]
 def pts(o):
@@ -49,6 +51,21 @@ for src in a[1:]:
         mw=o.matrix_world.copy();o.parent=None;o.data.transform(mw);o.matrix_world.identity()
         if mw.determinant()<0: o.data.flip_normals()
     M=[o for o in M if not any(k in o.name for k in DROP)]
+    if n in LOD:
+        def level(o):
+            i=o.name.find('_lod');return o.name[i:i+5] if i>0 else ''
+        base=lambda o:o.name.split('_lod')[0];have={(base(o),level(o)) for o in M};q=[]
+        for o in M:
+            b=base(o);w=LOD[n][2 if b.startswith('wheel') else 1 if 'interior' in b or 'steering' in b or 'seat' in b else 0]
+            if level(o)==(w if (b,w) in have else ''): q.append(o)
+        M=q
+        for o in M:
+            b=base(o);i=next((i for i,p in enumerate(('wheel_fl','wheel_fr','wheel_rl','wheel_rr')) if b.startswith(p)),-1)
+            if 'caliper' in b: i=-1
+            o.data.attributes.new('own','INT','FACE').data.foreach_set('value',[i]*len(o.data.polygons))
+        for o in M:
+            for i,m in enumerate(o.data.materials):
+                if m and m.name[-4:-3]=='.' and bpy.data.materials.get(m.name[:-4]): o.data.materials[i]=bpy.data.materials[m.name[:-4]]
     D={o:np.ptp(pts(o),axis=0) for o in M};big=max(d.max() for d in D.values());keep=[]
     for o in M:
         d=np.sort(D[o])[::-1]
@@ -76,7 +93,7 @@ for src in a[1:]:
     wheels=[]
     F=np.array([p.vertices[0] for p in c.data.polygons]);fc=inv[F]
     mats=[m.name.lower() if m else '' for m in c.data.materials];fm=np.empty(len(c.data.polygons),np.int32);c.data.polygons.foreach_get('material_index',fm)
-    cal=np.isin(fm,[i for i,m in enumerate(mats) if 'calip' in m or 'susp' in m])
+    cal=np.isin(fm,[i for i,m in enumerate(mats) if 'calip' in m or m=='brake' or 'susp' in m])
     owner=np.full(len(F),-1)
     for i,(nm,sx,sy) in enumerate((('wheel_lf',1,-1),('wheel_rf',-1,-1),('wheel_lr',1,1),('wheel_rr',-1,1))):
         q=np.where(ok&(ctr[:,0]*sx>0)&(ctr[:,1]*sy>0))[0]
@@ -85,6 +102,11 @@ for src in a[1:]:
         x0,x1=lo[q][s[q,2]>s[t,2]*.8,0].min(),hi[q][s[q,2]>s[t,2]*.8,0].max()
         inside=(abs(lo[:,1]-C[1])<r*1.03)&(abs(hi[:,1]-C[1])<r*1.03)&(abs(lo[:,2]-C[2])<r*1.03)&(abs(hi[:,2]-C[2])<r*1.03)&(lo[:,0]>x0-.12)&(hi[:,0]<x1+.12)
         owner[inside[fc]&~cal]=i;wheels.append((nm,i,Vector((float((x0+x1)/2),float(C[1]),float(C[2]))),r))
+    if n in LOD:
+        # ruote gia' separate nel modello: si sa quali facce sono
+        c.data.attributes['own'].data.foreach_get('value',owner);c.data.attributes.remove(c.data.attributes['own']);P=pts(c);wheels=[]
+        for i,nm in enumerate(('wheel_lf','wheel_rf','wheel_lr','wheel_rr')):
+            v=P[np.unique(np.concatenate([np.array(c.data.polygons[int(k)].vertices) for k in np.where(owner==i)[0]]))];a0,b0=v.min(0),v.max(0);m=(a0+b0)/2;wheels.append((nm,i,Vector([float(x) for x in m]),float(b0[2]-a0[2])/2))
     parts=[];alive=np.arange(len(F))
     for nm,i,C,r in wheels:
         loc=np.where(owner[alive]==i)[0];o=split(c,loc.tolist(),nm);alive=np.delete(alive,loc);o.data.transform(Matrix.Translation(-C));o.location=C;parts.append(o)

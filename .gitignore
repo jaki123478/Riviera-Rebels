@@ -14,3 +14,6 @@ native/assets/
 native/.vs/
 # asset Higgsfield generati in locale (cache)
 media/higgsfield/
+
+# server online
+server/.env*

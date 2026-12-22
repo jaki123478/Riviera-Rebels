@@ -9,10 +9,13 @@
     "assets": "node tools/higgsfield.mjs"
   },
   "devDependencies": {
-    "three": "0.180.0",
+    "@fontsource/barlow": "5.2.6",
+    "@fontsource/barlow-condensed": "5.2.6",
     "esbuild": "0.25.10",
     "playwright-core": "1.55.0",
-    "@fontsource/barlow-condensed": "5.2.6",
-    "@fontsource/barlow": "5.2.6"
+    "three": "0.180.0"
+  },
+  "dependencies": {
+    "@colyseus/sdk": "^0.18.1"
   }
 }

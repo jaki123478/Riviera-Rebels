@@ -21,10 +21,13 @@ import xj220 from './assets/cars/shop/xj220.glb'
 import gallardo from './assets/cars/shop/gallardo.glb'
 import gtr from './assets/cars/shop/gtr.glb'
 import sian from './assets/cars/shop/sian.glb'
+import gt500 from './assets/cars/shop/gt500.glb'
+import gt3rs from './assets/cars/shop/gt3rs.glb'
+import fastback from './assets/cars/shop/fastback.glb'
 import pol_crown from './assets/cars/shop/pol_crown.glb'
 import pol_charger2 from './assets/cars/shop/pol_charger2.glb'
-const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,pol_crown,pol_charger2},protos={}
-const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g.scene})
+const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,gt500,gt3rs,fastback,pol_crown,pol_charger2},protos={}
+const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(k==='gt3rs'&&/^d?_?glass/.test(o.material.name)){const m=o.material;m.color.set(0x0b0e12);m.transparent=true;m.opacity=.45;m.transmission=0;m.metalness=0;m.roughness=.06;m.depthWrite=false}}});return g.scene})
 // seat: altezza del sedile e grandezza del pilota dove l'abitacolo si vede; negli altri i vetri sono scuri
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
 export function shopCar(kind,paint,ready){

@@ -86,3 +86,13 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Città, lungomare e negozi nuovi
 - Tutto da Poly Haven, CC0, https://polyhaven.com (ridotti con tools/room_convert.py): texture di muri, marciapiedi, lastre, legno e mattoni (`src/assets/city/`), CoffeeCart_01, outdoor_table_chair_set_01, standing_chalkboard_01, water_manhole_cover, street_lamp_01, ammo_box, baseball_bat, binoculars, bolt_action_rifle_7_62, carrot_cake, strawberry_chocolate_cake, croissant, food_apple_01, bananas, hamburger_buns, metal_stool_01, metal_tool_chest, old_gas_mask, crowbar_01, tea_set_01
+
+## Porsche e Mustang (dal progetto Horizon Remade)
+- Modelli CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), presi dalla versione adattata di Horizon Remade (https://github.com/Henry-fan88/horizon-remade) e modificati con tools/car_shop.py: meno poligoni, sportello separato, vernice ricolorabile
+  - "Porsche 911 GT3 2022" di kevin (ケビン) — https://sketchfab.com/3d-models/porsche-911-gt3-2022-39df8be273464c6980171f5758bfde97
+  - "Ford Mustang Shelby GT500" di Jiaxing — https://sketchfab.com/3d-models/ford-mustang-shelby-gt500-0eaa7a16796540f29461ddae05ecdeb3
+  - "1967 Ford Mustang Fastback" di Mark Peters — https://sketchfab.com/3d-models/1967-ford-mustang-fastback-4096px2-02933292f4d64a52a9bec5923e24b0af
+- Nomi e marchi delle auto appartengono ai rispettivi proprietari
+
+## Multiplayer online
+- Colyseus (server e @colyseus/sdk), licenza MIT, https://github.com/colyseus/colyseus

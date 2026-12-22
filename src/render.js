@@ -22,6 +22,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {pilot} from './pilot.js'
+import {heroOf} from './online.js'
 import {clerkAt} from './crime.js'
 import {interior} from './cockpit.js'
 import {buildRooms} from './interiors.js'
@@ -573,14 +574,12 @@ export function engine(canvas){
    for(const peer of online.values()){
     smooth(peer,dt)
     if(Math.hypot(peer.x-sim.x,peer.z-sim.z)>270&&Math.hypot(peer.px-sim.x,peer.pz-sim.z)>130)continue
-    if(!peers[n]){
-     const actor=pilot(true)
-     network.add(actor.root);peers.push({actor,car:null})
-    }
-    const o=peers[n++]
-    if(o.paint!==peer.paint){
+    if(!peers[n])peers.push({actor:null,car:null})
+    const o=peers[n++],who=peer.look==null?'pilota':heroOf(peer.look),ride=(peer.model??'')+'/'+peer.paint
+    if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
+    if(o.ride!==ride){
      if(o.car)network.remove(o.car)
-     o.paint=peer.paint;o.car=brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     o.ride=ride;o.paint=peer.paint;const mine=models[peer.model];o.car=mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
     }
     o.car.visible=true;seat(o.car,peer.X,peer.Z,peer.A)
     o.actor.root.visible=!!peer.foot

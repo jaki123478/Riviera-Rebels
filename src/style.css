@@ -294,3 +294,6 @@ body.calm #ring.on{animation:none}
 .sexes .on,.heroes .on{border-color:#ffc86b;box-shadow:0 0 0 1px #ffc86b}.sexes button:focus-visible,.heroes button:focus-visible{outline:3px solid #fff}
 #phone{max-height:93vh}#phone *{animation:none}#phone .hi em{color:inherit}
 body.phone #sub{display:none}
+
+#online:not([hidden]){display:grid;gap:.7em;margin-top:.8em}#online label{display:grid;gap:.3em}#online input{font:600 16px Base;background:#252640;color:#fff;border:1px solid #ffffff2e;border-radius:3px;padding:.65em;width:100%;user-select:text}
+#online:not([hidden])~label,#online:not([hidden])~p{display:none}
