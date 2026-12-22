@@ -11,7 +11,7 @@ const small=(v,max)=>Number.isInteger(v)&&v>=0&&v<max?v:0
 /** Una città condivisa: ogni giocatore manda la sua posizione, il server la controlla e la passa agli altri. */
 export class Riviera extends Room{
  maxClients=32
- maxMessagesPerSecond=40
+ maxMessagesPerSecond=150
  state=new City()
  messages={
   move:(client,m)=>{
@@ -21,7 +21,7 @@ export class Riviera extends Room{
    p.look=small(m.look,8);p.model=small(m.model,64);p.ready=true
   },
   // telefono: chiamate, messaggi e foto agli altri giocatori della stanza
-  ph:(client,m)=>{if(m&&typeof m==='object'&&JSON.stringify(m).length<60000)this.broadcast('ph',m,{except:client})}
+  ph:(client,m)=>{const p=this.state.players.get(client.sessionId);if(p&&m&&typeof m==='object'&&!Array.isArray(m)&&JSON.stringify(m).length<60000)this.broadcast('ph',{...m,n:p.n},{except:client})}
  }
  onJoin(client){
   const used=new Set([...this.state.players.values()].map(p=>p.n)),p=new Player()

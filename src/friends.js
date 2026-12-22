@@ -41,7 +41,7 @@ export function friends(sim,prefs){
  const all=new Map()
  let host=false,me=0,pending=null,active=true,link=null
  const web=room.querySelector('#online'),[server,code]=web.querySelectorAll('input')
- sim.people=new Map();sim.traffic=[];sim.friends=true
+ sim.people=new Map();sim.friends=true
  function send(ch,data){
    if(ch?.readyState==='open'&&ch.bufferedAmount<32000)ch.send(JSON.stringify(data))
  }
@@ -55,7 +55,7 @@ export function friends(sim,prefs){
    sim.net='P'+(me+1)+' · '+(sim.people.size+1)+'/'+max
  }
  const timer=setInterval(tick,85)
- window.phoneNet=window.phoneNet||{};window.phoneNet.send=ph=>{if(link)return link.send(ph);const s=JSON.stringify({ph});for(const [,q] of all)if(q.dc?.readyState==='open')q.dc.send(s)};window.phoneNet.online=()=>link?sim.people.size>0:all.size>0
+ window.phoneNet=window.phoneNet||{};window.phoneNet.send=ph=>{if(link)return link.send(ph);const s=JSON.stringify({ph});for(const [,q] of all)if(q.dc?.readyState==='open'&&q.dc.bufferedAmount<200000)q.dc.send(s)};window.phoneNet.me=()=>link?sim.meN||0:me;window.phoneNet.online=()=>link?sim.people.size>0:all.size>0
  function drop(p){
    if(!p||all.get(p.id)!==p)return
    all.delete(p.id);sim.people.delete(p.id);p.pc.close()
@@ -80,7 +80,7 @@ export function friends(sim,prefs){
      let msg
      try{msg=JSON.parse(e.data)}catch{return}
      // Messaggi del telefono (chiamate, foto social): consegna e, se host, inoltra agli altri
-     if(msg&&msg.ph){if(host)for(const [id,q] of all)if(id!==p.id)q.dc?.readyState==='open'&&q.dc.send(e.data);window.phoneNet?.on?.(msg.ph);return}
+     if(msg&&msg.ph){if(host){msg.ph.n=p.id;const s=JSON.stringify(msg);for(const [id,q] of all)if(id!==p.id)q.dc?.readyState==='open'&&q.dc.bufferedAmount<200000&&q.dc.send(s)};window.phoneNet?.on?.(msg.ph);return}
      if(e.data.length>5000)return
      if(host){
        if(!valid(msg))return

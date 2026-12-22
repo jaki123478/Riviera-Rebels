@@ -80,6 +80,7 @@ export function buildRooms(group,clerks){
   for(const i of R.items){
    const y=i.y||0
    if(prop(i,{put,box,add,side,std,glow,glass,steel,wood,frame,texture,g,H,room:R}))continue
+   if(i.bay!=null){put(box(2.36,.12,5,std(0x24272c,.35,.6),.05),i.d,i.w,.06,i.f);for(const s of [-1.12,1.12]){const [d,w]=side(i,s);put(new T.Mesh(new T.BoxGeometry(.035,.02,4.8),glow(0xffe0a8)),d,w,.125,i.f)}continue}
    if(i.car){const c=shopCar(i.car,i.c);put(c.root,i.d,i.w,y,i.f);c.root.rotation.y+=Math.PI;continue}
    if(i.fill){
     const [n0,n1]=i.i===0?[0,2]:i.i===1?[2,4]:[4,5],B=[[-1,1.33],[1,1.7],[-1,.82],[1,1.11],[1,.6]],step=[.54,.18,.2][i.i]

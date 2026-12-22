@@ -17,6 +17,8 @@ export const RIDES={
 let count=0
 /** un veicolo da guidare di quel tipo; id lo distingue dagli altri uguali */
 export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind].size,spec:RIDES[kind].spec,type:RIDES[kind].type,fleet:true})
+/** veicolo da un nome arrivato dalla rete, o null se non esiste */
+export const fromLook=(kind,look)=>RIDES[kind]?rideFor(kind,String(look).slice(0,40)):null
 const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],
  ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2]]
 /** moto parcheggiate in giro e barche ormeggiate */

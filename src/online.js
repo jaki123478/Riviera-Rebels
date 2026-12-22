@@ -26,7 +26,7 @@ export async function join(sim,prefs,{server,code,row,phone,ended}){
  sim.people.clear()
  room.onMessage('ph',m=>phone(m))
  room.onStateChange(state=>{
-  const alive=new Set(),me=state.players?.get(room.sessionId);if(!me)return
+  const alive=new Set(),me=state.players?.get(room.sessionId);if(!me)return;sim.meN=me.n
   state.players.forEach((p,id)=>{
    if(id===room.sessionId||!p.ready)return
    const last=sim.people.get(id),q={n:p.n,X:last?.X??p.x,Z:last?.Z??p.z,A:last?.A??p.a,look:p.look,model:p.model}
@@ -39,6 +39,6 @@ export async function join(sim,prefs,{server,code,row,phone,ended}){
  })
  const timer=setInterval(()=>{if(open)room.send('move',{row:row(),look:Math.max(0,heroes.indexOf(HEROES[prefs.sex==='f'?'f':'m'][Math.min(3,prefs.look||0)][1])),model:prefs.model||0})},70)
  const stop=()=>{open=false;clearInterval(timer);sim.people.clear()}
- room.onLeave(()=>{if(open){stop();ended()}})
+ room.onLeave(code=>{if(open)console.warn('stanza chiusa',code);if(open){stop();ended()}})
  return {code:roomCode(code),url,send:m=>open&&room.send('ph',m),close(){if(!open)return;stop();room.leave()}}
 }

@@ -3,9 +3,11 @@ import {places,cr} from './town.js'
 import {near} from './solid.js'
 import {giveArm} from './arms.js'
 const D=124
-const VERA='business_female_01',NICO='male_adult_12',CONTI='business_male_02'
+const VERA='business_female_01',NICO='male_adult_12',CONTI='business_male_02',ALMA='business_female_02',FERRI='business_male_07'
+const VERA_AT=[-136.8,-143],HOME_AT=[-12.8,180],FERRI_AT=[-3*D+12.8,-174],PIER=[12.8,108]
 const GANG=['male_adult_01','male_adult_06','male_adult_14','male_adult_17','male_adult_08']
-// passi: go = raggiungi, steal = ruba un'auto, bring = portala (hp minimo), foes = elimina, rob = rapina, lose = semina la polizia, race = a tempo, fate = scelta finale
+// passi: go = raggiungi, steal = ruba un'auto, bring = portala (hp minimo), foes = elimina, rob = rapina, lose = semina la polizia, race = a tempo, fate = scelta finale,
+// own = compra la casa, ride = sali su moto o barca, wanted = arriva la polizia con tante stelle, survive = resisti tot secondi
 export const STORY=[
  {title:'Benvenuto a Riva Nova',who:'Vera',skin:VERA,at:[-136.8,-143],reward:900,
   intro:[['Vera','Tu devi essere il nuovo. Io sono Vera: in questa città le cose che contano passano da me.'],['Tu','Mi hanno detto che hai lavoro.'],['Vera','Porta questo pacco al Garage 73. Non aprirlo e non farti fermare.']],
@@ -31,7 +33,35 @@ export const STORY=[
  {title:'Il traditore',who:'Vera',skin:VERA,at:[-136.8,-143],reward:12000,
   intro:[['Vera','È Nico. Ha venduto tutti e due a Conti.'],['Vera','Si vedono sul lungomare, a nord. Chiudi questa storia come credi giusto.']],
   steps:[{go:[4,-3*D-40],r:45,text:'Raggiungi il lungomare nord'},{foes:5,at:[12.8,-3*D-40],boss:true,say:[['Conti','Peccato, ragazzo. Avresti fatto carriera con me.']],text:'Elimina Conti e i suoi'},{fate:[12.8,-3*D-26],say:[['Nico','Aspetta! Mi avrebbe ammazzato! Ti prego…']],text:'Decidi tu: spara a Nico oppure vattene'},{lose:true,text:'Semina la polizia'}],
-  end:[['Vera','È finita. Riva Nova adesso è nostra.']]}
+  end:[['Vera','È finita. Riva Nova adesso è nostra.']]},
+
+ // CAPITOLO 2 · Acque profonde
+ {title:'Casa nuova',chapter:'Capitolo 2 · Acque profonde',who:'Vera',skin:VERA,at:VERA_AT,reward:2500,
+  intro:d=>[['Vera',d.ending==='perdono'?'Hai lasciato andare Nico. Spero che non dovremo pentircene.':'Nico non parlerà più. Ma Conti aveva una famiglia, e la famiglia non dimentica.'],['Vera','Ti serve un posto sicuro. C\'è un attico sul lungomare, davanti al pontile: letto, armadio e garage.'],['Tu','E i vicini?'],['Vera','I vicini sono il mare.']],
+  steps:[{own:'loft',text:'Compra l\'Attico Belvedere'}],end:[['Vera','Adesso hai un indirizzo. Attento a chi lo dai.']]},
+ {title:'Due ruote',who:'Vera',skin:VERA,at:HOME_AT,reward:3200,
+  intro:[['Vera','Bella vista. Senti qua: qualcuno sta svuotando i nostri depositi di notte.'],['Vera','Prendi una moto: in auto non arrivi in tempo. Tre posti, un giro solo.']],
+  steps:[{ride:'moto',text:'Sali su una moto'},{lose:true,text:'Semina la polizia'},{race:[[-D,D+40],[-2*D,-D+20],[-4*D,D-30]],sec:120,text:'Controlla i depositi in tempo'}],end:[['Tu','Vuoti. Tutti e tre. E su ogni porta c\'è una C dipinta di rosso.'],['Vera','C come Conti. Ma Conti è morto…']]},
+ {title:'La figlia di Conti',who:'Alma',skin:ALMA,at:PIER,reward:4200,
+  intro:[['Alma','Non sparare. Sono Alma Conti. Sì, quella Conti.'],['Tu','Tuo padre ha provato ad ammazzarmi.'],['Alma','Mio padre obbediva a qualcuno. Le prove sono in tre boe, al largo. Se le vuoi, prendi una barca.']],
+  steps:[{ride:'boat',text:'Sali su una barca al pontile'},{race:[[150,40],[250,190],[120,300]],sec:170,r:16,text:'Recupera le boe prima della guardia costiera'},{go:[38,122],r:26,text:'Torna al pontile'}],end:[['Alma','Bonifici, date, targhe. C\'è un nome su ogni foglio: Ferri. Il commissario.']]},
+ {title:'Il commissario',who:'Ferri',skin:FERRI,at:FERRI_AT,reward:4800,gun:'ak',
+  intro:[['Ferri','Commissario Ferri. So chi sei, so dove dormi, e so cosa hai pescato stamattina.'],['Ferri','Ridammi quei fogli e per la polizia di Riva Nova non esisti più.'],['Tu','E se dico di no?'],['Ferri','Allora esisti. Moltissimo.']],
+  steps:[{wanted:3,text:'Scappa!'},{lose:true,text:'Semina la polizia: occhio ai posti di blocco'},{go:[-17.3-3,190.8],r:7,text:'Rifugiati nel tuo attico'}],end:[['Alma','Ti ha messo contro tutta la questura. Vuol dire che ha paura.']]},
+ {title:'Testimone',who:'Alma',skin:ALMA,at:HOME_AT,reward:5600,
+  intro:d=>[['Alma',d.ending==='perdono'?'C\'è un testimone. Lo conosci: Nico. Si nasconde a Borgo Pineta, e gli uomini di Ferri lo hanno trovato.':'C\'è un testimone: il contabile di mio padre. Si nasconde a Borgo Pineta, e gli uomini di Ferri lo hanno trovato.'],['Alma','Fuori città, oltre il passo. Corri.']],
+  steps:[{go:[-1200,84],r:48,text:'Raggiungi Borgo Pineta'},{foes:4,at:[-1206,92],say:[['Uomo di Ferri','Il commissario non vuole testimoni!']],text:'Salva il testimone'},{steal:true,any:true,text:'Prendi un veicolo'},{go:[-3*D-5,43],text:'Portalo al sicuro al Garage 73'}],
+  end:d=>[[d.ending==='perdono'?'Nico':'Contabile',d.ending==='perdono'?'Mi hai salvato due volte. Dirò tutto, stavolta sul serio.':'Trent\'anni di conti, tutti nella mia testa. Dirò tutto.']]},
+ {title:'Cielo rosso',who:'Vera',skin:VERA,at:VERA_AT,reward:7000,gun:'pompa',
+  intro:[['Vera','Ferri ha firmato un mandato a tuo nome. Elicottero, squadre speciali, tutto.'],['Vera','Tienili occupati per un minuto: intanto Alma entra nel suo ufficio.'],['Tu','Un minuto. Facile a dirsi.']],
+  steps:[{wanted:5,text:'Attira la polizia'},{survive:60,text:'Resisti mentre Alma cerca le prove'},{lose:true,text:'Semina l\'elicottero'}],end:[['Alma','Presa. Una cassetta di sicurezza alla Banca Riviera. Indovina di chi.']]},
+ {title:'La cassetta 113',who:'Alma',skin:ALMA,at:HOME_AT,reward:12000,
+  intro:[['Alma','Dentro la cassetta 113 c\'è il registro. Con quello Ferri è finito.'],['Tu','Ci sono già stato, in quella banca. Non mi hanno lasciato un bel ricordo.'],['Alma','Allora sai dov\'è il caveau.']],
+  steps:[{rob:5,text:'Svuota la cassetta alla Banca Riviera'},{lose:true,text:'Semina la polizia'},{go:[13,118],r:14,text:'Porta il registro al pontile'}],end:[['Alma','C\'è tutto. Stanotte Ferri scappa per mare. Noi arriviamo prima.']]},
+ {title:'Alba su Riva Nova',who:'Alma',skin:ALMA,at:PIER,reward:20000,credits:true,
+  intro:[['Alma','È sul lungomare sud, con quel che resta dei suoi uomini.'],['Vera','Sono in linea anch\'io. Finiamola, tutti e tre.'],['Tu','Dopo stanotte voglio dormire una settimana.']],
+  steps:[{go:[6,4*D-30],r:48,text:'Raggiungi il lungomare sud'},{foes:4,at:[12.8,4*D-34],say:[['Ferri','Io SONO la legge in questa città!']],text:'Ferma la scorta di Ferri'},{foes:3,at:[-12.8,4*D-20],text:'Ferma gli ultimi uomini'},{fate:[12.8,4*D-16],who:'Ferri',skin:FERRI,key:'finale',bad:'vendetta',good:'giustizia',say:[['Ferri','Va bene… va bene! Ho dei soldi. Ho dei nomi!']],yes:[['Tu','I nomi li abbiamo già.']],no:[['Tu','Il registro è già in Procura. Buona fortuna, commissario.']],text:'Decidi tu: spara a Ferri oppure lascialo alla giustizia'},{lose:true,text:'Semina la polizia'},{go:[13,118],r:14,text:'Torna al pontile, all\'alba'}],
+  end:d=>[['Alma',d.finale==='giustizia'?'Ferri ha confessato tutto. Per la prima volta in questa città ha vinto la legge.':'Nessuno piangerà Ferri. Ma d\'ora in poi ricordati chi volevi essere.'],['Vera','E adesso?'],['Tu','Adesso si guida.']]}
 ]
 /** Finita la storia Vera offre contratti sempre nuovi */
 export function contract(n){
@@ -42,7 +72,7 @@ export function contract(n){
  return b
 }
 export const mission=data=>STORY[data.story]||contract(data.story-STORY.length)
-const talk=(s,lines)=>{for(const [who,text] of lines||[])s.lines.push({who,text,t:1.6+text.length*.055})}
+const talk=(s,lines,data)=>{if(typeof lines==='function')lines=lines(data||{});for(const [who,text] of lines||[])s.lines.push({who,text,t:1.6+text.length*.055})}
 const actor=(s,o)=>{const a={x:0,z:0,a:0,walk:0,down:0,hp:3,fire:0,reload:1+s.actors.length*.35,...o};for(let k=0;k<20&&near(a.x,a.z,.45,'foot').length;k++)a.z+=1;s.actors.push(a);return a}
 /** Missione fallita: si ricomincia parlando di nuovo con chi l'ha data */
 export function failStory(s,why='MISSIONE FALLITA'){
@@ -51,9 +81,9 @@ export function failStory(s,why='MISSIONE FALLITA'){
 }
 function next(s,data,store){
  const q=s.story,m=q.m,st=m.steps[++q.i];q.made=false;s.goal=null;s.timer=0
- if(st){talk(s,st.say);if(q.i)s.fx('lap');return}
+ if(st){talk(s,st.say,data);if(q.i)s.fx('lap');return}
  data.credits+=m.reward;if(m.gun)giveArm(data.arms,m.gun)
- data.story++;s.story=null;s.task='';s.wait=true;s.actors=s.actors.filter(a=>a.down>0);talk(s,m.end)
+ data.story++;s.story=null;s.task='';s.wait=true;s.actors=s.actors.filter(a=>a.down>0);talk(s,m.end,data);if(m.credits)s.credits=true
  s.done1={title:m.title,reward:m.reward,t:4};s.fx('finish');store?.()
 }
 /** Un passo della storia. data.story = missione a cui sei arrivato */
@@ -71,14 +101,24 @@ export function storyStep(s,data,dt,store){
   if(d>9)s.wait=false
   if(d<3.4&&s.parked&&!s.wait&&!s.job&&!(s.armed>0)){
    if(s.stars)return void(s.ttl>0||s.tell('PRIMA SEMINA LA POLIZIA',2))
-   s.story={m,i:-1};s.lines=[];talk(s,m.intro);s.tell(m.title.toUpperCase(),3.5);s.fx('go');next(s,data)
+   s.story={m,i:-1};s.lines=[];talk(s,m.intro,data);s.tell(m.chapter?m.chapter.toUpperCase():m.title.toUpperCase(),3.5);s.fx('go');next(s,data)
   }
   return
  }
  const st=q.m.steps[q.i];s.lead=null;s.task=st.text
  const at=([x,z],r=9)=>{s.goal={x,z,name:st.text};return Math.hypot(s.x-x,s.z-z)<r}
  if(st.go){if(at(st.go,st.r)&&(st.r>20||!s.lines.length||s.inside>=0||Math.abs(s.v)<9))next(s,data,store)}
- else if(st.steal){if(s.ride&&!s.parked)next(s,data,store)}
+ else if(st.steal){if((s.ride||st.any)&&!s.parked)next(s,data,store)}
+ else if(st.own){const i=places.findIndex(p=>p.type===st.own);at([places[i].x,places[i].z]);if(data.shops?.includes(i))next(s,data,store)}
+ else if(st.ride){
+  if(!s.parked&&s.vtype===st.ride)return next(s,data,store)
+  let b=null,bd=1e9;for(const f of s.fleet||[])if(f.ride.type===st.ride){const d=Math.hypot(f.x-s.x,f.z-s.z);if(d<bd){bd=d;b=f}}
+  if(b)s.goal={x:b.x,z:b.z,name:st.text}
+ }else if(st.wanted){s.stars=Math.max(s.stars,st.wanted-1);s.escalate(1,'MANDATO DI CATTURA',true);next(s,data,store)}
+ else if(st.survive){
+  if(!q.made){q.made=true;q.left=st.survive}
+  q.left-=dt;s.timer=q.left;s.stars=Math.max(4,s.stars);s.cool=Math.max(s.cool||0,8);if(q.left<=0)next(s,data,store)
+ }
  else if(st.lose){if(!s.stars&&!s.report)next(s,data,store)}
  else if(st.bring){
   if(!s.ride)return failStory(s,'HAI ABBANDONATO L\'AUTO')
@@ -96,11 +136,11 @@ export function storyStep(s,data,dt,store){
   if(!q.made){q.made=true;q.n=0;q.left=st.sec}
   q.left-=dt;s.timer=q.left;s.task=st.text+' · '+(q.n+1)+'/'+st.race.length
   if(q.left<=0)return failStory(s,'TEMPO SCADUTO')
-  if(at(st.race[q.n],11)){if(++q.n===st.race.length)next(s,data,store);else s.fx('lap')}
+  if(at(st.race[q.n],st.r||11)){if(++q.n===st.race.length)next(s,data,store);else s.fx('lap')}
  }else if(st.fate){
-  if(!q.made){q.made=true;q.nico=actor(s,{skin:NICO,hands:true,hp:1,x:st.fate[0],z:st.fate[1]})}
-  const d=Math.hypot(s.x-q.nico.x,s.z-q.nico.z);s.goal={x:q.nico.x,z:q.nico.z,name:'Nico'};if(d<14)q.met=true
-  if(q.nico.down>0){data.ending='vendetta';s.lines=[];talk(s,[['Tu','Dovevi scegliere meglio, Nico.']]);next(s,data,store)}
-  else if(q.met&&d>28){data.ending='perdono';s.lines=[];talk(s,[['Nico','…Grazie. Non mi rivedrai più, te lo giuro.']]);next(s,data,store)}
+  if(!q.made){q.made=true;q.nico=actor(s,{skin:st.skin||NICO,hands:true,hp:1,x:st.fate[0],z:st.fate[1]})}
+  const d=Math.hypot(s.x-q.nico.x,s.z-q.nico.z);s.goal={x:q.nico.x,z:q.nico.z,name:st.who||'Nico'};if(d<14)q.met=true
+  if(q.nico.down>0){data[st.key||'ending']=st.bad||'vendetta';s.lines=[];talk(s,st.yes||[['Tu','Dovevi scegliere meglio, Nico.']]);next(s,data,store)}
+  else if(q.met&&d>28){data[st.key||'ending']=st.good||'perdono';s.lines=[];talk(s,st.no||[['Nico','…Grazie. Non mi rivedrai più, te lo giuro.']]);next(s,data,store)}
  }
 }

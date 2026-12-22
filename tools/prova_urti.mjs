@@ -99,6 +99,9 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
     if(st.steal){d.ride={look:3,kind:'logan',size:{hw:.87,hl:2.1,m:1050}};d.parked=null}
     if(st.foes&&d.story.made){d.parked??={x:5,z:48,a:0};const f=d.actors.find(a=>a.foe&&!a.down);if(f){f.hp=0;f.down=25}}
     if(st.rob!=null&&d.story.made)d.lastHeist={shop:st.rob,full:true}
+    if(st.own)data.shops=places.map((p,i)=>i)
+    if(st.ride){d.parked=null;d.ride={kind:st.ride==='boat'?'acqua':'vespa',type:st.ride,size:{hw:.5,hl:1,m:200}}}
+    if(st.any)d.parked=null
     if(st.lose){d.stars=0;d.report=null}
     if(st.fate&&d.story.made){d.x=st.fate[0]-4;d.z=st.fate[1];if(T%40===0)d.story.nico.down=25}
    }
@@ -106,7 +109,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
   }
   if(data.story===from+1)done++;else console.log('bloccata',M.title,d.story?.i,d.task)
  }
- ok('storia e contratti completabili',done===STORY.length+6,done);ok('armi in premio',data.arms.own.length===4&&!!data.ending,data.ending)}
+ ok('storia e contratti completabili',done===STORY.length+6,done);ok('armi in premio',data.arms.own.length===4&&!!data.ending&&!!data.finale,data.ending+' '+data.finale)}
 // sparatoria vera: tre nemici avanzano, sparano e si possono abbattere
 {const d=mk();d.traffic=[];d.parked={x:-124,z:-300,a:0};d.x=-124;d.z=-290;const data={story:2,credits:0,arms:d.arms};d.story={m:STORY[2],i:1};for(let i=0;i<10;i++)storyStep(d,data,1/120);let hurt=0,T=0
  // prima 10 s senza rispondere al fuoco: devono avvicinarsi e colpire; poi si risponde

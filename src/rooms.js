@@ -123,6 +123,15 @@ ROOMS.push(
   people:[[4.1,4.4,'F','male_adult_06',0]],clerk:'male_adult_04',
   spots:[{d:7.4,w:-3,act:'store',label:'Compra snack'},{d:7.4,w:-4.8,act:'store',label:'Compra snack'},...[2,3.2,4.4].map(d=>({d,w:-7.5,act:'store',desk:'vending',label:'Distributore'})),{d:10.2,w:5,act:'store',desk:'vending',label:'Prendi dal frigo'}]}
 )
+ROOMS.push(
+ {name:'Attico Belvedere',type:'loft',sign:'ATTICO BELVEDERE',hue:'#ffe2b0',road:0,dir:-1,z:190.8,cost:12000,rent:0,floor:'herringbone_parquet',wall:0xe4ddd0,
+  items:[...[-7.7,-5,-2.3].flatMap((w,i)=>[{m:'car',bay:i,d:8.6,w,f:'P'}]),{m:'metal_tool_chest',d:4.6,w:-8.8,f:'+',k:1.4},{tires:1,d:3.2,w:-8.7,f:'P'},
+   {m:'gothicbed_01',d:10.7,w:7,f:'P'},{m:'classicnightstand_01',d:11.6,w:5.7,f:'P'},{m:'classicnightstand_01',d:11.6,w:8.3,f:'P'},{m:'drawer_cabinet',d:11.6,w:2,f:'P'},{m:'drawer_cabinet',d:11.6,w:3.2,f:'P'},{m:'ornate_mirror_01',d:11.88,w:2.6,f:'P',y:1.15,k:1.4},
+   {m:'modern_wooden_cabinet',d:4,w:8.9,f:'-'},{tv:1,d:4,w:9.1,f:'-',y:1.45},{m:'sofa_03',d:4,w:4.7,f:'+'},{m:'modern_coffee_table_01',d:4,w:6.6,f:'P'},{m:'modern_arm_chair_01',d:1.7,w:6.4,f:'F'},{rug:[3.6,4.6],d:4,w:6.3,c:0x2f4a4f},
+   {m:'frigo',d:7.4,w:8.75,f:'-',k:.92},{m:'round_wooden_table_01',d:7.6,w:5.4,f:'P',k:.76},{m:'dining_chair_02',d:7.6,w:4.4,f:'+'},{m:'dining_chair_02',d:7.6,w:6.4,f:'-'},{m:'potted_plant_04',d:.8,w:8.6,f:'P',k:4},{m:'potted_plant_04',d:11.2,w:.1,f:'P',k:4},
+   {m:'chandelier_01',d:4,w:6.4,f:'P',y:3.2},{art:3,d:11.93,w:4.55,f:'P',y:2},{art:4,d:9.6,w:9.22,f:'-',y:1.9},{art:1,d:2,w:-9.22,f:'+',y:1.9},{poster:'GARAGE',sub:'i tuoi mezzi, sempre pronti',d:11.93,w:-5,f:'P',y:3,s:[4.6,1.1]}],
+  spots:[...[-7.7,-5,-2.3].map((w,i)=>({d:5.5,w,act:'bay',bay:i,label:'Prendi questo mezzo'})),{d:4.6,w:-7.4,act:'shuffle',label:'Fai girare i mezzi'},{d:9.4,w:5.6,act:'sleep',label:'Dormi e salva'},{d:10.6,w:2.6,act:'wardrobe',label:'Cambia vestiti'},{d:7.4,w:7.6,act:'snack',label:'Mangia qualcosa'}]}
+)
 // i ganci dei sacchi sono solo grafica
 for(const r of ROOMS)for(const i of r.items)if(i.m==='chain'){delete i.m;i.chain=1}
 

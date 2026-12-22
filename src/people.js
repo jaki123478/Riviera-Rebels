@@ -8,7 +8,7 @@ export const HEROES={
 /** Modello del protagonista: con un completo comprato indossa sempre quello elegante */
 export const heroKind=p=>{const l=HEROES[p.sex==='f'?'f':'m'];return l[p.outfit?0:Math.min(l.length-1,p.look||0)][1]}
 /** Passanti per strada */
-export const STREET=[...n('female_adult',2,6,8,9,11,13,14,15),...n('female_party',1,2),...n('business_female',2,3),...n('male_adult',2,3,5,10,11,13,15,18,19,20),...n('business_male',3,4,5,6),...n('construction_male',1,3),'delivery_male_01','gardener_male_01','sports_male_03']
+export const STREET=[...n('female_adult',2,6,8,9,11,13,14,15),...n('female_party',1,2),...n('business_female',3),...n('male_adult',2,3,5,10,11,13,15,18,19,20),...n('business_male',3,4,5,6),...n('construction_male',1,3),'delivery_male_01','gardener_male_01','sports_male_03']
 export const isWoman=k=>/female/.test(k)
 /** Agenti: i primi otto pattugliano, gli ultimi quattro sono le squadre speciali. [modello, colore divisa, carnagione] */
 export const SQUAD=[['police_male_01'],['police_male_03'],['police_male_06'],['security_female_01'],['police_male_05'],['police_male_07'],['police_male_04'],['security_male_01'],['police_male_02'],['police_female_01'],['police_male_02',0x5a6248,.8],['police_female_01',0x3f4f70,.7],

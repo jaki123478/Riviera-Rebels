@@ -16,6 +16,7 @@ import {sea,waterUniforms} from './water.js'
 import {skyUniforms} from './light.js'
 const waterTime=skyUniforms.time
 import {LAKE} from './hills.js'
+import {guestWorld} from './guests.js'
 import {season,dress} from './season.js'
 import {rideMesh,float,wake,policeHeli,barriers} from './rideshop.js'
 import {dent,mend} from './dents.js'
@@ -32,7 +33,7 @@ import {heroOf} from './online.js'
 import {clerkAt} from './crime.js'
 import {interior} from './cockpit.js'
 import {buildRooms} from './interiors.js'
-import {OUTFITS} from './rooms.js'
+import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
 import {places,models,navpoint,stations} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
@@ -144,6 +145,18 @@ export function engine(canvas){
   if(!heroCache.has(key))heroCache.set(key,model?.type?rideMesh(model.kind):model?.kind?shopCar(model.kind,paints[paintIdx%paints.length]):bodyKind===6?gt3Car(paints[paintIdx%paints.length]):realCar(paints[paintIdx%paints.length],coupe(paints[paintIdx%paints.length],true,bodyKind)))
   return heroCache.get(key)
  }
+ // garage dell'attico: i mezzi che possiedi, in fila sulle pedane
+ const loft=places.find(p=>p.type==='loft'),shown=[null,null,null]
+ const garageTick=sim=>{
+  const near=loft&&Math.hypot(sim.x-loft.cx,sim.z-loft.z)<70
+  for(let i=0;i<3;i++){
+   const want=near?sim.bays?.[i]:null,s=shown[i];if(s&&s.id===want)continue
+   if(s){scene.remove(s.root);shown[i]=null}
+   if(want==null)continue
+   const m=models[want],root=m.type?rideMesh(m.kind).root:m.kind?shopCar(m.kind,paints[[0,5,1,3,4,2][want%6]]).root:m.body===6?gt3Car(paints[2]).root:realCar(paints[[0,5,1,3,4,2][want%6]],coupe(paints[[0,5,1,3,4,2][want%6]],true,m.body??0)).root,[x,z]=at(loft,8.6,[-7.7,-5,-2.3][i])
+   root.position.set(x,.4,z);root.rotation.y=-loft.dir*Math.PI/2+Math.PI;scene.add(root);shown[i]={id:want,root}
+  }
+ }
  // avversari: sei auto diverse tra loro e diverse dalla tua
  const foes=['porsche','mustang','audir8','e36','dodge','m3e30'].map((k,i)=>brandCar(k,k==='audir8'||k==='dodge'?null:[0xf2c230,0x9c1420,0,0x1c4fa8,0,0xe8eaee][i]))
  // colori di carrozzeria comuni per strada
@@ -208,6 +221,7 @@ export function engine(canvas){
  })
 
  const blockade=barriers(business)
+ const guestTick=guestWorld(network,ground,(m,x,z,a,v)=>seat(m,x,z,a,v))
  // faro dell'elicottero: illumina davvero la strada attorno a te, di notte
  const search=new T.SpotLight(0xe6f2ff,0,70,.19,.5,1.1);scene.add(search,search.target)
 
@@ -438,7 +452,7 @@ export function engine(canvas){
   if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
   lit=null
   if(business.visible){
-   lit=roomsTick(sim,time,dt,foot?camera.position:null)
+   lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)
    turntables.forEach(t=>{t.rotation.y=time*.55})
    clerks.forEach(c=>{
     c.clerk.root.visible=Math.abs(c.x-sim.x)+Math.abs(c.z-sim.z)<90
@@ -602,17 +616,22 @@ export function engine(canvas){
     smooth(peer,dt)
     if(Math.hypot(peer.x-sim.x,peer.z-sim.z)>270&&Math.hypot(peer.px-sim.x,peer.pz-sim.z)>130)continue
     if(!peers[n])peers.push({actor:null,car:null})
-    const o=peers[n++],who=peer.look==null?'pilota':heroOf(peer.look),ride=(peer.model??'')+'/'+peer.paint
+    const o=peers[n++],who=peer.look==null?'pilota':heroOf(peer.look),g=sim.share?.guests.get(peer.n),ride=g?.rk||(peer.model??'')+'/'+peer.paint
     if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
     if(o.ride!==ride){
-     if(o.car)network.remove(o.car)
-     o.ride=ride;o.paint=peer.paint;const mine=models[peer.model];o.car=mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     if(o.car){network.add(o.actor.root);network.remove(o.car)}
+     o.ride=ride;o.mesh=null;const two=k=>(o.mesh=rideMesh(k)).root;o.paint=peer.paint;const mine=models[peer.model];o.car=g?.ride?g.ride.fleet?two(g.ride.kind):brandCar(g.ride.kind,/audir8|evoque|dodge/.test(g.ride.kind)?null:street[g.ride.id*7%street.length]).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
     }
-    o.car.visible=true;seat(o.car,peer.X,peer.Z,peer.A)
-    o.actor.root.visible=!!peer.foot
+    o.car.visible=true;if(o.mesh){settle(o.mesh,peer.X,peer.Z,peer.A,!!peer.foot);if(!peer.foot)o.mesh.drive?.(peer.v,peer.turn,false,false,false,dt)}else seat(o.car,peer.X,peer.Z,peer.A)
+    // chi guida una moto o una barca si vede in sella
+    const open=o.mesh?.rider
+    o.actor.root.visible=!!peer.foot||!!open;Object.assign(o.actor.style,{sit:0,astride:0,armed:g?.gun&&peer.foot?1:0,aim:g?.gun&&peer.foot?1:0,gun:g?.gun||'beretta',fall:g?.dead?1:0})
+    const home=!peer.foot&&open?o.mesh.bank||o.car:network;if(o.actor.root.parent!==home)home.add(o.actor.root)
+    if(!peer.foot&&open){const st=o.actor.style;st.sit=1;st.astride=o.mesh.kind==='motoscafo'?0:1;st.wheel=!st.astride;st.seat=open[1];o.actor.pose(open[0],open[2],0,0,0,dt)}else o.actor.style.wheel=false
     if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,peer.jump,dt,false)
    }
    while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}
+   guestTick(sim,time,dt,camera.position,cityGlow.value)
   }
 
   if(!show&&!area&&sim.dents){
