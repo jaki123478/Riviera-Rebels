@@ -7,10 +7,11 @@ export function servizio(scene){
  /** act = quello che sta facendo il protagonista, terra(x,z) = altezza del pavimento */
  const tick=(act,terra)=>{
   usati.clear();const S=act?.servizio,V=act?.tavola
-  if(S&&sulBanco(S)){const [x,z]=at(S.p,...S.appoggio),o=mostra('b',S.cosa);o.position.set(x,terra(x,z)+1.15+(/vassoio|piatto/.test(S.cosa)?0:.055),z);o.rotation.set(0,-heading(S.p,S.contro),0)}
+  if(S&&sulBanco(S)){const [x,z]=at(S.p,...S.appoggio),o=mostra('b',S.cosa);o.position.set(x,terra(x,z)+1.15+(/vassoio|piatto|tagliere/.test(S.cosa)?0:.055),z);o.rotation.set(0,-heading(S.p,S.contro),0)}
   if(V){
    const o=mostra('t',V.tipo),g=act.gesto?.tipo,{parti,fette}=o.userData;o.position.set(V.x,terra(V.x,V.z)+V.y,V.z);o.rotation.set(0,-V.a,0)
    if(parti){for(const q of parti.panino)q.visible=V.resto>.4&&g!=='panino';for(const q of parti.bicchiere)q.visible=g!=='bicchiere';parti.patatine.forEach((q,i)=>q.visible=i<1||i<2+V.resto*15)}
+   const G=o.userData.griglia;if(G){for(const q of G.boccale)q.visible=g!=='boccale';G.fette.forEach((q,i)=>q.visible=i<Math.ceil(G.fette.length*V.resto));G.patatine.forEach((q,i)=>q.visible=i<3||i<3+V.resto*15)}
    if(fette)fette.forEach((f,i)=>{for(const q of f)q.visible=i<Math.round(8*V.resto)-(g==='trancio'?1:0)})
   }
   for(const n in pronti)if(!usati.has(n))pronti[n].visible=false

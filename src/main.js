@@ -338,11 +338,11 @@ function lasciaBancomat(){
 const vicinoAlMezzo=()=>!sim.jail&&sim.inside<0&&(Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)<5.2||!!stealable(sim)||!!boardable(sim)||!!sim.spare&&Math.hypot(sim.x-sim.spare.x,sim.z-sim.spare.z)<5.2)
 /** quello che si compra da mangiare o da bere si paga e si consuma davvero */
 function consuma(nome,paga=true,banco=''){
- const locale=places[sim.inside],servito=paga&&banco&&banco!=='vending'&&banco!=='cart'&&locale?.room?.counter&&(!locale.room.hall||locale.room.banco)
+ const locale=places[sim.inside],servito=paga&&banco&&banco!=='vending'&&banco!=='cart'&&locale?.room?.counter&&(!locale.room.hall||locale.room.banco||locale.room.tavola)
  const g=boccone(nome),passi=[];if(!sim.parked||sim.act){sim.eating=3;sound.effect('eat');return}
  if(paga)passi.push({tipo:pagato==='carta'?'carta':'contanti',dur:1.5,meta:[.08,1.12,-.5],fai:()=>sound.effect(pagato==='carta'?'bip':'cash')})
  if(servito)passi.push(...pranzo(sim,locale,sim.inside,locale.type,nome,sim.z-locale.z,n=>sound.effect(n)))
- else passi.push({tipo:g,dur:g==='caffe'||g==='bibita'?4.4:4.8,inizio:()=>{if(g!=='caffe'&&g!=='bibita')sound.effect('eat')}});esegui(sim,passi,null,{libero:true})
+ else passi.push({tipo:g,dur:/caffe|bibita|boccale/.test(g)?4.4:4.8,inizio:()=>{if(!/caffe|bibita|boccale/.test(g))sound.effect('eat')}});esegui(sim,passi,null,{libero:true})
 }
 /** dissolvenza a nero con un titolo; fai() gira mentre lo schermo è scuro */
 function buio(titolo,sotto,fai,dura=1900){

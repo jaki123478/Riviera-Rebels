@@ -45,6 +45,7 @@ import {rivieraIn} from './riviera.js'
 import {chiesaIn} from './navata.js'
 import {bancaIn} from './palazzo.js'
 import {kfcIn} from './kfc.js'
+import {grigliaIn} from './roadhouse.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra} from './cantiere.js'
@@ -340,7 +341,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()

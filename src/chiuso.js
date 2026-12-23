@@ -16,7 +16,7 @@ const done=new WeakSet()
 export function indoorize(m,map,k=.85,sky=.34){
  if(!m?.isMeshStandardMaterial||done.has(m)||m.userData.sala)return
  done.add(m);m.envMap=map;m.envMapIntensity=k*(m.userData.lustro??1);const old=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m)
- m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\nirradiance*='+sky.toFixed(2)+';')}
+ m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\nirradiance*='+sky.toFixed(2)+';').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.42;')}
  const q=key?.()??'';m.customProgramCacheKey=()=>q+'sala'+sky;m.needsUpdate=true
 }
 /** tutte le mesh di un gruppo, tranne le persone */

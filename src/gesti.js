@@ -21,6 +21,7 @@ export const GESTI={
  porta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.14,1.14,-.4]],[1,[.14,1.14,-.4]]]},
  posa1:{cosa:null,da:0,a:.62,tiene:'prima',via:[[0,[.14,1.14,-.4]],[.6,'meta'],[1,PETTO]],guarda:1},
  vassoio:{cosa:'vassoio',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
+ tagliere:{cosa:'tagliere',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  piatto:{cosa:'piatto',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  solleva:{cosa:null,due:1,da:.16,a:9,tiene:'dopo',via:[[0,[0,1.1,-.45]],[.16,'meta'],[.3,'meta'],[1,VASS]],guarda:1},
  posa:{cosa:null,due:1,da:0,a:.68,tiene:'prima',via:[[0,VASS],[.66,'meta'],[.76,'meta'],[1,[0,1.1,-.42]]],guarda:1},
@@ -28,6 +29,8 @@ export const GESTI={
  trancio:{cosa:'trancio',da:.1,a:.92,via:[[0,PIATTO],[.1,PIATTO],[.22,PETTO],[.3,BOCCA],[.38,BOCCA],[.46,PETTO],[.56,PETTO],[.63,BOCCA],[.71,BOCCA],[.79,PETTO],[.85,BOCCA],[.92,BOCCA],[1,PETTO]]},
  patatina:{cosa:'patatina',da:.14,a:.86,via:[[0,PIATTO],[.14,PIATTO],[.32,BOCCA],[.42,BOCCA],[.56,PIATTO],[.64,PIATTO],[.8,BOCCA],[.88,BOCCA],[1,PETTO]]},
  bicchiere:{cosa:'bicchiere',beve:1,cannuccia:1,da:.12,a:.88,via:[[0,PIATTO],[.12,PIATTO],[.32,BOCCA],[.66,BOCCA],[.88,PIATTO],[1,PETTO]]},
+ forchetta:{cosa:'forchetta',da:0,a:.97,via:[[0,PIATTO],[.12,PIATTO],[.26,BOCCA],[.34,BOCCA],[.48,PIATTO],[.6,PIATTO],[.76,BOCCA],[.84,BOCCA],[1,PIATTO]],guarda:0},
+ boccale:{cosa:'boccale',beve:1,da:.1,a:.9,via:[[0,PIATTO],[.1,PIATTO],[.28,BOCCA],[.52,BOCCA],[.64,PETTO],[.72,BOCCA],[.8,BOCCA],[.9,PIATTO],[1,PETTO]]},
  pistola:{cosa:'pistola',da:0,a:9,fermo:1,via:[[0,'meta'],[1,'meta']]}
 }
 /** dove sta la mano al tempo t: {p:[x,y,z], bocca:0..1 vicinanza alla bocca, peso, vista} */
@@ -37,7 +40,7 @@ export function mano(g,bocca,giu=0){
  return {p:mix(punto(p),punto(q),f),bocca:(p===BOCCA?1-f:0)+(q===BOCCA?f:0),peso:G.fermo||G.pieno?1:sm(Math.min(G.tiene==='prima'?1:g.t/.22,G.tiene==='dopo'?1:(g.dur-g.t)/.25)),vista:(g.cosa||G.cosa)&&k>=G.da&&k<=G.a?g.cosa||G.cosa:null,G}
 }
 /** cosa si prende in mano per ogni cosa del menu */
-export const boccone=n=>/caff|espresso|cappucc|affogato/i.test(n)?'caffe':/acqua|bibita|spritz|limonata|cocktail|analcolic|granita/i.test(n)?'bibita':/panin|hamburg|riviera|hot dog|tramezz|menu|pizz|margher|trancio|diavola|cornett/i.test(n)?'panino':'snack'
+export const boccone=n=>/birra/i.test(n)?'boccale':/bistecc|costin|tagliata/i.test(n)?'forchetta':/caff|espresso|cappucc|affogato/i.test(n)?'caffe':/acqua|bibita|spritz|limonata|cocktail|analcolic|granita/i.test(n)?'bibita':/panin|hamburg|riviera|hot dog|tramezz|menu|pizz|margher|trancio|diavola|cornett/i.test(n)?'panino':'snack'
 /** verso in cui guarda chi va da a verso b */
 export const verso=(ax,az,bx,bz)=>Math.atan2(bx-ax,az-bz)
 /**

@@ -77,6 +77,12 @@ function fetta(a,M,x,y,z,r){
  a(M.crosta,new T.TorusGeometry(.124,.0085,10,14,.74),x,y+.006,z,Math.PI/2,0,-r-Math.PI/2-.37)
  for(const [u,v,k] of [[.012,-.06,1],[-.02,-.09,1],[.026,-.098,.8],[0,-.036,.7]]){const [px,pz]=P(u,v);a(k===1?M.salame:M.mozzarella,new T.CylinderGeometry(.012*k,.013*k,.003,16),px,y+.0098,pz)}
 }
+let ciccia=null
+const carni=()=>ciccia??=(()=>{const t=texture(128,64,c=>{c.fillStyle='#8f3a30';c.fillRect(0,0,128,64);const g=c.createLinearGradient(0,0,0,64);g.addColorStop(0,'#2c130b');g.addColorStop(.2,'#6b2f22');g.addColorStop(.5,'#b9554a');g.addColorStop(.8,'#6b2f22');g.addColorStop(1,'#2c130b');c.fillStyle=g;c.fillRect(0,0,128,64);for(let i=0;i<60;i++){c.fillStyle=i%3?'rgba(60,20,14,.25)':'rgba(240,190,170,.22)';c.fillRect(i*37%128,i*23%64,9,1.5)}});t.colorSpace=T.SRGBColorSpace;const std=(c,r,m=0,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});return {dentro:std(0xffffff,.42,0,{map:t}),crosta:std(0x2f150b,.5),legno:std(0x7a4c2a,.65),solco:std(0x4a2a15,.8),osso:std(0xe9dcc2,.6),salsa:std(0x6a1c0c,.2),birra:std(0xd98a12,.08,0,{transparent:true,opacity:.86}),schiuma:std(0xfdf6e4,.85),vetro:std(0xeef4f5,.05,.05,{transparent:true,opacity:.3,depthWrite:false})}})()
+/** una fetta di bistecca: crosta scura e cuore rosa */
+function carne(a,x,y,z,k=1,rz=0){const C=carni();return a([C.dentro,C.dentro,C.crosta,C.crosta,C.crosta,C.crosta],new RoundedBoxGeometry(.012*k,.03*k,.105*k,3,.004*k),x,y,z,0,0,rz)}
+/** boccale di birra: vetro spesso, manico, schiuma */
+function boccale(a,x,y,z){const C=carni(),c=(r,R,h,n=30,o=false)=>new T.CylinderGeometry(r,R,h,n,1,o);a(C.birra,c(.034,.033,.108),x,y,z);a(C.schiuma,new T.SphereGeometry(.0355,26,10,0,Math.PI*2,0,Math.PI/2),x,y+.054,z).scale.y=.45;a(C.schiuma,c(.0352,.0348,.012),x,y+.05,z);a(C.vetro,c(.0395,.038,.134,30,true),x,y+.004,z);a(C.vetro,c(.038,.039,.014),x,y-.063,z);for(let i=0;i<10;i++)a(C.vetro,new RoundedBoxGeometry(.006,.09,.004,1,.002),x+Math.sin(i*.628)*.0392,y-.002,z+Math.cos(i*.628)*.0392,0,i*.628);a(C.vetro,new T.TorusGeometry(.031,.0066,10,22,Math.PI),x+.037,y+.002,z,0,0,-Math.PI/2)}
 function bibitone(a,M,cil,x,y,z){a(M.bicchiere,cil(.041,.03,.13),x,y,z);a(M.coperchio,cil(.043,.043,.007),x,y+.068,z);a(M.coperchio,cil(.03,.036,.006),x,y+.074,z);a(M.cannuccia,cil(.0035,.0035,.1,10),x+.006,y+.115,z,.12,0,-.1)}
 /** oggetti dei gesti quotidiani, con l'origine dove si stringono e la parte alta verso +y */
 export function cosa(tipo,vuoto){
@@ -99,6 +105,16 @@ export function cosa(tipo,vuoto){
   const parti=g.userData.parti={},pezzo=(n,f)=>{const i=g.children.length;f();parti[n]=g.children.slice(i)}
   if(!vuoto){pezzo('panino',()=>{const b=bite();b.position.set(-.09,.05,.02);b.scale.setScalar(1.05);g.add(b);a(M.incarto,new T.CylinderGeometry(.066,.052,.03,9,1,true),-.09,.026,.02)});pezzo('patatine',()=>{a(M.scatola,new T.CylinderGeometry(.045,.032,.075,4,1,true),.05,.048,.055,0,Math.PI/4);for(let i=0;i<16;i++)a(M.patata,new RoundedBoxGeometry(.008,.07+i%4*.008,.008,1,.0015),.05+(i%4-1.5)*.014,.075+i%3*.006,.055+(Math.floor(i/4)-1.5)*.011,(i%3-1)*.1,0,(i%5-2)*.07)});pezzo('bicchiere',()=>bibitone(a,M,cil,.13,.068,-.06))}
   else{a(M.incarto,new T.IcosahedronGeometry(.032,1),-.06,.034,.02);a(M.scatola,new T.CylinderGeometry(.045,.032,.075,4,1,true),.05,.028,.055,Math.PI/2,0,.4)}
+ }
+ else if(tipo==='boccale')boccale(a,0,-.02,0)
+ else if(tipo==='forchetta'){a(M.metallo,new RoundedBoxGeometry(.011,.0022,.13,2,.001),0,0,.03,.12);a(M.metallo,new RoundedBoxGeometry(.021,.002,.03,2,.0009),0,.009,-.045,.05);for(let i=0;i<4;i++)a(M.metallo,new T.BoxGeometry(.0026,.0018,.034),(i-1.5)*.0056,.0105,-.074,-.05);carne(a,0,.014,-.082,.55,0)}
+ else if(tipo==='tagliere'){
+  // tagliere di legno con la bistecca a fette, patatine nel cestino di ferro, salsa e boccale
+  const G=g.userData.griglia={fette:[],patatine:[],boccale:[]},C=carni();a(C.legno,new RoundedBoxGeometry(.42,.02,.27,3,.008),0,.01,0);a(C.legno,new RoundedBoxGeometry(.05,.018,.09,3,.008),-.232,.01,0);a(C.solco,new T.TorusGeometry(.098,.003,6,40),-.045,.0195,.01,-Math.PI/2).scale.set(1.25,1,1)
+  for(let i=0;i<7;i++)G.fette.push(carne(a,-.115+i*.027,.034,.015+Math.sin(i*1.9)*.004,1,.42))
+  a(C.osso,new T.CylinderGeometry(.009,.011,.1,12),-.15,.032,.0,0,.4,1.52);for(let i=0;i<3;i++)a(M.verde,new T.IcosahedronGeometry(.007,0),-.06+i*.05,.024,.078-i%2*.01,i,i*2)
+  a(M.acciaio,new T.CylinderGeometry(.036,.03,.055,20,1,true),.095,.047,.07);a(M.acciaio,new T.CircleGeometry(.03,20),.095,.024,.07,-Math.PI/2);for(let i=0;i<18;i++)G.patatine.push(a(M.patata,new RoundedBoxGeometry(.008,.066+i%4*.008,.008,1,.0015),.095+(i%4-1.5)*.012,.066+i%3*.006,.07+(Math.floor(i/4)-2)*.01,(i%3-1)*.14,0,(i%5-2)*.09))
+  a(M.ceramica,new T.CylinderGeometry(.022,.017,.02,24),.045,.03,-.085);a(C.salsa,new T.CircleGeometry(.0195,24),.045,.0395,-.085,-Math.PI/2);if(!vuoto){const n=g.children.length;boccale(a,.15,.098,-.06);G.boccale=g.children.slice(n)}
  }
  else if(tipo==='pistola'){a(M.verde,new RoundedBoxGeometry(.034,.05,.15,3,.012),0,.02,-.02);a(M.gomma,new RoundedBoxGeometry(.03,.036,.13,3,.012),0,-.004,.05,.35);a(M.acciaio,new T.TubeGeometry(new T.CatmullRomCurve3([[0,.022,-.09],[0,.026,-.16],[0,.012,-.22],[0,-.03,-.27]].map(p=>new T.Vector3(...p))),20,.0105,12));a(M.gomma,new T.TorusGeometry(.036,.005,8,20,3.4),0,-.034,.03,0,Math.PI/2,2.9);a(M.gomma,cil(.017,.014,.05,16),0,-.012,.12,1.2)}
  return g
