@@ -12,6 +12,7 @@
     "@fontsource/barlow": "5.2.6",
     "@fontsource/barlow-condensed": "5.2.6",
     "esbuild": "0.25.10",
+    "meshoptimizer": "^1.3.0",
     "playwright-core": "1.55.0",
     "three": "0.180.0"
   },

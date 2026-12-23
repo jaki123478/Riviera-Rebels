@@ -1,3 +1,4 @@
+import {ombraUnica} from './ombraauto.js'
 import * as T from 'three'
 import {glb as loader} from './draco.js'
 // Modello: "Ferrari 458 Italia" di vicent091036 (Sketchfab), dagli esempi ufficiali di three.js.
@@ -16,6 +17,7 @@ loader.load(carUrl,g=>{
  vehicleFinish(proto,'458','Body_Color');rimBacks(proto)
  // passaruota e fondo erano color chiaro: attorno alle gomme sembrava di vedere attraverso
  proto.traverse(o=>{if(o.isMesh&&o.name==='interior_dark'){o.material=o.material.clone();o.material.color.set(0x141517);o.material.roughness=.9}})
+ ombraUnica(proto)
  // Ombra di contatto morbida sotto l'auto (ambient occlusion precalcolata)
  const ao=new T.Mesh(new T.PlaneGeometry(.655*4,1.3*4),new T.MeshBasicMaterial({map:new T.TextureLoader().load(aoUrl),blending:T.MultiplyBlending,toneMapped:false,transparent:true,premultipliedAlpha:true,depthWrite:false}))
  ao.name='contatto';ao.userData.noAO=true

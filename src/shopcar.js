@@ -1,3 +1,4 @@
+import {ombraUnica} from './ombraauto.js'
 import * as T from 'three'
 import {glb} from './draco.js'
 import {motion} from './realcar.js'
@@ -36,7 +37,7 @@ import chiron from './assets/cars/shop/chiron.glb'
 import p1 from './assets/cars/shop/p1.glb'
 import pol_giulietta from './assets/cars/shop/pol_giulietta.glb'
 const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,gt500,gt3rs,fastback,pol_giulietta,laferrari,huayra,jesko,f812,pista,chiron,p1},protos={}
-const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});vehicleFinish(g.scene,k,PAINT[k]);rimBacks(g.scene);return g.scene})
+const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});vehicleFinish(g.scene,k,PAINT[k]);rimBacks(g.scene);ombraUnica(g.scene);return g.scene})
 // seat: altezza del sedile e grandezza del pilota dove l'abitacolo si vede; negli altri i vetri sono scuri
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
 export function shopCar(kind,paint,ready){

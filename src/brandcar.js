@@ -1,3 +1,4 @@
+import {ombraUnica} from './ombraauto.js'
 import {resta} from './sonno.js'
 import * as T from 'three'
 import {glb as loader} from './draco.js'
@@ -60,6 +61,7 @@ function carica(k){
   const b2=new T.Box3().setFromObject(s),c=b2.getCenter(new T.Vector3())
   s.position.x-=c.x;s.position.z-=c.z;s.position.y-=b2.min.y
   vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap,ruote[k])
+  ombraUnica(wrap)
   protos[k]=wrap;waiting[k].splice(0).forEach(f=>f())
  },undefined,e=>console.warn('auto non caricata',k,e))
 }

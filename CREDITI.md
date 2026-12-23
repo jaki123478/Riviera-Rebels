@@ -195,3 +195,5 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Palazzo, sala, palco, privé e regole: nostri. Arredi, insegne al neon e passi di ballo: disegnati via codice con ChatGPT Astra (`arredodisco.js`, `neondisco.js`, `passidisco.js`).
 - Musica del locale: brano originale a 124 battute al minuto, generato dal gioco (`musicadisco.js`); nessuna canzone esistente.
 - Nome, insegne e testi sono di fantasia. Chi lavora e chi balla nel locale è adulto e vestito.
+
+- **meshoptimizer** (Arseny Kapoulkine), licenza MIT: calcola le forme leggere usate da lontano. https://github.com/zeux/meshoptimizer

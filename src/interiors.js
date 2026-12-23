@@ -162,7 +162,10 @@ export function buildRooms(group,clerks,renderer){
  return (sim,time,dt,eye)=>{
   let best=null,bd=48
   for(const r of rooms){
-   const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120;if(r.pezzi&&d<150){const a=montaArredi(r.pezzi,Y);indoorAll(a,sala,.9,.4);r.g.add(a,...a.userData.lastre||[]);r.pezzi=null}r.near.visible=d<32
+   const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120;const lontana=d>62;if(r.pezzi&&d<150){const a=montaArredi(r.pezzi,Y);indoorAll(a,sala,.9,.4);r.g.add(a,...a.userData.lastre||[]);r.pezzi=null;r.minuti=null}r.near.visible=d<32
+   // oltre la strada restano pareti, vetrina e luci: gli oggetti piccoli dietro il vetro non si distinguono
+   if(r.g.visible&&!r.minuti){r.minuti=r.g.children.filter(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.visible)return false;o.geometry.computeBoundingSphere();return o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<1.1});r.lontana=false}
+   if(r.minuti&&lontana!==r.lontana){r.lontana=lontana;for(const o of r.minuti)o.visible=!lontana}
    if(d<bd){bd=d;best=r.p}
    if(!r.g.visible||d>(r.p.room.vasto?110:60))continue
    const panic=sim.heist?.shop===r.idx||sim.inside===r.idx&&sim.armed>0&&r.p.type!=='police'

@@ -6,6 +6,7 @@ import * as T from 'three'
 import {ritmo} from './ritmo.js'
 import {tessere,USI} from './tessere.js'
 import {addormenta,sveglia,richiudi,resta,libero} from './sonno.js'
+import {alleggerisci} from './lontano.js'
 const VIA=0,vuota=new T.BufferGeometry();vuota.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));vuota.boundingSphere=new T.Sphere(new T.Vector3(),0)
 /** divide in riquadri di `lato` metri le geometrie fisse più grandi di `raggio`; i vertici restano condivisi */
 export function spezza(root,{lato=124,raggio=90,minimo=3000}={}){
@@ -39,6 +40,8 @@ export function flusso(renderer,scene,camera,bersaglio){
  const cfg={dettaglio:1,ombra:62},props=renderer.properties,visto=new WeakMap(),fermi=new WeakMap(),stato=new WeakMap(),liste=new Map(),c=new T.Vector3(),pv=new T.Matrix4(),vista=new T.Frustum(),palla=new T.Sphere()
  const attesa=new Map();let turno=0,radici=[],ora=0,compila=0,pronti=0,pulito=0
  const strette=renderer.strette=tessere(renderer)
+ // prima tutti gli oggetti con lo stesso programma, poi con lo stesso materiale: cambiare programma è la cosa che costa di più al processore. m.turno lo scrive guarda()
+ renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.material.turno|0)-(b.material.turno|0)||a.material.id-b.material.id||a.z-b.z||a.id-b.id)
  const TEX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','transmissionMap','lightMap','specularIntensityMap','specularColorMap','sheenColorMap','sheenRoughnessMap']
  const conta=()=>{const c={};scene.traverseVisible(o=>{const k=o.isBone?'ossa':o.isSkinnedMesh?'pelle':o.isMesh?(o.layers.mask?'mesh':'mesh spente'):o.type;c[k]=(c[k]||0)+1});return c}
  const caricata=t=>{const q=props.get(t);const s=t.source;return q.__webglTexture&&q.__version===t.version||!s.data&&!s.nanna||t.isRenderTargetTexture||!t.version}
@@ -75,8 +78,9 @@ export function flusso(renderer,scene,camera,bersaglio){
    if(!l0(o))quieto(o)
    const via=o.layers.mask===VIA,soglia=K*(via&&!attesa.has(o)?1.15:1)
    if(grande<soglia){if(!o.userData.sempre){mette(o,false);attesa.delete(o)}return}
+   if(s&&!o.isInstancedMesh)alleggerisci(o,g,d*K/.0028)
    const q=manca(o)
-   if(!q||o.userData.sempre){mette(o,true);attesa.delete(o);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)for(const t of immagini(m))visto.set(t,ora);visto.set(g,ora)}
+   if(!q||o.userData.sempre){mette(o,true);attesa.delete(o);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){const pr=props.get(m).currentProgram;if(pr)m.turno=pr.id;for(const t of immagini(m))visto.set(t,ora)}visto.set(g,ora)}
    else if(via||!visto.has(g)){mette(o,false);attesa.set(o,q===2?d:d+.01)}
   }
   const l=o.children;for(let i=0;i<l.length;i++)guarda(l[i],vis&&l[i].visible,K)
