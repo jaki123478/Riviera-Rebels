@@ -175,6 +175,8 @@ export function risparmia(){
 export function regola(cfg,applica,dettagli){
  let mezza=0,ultimo=0,media=16.7,t=0,buono=0,scala=1,det=1,tetto=1,prima=0,fermo=0,giri=0;const F=new Float32Array(48).fill(16.7)
  return {/** vero se il computer fatica: le ombre si ridisegnano un fotogramma sì e uno no */get fatica(){return performance.now()<mezza},
+ /** ogni quanti fotogrammi rifare specchi e pavimento lucido: 1 se va tutto liscio, 2 se fatica, 4 se arranca (Firefox nelle sale grandi) */
+ get peso(){return performance.now()>=mezza?1:media>27?4:2},
  get stato(){return {fps:Math.round(1000/media),scala:+scala.toFixed(2),det:+det.toFixed(2)}},
   passo(cpu,attivo){
    const n=performance.now(),k=16.7/Math.max(16.7,ritmo.ms),d=(n-ultimo)*k;ultimo=n;cpu*=k;if(d>220||!attivo){t=n+900;return}

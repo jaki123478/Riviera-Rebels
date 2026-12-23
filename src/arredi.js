@@ -1,7 +1,7 @@
 // Arredi disegnati pezzo per pezzo per le stanze semplici di rooms.js: {pz:'cucina.piastra',d,w,f,y,ing:[largo,fondo,basso]}.
 // Ogni stanza li monta quando ci si avvicina, fusi per materiale, così all'avvio non costano nulla.
 import * as T from 'three'
-import {yard,rb,cy,bx,tex,std,tiled,dice} from './cantiere.js'
+import {yard,rb,cy,bx,tex,std,tiled,dice,riflesso,specchi} from './cantiere.js'
 import * as cucina from './cucina.js'
 import * as nino from './arredonino.js'
 import * as gelato from './arredogelato.js'
@@ -24,11 +24,13 @@ const pronti={}
 const materia=n=>pronti[n]??=(()=>{const M=LIBRI[n].materiali();for(const m of new Set(Object.values(M).flat()))if(m?.isMaterial&&!m.metalness&&!(m.emissiveIntensity>1&&m.emissive?.getHex()))m.color.multiplyScalar(.6);return M})()
 /** gruppo con tutti i pezzi L=[{i,x,z,a}] di una stanza; y0 = quota del pavimento */
 export function monta(L,y0){
- const B=yard(),g=new T.Group()
+ const B=yard(),g=new T.Group(),lastre=[]
  for(const {i,x,z,a} of L){
-  const [n,k]=i.pz.split('.'),s=Math.sin(a),c=Math.cos(a),k0=i.k||1,P=(m,o,u=0,v=0,w=0,ry=0,rx=0,rz=0)=>{if(k0!==1){o=o.clone().scale(k0,k0,k0);u*=k0;v*=k0;w*=k0}B.put('sala',m,o,x+u*c+w*s,y0+(i.y||0)+v,z-u*s+w*c,ry+a,rx,rz)},M=materia(n),r=LIBRI[n][k](P,M,...i.cosa||[])
+  const [n,k]=i.pz.split('.'),s=Math.sin(a),c=Math.cos(a),k0=i.k||1,P=(m,o,u=0,v=0,w=0,ry=0,rx=0,rz=0)=>{if(i.riflette&&m===M.specchio){o.computeBoundingBox();const q=o.boundingBox.max,t=new T.Mesh(new T.PlaneGeometry(q.x*2,q.y*2));w+=q.z+.002;t.position.set(x+u*c+w*s,y0+(i.y||0)+v,z-u*s+w*c);t.rotation.set(rx,ry+a,rz,'YXZ');lastre.push(t);return}if(k0!==1){o=o.clone().scale(k0,k0,k0);u*=k0;v*=k0;w*=k0}B.put('sala',m,o,x+u*c+w*s,y0+(i.y||0)+v,z-u*s+w*c,ry+a,rx,rz)},M=materia(n),r=LIBRI[n][k](P,M,...i.cosa||[])
   if(r&&typeof r==='object'&&!r.isObject3D)for(const q of Object.values(r))for(const v of [].concat(q))for(const e of v?.pieces||[])P(...e)
  }
  for(const [,o] of B.close(true)){o.name='arredo';g.add(o)}
+ // le lastre sullo stesso piano fanno un solo specchio vero (lo disegna render.js)
+ if(lastre.length){const S=riflesso();for(const t of lastre){t.material=S.m;t.name='lastra';S.mesh.push(t)}specchi.push(S);g.userData.lastre=lastre}
  return g
 }

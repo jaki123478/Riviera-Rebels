@@ -299,7 +299,7 @@ export function engine(canvas){
  // Stazioni di servizio (stazione.js): qui la parte al coperto, dove non nevica
  const fuelGroup=new T.Group();scene.add(fuelGroup)
  let fuelTick=null
- let fianco=0,camY=NaN,camP=0,stringe=1,pronta=null,attesa0=null,giri=0,stretto=0,agio=3.05,dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
+ let fianco=0,camY=NaN,camP=0,stringe=1,pronta=null,attesa0=null,giri=0,lustro=0,stretto=0,agio=3.05,dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
  const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
   // in campagna l'auto si inclina anche di lato
@@ -857,12 +857,13 @@ export function engine(canvas){
   /** specchi da parete: la sala vista dall'altra parte del vetro, solo se sono vicini e davanti; con due pareti in vista se ne aggiorna una per volta */
   function specchiera(){
    for(const s of specchi)s.vivo=0
-   if(!hall||!cfgReflect||!specchi.length)return
+   const stanza=!hall&&!area&&sim?.inside>=0&&places[sim.inside].room?.specchi
+   if(!hall&&!stanza||!cfgReflect||!specchi.length)return
    vedo.setFromProjectionMatrix(vedoM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-   const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible),L=specchi.filter(s=>{const o=s.mesh[0];if(!o?.parent?.visible)return false;o.getWorldPosition(sP);o.getWorldDirection(sN);s.n=sN.toArray();s.p=sP.toArray();const d=(cam.x-sP.x)*sN.x+(cam.z-sP.z)*sN.z;return d>.05&&d<38&&s.mesh.some(m=>vedo.intersectsObject(m))})
+   const via=[...specchio.via,...stanza?[]:scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible),L=specchi.filter(s=>{const o=s.mesh[0];if(!o?.parent?.visible)return false;o.getWorldPosition(sP);o.getWorldDirection(sN);s.n=sN.toArray();s.p=sP.toArray();const d=(cam.x-sP.x)*sN.x+(cam.z-sP.z)*sN.z;return d>.05&&d<38&&s.mesh.some(m=>vedo.intersectsObject(m))})
    for(const s of specchi)if(!L.includes(s)){s.on.value=0;s.pronto=false}
    L.forEach((s,i)=>{
-    if(s.pronto&&(giri+i)%((L.length>1?2:1)*(autoQ.fatica?2:1)))return
+    if(s.pronto&&(giri+i)%((L.length>1?2:1)*autoQ.peso))return
     s.rt??=new T.WebGLRenderTarget(720,405,{type:T.HalfFloatType});sN.fromArray(s.n);sP.fromArray(s.p)
     const gira=(v,o)=>o.copy(v).addScaledVector(sN,-2*sA.copy(v).sub(sP).dot(sN));reflected.copy(camera);gira(cam,reflected.position);reflected.lookAt(gira(aim,sB));reflected.far=90;reflected.updateProjectionMatrix();taglia(reflected,sN,sP)
     for(const o of via)o.visible=false;for(const q of specchi)for(const o of q.mesh)o.visible=false
@@ -874,11 +875,14 @@ export function engine(canvas){
   }
   // pavimento lucido dei saloni: la sala vista da sotto il pavimento
   const quiVicino=o=>o.parent.visible&&Math.hypot(o.parent.position.x-cam.x,o.parent.position.z-cam.z)<75,lucido=hall&&cfgReflect&&specchio.floors.some(quiVicino);specchio.on.value=lucido?1:0
-  if(lucido){
+  if(!lucido)lustro=0
+  else if(lustro&&(giri+1)%autoQ.peso)specchio.on.value=1
+  else{
+   lustro=1
    for(const f of specchio.floors)f.visible=false
    const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno')||Math.hypot(o.position.x-cam.x,o.position.z-cam.z)>95)].filter(o=>o.visible);for(const o of via)o.visible=false
    const fy=(specchio.floors.find(f=>f.parent.visible&&f.userData.dentro)?.userData.quota??.28)+.004
-   reflected.copy(camera);reflected.far=85;reflected.updateProjectionMatrix();reflected.position.y=2*fy-cam.y;reflected.lookAt(aim.x,2*fy-aim.y,aim.z);sopra(reflected,fy+.006)
+   reflected.copy(camera);reflected.far=autoQ.peso>1?45:85;reflected.updateProjectionMatrix();reflected.position.y=2*fy-cam.y;reflected.lookAt(aim.x,2*fy-aim.y,aim.z);sopra(reflected,fy+.006)
    const cielo=scene.background;if(!cielo&&scene.fog)scene.background=scene.fog.color
    specchio.on.value=0;renderer.setRenderTarget(buffer);renderer.shadowMap.autoUpdate=false;renderer.render(scene,reflected);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
    for(const f of specchio.floors)f.visible=true

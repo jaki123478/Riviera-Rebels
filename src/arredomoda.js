@@ -85,7 +85,7 @@ export function materiali(){
   marmo:std(0xfffaf0,.3,0,{map:marmo}),
   scuro:std(0x393431,.22,.07,{map:marmo}),
   vetro:std(0xcce3df,.09,.12,{transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}),
-  specchio:std(0xf5f2eb,.05,1),
+  specchio:std(0xaab2b5,.05,1),
   luce:std(0xfff1d6,.27,0,{emissive:0xffd69a,emissiveIntensity:2.1}),
   boucle:std(0xf2e5cf,.98,0,{bumpMap:fibra,bumpScale:.006}),
   velluto:tessuto(0x76504a),

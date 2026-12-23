@@ -161,7 +161,7 @@ export function buildRooms(group,clerks,renderer){
  return (sim,time,dt,eye)=>{
   let best=null,bd=48
   for(const r of rooms){
-   const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120;if(r.pezzi&&d<150){const a=montaArredi(r.pezzi,Y);indoorAll(a,sala,.9,.4);r.g.add(a);r.pezzi=null}r.near.visible=d<32
+   const d=Math.hypot(r.p.cx-sim.x,r.p.z-sim.z);r.g.visible=d<120;if(r.pezzi&&d<150){const a=montaArredi(r.pezzi,Y);indoorAll(a,sala,.9,.4);r.g.add(a,...a.userData.lastre||[]);r.pezzi=null}r.near.visible=d<32
    if(d<bd){bd=d;best=r.p}
    if(!r.g.visible||d>(r.p.room.vasto?110:60))continue
    const panic=sim.heist?.shop===r.idx||sim.inside===r.idx&&sim.armed>0&&r.p.type!=='police'
