@@ -29,6 +29,8 @@ export function navigator(){
   const g=c.createLinearGradient(0,0,0,hz+h*.12);g.addColorStop(0,night?'#070b16':'#8db4dc');g.addColorStop(.62,night?'#101a30':'#b9cfe6');g.addColorStop(1,'rgba(150,180,215,0)');c.fillStyle=g;c.fillRect(0,0,w,hz+h*.12)
   // il tuo veicolo
   const [cx,cy]=pj([0,0]);c.save();c.translate(cx,cy);c.scale(k,k);c.fillStyle='#fff';c.strokeStyle='#0a1a2c';c.lineWidth=5;c.beginPath();c.moveTo(0,-34);c.lineTo(25,24);c.lineTo(0,11);c.lineTo(-25,24);c.closePath();c.stroke();c.fill();c.fillStyle='#ff5a30';c.beginPath();c.moveTo(0,-26);c.lineTo(0,8);c.lineTo(18,18);c.fill();c.restore()
+  // lo schermo delle auto moderne scrive da sé svolta, distanza e ora (schermo.js)
+  if(o.pulito){const p=o.pulito,vicina=next&&next.dist<420;p.meta=nav&&line?nav.name:null;p.metri=vicina?next.dist:left;p.svolta=vicina?next.side:undefined;p.km=left/1000;c.restore();return}
   // barra in alto: prossima svolta e distanza
   c.fillStyle='rgba(8,14,26,.9)';c.fillRect(0,0,w,h*.17);c.textBaseline='middle';c.fillStyle='#e9f2ff';c.font='700 '+34*k+'px '+F
   const m=v=>v>999?(v/1000).toFixed(1)+' km':Math.round(v/10)*10+' m'

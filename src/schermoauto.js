@@ -80,7 +80,7 @@ function scatola(w,h,d,r,x,y,z){
 }
 
 // Arco concavo di 8°. Il punto più avanzato resta alla quota nominale.
-function piega(g,w){
+export function piega(g,w){
   const a=g.attributes.position, t=4*PI/180, R=w/(2*Math.sin(t));
   const base=R*Math.cos(t);
   for(let i=0;i<a.count;i++){
@@ -215,7 +215,7 @@ function numero(v,decimali=1){
 }
 
 export function grafica(c,W,H,d){
-  const u=Math.min(W,H), m=.047*u, notte=!!d.notte;
+  const u=d.u||Math.min(W,H), m=.047*u, notte=!!d.notte;
   const accento=d.accento||'#54bde7';
   const chiaro='#f8fafc', scuro='#15222d';
   const testo=notte?chiaro:scuro;
