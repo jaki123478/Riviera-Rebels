@@ -162,14 +162,14 @@ export function edificio(K,M,n,x,z,w,d,h,o={}){
    const u=a+(i+.5)*mod,j=k+i+(retro?3:0),L=mod-.32;
    B(P,M.nero,u,1.86,.035,L,3.54,.12);
    const v=Math.min(3.2,L-.12);
-   P(M.vetrina[j%8],pl(v,2.4),u,1.62,.105);
+   const scelta=nomi[j%nomi.length],[nomeq,quale]=Array.isArray(scelta)?scelta:[scelta,j];P(M.vetrina[quale%8],pl(v,2.4),u,1.62,.105);
    P(M.glass,pl(L-.09,2.93),u,1.65,.155);
    for(let s of [-1,1])B(P,M.ferro,u+s*(L/2-.04),1.75,.185,.085,3.4,.11);
    B(P,M.ferro,u+L*.23,1.63,.19,.055,3,.09);
    for(let Y of [.18,3.08])B(P,M.zinco,u,Y,.18,L,.09,.1);
    B(P,M.ottone,u+L*.29,1.25,.25,.032,.48,.06);
    B(P,A.verde,u,3.79,.16,L,.72,.24);
-   const nome=String(nomi[j%nomi.length]);
+   const nome=String(nomeq);
    const pos=Punto(P,u,3.79,.31);
    if(pos&&L>1.45)insegna(K,'esterno',[nome],L-.25,.43,...pos,{giorno:.4,notte:2});
    if(j%3!==2&&L>1.8){

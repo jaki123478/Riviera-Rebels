@@ -1,4 +1,5 @@
 import * as T from 'three';
+import * as V from './fiori.js';
 import {bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {piano,qui} from './luogo.js';
 import {lati,facciata,cornicione,fascia,insegna} from './palazzi.js';
@@ -191,8 +192,8 @@ export function fuori(K,M,O,A){
   box(F,crema,s*12.39,22.48,.31,.32,1.65,.09);
   orn(O.urna,s*12.35,23.68,14.5,0);
  }
- insegna(K,'esterno',['GRAND HOTEL'],10.4,.79,0,22.99,14.86,0,{giorno:.4,notte:2});
- insegna(K,'esterno',['PRINCIPE DI PIEMONTE'],19.9,.92,0,21.98,14.86,0,{giorno:.4,notte:2});
+ insegna(K,'esterno',['GRAND HOTEL'],10.4,.72,0,23.3,14.86,0,{giorno:.05,notte:2,base:0x6e4a16,lato:0x3a2a12});
+ insegna(K,'esterno',['PRINCIPE DI PIEMONTE'],19.2,.84,0,22.42,14.86,0,{giorno:.05,notte:2,base:0x6e4a16,lato:0x3a2a12});
  let sh=new T.Shape();
  sh.moveTo(-8.1,23.61);
  sh.bezierCurveTo(-7.6,24.76,-4.55,23.8,-3.56,25.76);
@@ -315,7 +316,7 @@ export function fuori(K,M,O,A){
  function fioriera(x,y,z,w,d,h=.48){
   B(pietra,x,y+h/2,z,w,h,d);
   B(avorio,x,y+h-.04,z,w+.08,.105,d+.08);
-  B(siepe,x,y+h+.215,z,w-.08,.49,d-.08);
+  if(w>=d)V.siepe(K.e,x,y+h-.03,z,w-.08,.49,d-.08);else V.siepe(K.e,x,y+h-.03,z,d-.08,.49,w-.08,Math.PI/2);
  }
  for(let x of [-37,-19,-9,9,18,38])fioriera(x,Y,9.65,3,.8);
  for(let x of [-38,-12,12,38])fioriera(x,Y,-32,4,.85);
@@ -362,12 +363,8 @@ export function fuori(K,M,O,A){
  function aiuola(x,z,w,d){
   B(pietra,x,.16,z,w,.3,d);
   B(verde,x,.34,z,w-.22,.18,d-.22);
-  for(let s of [-1,1])B(siepe,x,.53,z+s*(d/2-.31),w-.22,.46,.39);
-  let n=Math.max(2,Math.floor(w/.65));
-  fila(x-w/2+.35,x+w/2-.35,n,(xx,i)=>{
-   let zz=z+.18*Math.sin(i*2.4);
-   C(i%3?rosa:avorio,xx,.58,zz,.17,.23,.28,6);
-  });
+  for(let s of [-1,1])V.siepe(K.e,x,.3,z+s*(d/2-.31),w-.22,.46,.39);
+  K.e(V.ciuffi,V.prato(V.macchie(x,z,w-.5,d-1.15,[V.ROSA,V.BIANCHI,V.GERANIO]),.38),0,0,0);
  }
  aiuola(10.2,25.8,10.6,3.6);aiuola(35.6,25.8,10.8,3.6);
  aiuola(-8.4,26.6,7.2,3.1);

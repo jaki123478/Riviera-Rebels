@@ -1,4 +1,5 @@
 import {RingGeometry} from 'three';
+import * as V from './fiori.js';
 import {bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {piano,qui} from './luogo.js';
 import {lati,facciata,passo,cornicione,fascia,zoccolo,angolo,falde} from './palazzi.js';
@@ -253,8 +254,8 @@ export function fuori(K,M,O,A,BT){
       box(E,M.pietra,X,2,-20.3,8.5,.4,3.65);
       box(E,terra,X,2.22,-20.3,8.12,.08,3.28);
       for(const k of [-1,1]){
-        box(E,bosso,X,2.48,-20.3+k*1.42,8.1,.52,.45);
-        box(E,bosso,X+k*3.84,2.48,-20.3,.45,.52,2.5);
+        V.siepe(E,X,2.22,-20.3+k*1.42,8.1,.52,.45);
+        V.siepe(E,X+k*3.84,2.22,-20.3,2.5,.52,.45,Math.PI/2);
       }
       for(let i=0;i<25;i++){
         const xx=X+(rnd()-.5)*7,zz=-20.3+(rnd()-.5)*2;
@@ -349,7 +350,7 @@ export function fuori(K,M,O,A,BT){
     const d=(b-a)/n;
     for(let j=0;j<n;j++){
       const t=a+(j+.5)*d,[x,z]=polar(r,t);
-      E(bosso,bx(2*r*Math.tan(d/2)+.035,h,w),x,.13+h/2,z,t);
+      V.siepe(E,x,.1,z,2*r*Math.tan(d/2)+.05,h,w,t,j);
     }
   }
   for(let q=0;q<4;q++){
@@ -360,18 +361,18 @@ export function fuori(K,M,O,A,BT){
     siepe(17.75,a,b,24,.43,.57);
     for(const t of [a,b]){
       const [x,z]=polar(16,t);
-      E(bosso,bx(.43,.58,3.9),x,.39,z,t);
+      V.siepe(E,x,.1,z,3.9,.58,.43,t+Math.PI/2);
     }
-    for(let j=0;j<3;j++){
-      const r=14.85+j*1.08;
-      for(let i=0;i<35;i++){
-        const t=a+.04+(b-a-.08)*(i+rnd()*.7)/35;
+    const letto=[];
+    for(let j=0;j<5;j++){
+      const r=14.72+j*.64;
+      for(let i=0;i<48;i++){
+        const t=a+.04+(b-a-.08)*(i+rnd()*.7)/48;
         const [x,z]=polar(r+(rnd()-.5)*.51,t);
-        const h=.22+rnd()*.21;
-        E(foglia,cy(.22,.29,h,6),x,.04+h/2,z);
-        E(fiori[(i+j+q)%4],cy(.135,.16,.105,6),x,h+.08,z);
+        letto.push([x,z,[V.GERANIO,V.BIANCHI,V.ROSA][(Math.floor(i/6)+j+q)%3],.95+rnd()*.3]);
       }
     }
+    E(V.ciuffi,V.prato(letto,.05,q+3),0,0,0);
   }
 
   // Panche in marmo rivolte verso la fontana.

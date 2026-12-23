@@ -20,7 +20,8 @@ import v7 from './assets/astra/vetrina7.jpg'
 import v8 from './assets/astra/vetrina8.jpg'
 /** distanza a cui il palazzo vero prende il posto della sagoma lontana */
 const VICINO=235
-const NOMI=[['CAFFÈ AURORA','OTTICA IRIS','FORNO NOVE','CARTOLERIA BLU','FIORI DI VIA','SARTORIA LEVI'],['PASTICCERIA SOLE','LIBRI & CO.','PROFUMERIA','CALZATURE RIVA','DISCHI 33','ENOTECA PORTO'],['BAR CENTRALE','GELATERIA MARE','ANTIQUARIO','CASA & LUCE','CICLI ROSSI','BOTTEGA LUNA']]
+/** botteghe: [insegna, vetrina] (0 profumi, 1 dolci e pane, 2 sete, 3 libri, 4 cappelli e guanti, 5 salumi e vini, 6 fiori, 7 quadri) */
+const NOMI=[[['PASTICCERIA AURORA',1],['PROFUMERIA IRIS',0],['LIBRERIA DEL PORTO',3],['FIORI DI VIA',6],['SETERIA LEVI',2],['SALUMI & VINI',5]],[['CAPPELLI RIVA',4],['GALLERIA SOLE',7],['FORNO NOVE',1],['ESSENZE',0],['LIBRI & CO.',3],['ENOTECA PORTO',5]],[['IL GIARDINO',6],['BOTTEGA LUNA',5],['ANTIQUARIO',3],['CASA DELLA SETA',2],['GUANTI BELLINI',4],['ARTE MARE',7]]]
 function isolato(K,n){
  const D=DISEGNI[n],C=[{conci:0xd9c8a8,intonaco:0xe0c290,pietra:0xcbbb9b},{conci:0xcfc3b0,intonaco:0xd9d2c4,pietra:0xc3b8a4},{conci:0xdacbb0,intonaco:0xe2c9a6,pietra:0xd0bfa0}][n]
  const M=pietre(K,C),OM=corredo(K,O,.15,1),AM=corredo(K,A);for(const m of [...Object.values(OM),...Object.values(AM)].flat())if(m?.isMaterial)m.userData.fine=1

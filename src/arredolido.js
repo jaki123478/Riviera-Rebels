@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {masso} from './fiori.js'
 import {rb,bx,cy,pl,tex,std} from './cantiere.js'
 
 const pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos,V=(...a)=>new T.Vector3(...a),D=[-1,1]
@@ -430,18 +431,7 @@ export function corda(P,M){
 // Massi a frattura irregolare, 180 facce
 export function scoglio(P,M,s=1,n=0){
  n=((n%6)+6)%6
- const g=new T.DodecahedronGeometry(1,1)
- const p=g.attributes.position
- let min=Infinity
- for(let i=0;i<p.count;i++){
-  let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-  const r=.49+.063*S(6*x+4*z+n*11)*C(7*y-n)+.038*C(9*z-3*y+n)
-  x=(x*r+.09*y)*s
-  z=(z*r*(.79+.1*C(n))+.075*y)*s
-  y=(Math.max(-.31,Math.min(.37,y*r))+.058*S(x/s*5+n)+.032*z/s)*s
-  p.setXYZ(i,x,y,z);min=Math.min(min,y)
- }
- g.translate(0,-min-.055*s,0);g.computeVertexNormals()
+ const g=masso(.55*s,n)
  P([M.roccia,M.pietra,M.sabbia][n%3],g,0,0,0,n*1.71)
 }
 export function asciugamano(P,M,n=0){

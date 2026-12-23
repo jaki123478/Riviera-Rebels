@@ -286,7 +286,7 @@ export function fuori(K,M,O,A){
     c.font='65px "Microsoft YaHei","Noto Sans CJK SC",serif';
     c.fillText('中国传统推拿  ·  中医养生',1024,309,1780);
     rumore(c,2048,384,6000);
-  },.48,1.8);
+  },.1,1.8);
   box(P,legno,0,3.58,.22,6.12,1.17,.38);
   box(P,bronzo,0,3.58,.426,6.04,1.115,.046);
   quadro(P,massaggi,0,3.58,.453,5.96,1.055);

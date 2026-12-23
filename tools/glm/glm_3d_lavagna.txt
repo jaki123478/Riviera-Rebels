@@ -1,0 +1,68 @@
+{
+  "pezzi": [
+    {
+      "centro": {"x": 35, "y": 20, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "legno_scuro",
+      "misure": {"h": 40, "l": 10, "p": 70},
+      "nome": "base_cavalletto"
+    },
+    {
+      "centro": {"x": 35, "y": 60, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "legno_scuro",
+      "misure": {"h": 40, "l": 10, "p": 70},
+      "nome": "colonna_cavalletto"
+    },
+    {
+      "centro": {"x": 35, "y": 100, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "legno_scuro",
+      "misure": {"h": 40, "l": 10, "p": 70},
+      "nome": "testa_cavalletto"
+    },
+    {
+      "centro": {"x": 35, "y": 60, "z": 35},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 10, "l": 2, "p": 1},
+      "nome": "cerniera"
+    },
+    {
+      "centro": {"x": 35, "y": 110, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 10, "l": 2, "p": 1},
+      "nome": "catenella"
+    },
+    {
+      "centro": {"x": 35, "y": 60, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 90, "y": 0, "z": 0},
+      "materiale": "legno_scuro",
+      "misure": {"h": 70, "l": 1, "p": 10},
+      "nome": "lavagna_menu"
+    },
+    {
+      "centro": {"x": 35, "y": 60, "z": 35},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno_scuro",
+      "misure": {"h": 70, "l": 1, "p": 10},
+      "nome": "pannello_sinistro"
+    },
+    {
+      "centro": {"x": 35, "y": 60, "z": 65},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno_scuro",
+      "misure": {"h": 70, "l": 1, "p": 10},
+      "nome": "pannello_d DESTRA"
+    }
+  ]
+}

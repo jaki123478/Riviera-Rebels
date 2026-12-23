@@ -1,0 +1,76 @@
+{
+  "negozi": [
+    {
+      "nome": "Focaccia Del Sole",
+      "orario": "9-13 · 16-20",
+      "tipo": "forno",
+      "vetrina": "Focacce artigianali"
+    },
+    {
+      "nome": "Farmacia della Salute",
+      "orario": "9-13 · 16-20",
+      "tipo": "farmacia",
+      "vetrina": "Medicamenti e prodotti naturali"
+    },
+    {
+      "nome": "Libreria Marina",
+      "orario": "9-13 · 16-20",
+      "tipo": "libreria",
+      "vetrina": "Romanzi e saggistica"
+    },
+    {
+      "nome": " Ferramenta del Mare",
+      "orario": "9-13 · 16-20",
+      "tipo": "ferramenta",
+      "vetrina": "Strumenti e utensili"
+    },
+    {
+      "nome": " Fiori di Seta",
+      "orario": "9-13 · 16-20",
+      "tipo": "fiorista",
+      "vetrina": "Composizioni floreali"
+    },
+    {
+      "nome": "Barberia del Mar",
+      "orario": "9-13 · 16-20",
+      "tipo": "barbiere",
+      "vetrina": "Tagli e rasature"
+    },
+    {
+      "nome": "Ottico Luce del Golfo",
+      "orario": "9-13 · 16-20",
+      "tipo": "ottico",
+      "vetrina": "Gocce e occhiali"
+    },
+    {
+      "nome": "Lavanderia Azzurra",
+      "orario": "9-13 · 16-20",
+      "tipo": "lavanderia",
+      "vetrina": "Lavaggio e stiratura"
+    },
+    {
+      "nome": "Enoteca del Golfo",
+      "orario": "9-13 · 16-20",
+      "tipo": "enoteca",
+      "vetrina": "Vini e distillati"
+    },
+    {
+      "nome": "Pescheria del Portico",
+      "orario": "9-13 · 16-20",
+      "tipo": "pescheria",
+      "vetrina": "Pesci freschi e frutti di mare"
+    },
+    {
+      "nome": "Macelleria del Mar",
+      "orario": "9-13 · 16-20",
+      "tipo": "macelleria",
+      "vetrina": "Carne e salumi"
+    },
+    {
+      "nome": "Sartoria del Golfo",
+      "orario": "9-13 · 16-20",
+      "tipo": "sartoria",
+      "vetrina": "Abbigliamento su misura"
+    }
+  ]
+}

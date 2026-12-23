@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {masso,cespuglio} from './fiori.js';
 import {rb,bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {piano,qui} from './luogo.js';
 import {insegna} from './palazzi.js';
@@ -204,10 +205,8 @@ export function fuori(K,M,O,A){
   }
 
   // Vegetazione a masse irregolari, con ricadute oltre il bordo.
-  const foglia=new T.IcosahedronGeometry(1,0);
   function ciuffo(P,x,y,z,w,h,d){
-    const g=foglia.clone().scale(w,h,d);
-    P(verde[(rnd()*verde.length)|0],g,x,y,z,rnd()*PI,0,(rnd()-.5)*.24);
+    cespuglio(P,x,y-h,z,(w+d)/2,h*2,rnd()*99|0);
   }
   function fioriera(P,x,y,L,pendente=true){
     P(cemento,bx(L,.38,.65),x,y+.19,-.76);
@@ -363,8 +362,8 @@ export function fuori(K,M,O,A){
   for(const [x,z] of [[-36,24],[-27,31],[5,30],[31,32],[10,7],[-38,35]]){
     for(let i=0;i<5;i++){
       const s=.26+rnd()*.62;
-      E(rocce[i%3],new T.DodecahedronGeometry(1,0).scale(s*1.35,s*.65,s),
-        x+rnd()*2,s*.32,z+rnd()*1.8,rnd()*PI,.15,rnd()*.35);
+      E(rocce[i%3],masso(s*1.2,i),
+        x+rnd()*2,0,z+rnd()*1.8,rnd()*PI,.15,rnd()*.35);
     }
     for(let i=0;i<13;i++)
       ciuffo(E,x+rnd()*3-.5,.22,z+rnd()*3-.6,.36,.19+rnd()*.37,.38);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import * as V from './fiori.js';
 import {bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {piano,qui} from './luogo.js';
 import {lati,facciata,cornicione,fascia,zoccolo,angolo,balcone,griglia,falde,abbaino,comignolo,insegna} from './palazzi.js';
@@ -229,7 +230,7 @@ export function fuori(K,M,O,A){
   for(const y of [8.52,9.62])box(fine,16.94,.11,.43,0,y,14.43);
   for(const x of [-8.23,8.23])box(fine,.2,1.19,.44,x,9.07,14.44);
   insegna(K,'esterno',['HOTEL DE LA CROISETTE'],15.52,.78,0,9.06,14.65,0,
-    {giorno:.4,notte:2});
+    {giorno:.05,notte:2,base:0x6e4a16,lato:0x3a2a12});
   box(bianco,17.6,2.35,.61,0,22.72,14.16);
   for(const y of [21.54,23.86])box(M.pietra,18,.21,.82,0,y,14.22);
   for(const x of [-8.56,8.56]){
@@ -237,7 +238,7 @@ export function fuori(K,M,O,A){
     orn(O.urna,x,24,14.24);
   }
   insegna(K,'esterno',['HOTEL DE LA CROISETTE'],16.3,1.32,0,22.69,14.5,0,
-    {giorno:.48,notte:2.35});
+    {giorno:.05,notte:2.35,base:0x6e4a16,lato:0x3a2a12});
   const arco=[];
   for(let i=0;i<=20;i++){
     const a=PI*i/20;
@@ -329,18 +330,10 @@ export function fuori(K,M,O,A){
     box(crema,w+.24,.15,d+.24,x,.084,z);
     box(terra,w,.13,d,x,.19,z);
     for(const s of [-1,1]){
-      box(verde,w,.52,.43,x,.39,z+s*(d-.43)/2);
-      box(verde,.43,.52,d-.52,x+s*(w-.43)/2,.39,z);
+      V.siepe(K.e,x,.13,z+s*(d-.43)/2,w,.52,.43);
+      V.siepe(K.e,x+s*(w-.43)/2,.13,z,d-.5,.52,.43,Math.PI/2);
     }
-    const n=Math.max(2,Math.floor(w/.56));
-    const k=Math.max(1,Math.floor((d-1)/.54));
-    for(let i=0;i<n;i++)for(let j=0;j<k;j++){
-      const xx=x+(i+.5-n/2)*(w-.9)/n;
-      const zz=z+(j+.5-k/2)*(d-.94)/k;
-      const h=.55+.085*Math.sin(7*i+11*j);
-      ovale(foglia,xx,h-.13,zz,.31,.23,.3);
-      ovale(fiori[(i*7+j*3)%4],xx,h+.045,zz,.22,.145,.2);
-    }
+    K.e(V.ciuffi,V.prato(V.macchie(x,z,w-1.05,d-1.05),.22),0,0,0);
   }
   for(const s of [-1,1]){
     aiuola(12.5*s,37.85,13.5,3.05);
@@ -348,8 +341,7 @@ export function fuori(K,M,O,A){
     aiuola(9.3*s,30.55,5.6,2.1);
     for(const z of [34.3,40.8]){
       cil(crema,.76,.9,.42,22*s,.23,z,16);
-      cil(verde,.68,.77,.71,22*s,.73,z,16);
-      ovale(verde,22*s,1.14,z,.72,.58,.72);
+      V.cespuglio(K.e,22*s,.38,z,.74,1.35);
     }
   }
 

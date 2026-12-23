@@ -1,5 +1,6 @@
 // Le due fontane monumentali (sculture di Astra): grande con cavalli marini e coppe dorate, cavalli con i quattro cavalli rampanti. L'acqua è in giochidacqua.js.
 import * as T from 'three';
+import {masso} from './fiori.js';
 import {rb,bx,cy,std} from './cantiere.js';
 
 const TAU=Math.PI*2;
@@ -352,14 +353,7 @@ export function cavalli(P,M){
     const a=i*2.39996323;
     const r=.68+(i%6)*.31;
     const h=.37+.13*sin(i*3.7)+.21*(1-r/2.5);
-    const g=new T.DodecahedronGeometry(1,0);
-    const p=g.attributes.position;
-    for(let j=0;j<p.count;j++){
-      const x=p.getX(j),y=p.getY(j),z=p.getZ(j);
-      const k=1+.14*sin(x*8+y*12+z*5+i*4);
-      p.setXYZ(j,x*k*(.54+.12*cos(i)),y*k*h,z*k*.57);
-    }
-    g.computeVertexNormals();
+    const g=masso(.56+.1*cos(i),i).scale(1,h*2.1,1).translate(0,-h*.75,0);
     settore(a,r,.49).pezzo(i%5===0?t:s,g,0,0,0,.23*sin(i),.3*cos(i));
   }
 

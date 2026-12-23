@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mazzo} from './fiori.js'
 import {rb,bx,cy,pl,tex,std} from './cantiere.js'
 
 const pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos
@@ -357,13 +358,7 @@ export function urna(P,M){
 }
 export function vaso_fiori(P,M){
  urna(P,M)
- for(let i=0;i<17;i++){
-  let a=i*2.4,r=.31*Math.sqrt(i/17),x=r*S(a),z=r*C(a),y=1.08-r*.6+.055*S(i*7)
-  asta(P,M.verde,[0,.7,0],[x,y,z],.009,5)
-  sfera(P,M.verde,x,.83+.05*C(i),z,.105,.095,.105,8)
-  for(let j=0;j<5;j++)sfera(P,i%3?M.rosa:M.bianco,x+.035*S(j*tau/5),y+.015*C(j),z+.035*C(j*tau/5),.035,.028,.035,6)
-  sfera(P,M.oro,x,y+.02,z,.022,.02,.022,6)
- }
+ mazzo(P,0,.7,0,.42)
 }
 export function lampione(P,M){
  let m=M.ferro
