@@ -1,1 +1,56 @@
-# Riviera-Rebels
+# Riviera Rebels (Midnight Rebels)
+
+Gioco 3D a mondo aperto ambientato in una riviera italiana inventata. Gira nel browser con Three.js: niente da installare per chi gioca.
+
+## Giocare
+
+Serve [Node.js](https://nodejs.org) 22 o più recente per creare il file del gioco.
+
+```
+npm install
+node build.mjs
+```
+
+Poi apri `Midnight Rebels.html` in Chrome o Edge. Funziona anche in Firefox, ma lì il primo avvio è più lungo e il gioco è meno fluido.
+Il primo clic o tasto accende l'audio. Se il PC fatica: Opzioni → Grafica → Leggera.
+
+## Comandi principali
+
+| Azione | Tastiera | Controller |
+|---|---|---|
+| Muoversi, guidare | WASD o frecce | levetta sinistra, RT, LT |
+| Entrare e uscire dal veicolo | E | Y |
+| Interagire | F | LB |
+| Visuale | C | RB, levetta destra per girare, R3 per ricentrare |
+| Telefono | P | freccia su |
+| Mappa | Tab | Select |
+| Clacson | B | L3 |
+| Radio | N | freccia sinistra |
+| Rifornimento in auto | R | LB vicino alla pompa |
+
+I comandi giusti compaiono sullo schermo secondo quello che stai usando.
+
+## Giocare online
+
+1. Chi ospita apre `Avvia server online.cmd` e lascia aperta la finestra. Servono Node.js e il gioco già creato con `node build.mjs`.
+2. La finestra mostra due indirizzi: uno per sé (`http://localhost:2567`) e uno per chi è sulla stessa rete.
+3. Tutti aprono l'indirizzo nel browser, poi Gioca con amici.
+
+Per giocare da reti diverse il server deve stare su un computer raggiungibile da Internet. La chat vocale richiede HTTPS (oppure `localhost`): senza, il browser blocca il microfono.
+
+### Accesso con Google (facoltativo)
+
+Crea un «ID client OAuth» di tipo applicazione web nella Google Cloud Console, aggiungi l'indirizzo del server tra le origini autorizzate e passalo al server nella variabile d'ambiente `GOOGLE_CLIENT_ID`. Non scriverlo nel codice. Senza, si entra come ospite.
+
+## Prove
+
+```
+npm test
+cd server
+npm install
+npm test
+```
+
+## Crediti
+
+Modelli, texture e suoni di altri autori sono elencati in [CREDITI.md](CREDITI.md) con le loro licenze. Il codice è distribuito con la licenza in [LICENSE](LICENSE). I marchi citati appartengono ai rispettivi proprietari; questo progetto non è affiliato a loro.
