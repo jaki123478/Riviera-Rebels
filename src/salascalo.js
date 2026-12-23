@@ -1,6 +1,6 @@
 // Dentro l'aeroporto: atrio a doppia altezza con banchi, biglietteria, scale mobili e tabellone; sopra controlli, duty free, bar e sala d'imbarco; sotto ritiro bagagli e dogana. Misure in aeroporto.js, arredi in scalo.js.
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {foto} from './superfici.js'
 import {std,tex,rb,bx,cy,pl,tiled,yard,dice,grit,pane,polished,lettering} from './cantiere.js'
 import {Y,H,SANS,qui,scatole,riga,alone} from './locali.js'

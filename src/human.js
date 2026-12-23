@@ -640,7 +640,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    for(const [s,l] of [[1,'Right'],[-1,'Left']])limb(l+'Arm',l+'ForeArm',l+'Hand',[s*.045+root.position.x,.97+root.position.y,.2+root.position.z],new T.Vector3(s*.7,-.25,.8))
    if(k<1)N.forEach((n,i)=>{if(B[n]){const q=B[n].quaternion.clone();B[n].quaternion.copy(MQ[i]).slerp(q,k)}});point('Neck','Head',V3(.05,1,-.42),k*.8);return
   }
-  root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();if(B.Head){B.Head.getWorldPosition(tp).applyMatrix4(inv);bocca[0]=tp.x+.035;bocca[1]=tp.y+.005;bocca[2]=tp.z-.2}
+  root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();if(B.Head){B.Head.getWorldPosition(tp).applyMatrix4(inv);bocca[0]=tp.x+.035;bocca[1]=tp.y+.005;bocca[2]=tp.z-(g.tipo==='trancio'?.145:.2)}
   const m=mano(g,bocca,style.sit*.33),{p,G}=m,k=m.bocca;GB.forEach((n,i)=>B[n]&&GQ[i].copy(B[n].quaternion))
   if(G.due){
    // vassoio o piatto: una mano per lato, dita sotto il bordo

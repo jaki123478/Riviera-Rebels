@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {compatta} from './compatta.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {texture} from './geo.js'
 import {cityGlow,roadMaterial} from './light.js'
 import {resident} from './human.js'
@@ -26,7 +26,12 @@ function digit(c,n,x,y,w,h,on='#f4fbff'){
 const price=(c,p,x,y,w,h,col)=>[...p].forEach((n,i)=>digit(c,n,x+i*w*1.26,y,w,h,col))
 const swoosh=(c,W,H,y0,col,col2=col)=>{const g=c.createLinearGradient(0,H,W,0);g.addColorStop(0,col2);g.addColorStop(1,col);c.fillStyle=g;c.beginPath();c.moveTo(0,H);c.lineTo(0,H*.96);c.bezierCurveTo(W*.4,H*.92,W*.86,H*(y0+.35),W,H*y0);c.lineTo(W,H);c.fill()}
 export const dice=s=>{s=s<0?-s:s||1;return ()=>(s=s*16807%2147483647)/2147483647}
-export const grit=(c,W,H,n,a=.12,s=9)=>{const r=dice(s);for(let i=0;i<n;i++){c.fillStyle=r()<.5?'rgba(0,0,0,'+r()*a+')':'rgba(255,255,255,'+r()*a+')';c.fillRect(r()*W,r()*H,1+r()*2,1+r()*2)}}
+const LATO=512,polveri=new Map()
+/** foglio trasparente di granelli chiari e scuri con d granelli per pixel: se ne fanno pochi e si riusano per tutte le superfici */
+const polvere=d=>{const k=Math.round(Math.log2(d)*3);let t=polveri.get(k);if(t)return t;t=document.createElement('canvas');t.width=t.height=LATO;const c=t.getContext('2d'),r=dice(k*7+911),n=2**(k/3)*LATO*LATO/24
+ for(let q=0;q<24;q++){const v=q*7%24;c.fillStyle=(v%2?'rgba(0,0,0,':'rgba(255,255,255,')+((v>>1)+.5)/12+')';for(let i=0;i<n;i++)c.fillRect(r()*LATO,r()*LATO,1+r()*2,1+r()*2)}polveri.set(k,t);return t}
+/** sporco fine: n granelli chiari e scuri, opachi al massimo a; s sposta il disegno così due superfici non sono uguali */
+export const grit=(c,W,H,n,a=.12,s=9)=>{const t=polvere(n/(W*H)),r=dice(s),x0=-(r()*LATO|0),y0=-(r()*LATO|0);c.save();c.globalAlpha*=Math.min(1,a);for(let y=y0;y<H;y+=LATO)for(let x=x0;x<W;x+=LATO)c.drawImage(t,x,y);c.restore()}
 /** consuma la vernice: buchi irregolari dove passano le ruote */
 const worn=(c,W,H,n=5200,s=3)=>{const r=dice(s);c.globalCompositeOperation='destination-out';for(let i=0;i<n;i++){c.fillStyle='rgba(0,0,0,'+(.15+r()*.6)+')';const q=.5+r()**6*W*.006;c.beginPath();c.ellipse(r()*W,r()*H,q*(1+r()*2),q,r()*3,0,7);c.fill()}c.globalCompositeOperation='source-over'}
 export const curve=(P,n,r,s=7)=>new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p))),n,r,s)

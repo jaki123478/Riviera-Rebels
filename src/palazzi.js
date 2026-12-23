@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {foto,sopra} from './superfici.js'
 import {vetri} from './palazzo.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {std,tex,bx,cy,pl,tiled,geo,pane,dice,grit,walnut,lettering} from './cantiere.js'
 import {H,qui,parete,mostra,lastra} from './locali.js'
 import blocchiUrl from './assets/astra/blocchi.jpg'

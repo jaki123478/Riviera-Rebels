@@ -1,7 +1,7 @@
 // Speedworks Performance • capannone, uffici e piazzale. Misure in officine.js, quote dal pavimento.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {texture,seeded} from './geo.js'
 import {cityGlow,roadMaterial} from './light.js'
 import {OFFICINA as p,HALL,TOWER,DOOR,DOORS,LIFTS,TYRES,BOLLARDS,BARRELS,PARKED,PRONTA} from './officine.js'

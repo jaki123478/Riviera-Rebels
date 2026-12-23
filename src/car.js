@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {TAU,texture,glowMap} from './geo.js'
 
 function lacquer(mat,window){

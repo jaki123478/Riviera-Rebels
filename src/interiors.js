@@ -1,7 +1,7 @@
 // Grafica degli interni profondi (dati in rooms.js): muri, vetrine, insegne, arredi veri e persone.
 // Arredi Poly Haven (CC0) e Sketchfab (CC BY, autori in CREDITI.md) preparati con tools/room_convert.py.
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {texture} from './geo.js'
 import {glb} from './draco.js'
 import {resident} from './human.js'

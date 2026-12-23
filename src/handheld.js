@@ -1,7 +1,7 @@
 // Oggetti che i personaggi tengono in mano: pistole vere (GLB) e telefonino.
 import * as T from 'three'
 import {erogatore} from './bocchettone.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {glb} from './draco.js'
 import {texture} from './geo.js'
 import beretta from './assets/guns/beretta.glb'
@@ -104,7 +104,7 @@ export function cosa(tipo,vuoto){
  }
  else if(tipo==='panino')return bite()
  else if(tipo==='cono'){a(M.cialda,cil(.026,.004,.1),0,-.035);a(M.cialda,cil(.029,.026,.014),0,.02);a(M.gusto1,new T.SphereGeometry(.031,24,18),0,.043);a(M.gusto2,new T.SphereGeometry(.028,24,18),.004,.078,.003);a(M.cialda,cil(.004,.004,.07,10),.018,.1,0,0,0,-.35)}
- else if(tipo==='trancio')fetta(a,M,0,0,-.04,0)
+ else if(tipo==='trancio')fetta(a,M,0,0,.1,0) // in mano il cornicione, la punta verso la bocca
  else if(tipo==='patatina')for(let i=0;i<2;i++)a(M.patata,new RoundedBoxGeometry(.008,.062,.008,2,.002),i*.009,.02+i*.006,0,.1,0,i*.14)
  else if(tipo==='bicchiere')bibitone(a,M,cil,0,-.02,0)
  else if(tipo==='piatto'){a(M.ceramica,new T.LatheGeometry([[0,0],[.1,0],[.115,.004],[.155,.014],[.158,.018],[.15,.017],[.112,.008],[0,.007]].map(p=>new T.Vector2(...p)),48));g.userData.fette=[];if(!vuoto)for(let i=0;i<8;i++){const n=g.children.length;fetta(a,M,0,.014,0,i*Math.PI/4);g.userData.fette.push(g.children.slice(n))}}

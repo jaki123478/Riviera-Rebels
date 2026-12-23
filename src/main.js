@@ -1462,6 +1462,7 @@ function loop(t){
 async function boot(){
  try{
   await Promise.all([document.fonts.load('italic 900 60px Cond'),document.fonts.load('700 24px Cond'),document.fonts.load('600 18px Base')])
+
   app=engine(canvas);app.resize(prefs.quality,prefs.shadows,prefs.reflect)
   if(lan)start(null)
   else show('title')

@@ -41,7 +41,10 @@ export function buona(L,w,h,d){if(!Array.isArray(L)||L.length<4||L.length>9)retu
 const lista=t=>{const i=t.indexOf('['),j=t.lastIndexOf(']');try{return JSON.parse(t.slice(i,j+1).replace(/,\s*\]/g,']'))}catch{return null}}
 /** tiene le frasi giuste e lascia fuori solo quelle sbagliate: bastano quattro parti che toccano terra e arrivano quasi in cima */
 export function tieniBuone(F,w,h,d){const o=[];let no='servono da 4 a 9 parti';for(let f of (Array.isArray(F)?F:[]).map(p=>Array.isArray(p)?p[0]:p?.sentence||p).filter(p=>typeof p==='string')){if(/\b(a|one|two) box of/.test(f))f=f.replace(/ box of/,' rounded box of')+'';const L=misuraTutte([f]);if(typeof L==='string'){no=L+' ('+f.slice(0,60)+')';continue}const e=buona([...L,...L,...L,...L],w,h,d);if(e&&e!=='non tocca terra'){no=e+': '+f.slice(0,90);continue}o.push(L[0])}
- const L=o.slice(0,9);return L.length>=4&&!buona(L,w,h,d)&&Math.max(...L.map(p=>p[2][3]))>h*.7?L:no}
+ // chi non tocca né terra né un pezzo che tocca terra resterebbe per aria: si toglie subito e lo si dice a chi disegna
+ const su=o.map(p=>p[2][2]<.05);for(let giro=1;giro;){giro=0;o.forEach((p,i)=>{if(!su[i]&&o.some((r,j)=>su[j]&&[0,2,4].every(k=>p[2][k]<=r[2][k+1]+.028&&p[2][k+1]>=r[2][k]-.028))){su[i]=true;giro=1}})}
+ o.forEach((p,i)=>{if(!su[i])no='this part floats in the air, it must touch another part or the ground: '+p[0].slice(0,90)})
+ const L=o.filter((p,i)=>su[i]).slice(0,9);return L.length>=4&&!buona(L,w,h,d)&&Math.max(...L.map(p=>p[2][3]))>h*.7?L:no}
 // Qwen a volte aggiunge note o si ferma a metà: si tengono comunque tutte le frasi intere
 const frasi=t=>{try{fs.writeFileSync(U+'qwen_misure.txt',t)}catch{}const L=lista(t);if(Array.isArray(L)&&L.length)return L;const q=[...t.matchAll(/"([^"\n]{15,})"/g)].map(m=>m[1]);return q.length?q:t.split('\n').map(r=>r.replace(/^[\s\-*\d.)"']+/,'').replace(/["',\s]+$/,'')).filter(r=>/^(one|for|two|a) /i.test(r))}
 async function inventa(){

@@ -3,7 +3,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {compatta} from './compatta.js'
 import {gruppi,unisci} from './tinte.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoundedBoxGeometry} from './scatolatonda.js'
 import {texture} from './geo.js'
 import {outline,ribbon,loop,slab,geo,curve,dice,grit} from './stazione.js'
 export {outline,ribbon,loop,slab,geo,curve,dice,grit}

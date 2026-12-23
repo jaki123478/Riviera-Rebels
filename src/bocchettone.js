@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoundedBoxGeometry} from './scatolatonda.js';
 
 const V=T.Vector3, PI=Math.PI, TAU=2*PI;
 const cache=new Map();
