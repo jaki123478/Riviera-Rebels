@@ -180,5 +180,5 @@ export function country(group,renderer){
  const all=new T.Group();group.add(all);land(all);tarmac(all)
  const water=lakeWater(),b=borgo(all),c=woods(all,renderer),e=grass(all)
  all.add(water);group.userData.lake=water
- return (cam,t)=>{clock.value=t;b();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
+ return (cam,t)=>{b();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
 }

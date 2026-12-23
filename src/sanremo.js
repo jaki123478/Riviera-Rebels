@@ -3,6 +3,8 @@
 // Rifatto dalle foto in production/officina/foto_casino.
 import * as T from 'three'
 import {cityGlow} from './light.js'
+import {forza} from './meteo.js'
+import {clock} from './landkit.js'
 import {shopCar} from './shopcar.js'
 import {resident} from './human.js'
 import {place} from './distributori.js'
@@ -147,7 +149,7 @@ function build(){
 }
 const bandiere={it:c=>['#0b8a43','#f4f2ec','#cf2233'].forEach((k,i)=>{c.fillStyle=k;c.fillRect(i*128,0,128,256)}),eu:c=>{c.fillStyle='#143a9b';c.fillRect(0,0,384,256);c.fillStyle='#ffd21c';for(let i=0;i<12;i++){const a=i*Math.PI/6,x=192+Math.sin(a)*74,y=128-Math.cos(a)*74;c.beginPath();for(let k=0;k<10;k++){const q=k%2?5:13,b=k*Math.PI/5;c.lineTo(x+Math.sin(b)*q,y-Math.cos(b)*q)}c.fill()}},citta:c=>{c.fillStyle='#f3f1ea';c.fillRect(0,0,384,256);c.fillStyle='#b81f2c';c.beginPath();c.moveTo(140,60);c.lineTo(244,60);c.lineTo(244,140);c.quadraticCurveTo(240,190,192,206);c.quadraticCurveTo(144,190,140,140);c.fill();c.fillStyle='#d8a93a';c.beginPath();c.arc(192,120,26,0,7);c.fill()},blu:c=>{c.fillStyle='#173a86';c.fillRect(0,0,384,256);c.strokeStyle='#e0b84a';c.lineWidth=9;c.strokeRect(16,16,352,224);c.fillStyle='#e0b84a';c.beginPath();for(let k=0;k<16;k++){const q=k%2?26:64,a=k*Math.PI/8;c.lineTo(192+Math.sin(a)*q,128-Math.cos(a)*q)}c.fill()}}
 /** bandiera che sventola: attaccata a sinistra */
-const flags={};function flag(kind){const m=flags[kind]??=(()=>{const q=std(0xffffff,.85,0,{map:tex(384,256,bandiere[kind]),side:T.DoubleSide});q.customProgramCacheKey=()=>'bandiera';q.onBeforeCompile=s=>{s.uniforms.rrT=time;s.vertexShader='uniform float rrT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float k=uv.x,w=rrT*3.4+modelMatrix[3].x*1.7+modelMatrix[3].z;transformed.z+=sin(w-k*5.2)*.17*k;transformed.y-=k*k*.34-sin(w*.7-k*3.)*.05*k;transformed.x-=k*k*.12;}')};return q})();const g=new T.PlaneGeometry(1.7,1.1,14,4);g.translate(.85,0,0);const o=new T.Mesh(g,m);o.castShadow=true;return o}
+const flags={};function flag(kind){const m=flags[kind]??=(()=>{const q=std(0xffffff,.85,0,{map:tex(384,256,bandiere[kind]),side:T.DoubleSide});q.customProgramCacheKey=()=>'bandiera';q.onBeforeCompile=s=>{s.uniforms.rrT=clock;s.uniforms.rrF=forza;s.vertexShader='uniform float rrT,rrF;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float k=uv.x,f=smoothstep(.04,.55,rrF),w=rrT*4.2+modelMatrix[3].x*1.7+modelMatrix[3].z;transformed.z+=sin(w-k*5.2)*(.05+.15*f)*k;transformed.y-=k*k*(.95-.68*f)-sin(w*.7-k*3.)*.05*k*f;transformed.x-=k*k*(.62-.54*f);}')};return q})();const g=new T.PlaneGeometry(1.7,1.1,14,4);g.translate(.85,0,0);const o=new T.Mesh(g,m);o.castShadow=true;return o}
 /** Mette in scena il casinò: palazzo, giardino, sala, auto e persone. Restituisce il passo da fare a ogni immagine */
 export function sanremoIn(open,dry,renderer){
  const p=CASINO,k=build(),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}

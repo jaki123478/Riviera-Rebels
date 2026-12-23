@@ -97,4 +97,4 @@ export const FARI=[[-292,691],[-292,741.4],[-292,797],[-120,664],[-60,664],[-640
 {const cx=Z=>SCALO.u-Z,cz=X=>SCALO.z+X,Q=y=>y+.28
  edificio({x0:cx(FR),x1:cx(FO),z0:cz(-LX),z1:cz(LX),piani:[[cx(MEZZO),cx(FO),cz(-LX),cz(LX),Q(PIANO),.6]],rampe:[[cx(SCALA.z),cx(MEZZO),cz(-SCALA.x),cz(SCALA.x),Q(0),Q(PIANO),'x']]})}
 /** auto nel parcheggio: modello, colore, x, z, giro */
-export const AUTO=[['delta',0x8a1f22,-505.3,679,0],['e46',0x26406a,-496.9,679,180],['miata',0x9a1f1f,-480.1,679,0],['urus',0x20242a,-463.3,700,180],['p911turbos',0xd8d8d4,-446.5,700,0],['sc300',0x1d3557,-429.7,679,180],['e46',0x7a1f22,-501.1,731,0],['urus',0xb9b6ae,-484.3,752,180],['miata',0x20242a,-467.5,731,0],['p911turbos',0x2b4a3a,-442.3,752,180],['gtr',0xd9d6cf,-425.5,731,180]]
+export const AUTO=[['delta',0x8a1f22,-505.3,679,0],['nsx',0x26406a,-496.9,679,180],['miata',0x9a1f1f,-480.1,679,0],['urus',0x20242a,-463.3,700,180],['p930',0xd8d8d4,-446.5,700,0],['sc300',0x1d3557,-429.7,679,180],['nsx',0x7a1f22,-501.1,731,0],['urus',0xb9b6ae,-484.3,752,180],['miata',0x20242a,-467.5,731,0],['p930',0x2b4a3a,-442.3,752,180],['gtr',0xd9d6cf,-425.5,731,180]]

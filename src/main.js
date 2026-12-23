@@ -28,6 +28,8 @@ import {Voip,VOICE,VOICE_LABEL} from './voip.js'
 import {conto} from './conto.js'
 import {showTel} from '../server/src/row.js'
 import {weather} from './light.js'
+import {TIPI as TEMPI,forza as ventoOra} from './meteo.js'
+import {prato} from './solid.js'
 import {STREET,HEROES,isWoman} from './people.js'
 import {fresh,places,jobs,models,LUSSO,MOTORI,cr,nearest,tinta,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
 import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
@@ -278,6 +280,7 @@ function show(next,focus){
    choice('shadows','Ombre Dinamiche',prefs.shadows?'Attive':'Spente')+
    choice('helmet','Casco Pilota 07',prefs.helmet?'Indossato':'Senza casco')+
    choice('season','Stagione',prefs.season==null||prefs.season==='auto'?'Automatica':SEASONS[prefs.season])+
+   choice('tempo','Meteo',TEMPI[prefs.tempo]?.nome||'Automatico')+
    choice('calm','Movimento ridotto',prefs.calm?'Sì':'No')+
    stack(pick('spotifyToggle','Apri lettore Radio Spotify','radio'),pick('back','Indietro','left')))
  }else if(next==='store'){
@@ -564,7 +567,7 @@ function action(id,dir=1){
  switch(id){
  case 'friends':if(!prefs.sex){prefs.sex='m';heroNext='friends';show('hero');break}
   start(null);crew=friends(sim,prefs,{voip,voice:setVoice,nick,tel:onTel,num:onNum,challenge:c=>sim.share?.challenge(c),cloud});quitLAN=crew.close;bar()
-  new Share(sim,{send:m=>window.phoneNet.send(m),me:()=>window.phoneNet.me(),nick:()=>conto.me&&window.phoneNet.lobby?.()?nick():prefs.nick&&prefs.nick!=='Pilota 07'?prefs.nick:'Pilota '+(window.phoneNet.me()+1),env:{get:()=>[Math.round(dayClock.t*1e4)/1e4,Math.round(weather.rain*100)/100,weather.want,Math.round(weather.left),season.now],set([t,rain,want,left,se]){if(Math.abs(dayClock.t-t)>.002)dayClock.t=t;weather.rain=rain;weather.want=want;weather.left=left+3;sim.sharedSeason=se}}})
+  new Share(sim,{send:m=>window.phoneNet.send(m),me:()=>window.phoneNet.me(),nick:()=>conto.me&&window.phoneNet.lobby?.()?nick():prefs.nick&&prefs.nick!=='Pilota 07'?prefs.nick:'Pilota '+(window.phoneNet.me()+1),env:{get:()=>[Math.round(dayClock.t*1e4)/1e4,Math.round(weather.rain*100)/100,Object.keys(TEMPI).indexOf(weather.tipo),Math.round(weather.left),season.now],set([t,rain,tipo,left,se]){if(Math.abs(dayClock.t-t)>.002)dayClock.t=t;weather.rain=rain;weather.tipo=Object.keys(TEMPI)[tipo]||weather.tipo;weather.left=left+3;sim.sharedSeason=se}}})
   crew.open();break
  case 'invite':keys.clear();held.clear();crew.open();break
  case 'exitcar':if(sim.act){liftStop();break}{const m=!run&&accanto(sim);if(m){const n=TIPI[m.k].costo;if(sim.stars){sim.tell('LA TORRE NON TI FA DECOLLARE · TI STANNO CERCANDO',2.6);break}if(data.credits+(contoLibero()?data.bank||0:0)<n){sim.tell('NOLEGGIO '+cr(n)+' · NON BASTANO',2.4);break}const f=()=>{data.credits-=n};contoLibero()?conCarta(data,f,'Noleggio '+TIPI[m.k].nome,dayClock.t):f();save();closePhone();pilota(sim,m);app.center();hintUntil=sim.time+14;sim.tell(TIPI[m.k].nome.toUpperCase()+' · NOLEGGIO -'+cr(n),2.6);break}}if(sim.jail){sim.tell('SEI IN CELLA · PARLA CON LA GUARDIA',1.8);break}interact(sim);app.center();hintUntil=sim.time+5;break
@@ -816,7 +819,8 @@ function action(id,dir=1){
  }
  case 'reflect':prefs.reflect=!prefs.reflect;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
  case 'shadows':prefs.shadows=!prefs.shadows;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
- case 'season':{const L=['auto',0,1,2,3];prefs.season=L[mod(L.indexOf(prefs.season??'auto')+(dir||1),5)];save();show('options',id);break}
+ case 'tempo':{const L=['auto',...Object.keys(TEMPI)];prefs.tempo=L[mod(Math.max(0,L.indexOf(prefs.tempo))+(dir||1),L.length)];if(TEMPI[prefs.tempo])weather.tipo=prefs.tempo;else weather.left=20;save();show('options',id);break}
+  case 'season':{const L=['auto',0,1,2,3];prefs.season=L[mod(L.indexOf(prefs.season??'auto')+(dir||1),5)];save();show('options',id);break}
  case 'calm':prefs.calm=!prefs.calm;show('options',id);break
  case 'camera':
   if(sim.act?.vola){volo.vista=volo.vista?0:1;sim.look=sim.a;sim.tilt=0;app.center();break}
@@ -1347,11 +1351,27 @@ function step(dt){
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt)}
  romba(sound,run?null:sim,dt,still||!drive||!!run)
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
+ natura(drive&&!run)
  if(still)return
  const view=preview?'garage':giocata.vista?'drive':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
  if(sim&&!run)sim.bays=data.shops.some(i=>places[i]?.type==='loft')?bays():[]
  {const want=sim?.share&&sim.share.players.length&&!sim.share.leads&&sim.sharedSeason!=null?sim.sharedSeason:prefs.season??'auto';if(season.choice!==want){season.choice=want;season.ready=false}}
  app.render(view==='hero'&&heroNext!=='pause'?'title':view,sim,preview?{...prefs,model:item,paint:tinta(item)}:prefs,prefs.calm&&view!=='drive'?1:time,dt,prefs.cam,cmd.back,drive&&cmd.brake,film)
+}
+/** simbolo e nome del tempo di adesso: col sereno di notte c'è la luna */
+function cielo(){return (weather.tipo==='sereno'&&(dayClock.t<.25||dayClock.t>.8)?'🌙':weather.icona())+' '+weather.nome()}
+let sentito=0
+weather.tuono=(metri,forte)=>{if(screen==='drive')sound.natura?.tuono(metri,forte)}
+/** suoni del posto: mare, città, verde, gente, ora, stagione e tempo decidono che cosa si sente */
+function natura(on){
+ weather.calmo=!!prefs.calm
+ if(TEMPI[prefs.tempo]&&!(sim?.share?.players.length&&!sim.share.leads)){weather.tipo=prefs.tempo;weather.left=60}
+ const a=sound.natura,t=performance.now();if(!a||t-sentito<50)return;sentito=t
+ if(!on||!sim)return a.aggiorna({ora:12,dentro:true})
+ const x=sim.x,z=sim.z,k=v=>Math.max(0,Math.min(1,v)),camp=inCountry(x),tetto=sim.inside>=0||sim.dead>0
+ a.aggiorna({mare:z>-420&&z<760?k(1-(14-x)/95):0,citta:camp||x>30?.12:.8,verde:camp?1:prato(x,z)?.75:.14,
+  folla:k((sim.peds||[]).filter(p=>!(p.down>0)&&Math.hypot(p.x-x,p.z-z)<24).length/7),ora:dayClock.t*24,stagione:season.now,pioggia:season.now===3?0:weather.rain,neve:season.now===3?weather.rain:0,
+  vento:ventoOra.value,dentro:tetto,auto:!tetto&&!sim.parked&&sim.vtype!=='moto'&&sim.vtype!=='boat'})
 }
 function loop(t){
  const dt=prev?Math.min(.12,(t-prev)/1000):0
@@ -1582,7 +1602,7 @@ function phoneDraw(){
  ph.querySelector('#phClock').textContent=String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')
  const body=ph.querySelector('#phBody');let html=''
  if(phoneView==='home'){
-  html='<div class="hi"><b>'+String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')+'</b><span>'+(weather.rain>.3?season.now===3?'🌨️ Neve':'🌧️ Pioggia':dayClock.t<.25||dayClock.t>.8?'🌙 Sereno':'☀️ Sereno')+' · Riva Nova</span><em>'+cr(data.credits)+' · Salute '+Math.ceil(sim?.hp??100)+'%'+(sim?.stars?' · '+'★'.repeat(sim.stars):'')+'</em></div>'
+  html='<div class="hi"><b>'+String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')+'</b><span>'+cielo()+' · Riva Nova</span><em>'+cr(data.credits)+' · Salute '+Math.ceil(sim?.hp??100)+'%'+(sim?.stars?' · '+'★'.repeat(sim.stars):'')+'</em></div>'
  }else if(phoneView==='contacts')html='<b>Rubrica</b>'+(conto.me?'<div class="info">Il tuo numero '+showTel(conto.me.tel)+'</div>':'')
  else if(phoneView==='pal'){const a=pal(palSel);html='<div class="face" style="background:#22808c">'+person('tel:'+palSel).icon+'</div><b>'+plain(a?.nick)+'</b><div class="info">'+showTel(palSel)+'</div>'}
  else if(phoneView==='races')html='<b>Gare</b><div class="info">'+(sim.share?.race?'Sei in gara: '+COURSES[sim.share.race.c].name:sim.share?.host?'Si parte tra '+Math.ceil(sim.share.host.t)+' s · iscritti '+sim.share.host.list.length:sim.share&&window.phoneNet.online?.()?'Scegli il percorso: gli altri della lobby ricevono l’invito e hanno 12 secondi per iscriversi.':'Le gare si corrono con altri giocatori: entra in una lobby.')+'</div>'
@@ -1596,7 +1616,7 @@ function phoneDraw(){
  else if(phoneView==='bag')html='<b>Zaino</b><div class="info">'+(data.food?.length?'Scegli cosa mangiare · '+data.food.length+'/'+BAG:'Vuoto. Compra snack nei negozi, nei bar o ai chioschi.')+'</div>'
  else if(phoneView==='bank')html='<div class="carta"><small>Banca Nazionale</small><i></i><b>'+numeroCarta(data)+'</b><span>'+plain((prefs.nick||'Pilota 07').toUpperCase())+'</span></div><div class="info">Saldo del conto</div><div class="big">'+cr(data.bank||0)+'</div><div class="info">Contanti '+cr(data.credits)+'</div><div class="list log">'+(data.estratto||[]).slice(0,4).map(([v,n,h])=>'<p><span>'+plain(v)+'</span><em>'+(n>0?'+':'')+cr(n)+'</em></p>').join('')+'</div>'
  else if(phoneView==='taxi')html='<b>Radio Taxi</b><div class="info">'+(sim.stars?'Nessun tassista viene con la polizia in giro':sim.parked?'Dove andiamo?':'Scendi dall’auto per prendere il taxi')+'</div>'
- else if(phoneView==='sky')html='<b>Meteo</b><div class="glyph">'+(weather.rain>.3?season.now===3?'🌨️':'🌧️':weather.want>.3?'🌥️':dayClock.t<.25||dayClock.t>.8?'🌙':'☀️')+'</div><div class="big">'+Math.round([14,25,13,0][season.now]+7*Math.sin((dayClock.t-.29)*Math.PI*2)-weather.rain*4)+'°</div><div class="info">'+(weather.rain>.3?season.now===3?'Nevica: strada scivolosa, vai piano.':'Piove: asfalto bagnato, frena prima.':weather.want>.3?'Nuvole in arrivo, tra poco '+(season.now===3?'nevica.':'piove.'):'Cielo sereno su tutta la Riviera.')+'</div>'
+ else if(phoneView==='sky')html='<b>Meteo</b><div class="glyph">'+cielo().split(' ')[0]+'</div><div class="big">'+Math.round([14,25,13,0][season.now]+7*Math.sin((dayClock.t-.29)*Math.PI*2)-weather.rain*4-ventoOra.value*3)+'°</div><div class="info">'+weather.nome()+' · vento '+Math.round(4+ventoOra.value*64)+' km/h<br>'+(weather.rain>.3?season.now===3?'Nevica: strada scivolosa, vai piano.':'Asfalto bagnato, frena prima.':weather.nebbia>.5?'Si vede poco: rallenta e tieni i fari accesi.':weather.vento>.7?'Mare mosso: attenzione in barca.':'Strade asciutte.')+'<br>'+(TEMPI[prefs.tempo]?'':'Più tardi: '+weather.nome(weather.poi).toLowerCase()+'.')+'</div>'
  else if(phoneView==='news')html='<b>Gazzetta di Riva</b><div class="list">'+headlines().map(h=>'<p><span>'+h+'</span></p>').join('')+'</div>'
  else if(phoneView==='old'){
   html='<div class="ava" style="background-image:url(&quot;'+skinUrl+'&quot;)"></div><b>'+nick()+'</b><div class="info">'+cr(data.credits)+' · '+(sim?.stars?'★'.repeat(sim.stars)+' RICERCATO':'Nessun mandato')+' · Salute '+Math.ceil(sim?.hp??100)+'%</div>'

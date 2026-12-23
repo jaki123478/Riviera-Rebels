@@ -57,7 +57,7 @@ export class Drive{
   // 16 distinct civilian pedestrians patrolling nearby sidewalks & promenade
   this.peds=Array.from({length:16},(_,i)=>({
    id:i,look:(i*7)%STREET.length,x:5+(i%2?7.5:-17.5),z:48-70+i*11,a:i%2?0:Math.PI,dir:i%2?1:-1,axis:i%4===3?1:0,
-   speed:1.35+(i%5)*.16,scared:0,wave:0,placed:false
+   speed:1.35+(i%5)*.16,ombrello:i%8<5?1+i*3%7:0,scared:0,wave:0,placed:false
   }))
   // Pool of up to 6 active 3D police units & 2 helicopters for 1..7 star pursuits
   this.roadblock=null
@@ -463,7 +463,7 @@ export class Drive{
      p.turn=!p.rural&&Math.random()<.45;p.goal=p.turn?corner(far):clamp(far,lo,hi)
     }else{
      p.dir=Math.sign(left)
-     spd=(p.scared>0?4.8:p.pace)*(1-.68*(p.lame||0))*(p.bleed>0?.6:1)*(p.hitT>.4?.3:1)*Math.min(1,Math.abs(left)/1.2+.3)
+     spd=(p.scared>0?4.8:p.pace)*(1-.68*(p.lame||0))*(p.bleed>0?.6:1)*(p.hitT>.4?.3:1)*Math.min(1,Math.abs(left)/1.2+.3)*(this.rain>.3&&!p.ombrello&&!p.scared?1.7:1)
      // sul bordo del marciapiede aspetta che le auto abbiano il rosso
      if(!p.rural&&!p.scared&&this.cycle!==p.axis){const m=Math.round((pos+p.dir*6)/D)*D,k=(m-pos)*p.dir;if(k>10.9&&k<12.6)spd=0}
     }

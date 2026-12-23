@@ -21,7 +21,7 @@ export const vita={tv:0,fuoco:1}
 export const AIUOLE=[[-11.4,37.8,17.6,11],[11.4,37.8,17.6,11],[-38.9,25.6,11,36],[38.9,25.6,11,36]],SIEPI=[[-9.4,8.4,9.4,1.1],[9.4,8.4,9.4,1.1]]
 export const CIUFFI=[[-11.4,42.2,15,1,14],[11.4,42.2,15,1,14],[-3.6,37,1,10,9],[3.6,37,1,10,9],[-9.4,8.4,8.8,.6,13],[9.4,8.4,8.8,.6,13]]
 export const PASSO=2.8,STALLI=[...[0,1,2,3,4].map(i=>[-17.6+i*PASSO,18.4]),...[0,1,2,3,4].map(i=>[6.4+i*PASSO,18.4])]
-export const SOSTE=[['p911turbos',0x20242a,STALLI[1][0],18.6,180],['urus',0x8a8d90,STALLI[4][0],18.6,0],['e46',0x26406a,STALLI[7][0],18.6,180],['miata',0x9a1f1f,STALLI[9][0],18.6,0]]
+export const SOSTE=[['p930',0x20242a,STALLI[1][0],18.6,180],['urus',0x8a8d90,STALLI[4][0],18.6,0],['nsx',0x26406a,STALLI[7][0],18.6,180],['miata',0x9a1f1f,STALLI[9][0],18.6,0]]
 /** arredi con un ingombro in attico: nome, X, Z, giro */
 export const ARREDI={verde:[8.4,-4.1,0],scuro:[9.2,-.35,Math.PI],tavolino:[8.8,-2.05],tondo:[5.9,-2.5],tv:[11.3,-6.55,-.32],camino:[14.42,-2.55,-H],pranzo:[-6.6,-1.1,0],isola:[-11,-5.2,H],cucina:[-14.32,-5.2,H],letto:[10.4,-9.5,Math.PI],vasca:[-12.3,-14.6,0],consolle:[5.02,-12.6,H]}
 export const SGABELLI=[-6.1,-5.2,-4.3]

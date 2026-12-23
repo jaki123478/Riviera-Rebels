@@ -92,6 +92,14 @@ export function cosa(tipo,vuoto){
  else if(tipo==='tazza'){a(M.ceramica,new T.LatheGeometry([[0,-.03],[.02,-.03],[.024,-.024],[.034,.012],[.037,.032],[.0345,.032],[.031,.01],[0,-.02]].map(p=>new T.Vector2(...p)),32));a(M.caffe,new T.CircleGeometry(.033,28),0,.02,0,-Math.PI/2);a(M.bordo,new T.TorusGeometry(.0362,.0012,8,32),0,.027,0,Math.PI/2);a(M.ceramica,new T.TorusGeometry(.015,.0036,10,20,4),.044,.004,0,0,0,-2)}
  else if(tipo==='lattina'){a(M.latta,cil(.0285,.0285,.1));a(M.metallo,cil(.024,.0285,.008),0,.054);a(M.metallo,cil(.0285,.024,.008),0,-.054);a(M.metallo,cil(.0235,.0235,.002),0,.0585);a(M.metallo,new RoundedBoxGeometry(.013,.0016,.022,2,.0007),0,.061,.004)}
  else if(tipo==='snack'){a(M.involucro,new RoundedBoxGeometry(.036,.085,.02,3,.007),0,-.03);a(M.cioccolato,new RoundedBoxGeometry(.029,.05,.015,3,.004),0,.03);for(let i=0;i<9;i++)a(M.involucro,new T.ConeGeometry(.0034,.01,4),(i-4)*.004,.016,.0085)}
+ else if(tipo==='ombrello'){
+  // telo a otto spicchi teso sulle stecche, asta e manico curvo
+  const p=[],ix=[],R=.52,A=8,K=6;for(let i=0;i<=K;i++)for(let j=0;j<=A*4;j++){const t=i/K,q=j/(A*4)*Math.PI*2,v=(j%4)/4,cede=Math.sin(v*Math.PI)*t*t,r=R*t*(1-.075*cede);p.push(Math.cos(q)*r,.86-.2*t*t-.012*cede+.02*cede*(1-t),Math.sin(q)*r)}
+  for(let i=0;i<K;i++)for(let j=0;j<A*4;j++){const b=i*(A*4+1)+j;ix.push(b,b+1,b+A*4+1,b+1,b+A*4+2,b+A*4+1)}
+  const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setIndex(ix);o.computeVertexNormals()
+  const [c,l]=[[0x16181c,.55],[0x1d2c52,.6],[0x7a1420,.6],[0x24463a,.6],[0xcdb98d,.7],[0x6b7178,.6],[0xd9dde2,.35]][vuoto|0];a(new T.MeshStandardMaterial({color:c,roughness:l,side:T.DoubleSide}),o)
+  const L=new T.MeshStandardMaterial({color:0x3a2415,roughness:.4});a(M.metallo,cil(.006,.006,.92,8),0,.42);a(M.metallo,cil(.004,.007,.05,8),0,.885);a(L,cil(.013,.012,.12,10),0,-.02);a(L,new T.TorusGeometry(.028,.011,8,14,Math.PI),.028,-.08,0,0,0,Math.PI)
+ }
  else if(tipo==='panino')return bite()
  else if(tipo==='cono'){a(M.cialda,cil(.026,.004,.1),0,-.035);a(M.cialda,cil(.029,.026,.014),0,.02);a(M.gusto1,new T.SphereGeometry(.031,24,18),0,.043);a(M.gusto2,new T.SphereGeometry(.028,24,18),.004,.078,.003);a(M.cialda,cil(.004,.004,.07,10),.018,.1,0,0,0,-.35)}
  else if(tipo==='trancio')fetta(a,M,0,0,-.04,0)

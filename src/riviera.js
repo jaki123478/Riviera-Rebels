@@ -2,6 +2,8 @@
 // Rifatta sulle immagini in production/officina/foto_moto. Misure e ostacoli in motosalone.js.
 import * as T from 'three'
 import {cityGlow} from './light.js'
+import {forza} from './meteo.js'
+import {clock} from './landkit.js'
 import {palms} from './palms.js'
 import {place,local} from './distributori.js'
 import {indoorEnv,indoorAll} from './chiuso.js'
@@ -208,7 +210,7 @@ export function rivieraIn(open,dry,renderer){
   if(d<420&&!lavoro){lavoro=true;avanti()}
   if(Math.abs(n-was)>.004){was=n;k.B.glow(n)}
   Z[D2].visible=d<1100;const near=d<230;for(const g of [Z[IN],Z[GR],Z.porte])g.visible=near;Z.moto.visible=d<150;if(!near)return
-  for(const f of flags){const a=f.g.attributes.position,b=f.base;for(let i=0;i<a.count;i++){const u=b[i*3],v=b[i*3+1];a.array[i*3]=u*.93;a.array[i*3+2]=Math.sin(time*3.1-u*4.2+v*.7+f.i*2)*u*.17+Math.sin(time*1.7+f.i)*u*.12}a.needsUpdate=true;if((f.t=(f.t||0)+1)%3===0)f.g.computeVertexNormals()}
+  for(const f of flags){const tv=clock.value*2.4,av=.35+1.1*Math.min(1,forza.value*1.4),a=f.g.attributes.position,b=f.base;for(let i=0;i<a.count;i++){const u=b[i*3],v=b[i*3+1];a.array[i*3]=u*.93;a.array[i*3+2]=(Math.sin(tv*1.8-u*4.2+v*.7+f.i*2)*u*.17+Math.sin(tv+f.i)*u*.12)*av}a.needsUpdate=true;if((f.t=(f.t||0)+1)%3===0)f.g.computeVertexNormals()}
   for(const s of scena)s.o.visible=s.out?!inside||d<70:d<80;list[0].o.visible=true
   // la moto più vicina prende vita
   let b=null;if(sim?.parked&&d<70){const [px,pz]=local(p,sim.x,sim.z);let bd=3.1;for(const q of list){const l=Math.hypot(q.o.position.x-px,q.o.position.z-pz);if(l<bd){bd=l;b=q}}}

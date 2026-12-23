@@ -10,6 +10,7 @@ export const stations=['Riviera FM','Notte Club','Costa Chill','Spotify / Estern
 let player=null,look=0
 
 import {sacra} from './sacra.js'
+import {ambiente} from './ambiente.js'
 export function audio(prefs){
  let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain,rainGain
  let musicTime=0,tick=0,mode='menu',lastGear=1,hot=false,smoothRpm=.2,lastGas=0
@@ -52,6 +53,7 @@ export function audio(prefs){
   sirenGain=gain(fx,0)
   siren=osc(low(sirenGain,'lowpass',1800),'square',587);siren.start()
 
+  const aperto=ctx.createGain();aperto.gain.value=1.6;aperto.connect(fx);api.natura=ambiente(ctx,aperto,noise)
   sync();musicTime=ctx.currentTime+.04
   setInterval(sequence,45)
   sequence()
@@ -198,7 +200,8 @@ export function audio(prefs){
 
  function update(next,v,gas,drift,boost,sirenDist=999,hasHeli=false,rain=0){
   if(!ctx)return
-  tune(rainGain.gain,rain*.034,.6)
+  // la pioggia fuori la fa ambiente.js: qui resta un velo quando si guida forte
+  tune(rainGain.gain,rain*Math.min(.02,Math.abs(v)*.0005),.6)
   // la diretta riparte da sola: ogni tanto controlla che stia suonando davvero
   if(player&&performance.now()>look){look=performance.now()+400;player.watch(ctx.state==='running')}
   if(next!==mode){
@@ -250,6 +253,6 @@ export function audio(prefs){
  }
  /** abbassa musica e radio mentre qualcuno parla */
  function duck(on){if(!ctx)return;tune(volume.gain,(prefs.station||0)>=3?0:loud()**2*(on?.38:1),.12);if(player)player.el.volume=liveVolume(on?.38:1)}
- const api={begin(){begin();player?.watch(true)},sync,duck,effect,update,suspend:()=>{ctx?.suspend();player?.watch(false)},get context(){return ctx},radio:null,get live(){return player?.el}}
+ const api={begin(){begin();player?.watch(true)},sync,duck,effect,update,natura:null,suspend:()=>{ctx?.suspend();player?.watch(false)},get context(){return ctx},radio:null,get live(){return player?.el}}
  return api
 }

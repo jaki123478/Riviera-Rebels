@@ -1,6 +1,6 @@
 // Graminacee ornamentali: ciuffi di fili ricurvi con le spighe chiare, un solo disegno per tutta l'aiuola.
 import * as T from 'three'
-import {clock} from './landkit.js'
+import {alVento} from './meteo.js'
 
 const dado=n=>{let s=n*7919+13;return ()=>{s=(s*16807)%2147483647;return s/2147483647}}
 /** un ciuffo alto circa un metro: fili che si aprono a fontana e, in mezzo, steli con la spiga */
@@ -16,7 +16,7 @@ function ciuffo(fili,spighe,seme){
 /** aiuole = [centro x, centro z, larghezza, profondità, quanti ciuffi] in metri del lotto; y = quota della terra. Restituisce una InstancedMesh che si muove col vento */
 export function graminacee(aiuole,y=.15,seme=3){
  const r=dado(seme),punti=[];for(const [x,z,w,d,n] of aiuole)for(let i=0;i<n;i++){const lungo=w>=d,k=(i+.5)/n-.5;punti.push(lungo?[x+k*w+(r()-.5)*w/n*.6,z+(r()-.5)*d]:[x+(r()-.5)*w,z+k*d+(r()-.5)*d/n*.6])}
- const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});mat.onBeforeCompile=q=>{q.uniforms.wind=clock;q.vertexShader='uniform float wind;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 o=instanceMatrix*vec4(0.,0.,0.,1.);float f=position.y*position.y*.075;transformed.x+=sin(wind*1.7+o.x*.6+o.z*.4)*f;transformed.z+=cos(wind*1.3+o.x*.3+o.z*.7)*f*.7;}')}
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});alVento(mat,'vec4 o=instanceMatrix*vec4(0.,0.,0.,1.);float f=position.y*position.y,g=raffica(o.xz);vec2 w=vD*(g*.26+sin(vT*2.1+o.x*.6+o.z*.4)*(.03+.15*g))*f;transformed+=inLocale(vec3(w.x,0.,w.y),instanceMatrix);')
  const m=new T.InstancedMesh(ciuffo(74,11,seme),mat,punti.length),M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),V=new T.Vector3(),U=new T.Vector3(0,1,0),c=new T.Color()
  punti.forEach(([x,z],i)=>{const s=.78+r()*.5;m.setMatrixAt(i,M.compose(V.set(x,y,z),Q.setFromAxisAngle(U,r()*6.283),S.set(s*1.08,s,s*1.08)));m.setColorAt(i,c.setHSL(.2+r()*.05,.12,.86+r()*.14))})
  m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();return m

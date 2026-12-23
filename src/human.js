@@ -555,6 +555,15 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   for(const f of ['Index','Middle','Ring','Pinky']){const h='LeftHand'+f;point(h+1,h+2,V3(.1,-.75,.65),1);point(h+2,h+3,V3(.05,.35,.95),1)}
   if(!sporta)front.add(sporta=cosa('cestino'));sporta.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();(B.LeftHandMiddle1||B.LeftHand).getWorldPosition(at).applyMatrix4(inv);sporta.position.set(at.x+.01,at.y-.035,at.z);sporta.rotation.set(0,0,0)
  }
+ // ombrello aperto: gomito piegato, pugno all'altezza del petto, asta quasi dritta che segue il vento e il passo
+ let pioggia=null
+ function ombrello(){
+  if(!style.ombrello||!B.RightHand||style.gesto||style.phone||style.hands||style.fall){if(pioggia)pioggia.visible=false;return}
+  point('RightArm','RightForeArm',V3(.12,-1,.1),1);point('RightForeArm','RightHand',V3(.62,.72,-.34),1);point('RightHand','RightHandMiddle1',V3(.75,.5,-.45),1)
+  for(const f of ['Index','Middle','Ring','Pinky']){const h='RightHand'+f;point(h+1,h+2,V3(.35,-.15,-1),1);point(h+2,h+3,V3(-1,-.15,-.1),1)}
+  if(!pioggia||pioggia.colore!==style.ombrello){pioggia?.removeFromParent();pioggia=cosa('ombrello',style.ombrello-1);pioggia.colore=style.ombrello;front.add(pioggia)}
+  pioggia.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHandMiddle1.getWorldPosition(at);if(B.RightHandMiddle3){B.RightHandMiddle3.getWorldPosition(mid);at.lerp(mid,.55);B.RightHandMiddle2.getWorldPosition(mid);at.lerp(mid,-.25)}at.applyMatrix4(inv);pioggia.position.set(at.x,at.y+.01,at.z);pioggia.rotation.set(-.1+Math.sin(performance.now()*.0021+style.ombrello)*.02,0,.13)
+ }
  // gesti quotidiani (gesti.js): la mano destra segue il percorso, l'oggetto sta tra le dita, la testa accompagna
  let presa=null;const MQ=[],GQ=[0,0,0,0,0,0].map(()=>new T.Quaternion()),GB=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
  function gesto(){
@@ -812,7 +821,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   }
   // chi cammina a fatica: schiena un po' curva, sguardo a terra
   if(style.curvo){point('Spine','Spine1',V3(.3,1,0),style.curvo);point('Spine1','Spine2',V3(.42,1,0),style.curvo);point('Neck','Head',V3(.4,1,0),style.curvo)}
-  hold();gesto();cestino();rider()
+  hold();gesto();cestino();ombrello();rider()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino

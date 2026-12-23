@@ -3,7 +3,8 @@
 import * as T from 'three'
 import {seeded} from './geo.js'
 import {glb} from './draco.js'
-import {file,leafFile,model,std,clock} from './landkit.js'
+import {file,leafFile,model,std} from './landkit.js'
+import {alVento,chioma} from './meteo.js'
 import {Tree} from './vendor/eztree/tree.js'
 import TreeOptions from './vendor/eztree/options.js'
 import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE} from './hills.js'
@@ -20,6 +21,8 @@ const KINDS=[
  {o:make(PINE,{seed:77,'branch.children.0':96,'branch.length.1':7.5,'branch.angle.1':48,'branch.start.1':.05,'leaves.size':2.6,'leaves.count':9}),h:11,bark:'pine',leaf:'pine',color:0x71875c},
  {o:make(OAK,{seed:812,'branch.levels':2,'branch.length.0':.6,'branch.length.1':9,'branch.length.2':7,'branch.children.0':7,'branch.children.1':5,'branch.start.1':.1,'branch.angle.1':42,'branch.radius.0':.6,'leaves.count':12,'leaves.size':2.6}),h:1.5,bark:'oak',leaf:'ash',color:0x98a868}
 ]
+// quanto si piega la cima (m), quanto tremano le foglie (m), con che ritmo: il pino è rigido, il frassino leggero, il cipresso oscilla tutto
+const ELASTICO=[[.5,.02,1.1],[.18,.045,1.7],[.38,.08,2.7],[.75,.016,.8],[.07,.045,3.2]]
 // distanza a cui si passa al modello vero e numero massimo di modelli veri, per tipo (vedi hills.js: plants.k)
 const NEAR=[70,70,70,85,55,170,170],CAP=[150,110,110,40,90,90,90]
 // le foglie hanno la stessa luce sui due lati
@@ -78,7 +81,7 @@ export function woods(group,renderer){
   for(let i=0;i<P.count;i++){v.set(P.getX(i),(P.getY(i)-cy)*.6+K.h*.16,P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y,v.z)}
   geo[1].computeBoundingBox();const {min,max}=geo[1].boundingBox;K.w=Math.max(-min.x,-min.z,max.x,max.z);K.top=max.y
   const bark=std({roughness:.95,color:0xb0a89c}),leaf=std({roughness:.8,color:K.color,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true}),mats=[bark,leaf]
-  leaf.onBeforeCompile=q=>{q.uniforms.wind=clock;q.vertexShader='uniform float wind;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 o=instanceMatrix*vec4(position,1.);float f=position.y*.012;transformed.x+=sin(wind*1.7+o.x*.35+position.y)*f;transformed.z+=cos(wind*1.3+o.z*.35+position.x)*f;}');twoSided(q)}
+  leaf.onBeforeCompile=twoSided;const elastica=[...ELASTICO[k],K.h];chioma(bark,elastica,false);chioma(leaf,elastica,true)
   wait.push(pic(file('corteccia_'+K.bark),bark,true),pic(leafFile('foglie_'+K.leaf),leaf))
   near[k]=geo.map((g,i)=>{const m=new T.InstancedMesh(g,mats[i],CAP[k]);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=!i;m.count=0;m.visible=false;m.userData.noAO=!!i;group.add(m);return m})
   bake.push({geo,mats})
@@ -111,7 +114,7 @@ export function grass(group){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3))
  const mat=std({vertexColors:true,side:T.DoubleSide,roughness:.8})
- mat.onBeforeCompile=q=>{q.uniforms.wind=clock;q.vertexShader='uniform float wind;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 o=instanceMatrix*vec4(0.,0.,0.,1.);float f=position.y*position.y*.9;transformed.x+=sin(wind*2.2+o.x*.5+o.z*.3)*f;transformed*=smoothstep(41.,26.,distance(o.xyz,cameraPosition));}');twoSided(q)}
+ mat.onBeforeCompile=twoSided;alVento(mat,'vec4 o=instanceMatrix*vec4(0.,0.,0.,1.);float f=position.y*position.y,g=raffica(o.xz);vec2 w=vD*(g*1.9+sin(vT*2.6+o.x*.9+o.z*.6)*(.12+.8*g))*f;transformed+=inLocale(vec3(w.x,0.,w.y),instanceMatrix);transformed*=smoothstep(41.,26.,distance(o.xyz,cameraPosition));')
  const pool=[],live=new Map(),d=new T.Object3D()
  return (cam,on)=>{
   const u=Math.floor(cam.position.x/TILE),v=Math.floor(cam.position.z/TILE)

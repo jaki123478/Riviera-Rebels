@@ -161,7 +161,7 @@ export function engine(canvas){
  let road
  const scenery=new T.Group(),others=new T.Group()
  scene.add(scenery,others)
- const updateSky=atmosphere(scene,renderer)
+ const updateSky=atmosphere(scene,renderer,ground)
  // immagine finale: scena, ombre di contatto, bagliori, colore e bordi in pochi passaggi leggeri (pellicola.js)
  const lastra=pellicola(renderer,scene,camera),flow=flusso(renderer,scene,camera,()=>lastra.bersaglio)
  risparmia()
@@ -525,6 +525,8 @@ export function engine(canvas){
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
      w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0
      w.style.phone=p.down>0||p.hands>0?0:p.film>0?1:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
+     // quando piove chi ce l'ha apre l'ombrello, gli altri affrettano il passo
+     w.style.ombrello=!area&&weather.rain>.12&&p.ombrello&&!p.scared&&!p.down?p.ombrello:0
      w.style.mosse=p.mosse??=scegli(((p.look*.618+i*.377)%1),'strada');w.style.seme=(p.look*.37+i*.113)%1
      w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
@@ -756,7 +758,7 @@ export function engine(canvas){
    // una sola auto nuova per fotogramma: niente scatti quando si entra in città
    let made=0
    for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);dissolveAll(m,298,46);m.visible=true;seat(m,t.x,t.z,t.a);m.userData.roll(t.free?t.free.vx*Math.sin(t.a)-t.free.vz*Math.cos(t.a):t.ko?0:t.v*t.throttle,dt);const who=m.userData.seat;who.rotation.x=t.ko?-.5:0;char(m,t.burnt);who.visible=!t.burnt&&Math.hypot(t.x-camera.position.x,t.z-camera.position.z)<60;if(who.visible)who.userData.fill()
-    const dark=cityGlow.value>.35&&!t.ko&&!t.burnt?1:0;m.userData.lamps.set({head:dark*.85,tail:dark,brake:!t.burnt&&!t.ko&&(t.throttle<.92||!!t.free)})}
+    const dark=(cityGlow.value>.35||weather.rain>.2||weather.nebbia>.3||weather.nubi>.9)&&!t.ko&&!t.burnt?1:0;m.userData.lamps.set({head:dark*.85,tail:dark,brake:!t.burnt&&!t.ko&&(t.throttle<.92||!!t.free)})}
   }
 
   // Appena i modelli sono pronti (di solito nel menu) prepara gli shader della città in sottofondo,

@@ -2,6 +2,10 @@
 import * as T from 'three'
 import {dissolve} from './dissolve.js'
 import {seeded,texture} from './geo.js'
+import {alVento} from './meteo.js'
+// il tronco si flette con le raffiche, le fronde sventolano una per una e si piegano sottovento
+const PIEGA='vec2 vp=instanceMatrix[3].xz;float vg=raffica(vp);vec2 vw=(vD*vg*1.05+vec2(sin(vT*1.3+vp.x),cos(vT*1.1+vp.y))*(.02+.07*vF))*',TRONCO=PIEGA+'position.y*position.y/121.;transformed+=inLocale(vec3(vw.x,0.,vw.y),instanceMatrix);'
+const FRONDE=PIEGA+'1.;vec2 vc=position.xz-vec2(1.15,0.);float vr=length(vc),va=atan(vc.y,vc.x);vec2 vs=(instanceMatrix*vec4(vc.x,0.,vc.y,0.)).xz/max(.01,vr);float vl=sin(vT*2.7+va*7.+vp.x*.7)*.6+sin(vT*4.9+va*13.+vr*1.7+vp.y)*.4;vw+=vD*vg*vr*vr*.05+vec2(-vs.y,vs.x)*vl*vr*vr*(.004+.02*vF);transformed+=inLocale(vec3(vw.x,vl*vr*vr*(.006+.03*vF)+vg*vr*(.16*dot(vs,vD)-.05*vr),vw.y),instanceMatrix);'
 let parts=null
 function build(){
  const r=seeded(623),leaf=texture(512,128,(c,w,h)=>{
@@ -36,8 +40,10 @@ function build(){
 }
 /** Palme istanziate: trees = [x,y,z,scala,angolo]. Restituisce la funzione che tiene solo quelle in vista */
 export function palms(group,trees){
- const [tg,tm,cg,cm]=parts||build(),make=(g,m)=>{const o=new T.InstancedMesh(g.clone(),m.clone(),Math.max(1,trees.length));o.frustumCulled=false;o.castShadow=o.receiveShadow=true;group.add(o);return o}
- const A=make(tg,dissolve(tm.clone(),318,42)),B=make(cg,dissolve(cm.clone(),318,42));B.userData.noAO=true
+ const [tg,tm,cg,cm]=parts||build(),make=(g,m)=>{const o=new T.InstancedMesh(g.clone(),m,Math.max(1,trees.length));o.frustumCulled=false;o.castShadow=o.receiveShadow=true;group.add(o);return o}
+ const A=make(tg,dissolve(alVento(tm.clone(),TRONCO),318,42)),B=make(cg,dissolve(alVento(cm.clone(),FRONDE),318,42));B.userData.noAO=true
+ // anche l'ombra si muove
+ A.customDepthMaterial=alVento(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),TRONCO);B.customDepthMaterial=alVento(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:cm.map,alphaTest:.42,side:T.DoubleSide}),FRONDE)
  const o=new T.Object3D(),M=trees.map(([x,y,z,s,a])=>{o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(s);o.updateMatrix();return o.matrix.clone()}),d=new T.Vector3()
  return (cam,all)=>{let n=0;cam.getWorldDirection(d);if(all)d.set(0,0,0)
   for(let i=0;i<trees.length;i++){const x=trees[i][0]-cam.position.x,z=trees[i][2]-cam.position.z;if(x*x+z*z>101000||x*d.x+z*d.z<-12)continue;A.setMatrixAt(n,M[i]);B.setMatrixAt(n++,M[i])}

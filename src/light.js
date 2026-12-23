@@ -7,6 +7,7 @@ import asphaltN from './textures/asphalt_normal.jpg'
 import asphaltR from './textures/asphalt_roughness.jpg'
 import {fallbackTexture} from './pbr.js'
 import {season,flakes,advance} from './season.js'
+import {weather,soffia,forza,verso,aria,cieloVivo} from './meteo.js'
 // Texture PBR locali: ripetizione + anisotropia massima della scheda video (impostata in atmosphere)
 let maxAniso=8;const photos=[]
 const photo=(u,srgb,kind)=>{const t=new T.TextureLoader().load(u,undefined,undefined,()=>{const f=fallbackTexture(kind);t.image=f.image;t.needsUpdate=true});t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=maxAniso;if(srgb)t.colorSpace=T.SRGBColorSpace;photos.push(t);return t}
@@ -16,17 +17,17 @@ export const sun=V(.51,.135,-.85).normalize()
 export const dayClock={t:.735,len:480}
 // finestre illuminate dei palazzi (forti di notte) e riflessi arancioni del tramonto sull'asfalto
 export const cityGlow={value:.55},duskGlow={value:1}
-/** meteo: rain va da 0 (asciutto) a 1 (temporale); left = secondi al prossimo cambio */
-export const weather={rain:0,want:0,left:110}
+/** tempo atmosferico: vedi meteo.js */
+export {weather}
 /** acqua rimasta sull'asfalto: sale con la pioggia e si asciuga in circa un minuto e mezzo */
 export const soaked={value:0}
-const rainy={value:0},GREY=new T.Color(0x59626e),DARK=new T.Color(0x0a0c12)
+const rainy={value:0},FOSCHIA_G=new T.Color(0xccd6e0),FOSCHIA_T=new T.Color(0xc7ad9e),FOSCHIA_N=new T.Color(0x2b303c),GREY=new T.Color(0x59626e),DARK=new T.Color(0x0a0c12)
 const smooth=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)}
 const C=h=>new T.Color(h),SUNSET=C(0xffbf89),NOON=C(0xfff3e2),MOON=C(0x8ea6ff),HEMI_DUSK=C(0xfff1e0),HEMI_DAY=C(0xe8f1ff),HEMI_NIGHT=C(0x6a7cc4),FOG_DUSK=C(0xc8a08a),FOG_DAY=C(0xb8c9dc),FOG_NIGHT=C(0x0b0e1a)
 /** stato del cielo, condiviso con l'acqua che lo riflette */
-export const skyUniforms={time:{value:0},sun:{value:sun},day:{value:0},night:{value:0},rain:rainy}
+export const skyUniforms={time:{value:0},sun:{value:sun},day:{value:0},night:{value:0},rain:rainy,nubi:{value:.45},fili:{value:.2},nuv:{value:new T.Vector2()},foschia:{value:0},lampo:{value:0},arco:{value:0},mosso:{value:1}}
 /** GLSL: colore lineare del cielo nella direzione r; fine=1 aggiunge le stelle */
-export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,rain;
+export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,rain,nubi,fili,foschia,lampo,arco;uniform vec2 nuv;
   float hash(vec2 p){vec3 u=fract(vec3(p.xyx)*.1031);u+=dot(u,u.yzx+33.33);return fract((u.x+u.y)*u.z);}
   float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
   float fbm(vec2 p){return noise(p)*.51+noise(p*2.15)*.27+noise(p*4.3)*.14+noise(p*9.4)*.08;}
@@ -40,8 +41,8 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
     c=mix(c,vec3(.20,.197,.405),smoothstep(.065,.38,h));
     c=mix(c,vec3(.018,.056,.186),smoothstep(.28,.65,h));
     vec2 uv=r.xz/(h+.09)*1.25;
-    float n=fbm(uv+vec2(.008*time,0.))*.72+fbm(uv*vec2(4.,12.)+time*.012)*.28;
-    float layer=smoothstep(.44,.62,n)*smoothstep(.01,.22,h);
+    float n=fbm(uv+nuv)*(.76-.36*fili)+fbm(uv*vec2(4.,12.)+nuv*1.5)*(.24+.36*fili);
+    float layer=smoothstep(.72-.5*nubi,.87-.45*nubi,n)*smoothstep(.01,.22,h);
     vec3 cloud=mix(mix(vec3(1.,.45,.27),vec3(.68,.4,.44),opp),vec3(.135,.115,.27),smoothstep(.28,.81,n*.73+h*.69));
     c=mix(c,cloud,layer*.81);
     c+=vec3(.36,.12,.05)*(1.-opp*.7)*smoothstep(.14,.28,h)*(1.-smoothstep(.30,.48,h))*smoothstep(.47,.54,n);
@@ -49,7 +50,7 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
     c=mix(c,vec3(1.,.74+.68*h,.37+h),1.-smoothstep(.093,.095,d));
     // giorno: cielo azzurro con nuvole bianche; notte: blu scuro, stelle e luna
     vec3 dc=mix(vec3(.72,.83,.95),vec3(.2,.43,.84),smoothstep(0.,.55,h));
-    dc=mix(dc,vec3(.96,.96,.98),layer*.8)+vec3(1.,.92,.75)*exp(-d*7.)*.55;
+    dc=mix(dc,mix(vec3(.96,.96,.98),vec3(.66,.7,.76),smoothstep(.4,1.,nubi)*smoothstep(.42,.72,n)),layer*.8)+vec3(1.,.92,.75)*exp(-d*7.)*.55;
     dc=mix(dc,vec3(1.,.98,.9),1.-smoothstep(.05,.055,d));
     c=mix(c,dc,day);
     vec3 nc=mix(vec3(.07,.08,.16),vec3(.008,.012,.035),smoothstep(0.,.45,h));
@@ -60,13 +61,18 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
     c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.72,.86,1.3),night*.8*(.45+.55*opp));
     c=mix(c,nc,night);
     // temporale: coperta di nuvole grigie in movimento
-    c=mix(c,(vec3(.33,.36,.41)*(1.-night*.86))*(.7+.6*fbm(uv*.7+time*.02))*(1.-.25*day*h),rain*.93);
+    float chiusa=smoothstep(.72,1.,nubi)*.84;
+    c=mix(c,mix(vec3(.6,.63,.68),vec3(.33,.36,.41),smoothstep(0.,.6,rain))*mix(vec3(1.),vec3(1.05,.86,.82),(1.-day)*(1.-rain))*(1.-night*.86)*(.7+.6*fbm(uv*.7+nuv*2.))*(1.-.25*day*h),max(rain*.93,chiusa));
+    c+=vec3(.5,.55,.76)*lampo*(.3+.7*fbm(uv*.9+nuv*2.))*(.5+.5*h);
+    // arcobaleno: a 42 gradi dal punto opposto al sole
+    if(arco>.01){float t=(acos(clamp(-dot(r,sun),-1.,1.))*57.296-40.2)/2.5;c+=max(vec3(smoothstep(.4,.8,t),1.-abs(t-.5)*2.6,1.-smoothstep(.1,.5,t)),0.)*smoothstep(-.12,.12,t)*smoothstep(1.15,.9,t)*arco*.3*smoothstep(0.,.06,h);}
     float ridge=(fbm(r.xz*9.)*.095+.019)*smoothstep(.05,.46,side);
     c=mix(c,mix(mix(vec3(.37,.19,.32)+vec3(.4,.13,.06)*exp(-side*3.),vec3(.33,.4,.47),day),vec3(.025,.028,.05),night),1.-smoothstep(ridge-.002,ridge,h));
+    c=mix(c,mix(mix(vec3(.78,.68,.62),vec3(.8,.84,.88),day),vec3(.165,.185,.235),night)*(1.-rain*.35),max(foschia,rain*.5)*(1.-.6*smoothstep(.08,.8,h)));
     return pow(max(c,vec3(0.)),vec3(2.2));
   }
 `
-export function atmosphere(scene,renderer){
+export function atmosphere(scene,renderer,suolo){
  maxAniso=renderer.capabilities.getMaxAnisotropy();for(const t of photos){t.anisotropy=maxAniso;t.needsUpdate=true}
  const sky=new T.Mesh(new T.SphereGeometry(1600,48,24),new T.ShaderMaterial({
   uniforms:skyUniforms,side:T.BackSide,depthWrite:false,
@@ -101,16 +107,17 @@ export function atmosphere(scene,renderer){
  for(let i=0;i<N;i++){const x=rr()*36,y=rr()*16,z=rr()*36;p.set([x,y,z,x,y,z],i*6)}
  const e=new Float32Array(N*2);for(let i=0;i<N;i++)e[i*2+1]=1
  const geo=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(p,3)).setAttribute('e',new T.BufferAttribute(e,1))
- const drops=new T.LineSegments(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},cam:{value:new T.Vector3()},k:rainy,lum:{value:1}},
-  vertexShader:'attribute float e;uniform float time;uniform vec3 cam;varying float f;void main(){vec3 q=position;q.y-=time*19.;q.x+=time*1.6;vec3 c=cam-vec3(18.,7.,18.);q=c+mod(q-c,vec3(36.,16.,36.));q+=vec3(-.045,.55,0.)*e;f=(1.-e*.8)*smoothstep(18.,6.,distance(q.xz,cam.xz));gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
-  fragmentShader:'uniform float k,lum;varying float f;void main(){gl_FragColor=vec4(vec3(.72,.78,.86)*lum,f*k*.42);}'}))
- drops.frustumCulled=false;scene.add(drops);const snowing=flakes(scene)
+ const drops=new T.LineSegments(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},cam:{value:new T.Vector3()},k:rainy,lum:{value:1},off:{value:aria},vel:{value:new T.Vector2()}},
+  vertexShader:'attribute float e;uniform float time,k;uniform vec3 cam;uniform vec2 off,vel;varying float f;void main(){vec3 q=position;q.y-=time*19.;q.xz+=off;vec3 c=cam-vec3(18.,7.,18.);q=c+mod(q-c,vec3(36.,16.,36.));q+=vec3(-vel.x,19.,-vel.y)*e*(.017+.014*k);f=(1.-e*.8)*smoothstep(18.,6.,distance(q.xz,cam.xz))*step(fract(position.x*7.13+position.z*3.7),k*1.05+.06);gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
+  fragmentShader:'uniform float k,lum;varying float f;void main(){gl_FragColor=vec4(vec3(.72,.78,.86)*lum,f*(.2+.24*k)*smoothstep(0.,.12,k));}'}))
+ drops.frustumCulled=false;scene.add(drops);const snowing=flakes(scene),vivo=cieloVivo(scene,suolo),U=skyUniforms
  return (cam,time,pos,dt,town=true,indoor=false)=>{
-   if(dt&&town){weather.left-=dt;if(weather.left<=0){weather.want=weather.want?0:.6+Math.random()*.4;weather.left=weather.want?70+Math.random()*60:170+Math.random()*160}weather.rain+=Math.sign(weather.want-weather.rain)*Math.min(Math.abs(weather.want-weather.rain),dt/9)}
+   const passa=soffia(dt||0,time,town)
+   U.nubi.value=town?weather.nubi:.35;U.fili.value=weather.fili;U.foschia.value=town?weather.nebbia:0;U.nuv.value.addScaledVector(verso.value,passa*(.004+.022*forza.value));U.mosso.value=.72+.85*(town?weather.vento:.2)
    const wet=rainy.value=town?weather.rain:0;advance(dt||0,wet,town);const cold=season.now===3
-   snowing(cam,time,cold&&!indoor?wet:0,1-Math.max(0,Math.min(1,-sun.y*4))*.6,renderer.domElement.height/560)
+   snowing(cam,time,cold&&!indoor?wet:0,1-Math.max(0,Math.min(1,-sun.y*4))*.6,renderer.domElement.height/560,aria)
    soaked.value=town?Math.max(cold?0:wet,soaked.value-(dt||0)/90):0;drops.visible=!cold&&wet>.02&&!indoor
-   if(drops.visible){const u=drops.material.uniforms;u.time.value=time%1000;u.cam.value.copy(cam.position)}
+   if(drops.visible){const u=drops.material.uniforms;u.vel.value.copy(verso.value).multiplyScalar(.5+11*forza.value);u.time.value=time%1000;u.cam.value.copy(cam.position)}
    sky.position.copy(cam.position);sky.material.uniforms.time.value=time
    // avanza l'ora e muove il sole: sorge dalla parte della città, tramonta sul mare
    dayClock.t=(dayClock.t+(dt||0)/dayClock.len)%1
@@ -128,8 +135,15 @@ export function atmosphere(scene,renderer){
    scene.fog.color.copy(FOG_DUSK.clone().lerp(FOG_DAY,day).lerp(FOG_NIGHT,night))
    scene.environmentIntensity=1-night*.7
    drops.material.uniforms.lum.value=1-night*.55
-   if(wet){key.intensity*=1-wet*.86;fill.intensity*=1-wet*.6;hemi.intensity*=1+wet*(.35-night*.3);hemi.color.lerp(GREY,wet*.4);scene.environmentIntensity*=1-wet*.45;scene.fog.color.lerp(GREY.clone().lerp(DARK,night),wet*.9)}
-   scene.fog.density=.00035+wet*.0042
+   // cielo coperto: ombre morbide e luce grigia; con le nuvole sparse il sole va e viene
+   const neb=town?weather.nebbia:0,grigio=Math.max(wet,(town?smooth(.7,1,weather.nubi):0)*.78,neb*.8),passano=town?smooth(.15,.4,weather.nubi)*(1-smooth(.6,.85,weather.nubi)):0
+   if(passano)key.intensity*=1-.5*passano*smooth(.1,.75,.5*Math.sin(time*.061)+.32*Math.sin(time*.147+2)+.18*Math.sin(time*.29))
+   if(grigio){key.intensity*=1-grigio*.86;fill.intensity*=1-grigio*.6;hemi.intensity*=1+grigio*(.35-night*.3);hemi.color.lerp(GREY,grigio*.4);scene.environmentIntensity*=1-grigio*.4;scene.fog.color.lerp(GREY.clone().lerp(DARK,night),wet*.9)}
+   if(neb)scene.fog.color.lerp(FOSCHIA_T.clone().lerp(FOSCHIA_G,day).lerp(FOSCHIA_N,night),neb*(1-wet*.6))
+   scene.fog.density=.00035+wet*.0036+neb*.0022+neb*neb*.0105
+   vivo(cam,time,dt||0,{piove:cold?0:wet,fuori:town&&!indoor,town,lum:1-night*.7-grigio*.15,px:renderer.domElement.height/560,y:suolo&&town?suolo(cam.position.x,cam.position.z):pos.y})
+   U.lampo.value=weather.lampo;if(weather.lampo){hemi.intensity+=weather.lampo*(1.1+night);hemi.color.lerp(NOON,weather.lampo*.5)}
+   U.arco.value+=((soaked.value>.25&&wet<.4&&!cold&&day>.02&&town?1-wet*2:0)-U.arco.value)*Math.min(1,(dt||0)*.25)
    cityGlow.value=(.55*dusk+.06*day+1.7*night)*(1+wet*.4);duskGlow.value=dusk*(1-wet)
  }
 }

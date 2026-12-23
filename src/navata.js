@@ -5,6 +5,7 @@ import {yard,std,tex,rb,bx,cy,pl,stretch,tiled,pane,polished,specchio,dice,grit}
 import {indoorAll,indoorEnv} from './chiuso.js'
 import {place,local} from './distributori.js'
 import {cityGlow} from './light.js'
+import {alVento,chioma} from './meteo.js'
 import {photo,leafFile} from './landkit.js'
 import {season} from './season.js'
 import {Tree} from './vendor/eztree/tree.js'
@@ -202,12 +203,13 @@ function alberi(to){
  W.forEach((K,k)=>{
   const list=ALBERI.filter(a=>a[3]===k),opt=new TreeOptions();opt.copy(K.o);const t=new Tree(opt);t.generate();const G=[t.branchesMesh.geometry,t.leavesMesh.geometry];G[1].computeBoundingBox();const s=1/G[1].boundingBox.max.y;for(const g of G)g.scale(s,s,s)
   const P=G[1].attributes.position,N=G[1].attributes.normal,v=new T.Vector3();for(let i=0;i<P.count;i++){v.set(P.getX(i),(P.getY(i)-.6)*.7+.12,P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y,v.z)}
-  const foglie=std(K.color,.8,0,{map:foglia,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true});foglie.customProgramCacheKey=()=>'chioma';foglie.onBeforeCompile=q=>{q.uniforms.vento=time;q.vertexShader='uniform float vento;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 o=instanceMatrix*vec4(position,1.);float f=position.y*.012;transformed.x+=sin(vento*1.6+o.x*.5+o.y)*f;transformed.z+=cos(vento*1.3+o.z*.5+o.y)*f;}');q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(!gl_FrontFacing)normal=-normal;')}
-  G.forEach((g,i)=>{const m=new T.InstancedMesh(g,i?foglie:std(0xffffff,.92,0,{map:corteccia(k)}),list.length);list.forEach(([x,z,h],n)=>{d.position.set(x,Y,z);d.rotation.set(0,n*2.4,0);d.scale.setScalar(h);d.updateMatrix();m.setMatrixAt(n,d.matrix)});m.castShadow=true;m.receiveShadow=!i;m.userData.noAO=!!i;m.computeBoundingSphere();to.add(m)})
+  const foglie=std(K.color,.8,0,{map:foglia,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true});foglie.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(!gl_FrontFacing)normal=-normal;')}
+  const legno=std(0xffffff,.92,0,{map:corteccia(k)}),K4=k?[.16,.045,1.7,1]:[.34,.07,3,1];chioma(foglie,K4,true);chioma(legno,K4,false)
+  G.forEach((g,i)=>{const m=new T.InstancedMesh(g,i?foglie:legno,list.length);list.forEach(([x,z,h],n)=>{d.position.set(x,Y,z);d.rotation.set(0,n*2.4,0);d.scale.setScalar(h);d.updateMatrix();m.setMatrixAt(n,d.matrix)});m.castShadow=true;m.receiveShadow=!i;m.userData.noAO=!!i;m.computeBoundingSphere();to.add(m)})
  })
  // graminacee ornamentali nelle fioriere: ciuffi di lame curve, verdi e paglia
  const p=[],c=[],r=dice(13);for(let i=0;i<34;i++){const a=r()*6.28,R=r()*.13,h=.45+r()*.55,b=.16+r()*.3,w=.009+r()*.007,ca=Math.cos(a),sa=Math.sin(a),pt=(t,s)=>[ca*(R+b*t*t)-sa*s*w*(1-t*.8),h*t*(1-.18*t),sa*(R+b*t*t)+ca*s*w*(1-t*.8)],dry=r()<.42;for(let k=0;k<4;k++){const A=pt(k/4,-1),B=pt(k/4,1),C=pt((k+1)/4,1),D=pt((k+1)/4,-1);for(const q of [A,B,C,A,C,D]){p.push(...q);const t=q[1]/h;c.push(...(dry?[.42+.3*t,.33+.24*t,.13+.12*t]:[.1+.2*t,.17+.22*t,.05+.07*t]))}}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));const m=std(0xffffff,.85,0,{vertexColors:true,side:T.DoubleSide});m.customProgramCacheKey=()=>'graminacee';m.onBeforeCompile=q=>{q.uniforms.vento=time;q.vertexShader='uniform float vento;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 o=instanceMatrix*vec4(0.,0.,0.,1.);float f=position.y*position.y;transformed.x+=sin(vento*1.9+o.x*.8+o.z)*f*.12;transformed.z+=cos(vento*1.5+o.z*.9)*f*.08;}')}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));const m=std(0xffffff,.85,0,{vertexColors:true,side:T.DoubleSide});alVento(m,'vec4 o=instanceMatrix*vec4(0.,0.,0.,1.);float f=position.y*position.y,g=raffica(o.xz);vec2 w=vD*(g*.42+sin(vT*2.4+o.x*.8+o.z)*(.04+.22*g))*f;transformed+=inLocale(vec3(w.x,0.,w.y),instanceMatrix);')
  const spots=[],campo=(a,b,z,w,y,n)=>{for(let i=0;i<n;i++)spots.push([a+r()*(b-a),y,z+r()*(w-z),.7+r()*.75])};campo(-23.6,-14.1,22.9,26,Y+.92,44);campo(8.3,19,25.3,32.6,Y+.8,92);campo(-25.3,-23.8,-7.5,21.6,Y+.57,52);for(const x of [-1.9,9.4])campo(x-1.1,x+1.1,40.45,41.15,Y+.6,11)
  const o=new T.InstancedMesh(g,m,spots.length);spots.forEach(([x,y,z,s],i)=>{d.position.set(x,y,z);d.rotation.set(0,i*1.7,0);d.scale.setScalar(s);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=true;o.receiveShadow=true;o.computeBoundingSphere();to.add(o);return time
 }

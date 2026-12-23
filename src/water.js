@@ -10,7 +10,7 @@ export const SEA=-1.55
 // onde lunghe: direzione, lunghezza e ampiezza in metri
 const SWELL=[[-.94,.34,34,.17],[-.80,-.60,21,.1],[-.99,-.12,13,.062],[-.55,.83,8.2,.034]]
 /** altezza dell'onda in un punto (stesse onde dello shader) */
-export const swellAt=(x,z,t)=>{let h=0;for(const [a,b,l,g] of SWELL){const k=6.28319/l,q=Math.hypot(a,b),p=(x*a+z*b)/q*k-t*Math.sqrt(9.81*k);h+=g*(Math.sin(p)+.22*Math.sin(2*p+1.57))}return h}
+export const swellAt=(x,z,t)=>{let h=0;for(const [a,b,l,g] of SWELL){const k=6.28319/l,q=Math.hypot(a,b),p=(x*a+z*b)/q*k-t*Math.sqrt(9.81*k);h+=g*(Math.sin(p)+.22*Math.sin(2*p+1.57))}return h*skyUniforms.mosso.value}
 const N=256
 
 /** increspature piccole, ripetibili senza giunte: pendenza x, pendenza z, altezza */
@@ -26,7 +26,7 @@ function ripples(){
 }
 const f=v=>v.toFixed(4)
 const swell=SWELL.map(([x,z,l,a])=>{const k=6.28319/l,q=Math.hypot(x,z),s=Math.sqrt(9.81*k);return `{float p=dot(q,vec2(${f(x/q)},${f(z/q)}))*${f(k)}-time*${f(s)},g=${f(a)}*(1.-smoothstep(${f(l*7)},${f(l*22)},dist));h+=g*(sin(p)+.22*sin(2.*p+1.57));s+=vec2(${f(x/q)},${f(z/q)})*${f(k)}*g*(cos(p)+.44*cos(2.*p+1.57));}`}).join('\n')
-const WAVES='vec3 waves(vec2 q,float dist){float h=0.;vec2 s=vec2(0.);\n'+swell+'\nreturn vec3(h,s);}\n'
+const WAVES='uniform float mosso;\nvec3 waves(vec2 q,float dist){float h=0.;vec2 s=vec2(0.);\n'+swell+'\nreturn vec3(h,s)*mosso;}\n'
 
 const shared={bumps:{value:null},mirror:{value:null},mirrorOn:{value:0},keyColor:{value:new T.Color()},quay:{value:new T.Vector3(18,-800,700)}}
 function material(lake){
@@ -71,6 +71,8 @@ function material(lake){
    // schiuma: sulle creste più alte e contro il molo
    float t1=texture2D(bumps,q*.09+time*.008).b,t2=texture2D(bumps,q.yx*.27-time*.013).b,lace=smoothstep(.46,.74,t1*.55+t2*.5);
    float crest=smoothstep(.2,.36,up+(t1-.5)*.12)*(1.-smoothstep(40.,260.,dist))*gust;
+   // vento teso: le ochette bianche al largo
+   crest=max(crest,smoothstep(1.12,1.5,mosso)*smoothstep(.1,.34,up+small.x*.9)*smoothstep(.48,.72,noise(q*.21+time*vec2(.35,.2)))*(1.-smoothstep(260.,900.,dist))*1.15);
    float off=(q.y>quay.y&&q.y<quay.z)?q.x-quay.x:99.,wash=(1.-smoothstep(.1,3.4,off+sin(q.y*.35+time*.9)*.5+up*2.))*step(-1.,off);
    float foam=clamp(crest*lace*.75+wash*(.25+.75*lace),0.,.92);
    c=mix(c,vec3(.62,.68,.7)*(lum*.9+.02)+refl*.12,foam);
@@ -78,6 +80,7 @@ function material(lake){
    vec3 hz=skyAt(normalize(vec3(-V.x,.012,-V.z)),0.);
    c=mix(c,hz,smoothstep(500.,1480.,dist)*.85+.15*smoothstep(1300.,1490.,dist));
    c=mix(c,hz,rain*(1.-exp(-dist*.0045)));
+   c=mix(c,hz,1.-exp(-foschia*(dist*.0022+dist*dist*.00011*foschia)));
    gl_FragColor=vec4(clamp(c,0.,40.),1.);`}
    #include <colorspace_fragment>
   }`})

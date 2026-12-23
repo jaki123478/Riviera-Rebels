@@ -43,11 +43,11 @@ export function dress(group){
 /** fiocchi: seguono la telecamera e scendono ondeggiando */
 export function flakes(scene){
  const N=5200,p=new Float32Array(N*3),r=seeded(77);for(let i=0;i<N*3;i++)p[i]=r()*(i%3===1?18:34)
- const m=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(p,3)),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},cam:{value:new T.Vector3()},k:{value:0},lum:{value:1},px:{value:1}},
-  vertexShader:'uniform float time,px,k;uniform vec3 cam;varying float f;void main(){vec3 q=position;float i=fract(position.x*7.13+position.z*3.7);q.y-=time*(1.1+i*.9);q.x+=time*.7+sin(time*1.1+i*40.)*.35;q.z+=cos(time*.9+i*31.)*.35;vec3 b=vec3(34.,18.,34.),c=cam-b*.5;q=c+mod(q-c,b);float d=distance(q,cam);f=smoothstep(17.,9.,d)*smoothstep(.5,1.6,d)*step(i,k);vec4 v=viewMatrix*vec4(q,1.);gl_PointSize=px*(16.+i*20.)/max(1.,-v.z);gl_Position=projectionMatrix*v;}',
+ const m=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(p,3)),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},cam:{value:new T.Vector3()},k:{value:0},lum:{value:1},px:{value:1},off:{value:new T.Vector2()}},
+  vertexShader:'uniform float time,px,k;uniform vec2 off;uniform vec3 cam;varying float f;void main(){vec3 q=position;float i=fract(position.x*7.13+position.z*3.7);q.y-=time*(1.1+i*.9);q.x+=off.x+sin(time*1.1+i*40.)*.35;q.z+=off.y+cos(time*.9+i*31.)*.35;vec3 b=vec3(34.,18.,34.),c=cam-b*.5;q=c+mod(q-c,b);float d=distance(q,cam);f=smoothstep(17.,9.,d)*smoothstep(.5,1.6,d)*step(i,k);vec4 v=viewMatrix*vec4(q,1.);gl_PointSize=px*(16.+i*20.)/max(1.,-v.z);gl_Position=projectionMatrix*v;}',
   fragmentShader:'uniform float lum;varying float f;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||f<=0.)discard;gl_FragColor=vec4(vec3(.93,.96,1.)*lum,(1.-r*r)*f*.85);}'}))
  m.frustumCulled=false;m.userData.noAO=true;m.visible=false;scene.add(m)
- return (cam,time,k,lum,px)=>{m.visible=k>.02;if(!m.visible)return;const u=m.material.uniforms;u.time.value=time%2000;u.cam.value.copy(cam.position);u.k.value=k;u.lum.value=lum;u.px.value=px}
+ return (cam,time,k,lum,px,off)=>{m.visible=k>.02;if(!m.visible)return;const u=m.material.uniforms;if(off)u.off.value.copy(off);u.time.value=time%2000;u.cam.value.copy(cam.position);u.k.value=k;u.lum.value=lum;u.px.value=px}
 }
 /** avanza la stagione: fall = quanto sta nevicando (0..1) */
 export function advance(dt,fall,city){

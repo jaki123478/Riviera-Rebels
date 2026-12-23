@@ -119,6 +119,8 @@ export function ray(x,z,fx,fz,max,thin=true,who='foot'){
  }
  return best
 }
+/** vero nei parchi della città */
+export const prato=(x,z)=>grass(x,z)
 const grass=(x,z)=>parks.has((Math.floor(x/D)*D+D/2)+','+(Math.floor(z/D)*D+D/2))
 /** altezza del suolo: strada 0, marciapiede, parco; il cordolo è una piccola rampa */
 export function ground(x,z){
