@@ -20,6 +20,7 @@ export const GESTI={
  prepara:{cosa:null,pieno:1,via:[[0,[.16,1.08,-.42]],[.25,[.05,1.05,-.5]],[.5,[.22,1.07,-.46]],[.75,[0,1.11,-.5]],[1,[.16,1.08,-.42]]],guarda:1},
  porta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.14,1.14,-.4]],[1,[.14,1.14,-.4]]]},
  posa1:{cosa:null,da:0,a:.62,tiene:'prima',via:[[0,[.14,1.14,-.4]],[.6,'meta'],[1,PETTO]],guarda:1},
+ spinge:{cosa:null,due:1,giu:1,da:0,a:9,fermo:1,via:[[0,[0,1.03,-.47]],[1,[0,1.03,-.47]]]},
  vassoio:{cosa:'vassoio',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  tagliere:{cosa:'tagliere',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  piatto:{cosa:'piatto',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},

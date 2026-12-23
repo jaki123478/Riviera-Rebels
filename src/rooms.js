@@ -12,6 +12,7 @@ import {BANCA,SALA,GIREVOLE} from './banca.js'
 import {KFC,SALAK} from './pollo.js'
 import {GRIGLIA,SALAG,LISTINO} from './griglia.js'
 import {FITNESS,SALAF} from './fitness.js'
+import {MERCATO,SALAM} from './mercato.js'
 import {piede} from './livelli.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
@@ -201,6 +202,8 @@ ROOMS.push({name:'KFC',type:'pollo',sign:'KFC',hue:'#ff5648',road:KFC.road,dir:K
 ROOMS.push({name:'Roadhouse',type:'griglia',sign:'ROADHOUSE',hue:'#ff8a4a',road:GRIGLIA.road,dir:GRIGLIA.dir,...SALAG,hall:1,items:[]})
 // Fitness Center, palestra a due piani (grafica in fitcenter.js e salafit.js)
 ROOMS.push({name:'Fitness Center',type:'fitness',sign:'FITNESS CENTER',hue:'#ffb27a',road:FITNESS.road,dir:FITNESS.dir,...SALAF,hall:1,items:[]})
+// RIVA MARKET, supermercato con parcheggio (grafica in rivamarket.js e salamercato.js)
+ROOMS.push({name:'Supermercato Riva',type:'super',sign:'RIVA MARKET',hue:'#9fdc7a',road:MERCATO.road,dir:MERCATO.dir,...SALAM,hall:1,items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
@@ -256,7 +259,7 @@ export const MENU={
  cage:[['Bibita al banco',30,20],['Tramezzino',55,40]]
 }
 /** quanti pezzi stanno nello zaino */
-export const BAG=8
+export const BAG=12
 /** Compra una cosa del menu: si mangia subito, oppure va nello zaino se stai già bene. Restituisce {ok,text} */
 export function buyFood(data,m,hp){
  if(!m)return {ok:false,text:''}

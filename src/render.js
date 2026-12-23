@@ -53,6 +53,7 @@ import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra,specchi,taglia} from './cantiere.js'
 import {fitnessIn} from './fitcenter.js'
+import {mercatoIn} from './rivamarket.js'
 import {palestra} from './esercizi.js'
 import {tetto,sottoscala} from './livelli.js'
 import {pellicola} from './pellicola.js'
@@ -349,7 +350,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -573,7 +574,7 @@ export function engine(canvas){
   shopLight.intensity=room?room.room?15+34*cityGlow.value:17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=room?.room?24:17
   const big=room?.room?.hall;if(big){shopLight.distance=60;shopLight.intensity=(sim?.inside>=0?44:26)+14*cityGlow.value;shopLight.color.setHex(room.room.luce||0xffe2c0)}
   {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,ground(b.x,b.z)+2.5,b.z)}}
-  if(room)shopLight.position.set((room.x0+room.x1)/2,big?7.4:3.5,room.z+1.2)
+  if(room)shopLight.position.set((room.x0+room.x1)/2,big?room.room.lampada||7.4:3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
   beacon.visible=!!target&&!(sim.goal&&sim.parked&&target.dist<30)
   if(target){beacon.position.set(target.x,ground(target.x,target.z)+3,target.z);beacon.lookAt(cam)}
@@ -643,7 +644,7 @@ export function engine(canvas){
     else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);h.pose(player.rider?-player.rider[0]:fit.x,player.rider?player.rider[2]:fit.z,0,0,0,dt)}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
-  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
   if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
   else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   // il tubo della pompa segue la mano

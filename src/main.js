@@ -37,6 +37,8 @@ import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoule
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
 import {segui} from './livelli.js'
 import {TESSERA} from './fitness.js'
+import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
+import {inGiro} from './giro.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
 import {passoSacro,suonaOrgano,suonaCampane} from './sacra.js'
@@ -364,6 +366,8 @@ function deskPanel(p){
  if(desk==='atm')return contoPanel(stall)
  if(desk==='caveau')return panel(title(cr(data.credits),'Caveau')+'<p class="info">Porta d’acciaio con apertura a tempo: la può aprire solo il cassiere.</p>'+stack(pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Lascia stare','left')))
  const head=t=>title(cr(data.credits)+' · Salute '+Math.ceil(sim.hp)+'%',t),out=pick('resume','Esci','left'),rob=t=>pick('robShop','Rapina '+t,'close')
+ if(desk==='spesa'){const [t,L]=REPARTI[reparto],C=sim.cesto??=[];return panel(head(t)+stack(...L.map((m,i)=>pick('metti'+i,m[0]+' · '+m[1]+' CR · salute +'+m[2],'go')),'<p class="info">Nel cestino '+C.length+'/'+CESTINO+(C.length?' · '+cr(totale(C)):'')+' · nello zaino '+(data.food?.length||0)+'/'+BAG+'. Si paga alle casse prima di uscire.</p>',out))}
+ if(desk==='cassa'){const C=sim.cesto??=[],n=totale(C);return panel(head('Cassa')+(C.length?'<div class="list log mov">'+C.map(m=>'<p><span>'+m[0]+'</span><em>'+cr(m[1])+'</em></p>').join('')+'</div>':'<p class="info">Il cestino è vuoto: prendi qualcosa dagli scaffali.</p>')+stack(C.length?pick('pagaspesa','Paga '+cr(n)+(contoLibero()&&(data.bank||0)>=1?' con la carta':' in contanti'),'go'):'',C.length?pick('svuota','Rimetti tutto a posto','left'):'',fai?'':rob('la cassa (a mano armata · 2★)'),out))}
  if(MENU[desk])return panel(head(p.name)+stack(...MENU[desk].map((m,i)=>pick('eat'+i,m[0]+' · '+m[1]+' CR · salute +'+m[2]+(m[3]?' · 🎒':''),'go')),'<p class="info">Zaino '+(data.food?.length||0)+'/'+BAG+' · se stai bene, le cose con 🎒 le porti via e le mangi dal telefono.</p>',['vending','cart','club','bar'].includes(desk)?'':rob(desk==='cage'?'il casinò (a mano armata · 3★)':'la cassa (a mano armata · 2★)'),out))
  if(desk==='fashion'||desk==='wardrobe'){
   const L=desk==='wardrobe'?OUTFITS.map((o,i)=>i).filter(i=>data.outfits.includes(i)):OUTFITS.map((o,i)=>i),i=L[mod(item,L.length)],[n,,c]=OUTFITS[i],has=data.outfits.includes(i)
@@ -386,6 +390,15 @@ function deskPanel(p){
  if(desk==='blackjack')return panel(head('Blackjack')+(hand?'<p class="info">Banco: '+cards(hand.bank)+' ('+handValue(hand.bank)+')<br>Tu: '+cards(hand.me)+' ('+handValue(hand.me)+')</p>':'')+info+(hand&&!hand.over?stack(pick('hit','Carta','go'),pick('stand','Sto','play')):B+stack(pick('spin','Dai le carte','play'),out)))
  return panel(head(p.name)+stack(out))
 }
+let reparto='frutta',fai=0
+/** la merce non pagata: chi esce dal supermercato col cestino pieno fa suonare l'allarme; le persone che girano nel locale non si attraversano */
+function spesa(){
+ if(!sim||run)return;const p=places[sim.inside],C=sim.cesto
+ if(p&&sim.parked&&!sim.act)for(const q of inGiro[p.type]||[])for(const [x,z,r] of q.cosa==='carrello'?[[q.x,q.z,.5],[q.x+Math.sin(q.a)*.95,q.z-Math.cos(q.a)*.95,.62]]:[[q.x,q.z,.5]]){const dx=sim.x-x,dz=sim.z-z,d=Math.hypot(dx,dz);if(d<r&&d>.01){sim.x+=dx/d*(r-d);sim.z+=dz/d*(r-d)}}
+ if(!C?.length||p?.type==='super')return
+ if(sim.jail||!sim.parked&&sim.hp<=0){C.length=0;return}
+ const n=insacca(C,data.food??=[],BAG);sound.effect('alarm');sim.escalate(1,'FURTO AL SUPERMERCATO',true);sim.tell('ALLARME · SEI USCITO SENZA PAGARE '+n+' PEZZI',3.4);save()
+}
 let bayShift=0,creditsOff=0
 /** mezzi esposti nel garage dell'attico: tutti i tuoi tranne quello che stai usando */
 const bays=()=>{const l=data.owned.filter(i=>i!==data.chosen);return [0,1,2].map(i=>l.length>3?l[(i+bayShift)%l.length]:l[i])}
@@ -395,7 +408,7 @@ function pass(h){dayClock.t=(dayClock.t+h/24)%1}
 function useSpot(q){
  const pay=n=>{let ok=false;const f=()=>{ok=data.credits>=n;if(ok)data.credits-=n};contoLibero()?conCarta(data,f,places[sim.inside]?.name,dayClock.t):f();if(!ok)sim.tell('SERVONO '+cr(n));return ok}
  if(q.act==='pompa'){faiBenzina(q.g);return}
- shop=sim.inside;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
+ reparto=q.reparto||reparto;fai=q.fai||0;shop=sim.inside;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
  const place=places[sim.inside]
  // l'attico si usa solo dopo averlo comprato
  if(place?.type==='loft'&&!data.shops.includes(shop)){desk='deed';show('store');return}
@@ -489,7 +502,7 @@ function end(){
  show('result')
 }
 /** acquisti che si pagano con la carta, se è il metodo scelto e c'è del saldo */
-const SPESE=/^(eat\d|wear|buy\w*|tyres|repair|respray|payfine|protect)$/;let cassa=false
+const SPESE=/^(eat\d|pagaspesa|wear|buy\w*|tyres|repair|respray|payfine|protect)$/;let cassa=false
 /** benzina a piedi, accanto alla pompa */
 function faiBenzina(g){
  const conto=Math.floor(data.bank||0),need=(100-(sim.fuel??100))*1.6,carta=contoLibero()&&conto>=Math.min(need,8),modo=carta?'carta':'contanti'
@@ -573,6 +586,12 @@ function action(id,dir=1){
   const r=buyFood(data,MENU[desk]?.[id[3]],sim.hp);if(!r.text)break
   sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(!r.eat)sound.effect('cash');save();if(r.eat&&sim.parked){const banco=desk;show('drive');consuma(r.eat,true,banco);break}}
   show('store',id);break}
+ case 'metti0':case 'metti1':case 'metti2':case 'metti3':case 'metti4':{
+  const r=metti(sim.cesto??=[],reparto,+id[5],BAG-(data.food?.length||0));if(!r.ok){sim.tell(r.text,2);break}
+  show('drive');esegui(sim,[{tipo:'prende',dur:.9,meta:[.08,1.15,-.72],fai:()=>sound.effect('click')}],()=>sim.tell(r.text,2.4),{libero:true});break}
+ case 'svuota':(sim.cesto??=[]).length=0;sound.effect('click');show('store','resume');break
+ case 'pagaspesa':{const C=sim.cesto??=[],n=totale(C),carta=pagato==='carta';if(!C.length)break;if(data.credits<n){sim.tell('SERVONO '+cr(n),2);break}
+  data.credits-=n;const L=C.slice();show('drive');esegui(sim,[...L.map(()=>({tipo:fai?'tocca':null,dur:fai?.55:.4,inizio:()=>sound.effect('bip')})),{tipo:carta?'carta':'contanti',dur:1.5,meta:[.16,1.12,-.55],fai:()=>sound.effect(carta?'bip':'cash')}],()=>{const k=insacca(C,data.food??=[],BAG);save();sim.tell('SPESA PAGATA · -'+cr(n)+' · '+k+' PEZZI NELLO ZAINO',3)});break}
  case 'cauzione':{const J=sim.jail;if(!J)break;const n=J.cauzione;let ok=false;const f=()=>{ok=data.credits>=n;if(ok)data.credits-=n};if(data.credits>=n)f();else conCarta(data,f,'Cauzione',dayClock.t)
   if(!ok){J.detto='Con quello che hai non basta. Tratta, consegna la roba o aspetta.';show('store','tratta0');break}
   sound.effect('cash');fuoriDiCella('Cauzione pagata · -'+cr(n));break}
@@ -1115,7 +1134,7 @@ function dashboard(){
  const city=!run,dest=city&&sim.next()
  const labels=city?m('Gettoni',sim.collected.size+'<span> / '+stops.length+'</span>')+m('Più vicino',dest?Math.round(dest.dist)+' <span>m</span>':'Fatto'):
   (sim.mode==='time'?'':m('Posizione',sim.pos+'<span> / 6</span>'))+m('Giro',sim.lap+'<span> / '+sim.laps+'</span>')+m('Tempo',clock(sim.time))
- $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
+ $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+(sim.cesto?.length?m('Cestino',sim.cesto.length+' · '+cr(totale(sim.cesto))):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
  const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.parked&&!vicinoAlMezzo()?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>')+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
@@ -1239,7 +1258,7 @@ function step(dt){
    carry-=frame
   }
   if(sim.done){end();return}
-  dashboard()
+  spesa();dashboard()
  }
  const preview=screen==='store'&&salone()
  const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista||screen==='result'||screen==='options'&&origin==='pause'

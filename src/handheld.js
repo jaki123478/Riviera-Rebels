@@ -108,6 +108,12 @@ export function cosa(tipo,vuoto){
  }
  else if(tipo==='boccale')boccale(a,0,-.02,0)
  else if(tipo==='forchetta'){a(M.metallo,new RoundedBoxGeometry(.011,.0022,.13,2,.001),0,0,.03,.12);a(M.metallo,new RoundedBoxGeometry(.021,.002,.03,2,.0009),0,.009,-.045,.05);for(let i=0;i<4;i++)a(M.metallo,new T.BoxGeometry(.0026,.0018,.034),(i-1.5)*.0056,.0105,-.074,-.05);carne(a,0,.014,-.082,.55,0)}
+ else if(tipo==='cestino'){
+  // cestino da spesa: vasca forata grigia, manico nero, qualche confezione dentro
+  const G=M.cestino??=new T.MeshStandardMaterial({color:0x7c8286,roughness:.55}),b=(w,h,d,x,y,z,rx=0,rz=0)=>a(G,new T.BoxGeometry(w,h,d),x,y,z,rx,0,rz);b(.24,.012,.38,0,-.42,0)
+  for(const s of [-1,1]){b(.012,.022,.44,s*.15,-.2,0);b(.3,.022,.012,0,-.2,s*.216);for(let h=0;h<4;h++){b(.008,.022,.4+h*.01,s*(.126+h*.005),-.392+h*.048,0);b(.25+h*.01,.022,.008,0,-.392+h*.048,s*(.196+h*.005))}for(let k=0;k<9;k++)b(.006,.2,.012,s*.138,-.31,(k-4)*.047,0,s*-.1);for(let k=0;k<5;k++)b(.012,.2,.006,(k-2)*.05,-.31,s*.206,s*.09);a(M.gomma,new T.CylinderGeometry(.006,.006,.22,10),0,-.1,s*.105,s*-1.02)}
+  a(M.gomma,new T.CylinderGeometry(.012,.012,.16,14),0,0,0,Math.PI/2);a(M.scatola,new RoundedBoxGeometry(.09,.2,.06,2,.006),.03,-.3,.08,0,.3);a(M.incarto,new RoundedBoxGeometry(.1,.14,.09,2,.01),-.05,-.33,-.05,0,-.2);a(M.verde,new T.CylinderGeometry(.03,.033,.22,18),.06,-.3,-.11)
+ }
  else if(tipo==='tagliere'){
   // tagliere di legno con la bistecca a fette, patatine nel cestino di ferro, salsa e boccale
   const G=g.userData.griglia={fette:[],patatine:[],boccale:[]},C=carni();a(C.legno,new RoundedBoxGeometry(.42,.02,.27,3,.008),0,.01,0);a(C.legno,new RoundedBoxGeometry(.05,.018,.09,3,.008),-.232,.01,0);a(C.solco,new T.TorusGeometry(.098,.003,6,40),-.045,.0195,.01,-Math.PI/2).scale.set(1.25,1,1)

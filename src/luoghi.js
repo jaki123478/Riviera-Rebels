@@ -22,7 +22,7 @@ export const SEGNI={
  locale:['Locale','#ff8af0','M9 4l11-2v13.500a3 3 0 1 1-2-2.800V6L11 7.500v10.500a3 3 0 1 1-2-2.800z'],
  chiesa:['Chiesa','#f4ead0','M10.500 2h3v5H18v3h-4.500v12h-3V10H6V7h4.500z']
 }
-const DI={home:'casa',loft:'garage',bank:'banca',gym:'palestra',fitness:'palestra',market:'mercato',hospital:'ospedale',police:'polizia',gear:'armi',showroom:'auto',prestige:'auto',moto:'moto',fashion:'vestiti',watches:'orologi',jewels:'orologi',casino:'casino',chiesa:'chiesa',tuning:'officina',pizza:'cibo',burger:'cibo',pollo:'cibo',griglia:'cibo',gelato:'cibo',snack:'cibo',cafe:'cibo'}
+const DI={home:'casa',loft:'garage',bank:'banca',gym:'palestra',fitness:'palestra',market:'mercato',super:'mercato',hospital:'ospedale',police:'polizia',gear:'armi',showroom:'auto',prestige:'auto',moto:'moto',fashion:'vestiti',watches:'orologi',jewels:'orologi',casino:'casino',chiesa:'chiesa',tuning:'officina',pizza:'cibo',burger:'cibo',pollo:'cibo',griglia:'cibo',gelato:'cibo',snack:'cibo',cafe:'cibo'}
 const NOMI={'Bar Corallo':'cibo','Garage 73':'officina','Club Aurora':'locale'}
 let elenco=null
 /** tutti i luoghi con un segno: {x,z,t,nome}; la banca ha il suo bancomat dentro, gli altri sportelli stanno per strada */

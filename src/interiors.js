@@ -7,6 +7,7 @@ import {glb} from './draco.js'
 import {resident} from './human.js'
 import {palestra} from './esercizi.js'
 import {paramenti} from './vesti.js'
+import {crea,passo,inGiro} from './giro.js'
 import {places} from './town.js'
 import {DEPTH,HALF,at,heading,clerkSpot} from './rooms.js'
 import {shopCar} from './shopcar.js'
@@ -146,8 +147,10 @@ export function buildRooms(group,clerks,renderer){
   const clerk=resident(R.clerk||'female_adult_01')
   if(R.counter){const {x,z,a}=clerkSpot(p);g.add(clerk.root);clerks.push({clerk,x,z,yaw:a,shop:idx})}
   for(const [d,w,f,kind,sit,veste,mac] of R.people||[]){const h=resident(kind);if(veste==='prete')paramenti(h.root);const [x,z]=at(p,d,w);h.style.sit=sit>0&&sit<=1?1:0;h.style.sedia=1;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit,mac})}
+  // chi gira per il locale: clienti col carrello, pazienti nel corridoio
+  const giri=(R.giri||[]).map((q,n)=>{const h=resident(q.m),s=crea(q.p.map(([d,w,t,f])=>[...at(p,d,w),t,f?heading(p,f):undefined]),q.v,q.da||0,q.cosa);s.h=h;s.gesto=q.gesto;g.add(h.root);return s});if(giri.length)inGiro[p.type]=giri
   indoorAll(g,sala,R.luxe?.62:.9,R.luxe?.16:.4)
-  rooms.push({g,near,p,idx,people,spin,swing:0})
+  rooms.push({g,near,p,idx,people,giri,spin,swing:0})
  }
  /** Accende solo le stanze vicine, anima le persone e restituisce quella da illuminare */
  return (sim,time,dt,eye)=>{
@@ -158,6 +161,7 @@ export function buildRooms(group,clerks,renderer){
    if(!r.g.visible||d>60)continue
    const panic=sim.heist?.shop===r.idx||sim.inside===r.idx&&sim.armed>0&&r.p.type!=='police'
    r.people.forEach((q,i)=>{q.h.root.visible=!eye||Math.hypot(q.x-eye.x,q.z-eye.z)>1.4;q.h.style.hands=panic?1:0;q.h.style.talk=!panic&&(r.p.room.dark||(time+i*3.1)%11<4)?1:0;q.h.style.armed=r.p.type==='police'&&sim.inside===r.idx&&sim.stars>1&&/police/.test(r.p.room.people[i][3])?1:0;q.h.style.aim=q.h.style.armed;if(q.sit===2)q.h.style.gesto=panic?null:{tipo:'prepara',t:(time+i*.9)%1.25,dur:1.25};else if(q.sit>0&&CIBO[r.p.type]){const c=(time*.9+i*6.3+r.idx)%17,[g,b]=CIBO[r.p.type];q.h.style.gesto=panic?null:c<4.8?{tipo:g,t:c,dur:4.8}:c>9&&c<13.4?{tipo:b,t:c-9,dur:4.4}:null;if(q.h.style.gesto)q.h.style.talk=0}if(q.mac!=null&&palestra.npc){if(!panic){q.h.style.talk=0;palestra.npc(q.h,q.mac,time,dt);return}q.h.style.auto=null}q.h.pose(q.x,q.z,q.h.style.aim?Math.atan2(sim.x-q.x,q.z-sim.z):q.a,0,0,dt)})
+   if(r.giri.length){const io=sim.inside===r.idx?[[sim.x,sim.z]]:[];for(const q of r.giri){if(!panic)passo(q,dt,[...io,...r.giri.filter(v=>v!==q).map(v=>[v.x,v.z])]);const S=q.h.style,v=panic?0:q.vel;q.h.root.visible=!eye||Math.hypot(q.x-eye.x,q.z-eye.z)>1;S.hands=panic?1:0;S.gesto=panic?null:q.cosa==='carrello'?{tipo:'spinge',t:1,dur:9}:q.gesto?q.gesto(q,time):q.fermo>.4&&q.verso!=null?{tipo:'prende',t:(q.fermo*1.1)%1.7,dur:1.7,meta:[.1,1.25,-.62]}:null;q.h.pose(q.x,q.z,q.a,v,0,dt)}}
    // i sacchi oscillano quando li colpisci
    if(sim.bagHit>0){r.swing=1;sim.bagHit=0}
    if(r.spin.length&&r.swing>.01){r.swing*=Math.exp(-dt*1.3)

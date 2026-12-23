@@ -9,6 +9,7 @@ import {BANCA} from './banca.js'
 import {KFC} from './pollo.js'
 import {GRIGLIA} from './griglia.js'
 import {FITNESS} from './fitness.js'
+import {MERCATO} from './mercato.js'
 const D=124
 /** le stazioni grandi occupano un isolato intero: road/dir come per i negozi, z = centro dell'isolato */
 export const PLAZAS=[{road:0,dir:-1,z:-310},{road:-2,dir:-1,z:62},{road:-5,dir:1,z:-62}].map(p=>({...p,sx:p.road*D,u:p.road*D+p.dir*D/2}))
@@ -22,7 +23,7 @@ export const place=(p,X,Z)=>[p.u-p.dir*Z,p.z+p.dir*X]
 export const local=(p,x,z)=>[(z-p.z)*p.dir,(p.u-x)*p.dir]
 /** la stazione che occupa l'isolato di centro (u,v) */
 /** tutti gli isolati aperti: distributori e officina */
-export const LOTS=[...PLAZAS,...(PRONTA?[OFFICINA]:[]),MONACO,CASINO,RIVIERA,CHIESA,BANCA,KFC,GRIGLIA,FITNESS]
+export const LOTS=[...PLAZAS,...(PRONTA?[OFFICINA]:[]),MONACO,CASINO,RIVIERA,CHIESA,BANCA,KFC,GRIGLIA,FITNESS,MERCATO]
 export const plazaAt=(u,v)=>LOTS.find(p=>Math.abs(p.u-u)<1&&Math.abs(p.z-v)<1)
 /** vero sul marciapiede davanti agli accessi: lì niente palme, pali o panchine */
 export const gateway=(x,z)=>LOTS.some(p=>{const [X,Z]=local(p,x,z);return Z>43&&Z<52&&(p.gates||GATES).some(([a,b])=>X>a-1&&X<b+1)})
