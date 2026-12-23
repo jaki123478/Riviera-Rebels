@@ -78,5 +78,4 @@ export function mercatoSolids(add){
  add(-15.15,1.5,1.05,1.5,T);add(-5.1,.6,.05,1.85,T);add(8.7,-1,.05,1.86,T);add(12.4,ZA+.42,3.3,.05,T);for(const [x,z] of CESTINI)add(x,z,.3,.25,T);for(const s of [-1,1])add(M.porta+s*1.35,2.6,.07,.36,T)
  for(const x of COLONNE)add(x,6.9,.13,.13);add(RICOVERO.x-1.3,RICOVERO.z,.06,RICOVERO.d/2);add(RICOVERO.x+1.3,RICOVERO.z,.06,RICOVERO.d/2);add(RICOVERO.x,RICOVERO.z+1,.8,2)
  for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);add(...TOTEM,1.2,.25);for(const [x,z] of MERCATO.lamps)add(x,z,.22,.22);for(const x of [-1.5,1,3.5])add(x,8.3,.1,.42)
- for(const [,,x,z] of SOSTE)for(const u of [-1.35,0,1.35])add(x,z+u,.9,.5)
 }

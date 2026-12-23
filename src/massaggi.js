@@ -40,6 +40,6 @@ export const SOSTEM=[['golf',0x5b6670,-20,46.4,90],['giulietta',0x7a1d20,20.5,46
 export function massaggiSolids(add){
  for(const [a,b,w] of [[-30,-9,21],[9,30,21]])add((a+b)/2,PASSO-9,w/2,21);add(0,PASSO-9-9.4,9,11.6);add(0,PASSO-9,30,21,'car')
  for(const [X,Z,w,d] of INGOMBRI)add(X,Z+PASSO,w,d,'foot')
- for(const s of [-1,1])add(s*1.75,12.55+PASSO,.24,.24);for(const x of [-26,26])for(const z of [38.2])add(x,z,.95,.3);for(const [,,x,z] of SOSTEM)add(x,z,2.3,.98);for(const [x,z] of MASSAGGI.lamps)add(x,z,.2,.2)
+ for(const s of [-1,1])add(s*1.75,12.55+PASSO,.24,.24);for(const x of [-26,26])for(const z of [38.2])add(x,z,.95,.3);for(const [x,z] of MASSAGGI.lamps)add(x,z,.2,.2)
  for(const x of [-14,-4,6,16])add(x,-26,.95,.32)
 }

@@ -1,3 +1,4 @@
+import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
 import {STRADA} from './strada.js'
@@ -342,7 +343,7 @@ export function engine(canvas){
  function fleetCars(s){
   for(const c of fleetSeen)if(c!==player)c.root.visible=false
   fleetSeen=[];if(!s?.fleet)return
-  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>(q.ride.famosa?125:190))continue;const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
+  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>(q.ride.famosa?125:190))continue;if(q.posa&&!mossa(q.posa)){if(q.free||Math.hypot(q.x-q.x0,q.z-q.z0)>.02)sposta(q.posa);else continue}const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
  }
  // l'auto lasciata in giro resta dov'è
  let spareRoot=null

@@ -1,4 +1,5 @@
 // RIVA MARKET visto da fuori: vetrata lunga, portale di legno, pensilina con la scritta accesa, pannelli grigi, parcheggio coi carrelli. Misure in mercato.js.
+import {ferma} from './lussi.js'
 import * as T from 'three'
 import {foto} from './superfici.js'
 import {place} from './distributori.js'
@@ -96,7 +97,7 @@ export function mercatoIn(open,dry,renderer){
  const R=RICOVERO,MC=SC.materiali();for(const o of serie('carrello',SC.carrello,[...Array(12)].map((_,k)=>[R.x+(k%2?.6:-.6),R.z+2.3-(k>>1)*.3,PI]),MC))Z.ricovero.add(o)
  // di lontano, dietro ai vetri, una sala dipinta che di sera si accende
  {const t=tex(1024,128,(c,W,Q)=>{const g=c.createLinearGradient(0,0,0,Q);g.addColorStop(0,'#e8e2d4');g.addColorStop(.3,'#b8b0a2');g.addColorStop(1,'#6a645a');c.fillStyle=g;c.fillRect(0,0,W,Q);const r=dice(9);for(let i=0;i<30;i++){c.fillStyle='rgba(255,252,240,.95)';c.fillRect(r()*W,6+r()*18,50+r()*60,3)}for(let i=0;i<240;i++){c.fillStyle=['#c8402c','#e0b040','#4f8a3a','#2a5ca0','#e8e2d0'][i%5];c.fillRect(r()*W,62+r()*46,3+r()*10,5+r()*7)}c.fillStyle='rgba(28,30,32,.75)';for(let i=0;i<26;i++)c.fillRect(r()*W,100,30+r()*30,28)}),m=B.lit(std(0x14100c,.9,0,{emissive:0xffffff,emissiveMap:t}),.1,.85),o=new T.Mesh(pl(34,3.4),m);o.position.set(0,Y+1.75,3.5);Z.buio.add(o)}
- let pronte=false;const auto=()=>{pronte=true;for(const [kind,color,x,z,g] of SOSTE){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root)})}}
+ let pronte=false;const auto=()=>{pronte=true;for(const [i,[kind,color,x,z,g]] of SOSTE.entries()){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root);ferma('mercato',i,c.root)})}}
  // porta scorrevole a due ante
  const ante=[-1,1].map(s=>{const g=new T.Group(),v=new T.Mesh(pl(1.26,2.46),G.glass);v.userData.noAO=true;g.add(v);for(const [a,b,x,y] of [[.06,2.54,-.64,0],[.06,2.54,.64,0],[1.34,.07,0,1.24],[1.34,.14,0,-1.2]]){const o=new T.Mesh(rb(a,b,.05,.01),G.nero);o.position.set(x,y,0);g.add(o)}g.userData.s=s;Z.porte.add(g);return g})
  const [dx,dz]=place(p,F.porta,4);let gap=0,was=-1

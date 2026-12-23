@@ -81,5 +81,4 @@ export function fitnessSolids(add){
  // fuori: aiuole, dissuasori, rastrelliere, cestino, tastiera, lampioni, auto in sosta
  for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);for(const [x,z] of PALETTI)add(x,z,.12,.12);for(let i=0;i<4;i++)add(-12.6+i*1.1,9.7,.06,.42);add(2.4,7,.34,.34);add(-3.1,7.1,.12,.12)
  for(const [x,z] of FITNESS.lamps)add(x,z,.22,.22)
- for(const [,,x,z,g] of SOSTE){const t=g*PI/180,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t));for(const u of [-1.35,0,1.35])add(x+Math.sin(t)*u,z+Math.cos(t)*u,.9*c+.5*s,.9*s+.5*c)}
 }

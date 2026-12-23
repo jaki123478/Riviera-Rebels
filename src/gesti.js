@@ -18,6 +18,8 @@ export const GESTI={
  // al banco e a tavola: due = si porta con tutte e due le mani; tiene = la presa continua nel passo prima o dopo
  // sportellino e tappo del serbatoio: la mano ci resta sopra mentre girano
  apre:{cosa:null,via:[[0,PETTO],[.2,'meta'],[.5,'meta2'],[.86,'meta'],[1,PETTO]],guarda:1},
+ scassina:{cosa:'lamina',da:.1,a:.93,via:[[0,TASCA],[.1,TASCA],[.24,'meta'],[.33,'meta2'],[.42,'meta'],[.51,'meta2'],[.6,'meta'],[.69,'meta2'],[.78,'meta'],[.86,'meta2'],[1,PETTO]],guarda:1},
+ maniglia:{cosa:null,via:[[0,PETTO],[.4,'meta'],[.7,'meta'],[1,[.16,.86,-.22]]],guarda:1},
  tocca:{cosa:null,via:[[0,PETTO],[.45,[.12,1.2,-.5]],[.7,[.05,1.18,-.5]],[1,PETTO]],guarda:1},
  prepara:{cosa:null,pieno:1,via:[[0,[.16,1.08,-.42]],[.25,[.05,1.05,-.5]],[.5,[.22,1.07,-.46]],[.75,[0,1.11,-.5]],[1,[.16,1.08,-.42]]],guarda:1},
  porta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.14,1.14,-.4]],[1,[.14,1.14,-.4]]]},

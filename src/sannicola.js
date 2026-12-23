@@ -1,4 +1,5 @@
 // Ospedale San Nicola visto da fuori: quattro piani di pannelli chiari e finestre a nastro, pensilina, ala sopra al portico delle ambulanze, eliporto, parcheggio. Misure in ospedale.js.
+import {ferma} from './lussi.js'
 import * as T from 'three'
 import {foto} from './superfici.js'
 import {place} from './distributori.js'
@@ -100,7 +101,7 @@ export function ospedaleIn(open,dry,renderer){
  for(const o of S.pavimenti){o.receiveShadow=true;Z[IN].add(o);specchio.floors.push(o)}
  const vive=new T.Group();vive.name='ospedale-pazienti';dry.add(vive);indoorAll(Z[IN],indoorEnv(renderer),.85,.3);Z[E].add(graminacee(CIUFFI,.15))
  {const t=tex(1024,128,(c,W,Q)=>{const g=c.createLinearGradient(0,0,0,Q);g.addColorStop(0,'#eef2ee');g.addColorStop(.35,'#b9c6b6');g.addColorStop(1,'#7d847e');c.fillStyle=g;c.fillRect(0,0,W,Q);const r=dice(9);c.fillStyle='rgba(255,255,255,.95)';for(let i=0;i<18;i++)c.fillRect(r()*W,5+r()*14,34+r()*20,4);for(let i=0;i<30;i++){c.fillStyle=['#5f86a4','#8fb3b0','#c9a580','#f0f0ea'][i%4];c.fillRect(r()*W,82+r()*18,14+r()*36,26)}}),m=B.lit(std(0x14181a,.9,0,{emissive:0xffffff,emissiveMap:t}),.12,.85),o=new T.Mesh(pl(28,3),m);o.position.set(-3,Y+1.7,5.5);Z.buio.add(o)}
- let pronte=false,ferme=null;const auto=()=>{pronte=true;for(const [kind,color,x,z,g] of SOSTE){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root)})}ferme=AMBULANZE.map(q=>[brandCar('sprinter',0xf2f3f0),q])}
+ let pronte=false,ferme=null;const auto=()=>{pronte=true;for(const [i,[kind,color,x,z,g]] of SOSTE.entries()){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root);ferma('ospedale',i,c.root)})}ferme=AMBULANZE.map(q=>[brandCar('sprinter',0xf2f3f0),q])}
  const ante=[-1,1].map(s=>{const g=new T.Group(),v=new T.Mesh(pl(1.26,2.46),G.glass);v.userData.noAO=true;g.add(v);for(const [a,b,x,y] of [[.06,2.54,-.64,0],[.06,2.54,.64,0],[1.34,.07,0,1.24],[1.34,.14,0,-1.2]]){const o=new T.Mesh(rb(a,b,.05,.01),G.nero);o.position.set(x,y,0);g.add(o)}g.userData.s=s;Z.porte.add(g);return g})
  const [dx,dz]=place(p,F.porta,F.vetro);let gap=0,was=-1
  return (sim,time,dt=0,eye)=>{

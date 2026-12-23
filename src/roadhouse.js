@@ -1,4 +1,5 @@
 // Roadhouse visto da fuori: torre di doghe con la R accesa, pilastri di pietra, pannelli rossi, veranda con lucine, parcheggio e aiuole. Misure in griglia.js.
+import {ferma} from './lussi.js'
 import * as T from 'three'
 import {foto,sopra} from './superfici.js'
 import {place} from './distributori.js'
@@ -109,7 +110,7 @@ export function grigliaIn(open,dry,renderer){
  for(const o of S.pavimenti){o.receiveShadow=true;Z[IN].add(o);specchio.floors.push(o)}for(const o of S.vivi)Z[IN].add(o)
  indoorAll(Z[IN],indoorEnv(renderer),.62,.16)
  {const m=std(0x17110d,.9),b=new T.Mesh(bx(31,3.4,.05),m),c=new T.Mesh(bx(.05,3.4,17),m);b.position.set(-.4,Y+1.7,3.3);c.position.set(-15.9,Y+1.7,-4.8);Z.buio.add(b,c)}
- let pronte=false;const auto=()=>{pronte=true;for(const [kind,color,x,z,g] of SOSTE){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*Math.PI/180;Z.auto.add(c.root)})}}
+ let pronte=false;const auto=()=>{pronte=true;for(const [i,[kind,color,x,z,g]] of SOSTE.entries()){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*Math.PI/180;Z.auto.add(c.root);ferma('griglia',i,c.root)})}}
  // porta a due battenti
  const ante=[-1,1].map(s=>{const g=new T.Group(),q=new T.Group(),v=new T.Mesh(pl(.86,2.5),M.glass);v.userData.noAO=true;q.add(v);for(const [a,b,x,y] of [[.09,2.62,-.43,0],[.09,2.62,.43,0],[.94,.1,0,1.26],[.94,.2,0,-1.22]]){const o=new T.Mesh(rb(a,b,.05,.01),M.nero);o.position.set(x,y,0);q.add(o)}for(const z of [-.07,.07]){const o=new T.Mesh(new T.TorusGeometry(.2,.018,8,20,Math.PI),M.acciaio);o.position.set(-s*.36,-.05,z);o.rotation.z=s*H;q.add(o)}q.position.x=-s*.48;g.add(q);g.position.set(R.porta+s*.96,Y+1.32,R.vetro);Z.porte.add(g);return [g,s]})
  const [dx,dz]=place(p,R.porta,R.vetro);let gap=0,was=-1

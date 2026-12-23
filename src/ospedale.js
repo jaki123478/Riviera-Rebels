@@ -64,5 +64,4 @@ export function ospedaleSolids(add){
  add(10.45,4.25,.45,.95,T);add(-2.5,3.75,.24,.24,T);add(-13.2,-12.3,.82,.4,T);add(-11.3,-10.4,.36,1.1,T);add(-15.6,-13.85,.5,.27,T);add(-16.7,-9.6,.27,.35,T)
  for(const [z] of BOX){add(6.3,z-1.95,.4,.3,T);add(10.3,z+1.35,.3,.3,T);add(10.4,z-1.2,.25,.25,T)}for(const [x,z] of [[3.72,-1.6],[3.72,-11.3]])add(x,z,.4,.4,T)
  for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);add(...TOTEM,.3,1.3);for(const [x,z] of OSPEDALE.lamps)add(x,z,.22,.22)
- for(const [,,x,z] of SOSTE)for(const u of [-1.35,0,1.35])add(x,z+u,.9,.5)
 }

@@ -31,7 +31,7 @@ export function croisetteSolids(add){
  due(15.1,40,-40.4,14.1);due(28,40,14,16.6);b(-15.1,15.1,-23.8,-10.1);b(-15.1,15.1,-41,-40);due(1.9,15.1,13.45,14.15);HC.ostacoli(add);SC.ostacoli(add)
  // davanti: pensilina, fontane, aiuole, vasi, balaustra con i varchi
  for(const s of [-1,1]){add(s*5.18,18.66,.2,.2);add(s*4.11,17.48,.42,.42);add(s*2.3,15.2,.24,.24,F);tondo(add,s*19,30,2.8);b(s*12.5-6.9,s*12.5+6.9,36.2,39.5);b(s*36.8-2.3,s*36.8+2.3,22.3,31.1);b(s*9.3-2.95,s*9.3+2.95,29.4,31.7);for(const z of [34.3,40.8])add(s*22,z,.85,.85)}
- due(34,44,43.1,43.9);due(4,26,43.1,43.9);for(const [x,z] of CROISETTE.lamps)add(x,z,.25,.25);for(const [,,x,z,a] of SOSTEC){const r=a*Math.PI/180,w=Math.abs(Math.sin(r))*2.4+Math.abs(Math.cos(r))*1,h=Math.abs(Math.cos(r))*2.4+Math.abs(Math.sin(r))*1;add(x,z,w*.94,h*.94)}
+ due(34,44,43.1,43.9);due(4,26,43.1,43.9);for(const [x,z] of CROISETTE.lamps)add(x,z,.25,.25);
 }
 
 // ---- Grand Hotel Principe di Piemonte ----
@@ -69,5 +69,4 @@ export function principeSolids(add){
  b(-40,-39.2,14,30);b(-39.6,-14,29.2,30);b(-39.6,-14,14,14.8);for(const [x,z] of TAVOLIP)add(x,z,.78,.78);for(let i=0;i<5;i++)add(-37+i*5.08,21.97,.3,.3)
  for(const [x,z,w,d] of [[10.2,25.8,10.6,3.6],[35.6,25.8,10.8,3.6],[-8.4,26.6,7.2,3.1],[12.4,38.2,14.6,3.4],[-12.4,38.2,14.6,3.4],[41.55,21.5,.79,15.6]])add(x,z,w/2,d/2)
  for(const [a,c] of [[-43.8,-30],[-22,-3],[3,22],[30,43.8]])b(a,c,43.2,43.8);for(const [x,z] of PRINCIPE.lamps)add(x,z,.25,.25);for(const s of [-1,1]){add(s*36,35.6,.85,.35);add(s*3.38,16.03,.42,.42)}
- for(const [,,x,z,a] of SOSTEP)add(x,z,a===90?2.35:2.2,a===90?1:1.45)
 }

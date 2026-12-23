@@ -1,4 +1,5 @@
 // Residenza Miramare vista da fuori: base di travertino con la sala comune in vetrina, due piani con i balconi, attico arretrato con terrazza, giardino e posti auto. Misure in casa.js, interni in salacasa.js.
+import {ferma} from './lussi.js'
 import * as T from 'three'
 import {foto} from './superfici.js'
 import {place} from './distributori.js'
@@ -84,7 +85,7 @@ export function residenzaIn(open,dry,renderer){
  Z[E].add(graminacee(CIUFFI.slice(0,4),.15),graminacee(CIUFFI.slice(4),.78,7),graminacee([[-4.7,5.44,4.2,.2,9],[4.5,5.44,3.8,.2,8]],PIANI[3]+.8,5))
  for(const n of [1,2])Z[E].add(graminacee([-12.5,-2.6,7.3].map(x=>[x,7.3,1.3,.16,3]),PIANI[n]+.7,n+8))
  {const m=B.lit(std(0x14181a,.9,0,{emissive:0xffffff,emissiveMap:lontana()}),.16,.95);for(const [w,h,y,z] of [[16.6,3.2,1.9,5.5],[29,2.8,PIANI[3]+1.5,VETRI-.25]]){const o=new T.Mesh(pl(w,h),m);o.position.set(0,Y+y,z);Z.buio.add(o)}}
- let pronte=false;const auto=()=>{pronte=true;for(const [kind,color,x,z,g] of SOSTE){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root)})}}
+ let pronte=false;const auto=()=>{pronte=true;for(const [i,[kind,color,x,z,g]] of SOSTE.entries()){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root);ferma('casa',i,c.root)})}}
  const ante=[-1,1].map(s=>{const g=new T.Group(),v=new T.Mesh(pl(1.28,ALTA-.06),G.glass);v.userData.noAO=true;g.add(v);for(const [a,b,x,y] of [[.05,ALTA,-.65,0],[.05,ALTA,.65,0],[1.34,.06,0,ALTA/2-.03],[1.34,.1,0,-ALTA/2+.05]]){const o=new T.Mesh(rb(a,b,.05,.01),G.nero);o.position.set(x,y,0);g.add(o)}const m=new T.Mesh(cy(.016,.016,.9,14),G.ottone);m.position.set(-s*.55,0,.05);g.add(m);g.userData.s=s;Z.porte.add(g);return g})
  const [dx,dz]=place(p,0,FR);let gap=0,was=-1
  return (sim,time,dt=0,eye)=>{

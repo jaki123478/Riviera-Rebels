@@ -1,4 +1,5 @@
 // Fitness Center visto da fuori: telaio d'acciaio nero, vetrate a due piani, doghe di legno, cemento a vista, pensilina con la scritta, prato con le sbarre, parcheggio. Misure in fitness.js.
+import {ferma} from './lussi.js'
 import * as T from 'three'
 import {foto} from './superfici.js'
 import {place} from './distributori.js'
@@ -101,7 +102,7 @@ export function fitnessIn(open,dry,renderer){
  for(const s of S.specchi){for(const o of s.mesh)Z[IN].add(o);specchi.push(s)}
  // di lontano, dietro ai vetri, una sala dipinta che di sera si accende
  {const t=tex(512,256,(c,W,Q)=>{const g=c.createLinearGradient(0,0,0,Q);g.addColorStop(0,'#6a5a48');g.addColorStop(.5,'#9a7a56');g.addColorStop(1,'#3a3028');c.fillStyle=g;c.fillRect(0,0,W,Q);const r=dice(9);for(let i=0;i<26;i++){c.fillStyle='rgba(255,248,232,.9)';c.fillRect(r()*W,10+r()*60,30+r()*26,3)}c.fillStyle='rgba(20,18,18,.8)';for(let i=0;i<60;i++){const h=20+r()*36;c.fillRect(r()*W,Q-h,4+r()*14,h)}}),m=B.lit(std(0x14100c,.9,0,{emissive:0xffffff,emissiveMap:t}),.06,.75);for(const [w,h,x,y,z,a] of [[30.4,3.7,0,1.95,5.5,0],[30.4,2.8,0,5.9,5.5,0],[5.6,7.2,15.3,3.7,3.1,H]]){const o=new T.Mesh(pl(w,h),m);o.position.set(x,Y+y,z);o.rotation.y=a;Z.buio.add(o)}}
- let pronte=false;const auto=()=>{pronte=true;for(const [kind,color,x,z,g] of SOSTE){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root)})}}
+ let pronte=false;const auto=()=>{pronte=true;for(const [i,[kind,color,x,z,g]] of SOSTE.entries()){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,.275,z);c.root.rotation.y=g*PI/180;Z.auto.add(c.root);ferma('fitness',i,c.root)})}}
  const ante=[-1,1].map(s=>{const g=new T.Group(),q=new T.Group(),v=new T.Mesh(pl(.86,2.5),M.glass);v.userData.noAO=true;q.add(v);for(const [a,b,x,y] of [[.08,2.6,-.43,0],[.08,2.6,.43,0],[.94,.08,0,1.26],[.94,.22,0,-1.19]]){const o=new T.Mesh(rb(a,b,.05,.01),M.nero);o.position.set(x,y,0);q.add(o)}for(const z of [-.075,.075]){const o=new T.Mesh(new T.CapsuleGeometry(.016,.34,4,12),M.acciaio);o.position.set(-s*.34,-.12,z);q.add(o)}q.position.x=-s*.475;g.add(q);g.position.set(F.porta+s*.95,Y+1.31,5.94);Z.porte.add(g);return [g,s]})
  const [dx,dz]=place(p,F.porta,5.94);let gap=0,was=-1
  return (sim,time,dt=0,eye)=>{

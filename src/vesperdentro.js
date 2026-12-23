@@ -1,5 +1,6 @@
 // Maison Vesper dentro: hall a doppia altezza con lampadario a spirale, scala sospesa, bar, camino; spa con sauna e idromassaggio; terrazza con la piscina a sfioro; attico.
 // Misure in vesper.js, arredi in arredovesper.js e arredolido.js, edificio in vesperesterno.js.
+import {SOSTEV} from './lussi.js'
 import * as T from 'three'
 import {foto} from './superfici.js'
 import {luogo,piano,minuti,steso} from './luogo.js'
@@ -157,4 +158,4 @@ function sale(){return saleT??=tex(256,1024,c=>{const r=dice(19);c.fillStyle='#7
 function cannettato(){const t=tex(64,4,(c,W,Q)=>{for(let x=0;x<W;x++){const n=Math.sin(x/W*2*PI*4);c.fillStyle='rgb('+Math.round(128+n*110)+',128,255)';c.fillRect(x,0,1,Q)}},1);t.repeat.set(16,1);t.colorSpace=T.NoColorSpace;return t}
 function astratto(n){return tex(768,1024,(c,W,Q)=>{const r=dice(60+n);c.fillStyle='#e9dfcd';c.fillRect(0,0,W,Q);for(let k=0;k<70;k++){c.fillStyle=['rgba(24,30,38,.5)','rgba(176,132,70,.42)','rgba(236,228,212,.6)','rgba(96,84,70,.35)','rgba(58,78,92,.4)'][Math.floor(r()*5)];c.beginPath();let x=r()*W,y=r()*Q;c.moveTo(x,y);for(let j=0;j<4;j++)c.bezierCurveTo(x+=r()*300-150,y+=r()*300-150,x+=r()*260-130,y+=r()*300-150,x+=r()*200-100,y+=r()*200-100);c.fill()}for(let k=0;k<400;k++){c.fillStyle='rgba(255,250,240,'+r()*.12+')';c.fillRect(r()*W,r()*Q,r()*90,1+r()*3)}})}
 const scritta=s=>tex(1200,100,(c,W,Q)=>{c.clearRect(0,0,W,Q);riga(c,s,W/2,Q/2,58,'#2a180c',1120,'center',700)})
-export const vesperIn=luogo(VESPER,build,{dentro:190,fuori:1200,cielo:.3,auto:[['revuelto',0xf0b400,-24.6,21,-150],['aventador',0x2f9a2a,-19.6,14.6,-150],['gt3rs',0x9ea2a6,-2.4,16.6,160],['urus',0x17181a,2.6,24.4,-120]],buio:[[-8,3.4,Z1-.5,44,6.6],[X1-.5,3.4,-5,18,6.6,H]]})
+export const vesperIn=luogo(VESPER,build,{dentro:190,fuori:1200,cielo:.3,auto:SOSTEV,buio:[[-8,3.4,Z1-.5,44,6.6],[X1-.5,3.4,-5,18,6.6,H]]})

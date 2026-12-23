@@ -3,6 +3,7 @@
 import {models} from './town.js'
 import {startFleet,fromLook} from './rides.js'
 import {STRADA} from './strada.js'
+import {lusso} from './lussi.js'
 const D=124,PI=Math.PI
 /** nome vero, mezza larghezza, mezza lunghezza (m), massa (kg) */
 const SCHEDE={
@@ -44,7 +45,7 @@ const POSTI=[
  ['ghost',0x1a1f2b,-2*D-10.9,-216,PI],['granturismo',0x16305e,-6*D-10.9,-92,PI],['c8',0xf2c100,-D-10.9,92,PI],['m4cs',0x2f8f4e,-5*D-10.9,330,PI],['rs6',0x7d8288,-6*D-10.9,330,PI]
 ]
 /** tutto quello che è fermo in città quando si comincia: moto, barche e auto famose */
-export const parcheggio=()=>[...startFleet(),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100}))]
+export const parcheggio=()=>[...startFleet(),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100})),...lusso(famosa)]
 /** antifurto: suona per qualche secondo dopo che hai portato via un'auto famosa */
 export function antifurto(s,dt){
  if(!(s.antifurto>0))return

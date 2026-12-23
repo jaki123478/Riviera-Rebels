@@ -1,4 +1,5 @@
 // Un luogo della città (palazzo, albergo, piazza): monta zone, porte, pezzi che si muovono, pavimenti e luci. Ogni edificio scrive solo la sua costruzione.
+import {ferma} from './lussi.js'
 import * as T from 'three'
 import {place} from './distributori.js'
 import {cityGlow} from './light.js'
@@ -46,7 +47,7 @@ export function luogo(p,costruisci,o={}){
     for(const f of [-1,1]){P(q.oro||acc,rb(.028,Math.min(1,q.h*.36),.028,.012),-s*(w/2-.13),1.08,f*.075);for(const y of [.72,1.44])P(q.oro||acc,bx(.02,.02,.06),-s*(w/2-.13),y,f*.045)}
     for(const [,u] of anta.close(1)){u.receiveShadow=false;if(u.material.transparent)u.userData.noAO=true;g.add(u)}g.position.x=s*q.w/2;g0.add(g);ante.push([g,s,q])}
    const [cx,cz]=place(p,q.x,q.z);q.cx=cx;q.cz=cz;q.gap=0}
-  let pronte=!o.auto;const vetture=()=>{pronte=true;for(const [kind,color,x,z,g,y=.275] of o.auto){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,y,z);c.root.rotation.y=g*Math.PI/180;Z.auto.add(c.root)})}}
+  let pronte=!o.auto;const vetture=()=>{pronte=true;for(const [i,[kind,color,x,z,g,y=.275]] of o.auto.entries()){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,y,z);c.root.rotation.y=g*Math.PI/180;Z.auto.add(c.root);ferma(p.kind,i,c.root)})}}
   let was=-1
   return (sim,time,dt=0,eye)=>{
    const cam=eye?.position,n=Math.min(1,Math.max(0,cityGlow.value/1.2)),x=cam?.x??sim?.x??1e4,z=cam?.z??sim?.z??0,d=Math.hypot(p.u-x,p.z-z)

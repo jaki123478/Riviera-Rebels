@@ -1,4 +1,5 @@
 // Moto e barche: dati, dove si trovano, come ci si sale e come va una barca. Solo logica, niente grafica (vedi rideshop.js).
+import {sposta} from './lussi.js'
 import {clamp,mix} from './race.js'
 import {ray} from './solid.js'
 /** pontile in legno sul lungomare: da qui si sale sulle barche */
@@ -62,7 +63,7 @@ export function leaveBehind(s){
  s.tyres=100;s.bent=0;s.ownSpec??=s.spec
 }
 export function board(s,q){
- leaveBehind(s);s.fleet=s.fleet.filter(o=>o!==q)
+ if(q.posa)sposta(q.posa);leaveBehind(s);s.fleet=s.fleet.filter(o=>o!==q)
  s.ride=q.ride;s.spec=q.ride.spec;s.carHp=q.hp??100;s.fuel=q.fuel??55+Math.abs(Math.round(q.x*7+q.z*3))%45;s.burn=0;s.doorAnim=null
  Object.assign(s,{x:q.x,z:q.z,a:q.a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
  s.tell((q.ride.name||RIDES[q.ride.kind]?.name||'Al volante').toUpperCase(),q.ride.famosa?2.6:1.6)

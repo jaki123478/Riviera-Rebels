@@ -61,7 +61,6 @@ export function casaSolids(add){
  m(12.4,13.5,3.2,5.2,3);m(7.6,9.6,4.55,5.65,3);add(10.9,4,.55,.4,T,3);m(-7,-2.4,5.2,5.7,3);m(2.4,6.6,5.2,5.7,3);for(const x of [-9,-11.6])add(x,3.9,.4,1,T,3)
  // fuori
  for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);for(const [x,z,w,d] of SIEPI)add(x,z,w/2,d/2);for(const [x,z] of CASA.lamps)add(x,z,.2,.2);for(const [x,z] of CASA.palms)add(x,z,.3,.3);for(const s of [-1,1])add(s*2.7,8.6,.16,.16);add(-7.4,43.6,2.2,.3)
- for(const [,,x,z] of SOSTE)for(const u of [-1.35,0,1.35])add(x,z+u,.9,.5)
 }
 // ---- piani, scale e gradini in metri di città ----
 {const cx=Z=>CASA.u+Z,cz=X=>CASA.z-X,Q=y=>y+.28,P=(X0,X1,Z0,Z1,y,sp=.45)=>[cx(Z0),cx(Z1),cz(X1),cz(X0),Q(y),sp],R=(X0,X1,Z0,Z1,ya,yb,asse)=>[cx(Z0),cx(Z1),cz(X1),cz(X0),Q(ya),Q(yb),asse],piani=[],rampe=[],S=SC,W=LX-.1

@@ -200,6 +200,10 @@ export function audio(prefs){
    note(fx,'sine',88,.42,t,.17,46,.002);hiss(fx,.3,t,.07,680);hiss(fx,.12,t+.018,.03,2900)
   }else if(type==='step'){
    note(fx,'sine',120,.1,t,.07,60,.002);hiss(fx,.09,t,.06,900)
+  }else if(type==='lamina'||type==='serratura'){
+   // metallo sottile che gratta; alla fine il pistone della serratura che scatta
+   if(type==='lamina')for(const [d,f] of [[0,2100],[.09,2600]]){note(fx,'triangle',f,.05,t+d,.03,f*.6,.002);hiss(fx,.05,t+d,.04,4200)}
+   else{note(fx,'square',320,.05,t,.09,90,.002);hiss(fx,.05,t,.16,1700);hiss(fx,.05,t+.07,.1,900)}
   }else if(type==='avvita'){
    for(let k=0;k<3;k++)for(let i=0;i<9;i++){const q=t+k*.42+i*.032;note(fx,'sawtooth',96+i*7,.07,q,.028,70,.002);hiss(fx,.09,q,.022,3400)}
   }else if(type.startsWith('horn')){

@@ -62,5 +62,4 @@ export function grigliaSolids(add){
  // fuori: aiuole, insegna, cestino, vaso, armadio elettrico, cassonetto, lampioni, auto in sosta
  for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);add(-18.6,-11.8,1.3,8);add(-14.4,6.9,.32,.32);add(-3.6,9.6,.4,.4);add(20.6,4.6,.75,.45);add(33.4,-2,1,1.7);add(37.6,-14,.12,14);add(35.5,-.0,2.2,.1)
  for(const [x,z] of GRIGLIA.lamps)add(x,z,.22,.22)
- for(const [,,x,z,g] of SOSTE){const t=g*Math.PI/180,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t));for(const u of [-1.35,0,1.35])add(x+Math.sin(t)*u,z+Math.cos(t)*u,.9*c+.5*s,.9*s+.5*c)}
 }

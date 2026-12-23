@@ -1,3 +1,4 @@
+import {scassina} from './scasso.js'
 import {stops} from './free.js'
 import {open,VIEW,VILLAGE,LAKE} from './hills.js'
 import {suScalo} from './aeroporto.js'
@@ -196,6 +197,8 @@ export function interact(s){
    return
   }
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
+  // un'auto di lusso chiusa: prima si forza la serratura
+  if(q&&own>1.6&&q.ride.famosa&&!q.ride.preso){if(s.act)return;const l=latoLibero(q);scassina(s,q,l,()=>{if(!s.parked||!s.fleet.includes(q))return;const d={t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:l};board(s,q);s.doorAnim=d});return}
   if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):q.ride.type?null:{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(q)};board(s,q);s.doorAnim=d;return}
   if(t&&own>3.4){steal(s,t);return}
   if(own>5.2){s.tell('AVVICINATI A UN VEICOLO FERMO');return}
