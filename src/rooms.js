@@ -269,16 +269,15 @@ export const MENU={...MENU_NUOVI,
 }
 /** quanti pezzi stanno nello zaino */
 export const BAG=12
-/** Compra una cosa del menu: si mangia subito, oppure va nello zaino se stai già bene. Restituisce {ok,text} */
+/** Compra una cosa del menu: si mangia subito; se stai già bene va nello zaino, o si consuma lo stesso quando non si può portare via. Restituisce {ok,text} */
 export function buyFood(data,m,hp){
  if(!m)return {ok:false,text:''}
- const [name,price,heal,carry]=m,bag=data.food??=[],full=hp>=100
- if(full&&!carry)return {ok:false,text:'STAI GIÀ BENE'}
+ const [name,price,heal,carry]=m,bag=data.food??=[],full=hp>=100&&!!carry
  if(full&&bag.length>=BAG)return {ok:false,text:'ZAINO PIENO'}
  if(data.credits<price)return {ok:false,text:'FONDI INSUFFICIENTI'}
  data.credits-=price
  if(full){bag.push([name,heal]);return {ok:true,hp,text:name.toUpperCase()+' · -'+price+' CR · NELLO ZAINO '+bag.length+'/'+BAG}}
- return {ok:true,hp:Math.min(100,hp+heal),eat:name,text:name.toUpperCase()+' · -'+price+' CR · SALUTE +'+heal}
+ return {ok:true,hp:Math.min(100,hp+heal),eat:name,text:name.toUpperCase()+' · -'+price+' CR'+(hp<100?' · SALUTE +'+heal:'')}
 }
 /** Mangia la cosa numero i dello zaino */
 export function eatFood(data,i,hp){

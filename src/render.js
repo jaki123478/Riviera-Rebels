@@ -71,6 +71,7 @@ import {scaloIn} from './piazzale.js'
 import {vesti} from './vestito.js'
 import {montaggio} from './elabora.js'
 import {palestra} from './esercizi.js'
+import {posaBallo} from './ballo.js'
 import {tetto,sottoscala,piede,scala} from './livelli.js'
 import {pellicola} from './pellicola.js'
 import {scegli} from './movimenti.js'
@@ -674,7 +675,7 @@ export function engine(canvas){
     else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);{const q=VEHICLES[player.kind]?.amico;h.pose(player.rider?q[0]:fit.x,player.rider?q[2]:fit.z,0,0,0,dt)}}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
-  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn?act?.ballo?posaBallo(act):palestra.posa?palestra.posa(act,sim,dt):null:null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
   if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
   else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   // sportellino del serbatoio: si apre e si chiude con i gesti di chi fa benzina; se smette a metà si richiude da solo

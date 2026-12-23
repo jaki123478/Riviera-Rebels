@@ -8,6 +8,7 @@ import {massaggiIn} from './luoghimassaggi.js'
 import {isolatiIn} from './luoghiisolati.js'
 import {portoIn} from './luoghiporto.js'
 import {budIn} from './pizzeriabud.js'
-const LUOGHI=[pubIn,vesperIn,piazzaIn,comuneIn,croisetteIn,principeIn,baiaIn,ristoroIn,massaggiIn,isolatiIn,portoIn,budIn]
+import {discoIn} from './discoclub.js'
+const LUOGHI=[pubIn,vesperIn,piazzaIn,comuneIn,croisetteIn,principeIn,baiaIn,ristoroIn,massaggiIn,isolatiIn,portoIn,budIn,discoIn]
 /** costruisce tutti i luoghi nuovi; restituisce il passo da fare a ogni immagine */
 export function nuoviIn(open,dry,renderer){const L=LUOGHI.map(f=>f(open,dry,renderer));return (s,t,d,cam)=>{for(const f of L)f(s,t,d,cam)}}

@@ -60,7 +60,7 @@ export function audio(prefs){
  }
  /** Livello della radio in diretta: segue il volume scelto e si abbassa quando qualcuno parla */
  /** volume della radio: zero quando è spenta */
- const loud=()=>prefs.radioOn?prefs.music??.65:0
+ const loud=()=>prefs.radioOn&&!api.locale?prefs.music??.65:0
  const liveVolume=(k=1)=>Math.min(1,loud()**2*1.3)*k
  function sync(){
   if(!ctx)return
@@ -271,6 +271,6 @@ export function audio(prefs){
  }
  /** abbassa musica e radio mentre qualcuno parla */
  function duck(on){if(!ctx)return;tune(volume.gain,(prefs.station||0)>=3?0:loud()**2*(on?.38:1),.12);if(player)player.el.volume=liveVolume(on?.38:1)}
- const api={begin(){begin();player?.watch(true)},sync,duck,effect,update,natura:null,suspend:()=>{ctx?.suspend();player?.watch(false)},get context(){return ctx},radio:null,get live(){return player?.el}}
+ const api={begin(){begin();player?.watch(true)},sync,duck,effect,update,natura:null,/** vero dove suona già la musica del posto: la radio tace */locale:false,suspend:()=>{ctx?.suspend();player?.watch(false)},get context(){return ctx},radio:null,get live(){return player?.el}}
  return api
 }

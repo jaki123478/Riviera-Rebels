@@ -190,3 +190,8 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - `enzo.glb`: "Ferrari Enzo" di Carlos.Maciel, https://sketchfab.com/3d-models/96c16ea6d7704ad397a8f02bf0250bff
 - `stratos.glb`: "Lancia Stratos HF - Rally - Alitalia Livery" di James Slater, https://sketchfab.com/3d-models/76dfbe905346419d817fa03d1e46e547
 - Marchi, livree e nomi delle auto appartengono ai rispettivi proprietari.
+
+## Sexy Disco Club
+- Palazzo, sala, palco, privé e regole: nostri. Arredi, insegne al neon e passi di ballo: disegnati via codice con ChatGPT Astra (`arredodisco.js`, `neondisco.js`, `passidisco.js`).
+- Musica del locale: brano originale a 124 battute al minuto, generato dal gioco (`musicadisco.js`); nessuna canzone esistente.
+- Nome, insegne e testi sono di fantasia. Chi lavora e chi balla nel locale è adulto e vestito.

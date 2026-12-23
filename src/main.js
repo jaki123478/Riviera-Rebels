@@ -62,6 +62,8 @@ import {HOTEL,ospite,prenota,lascia} from './alberghi.js'
 import {inGiro} from './giro.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
+import {musicaDisco} from './musicadisco.js'
+import {balla} from './ballo.js'
 import {passoSacro,suonaOrgano,suonaCampane} from './sacra.js'
 import {rito as funzione} from './chiesa.js'
 import {connect,lan} from './lan.js'
@@ -383,8 +385,10 @@ function lasciaBancomat(){
 const acquaTasti=()=>{const q=boardable(sim),barca=q?.ride.type==='boat'||sim.vtype==='boat'&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)<4.6;return sim.nuoto.fase==='esce'?'':(barca?'<button data-act="exitcar">'+key(3,'E')+' · Sali in barca</button>':'')+(appiglio(sim)?'<button data-act="open">'+key(4,'F')+' · Esci dall’acqua</button>':'')+(sim.nuoto.stile==='crawl'?'':'<button class="muto">'+key(0,'MAIUSC')+' · Stile libero</button>')}
 const vicinoAlMezzo=()=>!sim.jail&&sim.inside<0&&(Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)<5.2||!!stealable(sim)||!!boardable(sim)||!!sim.spare&&Math.hypot(sim.x-sim.spare.x,sim.z-sim.spare.z)<5.2)
 /** quello che si compra da mangiare o da bere si paga e si consuma davvero */
+/** vero se si ordina a un secondo banco, lontano da quello dove serve il commesso */
+const lontano=p=>{const B=p.room.banco;if(!B?.vicino)return false;const [x,z]=inPlace(p,B.d,B.w);return Math.hypot(sim.x-x,sim.z-z)>B.vicino}
 function consuma(nome,paga=true,banco=''){
- const locale=places[sim.inside],servito=paga&&banco&&banco!=='vending'&&banco!=='cart'&&locale?.room?.counter&&(!locale.room.hall||locale.room.banco||locale.room.tavola)
+ const locale=places[sim.inside],servito=paga&&banco&&banco!=='vending'&&banco!=='cart'&&locale?.room?.counter&&(!locale.room.hall||locale.room.banco||locale.room.tavola)&&!lontano(locale)
  const g=boccone(nome),passi=[];if(!sim.parked||sim.act){sim.eating=3;sound.effect('eat');return}
  if(paga)passi.push({tipo:pagato==='carta'?'carta':'contanti',dur:1.5,meta:[.08,1.12,-.5],fai:()=>sound.effect(pagato==='carta'?'bip':'cash')})
  if(servito)passi.push(...pranzo(sim,locale,sim.inside,locale.type,nome,sim.z-locale.z,n=>sound.effect(n)))
@@ -468,6 +472,8 @@ function useSpot(q){
  const pose=()=>{const [d,w,f]=q.on,[x,z]=inPlace(place,d,w);return {x,z,a:versoDi(place,f)}}
  switch(q.act){
  case 'relax':siediti(sim,pose(),{alto:q.alto,seduto:()=>{sim.hp=Math.min(100,sim.hp+20);sim.tell('TI RIPOSI · MUOVITI PER ALZARTI',2)}});break
+ case 'ballo':if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}sim.armed=0;balla(sim,{x:sim.x,z:sim.z,a:sim.a},{detto:n=>sim.tell(n.toUpperCase()+' · '+key(4,'F')+' CAMBIA PASSO, MUOVITI PER SMETTERE',2.6),premio:()=>{sim.hp=Math.min(100,sim.hp+4);const b=bodyOf(data);b.energia=Math.min(100,(b.energia??100)+4)}});break
+ case 'vip':if(sim.prive){sim.tell('IL TUO TAVOLO È PRONTO · ENTRA PURE',2.4);break}if(!pay(q.costo))break;sim.prive=1;save();sound.effect('lap');sim.tell('TAVOLO VIP PRENOTATO · BOTTIGLIA COMPRESA',3);break
  case 'toast':sim.act={kind:'toast',...pose(),t:0,dur:4.5};sound.effect('eat');break
  // alberghi: lettini, sauna, idromassaggio, doccia
  case 'lettino':sdraiati(sim,pose(),{alto:q.alto,posa:q.piano?undefined:'sole'});sim.tell('RILASSATI · MUOVITI PER ALZARTI',2.4);break
@@ -659,6 +665,7 @@ function action(id,dir=1){
  case 'liftHit':if(sim?.act)liftHit();break
  case 'liftStop':if(sim?.act)liftStop();break
  case 'open':
+  if(sim?.act?.ballo){sim.act.cambia();break}
   if(sim?.act){liftHit();break}
   if(sim?.nuoto){if(!esciDallAcqua(sim))sim.tell('NUOTA FINO AL BORDO',1.4);break}
   if(!run&&sim?.parked&&sim.inside<0&&!nearestPed(sim)&&!spotHere(sim)&&tuffo(sim))break
@@ -683,7 +690,7 @@ function action(id,dir=1){
  case 'item':if(desk==='tuning'){officina.giraReparto(dir);show('store','item');break}if(desk){item+=dir;show('store','item');break}
   if(salone()){const l=listino();item=l[mod(l.indexOf(item)+dir,l.length)];show('store','item');break}
   item=mod(item+dir,shop===6?armList.length:shop===1?jobs.length:3);show('store','item');break
- case 'eat0':case 'eat1':case 'eat2':case 'eat3':case 'eat4':case 'eat5':{
+ case 'eat0':case 'eat1':case 'eat2':case 'eat3':case 'eat4':case 'eat5':case 'eat6':case 'eat7':case 'eat8':case 'eat9':{
   const r=buyFood(data,MENU[desk]?.[id[3]],sim.hp);if(!r.text)break
   sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(!r.eat)sound.effect('cash');save();if(r.eat&&sim.parked){const banco=desk;show('drive');consuma(r.eat,true,banco);break}}
   show('store',id);break}
@@ -1426,7 +1433,7 @@ function step(dt){
  const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista&&!(sim?.parked&&!run)||screen==='result'||screen==='options'&&origin==='pause'
  if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
- if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt)}
+ if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
  romba(sound,run?null:sim,dt,still||!drive||!!run)
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
