@@ -13,6 +13,8 @@ export function kit(P){const PI=Math.PI,cy=(a,q,h,n)=>new T.CylinderGeometry(a,q
  const punti=(q,n)=>typeof q[0]==='number'?q.reduce((L,v,i)=>(i%n?L.at(-1).push(v):L.push([v]),L),[]):q[0]?.[0]?.length?q[0]:q,asta=(m,a,...pp)=>{const [A,B]=punti(pp,3),p=V(A),q=V(B),v=q.clone().sub(p),g=cy(a,a,v.length(),9);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize()));p.lerp(q,.5);P(m,g,p.x,p.y,p.z)}
  const tubo=(m,a,...q)=>{const L=punti(q,3);P(m,new T.TubeGeometry(new T.CatmullRomCurve3(L.map(V)),L.length*6,a,8),0,0,0)},anello=(m,a,k,x,y,z,rx=0,ry=0)=>P(m,new T.TorusGeometry(a,k,8,26),x,y,z,ry,rx),tornito=(m,...q)=>{const L=q[0]?.[0]?.length?q[0]:q.filter(Array.isArray),[x=0,y=0,z=0]=q.filter(v=>typeof v==='number');P(m,new T.LatheGeometry(L.map(q=>new T.Vector2(q[0],q[1])),24),x,y,z)}
  return {b,r,c,s,asta,tubo,anello,tornito,PI,sin:Math.sin,cos:Math.cos}}
+/** gli stessi attrezzi, ma i pezzi con quei numeri d'ordine non si disegnano */
+export function senza(K,L){let i=0;const f=k=>(...a)=>{if(!L.includes(i++))K[k](...a)};return {...K,...Object.fromEntries(['b','r','c','s','asta','tubo','anello','tornito'].map(k=>[k,f(k)]))}}
 /** disegna un oggetto e lo fonde: torna [[forma, materiale]…], uno per gruppo usato */
 export function fondi(disegna){
  const L=[[],[],[],[]],M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),col=new T.Color()

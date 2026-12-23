@@ -11,7 +11,7 @@ const GIRO={P:'F',F:'P','+':'-','-':'+'}
  * cestino [d,w,verso] e strada per arrivarci; porta = cosa si porta in mano
  */
 export const TAVOLI={...TAVOLI_NUOVI,
- burger:{porta:'vassoio',via:[[7.2,-5.2],[6.35,-5.5]],sedia:[6.2,-6.4,'P'],alto:.46,tavolo:[5.55,-6.4,.765],cestino:[7.4,-7.75,'-'],fuori:[[7.3,-6.4]]},
+ burger:{porta:'vassoio',via:[[7.2,-5.2],[6.35,-5.5]],sedia:[6.22,-6.1,'P'],alto:.46,tavolo:[5.6,-6.1,.765],cestino:[7.4,-7.75,'-'],fuori:[[7.3,-6.4]]},
  pollo:{porta:'vassoio',via:[[11.2,5.3],[14.7,4.7],[15.95,4.32]],sedia:[16.02,3.71,'F'],alto:.47,tavolo:[16.6,3.71,.755],cestino:[14.8,-1,'+'],fuori:[[15.2,4.3],[16.1,1.1],[16.1,-1]]},
  griglia:{porta:'tagliere',via:[[5.2,-1.75],[2.5,-2.1]],sedia:[1.75,-1.66,'-'],alto:.5,tavolo:[1.75,-2.28,.752]},
  pizza:{porta:'piatto',via:[[7.4,1.6],[6.9,2.2]],sedia:[6.2,2.86,'+'],alto:.49,tavolo:[6.2,3.5,.775]}
