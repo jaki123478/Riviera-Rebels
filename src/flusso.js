@@ -4,7 +4,6 @@
 // 3) pulizia: quello che non si vede da un po' libera la memoria della scheda video (si ricarica da solo quando serve)
 import * as T from 'three'
 import {addormenta,sveglia,richiudi,resta,libero} from './sonno.js'
-import {riposaDraco} from './draco.js'
 const VIA=0,vuota=new T.BufferGeometry();vuota.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));vuota.boundingSphere=new T.Sphere(new T.Vector3(),0)
 /** divide in riquadri di `lato` metri le geometrie fisse più grandi di `raggio`; i vertici restano condivisi */
 export function spezza(root,{lato=124,raggio=90,minimo=3000}={}){
@@ -98,7 +97,7 @@ export function flusso(renderer,scene,camera,bersaglio){
   scene.traverse(o=>{if(!o.isMesh||!o.material||n>40)return;const g=o.geometry;for(const m of [].concat(o.material))for(const t of immagini(m)){if(vive.has(t))continue;vive.add(t);const v=visto.get(t);if(v!=null&&ora-v>40&&!t.isRenderTargetTexture&&!t.userData.fissa&&caricata(t)&&(t.source.nanna||t.source.data&&t.source.data.width!==0)){t.dispose();visto.delete(t);visto.delete(g);if(!o.userData.sempre)mette(o,false);n++}}})
  }
  /** le immagini ferme già copiate, o lontane, tornano compresse: poche alla volta. `lontano`: al caricamento si lasciano aperte quelle vicine, che stanno per servire */
- let nanna=0,draghi=0,coda=[]
+ let nanna=0,coda=[]
  function riposa(lontano=0){
   richiudi(caricata)
   // quelle già scelte si comprimono di continuo, appena si libera un posto; ogni tanto si rifà l'elenco
@@ -108,7 +107,6 @@ export function flusso(renderer,scene,camera,bersaglio){
    for(const m of [].concat(o.material))if(m&&!viste.has(m)){viste.add(m);immagini(m);for(const k of TEX){const t=m[k];if(!t?.isTexture)continue;if(sempre){resta(t);continue}if(t.source.nanna&&!t.source.data||t.source.mai)continue
     if(!caricata(t)&&lontano){const e=o.matrixWorld.elements;if(Math.hypot(e[12]-camera.position.x,e[14]-camera.position.z)<lontano)continue}
     if(!addormenta(t,k,o.isSkinnedMesh,ora)&&!t.source.mai&&!libero())coda.push([t,k,o.isSkinnedMesh])}}})
-  if(!lontano&&++draghi%6===0)riposaDraco()
  }
  return {cfg,attesa,conta,parallelo,riposa(time){ora=time;riposa(80)},
   /** prima passata intera, dietro la schermata di caricamento: torna vero quando ciò che si vede è pronto */

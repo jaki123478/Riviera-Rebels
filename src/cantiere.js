@@ -1,6 +1,8 @@
 // Cantiere: gli attrezzi per costruire edifici veri (concessionario, casinò…). Tutto è geometria unita per materiale: pochi disegni, molto dettaglio.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {compatta} from './compatta.js'
+import {gruppi,unisci} from './tinte.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {texture} from './geo.js'
 import {outline,ribbon,loop,slab,geo,curve,dice,grit} from './stazione.js'
@@ -75,7 +77,8 @@ export function yard(){
   put(zone,m,g,x=0,y=0,z=0,ry=0,rx=0,rz=0){const q=g.index?g.toNonIndexed():g.clone();for(const n of Object.keys(q.attributes))if(!['position','normal','uv'].includes(n))q.deleteAttribute(n);if(!q.attributes.uv)q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));if(!q.attributes.normal)q.computeVertexNormals();q.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),one));((L[zone]??={})[m.uuid]??={m,g:[]}).g.push(q)},
   /** scritta o disegno in rilievo: spessore vero fatto di sagome sovrapposte, faccia accesa */
   relief(zone,face,side,w,h,x,y,z,ry=0,thick=.1,n=7){const s=Math.sin(ry),c=Math.cos(ry);for(let i=0;i<n;i++){const k=thick*i/(n-1);Y.put(zone,i===n-1?face:side,pl(w,h),x+s*k,y,z+c*k,ry)}},
-  close(){const out=[];for(const zone in L)for(const {m,g} of Object.values(L[zone])){const o=new T.Mesh(mergeGeometries(g),m),glow=lights.some(l=>l[0]===m);o.castShadow=!m.transparent&&!glow;o.receiveShadow=!glow;out.push([zone,o])}return out},
+  /** tinte: i materiali lisci della stessa zona diventano un disegno solo */
+  close(tinte){const out=[];for(const zone of Object.keys(L)){const tutti=Object.values(L[zone]).map(q=>[q.m,q.g]);delete L[zone];const {uniti,resto}=tinte?gruppi(tutti,m=>!lights.some(l=>l[0]===m)):{uniti:[],resto:tutti};for(const l of uniti){const [m,g]=unisci(l.map(q=>[q[0],mergeGeometries(q[1])])),o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;out.push([zone,o])}for(const [m,g] of resto){const o=new T.Mesh(compatta(mergeGeometries(g)),m),glow=lights.some(l=>l[0]===m);o.castShadow=!m.transparent&&!glow;o.receiveShadow=!glow;out.push([zone,o])}}return out},
   glow(n){for(const [m,a,b] of lights)m.emissiveIntensity=a+(b-a)*n}
  }
  return Y

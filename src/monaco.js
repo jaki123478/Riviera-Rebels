@@ -183,7 +183,7 @@ function build(){
    put(D2,S.soil,bx(W-.6,.05,Dp-.6),X,.27+h-.14,Z);const rr=dice(Math.round(X*7)&255||9),n=W*Dp*1.7|0;for(let k=0;k<n;k++){const e=rr(),m=e<.42?M.leaf:e<.7?M.leaf2:e<.86?M.fior:M.fior2,s=.05+rr()*.09;put(D2,m,new T.IcosahedronGeometry(m===M.fior||m===M.fior2?s*.55:s*1.5,0),X+(rr()-.5)*(W-1),.27+h-.08+rr()*.14,Z+(rr()-.5)*(Dp-1),rr()*6)}}
  }
  const floor=slab(w-.45,d-.45,r-.22,1,4.8);floor.translate(cx,Y+.004,cz)
- return {parts:B.close(),B,I,M,floor}
+ return {parts:B.close(1),B,I,M,floor}
 }
 /** Mette in scena il concessionario: open = parti che prendono la neve, dry = parti al coperto. Restituisce il passo da fare a ogni immagine */
 export function monacoIn(open,dry,renderer){

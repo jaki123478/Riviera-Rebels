@@ -1,0 +1,76 @@
+{
+  "pezzi": [
+    {
+      "centro": {"x": 20, "y": 80, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 160, "l": 40, "p": 40},
+      "nome": "palo_d_acciaio"
+    },
+    {
+      "centro": {"x": 20, "y": 120, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "corpo_blu"
+    },
+    {
+      "centro": {"x": 20, "y": 160, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "pannello_solare"
+    },
+    {
+      "centro": {"x": 20, "y": 140, "z": 10},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 20, "l": 40, "p": 10},
+      "nome": "fessura_per_la_carta"
+    },
+    {
+      "centro": {"x": 20, "y": 100, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 10},
+      "nome": "schermo"
+    },
+    {
+      "centro": {"x": 20, "y": 80, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 10},
+      "nome": "tastiera"
+    },
+    {
+      "centro": {"x": 20, "y": 80, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 10},
+      "nome": "base"
+    },
+    {
+      "centro": {"x": 20, "y": 80, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 10},
+      "nome": "base"
+    },
+    {
+      "centro": {"x": 20, "y": 80, "z": 0},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "acciaio",
+      "misure": {"h": 40, "l": 20, "p": 10},
+      "nome": "base"
+    }
+  ]
+}

@@ -78,7 +78,7 @@ function build(){
 export function residenzaIn(open,dry,renderer){
  const p=CASA,{B,G}=build(),S=salaCasa(B),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='casa-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(E,open);for(const n of ['atrio','scale','attico',GR,'porte','buio','auto','vivi'])add(n,dry)
- for(const [z,o] of B.close()){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
  for(const o of S.pavimenti){o.receiveShadow=true;Z[o.userData.zona].add(o);if(o.userData.dentro)specchio.floors.push(o)}for(const o of [...S.vivi,...S.ante,S.tv])Z.vivi.add(o)
  {const env=indoorEnv(renderer);for(const n of ['atrio','scale','attico','vivi'])indoorAll(Z[n],env,.85,.3)}
  Z[E].add(graminacee(CIUFFI.slice(0,4),.15),graminacee(CIUFFI.slice(4),.78,7),graminacee([[-4.7,5.44,4.2,.2,9],[4.5,5.44,3.8,.2,8]],PIANI[3]+.8,5))

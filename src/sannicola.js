@@ -96,7 +96,7 @@ function vesti(root,B){
 export function ospedaleIn(open,dry,renderer){
  const p=OSPEDALE,{B,G}=build(),S=salaOspedale(B),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='ospedale-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(E,open);for(const n of [IN,GR,'porte','buio','auto'])add(n,dry)
- for(const [z,o] of B.close()){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
  for(const o of S.pavimenti){o.receiveShadow=true;Z[IN].add(o);specchio.floors.push(o)}
  const vive=new T.Group();vive.name='ospedale-pazienti';dry.add(vive);indoorAll(Z[IN],indoorEnv(renderer),.85,.3);Z[E].add(graminacee(CIUFFI,.15))
  {const t=tex(1024,128,(c,W,Q)=>{const g=c.createLinearGradient(0,0,0,Q);g.addColorStop(0,'#eef2ee');g.addColorStop(.35,'#b9c6b6');g.addColorStop(1,'#7d847e');c.fillStyle=g;c.fillRect(0,0,W,Q);const r=dice(9);c.fillStyle='rgba(255,255,255,.95)';for(let i=0;i<18;i++)c.fillRect(r()*W,5+r()*14,34+r()*20,4);for(let i=0;i<30;i++){c.fillStyle=['#5f86a4','#8fb3b0','#c9a580','#f0f0ea'][i%4];c.fillRect(r()*W,82+r()*18,14+r()*36,26)}}),m=B.lit(std(0x14181a,.9,0,{emissive:0xffffff,emissiveMap:t}),.12,.85),o=new T.Mesh(pl(28,3),m);o.position.set(-3,Y+1.7,5.5);Z.buio.add(o)}

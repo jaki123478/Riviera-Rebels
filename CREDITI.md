@@ -153,6 +153,9 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Marchi, livree e nomi degli aerei appartengono ai rispettivi proprietari; "Riviera Airways" è inventata. I suoni di motori e rotori sono sintetizzati dal gioco.
 
 - Superfici di marmo, granito, cemento, noce, travertino, terrazzo e parquet, manifesti "Mutuo Casa" e "Nessuna scusa": immagini generate per il gioco con ChatGPT.
+- Fiori, bosso, blocchi di pietra, intonaci, coppi, scaglie, sabbia, sampietrini, dipinti, lavagne, vetrine delle botteghe (`src/assets/astra/`) e studi dei quadri strumenti: immagini generate per il gioco con ChatGPT.
+- Misure e scale dei quadri strumenti delle auto (`src/quadri.js`), arredi e facciate dei palazzi storici, degli hotel, dello stabilimento balneare e del centro massaggi: scritti in codice per il gioco con l'aiuto di ChatGPT, poi corretti e montati a mano.
+- Prove di testi e di piccoli oggetti (`tools/glm/`): modello locale GLM-4 9B.
 
 ## Vetrine, mare e gesti
 - Vetrine dei negozi (`src/fronti.js`, `src/botteghe.js`), barche (`src/natanti.js`) e gesti delle persone (`src/movimenti.js`): modelli e movimenti scritti in codice per il gioco con l'aiuto di ChatGPT, poi rifiniti a mano. Manifesti e cartelloni (`src/affissioni.js`): immagini generate con ChatGPT, marche inventate.

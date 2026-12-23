@@ -109,6 +109,16 @@ export function pluviale(P,M,x,h){P(M.pluviale,cy(.06,.06,h,10),x,h/2,.14);for(l
 export const lati=(e,X0,X1,Z0,Z1)=>({F:[qui(e,0,0,Z1),X0,X1],L:[qui(e,X0,0,0,-H),Z0,Z1],R:[qui(e,X1,0,0,H),-Z1,-Z0],D:[qui(e,0,0,Z0,Math.PI),-X1,-X0]})
 /** scritta in rilievo accesa: testo, altezza lettere h, larghezza w */
 export function insegna(K,zona,righe,w,h,x,y,z,a=0,{font='700 180px Georgia,"Times New Roman",serif',col=0xffe2b0,lato=0x6a5230,sp=6,giorno=.35,notte=1.9,spesso=.08,quota=.28,base=0xf6e7c6}={}){
- const uguali=K.scritte,chiave=uguali&&righe.join('|')+Math.round(w/h*2)+a.toFixed(0)*0;if(uguali?.has(chiave)){const [m,l]=uguali.get(chiave);K.B.relief(zona,m,l,w,h,x,quota+y,z,a,spesso,3);return m}
- const W=uguali?1024:2048,Q=Math.round(W*h/w),t=lettering(righe,W,Q,font.replace(/(\d+)px/,(_,n)=>Math.round(Q*.74/righe.length)+'px'),sp,2),m=K.lit(std(base,.45,0,{map:t,alphaTest:.45,emissive:col,emissiveMap:t}),giorno,notte);const l=std(lato,.4,.6,{map:t,alphaTest:.45});uguali?.set(chiave,[m,l]);K.B.relief(zona,m,l,w,h,x,quota+y,z,a,spesso,uguali?3:6);return m
+ if(K.scritte)return K.scritte(K,zona,righe[0],w,h,x,quota+y,z,a,spesso)
+ const W=2048,Q=Math.round(W*h/w),t=lettering(righe,W,Q,font.replace(/(\d+)px/,(_,n)=>Math.round(Q*.74/righe.length)+'px'),sp,2),m=K.lit(std(base,.45,0,{map:t,alphaTest:.45,emissive:col,emissiveMap:t}),giorno,notte);const l=std(lato,.4,.6,{map:t,alphaTest:.45});K.B.relief(zona,m,l,w,h,x,quota+y,z,a,spesso,6);return m
+}
+let foglio=null
+/** tutte le scritte di `nomi` in una sola immagine: torna la funzione che ne posa una */
+export function scritte(K,nomi){
+ const COL=2,RIGHE=Math.ceil(nomi.length/COL),W=2048,R=128,font='700 92px Georgia,"Times New Roman",serif'
+ if(!foglio){const larghe=[],t=tex(W,RIGHE*R,c=>{c.font=font;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.letterSpacing='5px';nomi.forEach((n,i)=>{const l=Math.min(1000,c.measureText(n).width||900);larghe[i]=l;c.fillText(n,W/COL*(i%COL+.5),R*(Math.floor(i/COL)+.53),1000)})})
+  foglio={larghe,m:std(0xf6e7c6,.45,0,{map:t,alphaTest:.45,emissive:0xffe2b0,emissiveMap:t}),l:std(0x6a5230,.4,.6,{map:t,alphaTest:.45})}}
+ K.lit(foglio.m,.4,2)
+ return (K,zona,nome,w,h,x,y,z,a,spesso)=>{const i=nomi.indexOf(nome),l=(foglio.larghe[i]||900)+28,k=Math.min(h,w*R/l),ww=k*l/R,u=(i%COL+.5)/COL,v=1-Math.floor(i/COL)/RIGHE,du=l/W/2,s=Math.sin(a),c=Math.cos(a)
+  for(let n=0;n<3;n++){const g=pl(ww,k),U=g.attributes.uv,d=spesso*n/2;for(let j=0;j<4;j++)U.setXY(j,u+(U.getX(j)-.5)*2*du,v-(1-U.getY(j))/RIGHE);K.B.put(zona,n===2?foglio.m:foglio.l,g,x+s*d,y,z+c*d,a)}return foglio.m}
 }

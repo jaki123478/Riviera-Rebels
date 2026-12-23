@@ -2,6 +2,13 @@
 // e si riapre da sola quando l'oggetto deve tornare a vedersi (flusso.js la chiede e intanto l'oggetto aspetta spento).
 import * as T from 'three'
 const lette=new WeakMap(),svegli=new Map(),conta={dorme:0,mb:0,aperte:0};let invio=0
+/** compressione fuori dal filo del gioco: due aiutanti ricevono una copia della tela e restituiscono il file */
+const aiuti=[],attese=new Map();let giro=0
+function comprimi(d,tipo,fatto){
+ if(aiuti.no||typeof OffscreenCanvas==='undefined')return d.toBlob(fatto,tipo,.94)
+ if(!aiuti.length)try{const u=URL.createObjectURL(new Blob(["onmessage=async e=>{const {n,b,tipo}=e.data;try{const c=new OffscreenCanvas(b.width,b.height),x=c.getContext('2d');x.drawImage(b,0,0);b.close();const f=await c.convertToBlob({type:tipo,quality:.94});postMessage({n,f})}catch{postMessage({n})}}"],{type:'text/javascript'}));for(let i=0;i<2;i++){const w=new Worker(u);w.onmessage=e=>{const f=attese.get(e.data.n);attese.delete(e.data.n);if(!e.data.f)aiuti.no=1;f?.(e.data.f||null,!e.data.f)};aiuti.push(w)}}catch{aiuti.no=1;return d.toBlob(fatto,tipo,.94)}
+ const n=++giro;createImageBitmap(d).then(b=>{attese.set(n,(f,male)=>male?d.toBlob(fatto,tipo,.94):fatto(f));aiuti[n%2].postMessage({n,b,tipo},[b])},()=>d.toBlob(fatto,tipo,.94))
+}
 /** quante immagini si possono comprimere insieme */
 export const libero=()=>invio<10
 const tela=d=>d instanceof HTMLCanvasElement,foto=d=>typeof ImageBitmap!=='undefined'&&d instanceof ImageBitmap
@@ -28,7 +35,7 @@ export function addormenta(t,uso,pelle,ora){
  const l=lette.get(s);if(!l||l.v!==s.version){if(l&&++l.n>1){s.mai=1;return false}lette.set(s,{v:s.version,da:ora,n:l?l.n:0});return false}
  if(ora-l.da<3||!libero())return false
  s.via=1;invio++;const colore=uso==='map'||uso==='emissiveMap'
- try{d.toBlob(b=>{invio--;s.via=0;if(!b){s.mai=1;return}if(s.data===d&&s.version===l.v&&!s.mai)chiudi(s,b,true)},colore?'image/webp':'image/png',.94)}catch{invio--;s.via=0;s.mai=1}
+ try{comprimi(d,colore?'image/webp':'image/png',b=>{invio--;s.via=0;if(!b){s.mai=1;return}if(s.data===d&&s.version===l.v&&!s.mai)chiudi(s,b,true)})}catch{invio--;s.via=0;s.mai=1}
  return true
 }
 /** riapre l'immagine per copiarla sulla scheda video */
@@ -42,5 +49,6 @@ export function richiudi(caricata){for(const [s,q] of svegli){if(!s.nanna){svegl
 /** i modelli GLB tengono da parte le loro foto compresse: così si possono chiudere e riaprire */
 export const conByte=loader=>loader.register(parser=>{
  const f=parser.loadImageSource.bind(parser);parser.loadImageSource=(i,l)=>f(i,l).then(async t=>{const d=parser.json.images[i];if(t&&d.bufferView!==undefined&&!t.source.byte)t.source.byte=new Blob([await parser.getDependency('bufferView',d.bufferView)],{type:d.mimeType});return t})
- return {name:'riviera_riposo'}
+ // appena letto un modello, le sue immagini si chiudono: si riaprono quando qualcuno lo guarda. Resta aperto il colore, che il gioco rilegge per vernici e vestiti
+ return {name:'riviera_riposo',afterRoot:async g=>{const via=new Set(),no=new Set();for(const s of g.scenes)s.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(t?.isTexture&&t.source.byte)(k==='map'?no:via).add(t.source)}});for(const s of via)if(!no.has(s)&&!s.mai&&foto(s.data))chiudi(s,s.byte)}}
 })

@@ -170,7 +170,7 @@ const balaustro=()=>bal??=new T.LatheGeometry([[.07,0],[.07,.06],[.035,.1],[.075
 export function bancaIn(open,dry,renderer){
  const p=BANCA,{B,M}=build(),S=sala(B,M),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='banca-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(E,open);add(IN,dry);add(GR,dry);add('porte',dry);add('buio',dry)
- for(const [z,o] of B.close()){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
  for(const o of S.pavimenti){o.receiveShadow=true;Z[IN].add(o);specchio.floors.push(o)}
  indoorAll(Z[IN],indoorEnv(renderer),1,.3)
  // da lontano, a sala spenta, dietro ai vetri c'è un fondo scuro

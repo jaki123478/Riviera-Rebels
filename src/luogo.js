@@ -33,18 +33,18 @@ export function luogo(p,costruisci,o={}){
   costruisci(K)
   const metti=(n,to)=>{const g=Z[n]=new T.Group();g.name=(p.kind||'luogo')+'-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
   metti('esterno',open);metti('fini',open);for(const n of ['interno','terra','porte','buio','auto','mobili'])metti(n,dry)
-  for(const [z,u] of B.close()){if(u.material.transparent)u.userData.noAO=true;if(z!=='esterno'&&z!=='fini')u.castShadow=false;(Z[z]||metti(z,dry)).add(u)}
+  for(const [z,u] of B.close(1)){if(u.material.transparent)u.userData.noAO=true;if(z!=='esterno'&&z!=='fini'&&z!=='mobili')u.castShadow=false;(Z[z]||metti(z,dry)).add(u)}
   for(const u of pav){Z.interno.add(u);specchio.floors.push(u)}for(const [z,u] of vivi)(Z[z]||metti(z,dry)).add(u)
   indoorAll(Z.interno,indoorEnv(renderer),o.luce??.62,o.cielo??.16)
   if(o.buio){const m=std(0x16110d,.95);for(const [x,y,z,w,h,a=0] of o.buio){const b=new T.Mesh(pl(w,h),m);b.position.set(x,Y+y,z);b.rotation.y=a;Z.buio.add(b)}}
   // porte a battente: si aprono da sole quando ti avvicini
   const nero=std(0x1b1a19,.45,.5),acc=std(0xc09a5a,.3,.9),glass=pane(0xb9c4c4,.08),ante=[]
   for(const q of porte){const n=q.ante||2,w=q.w/n,m=q.m||nero,a=q.a||0;const g0=new T.Group();g0.position.set(q.x,Y+(q.y||0),q.z);g0.rotation.y=a;Z.porte.add(g0)
-   for(let k=0;k<n;k++){const s=n===1?-1:k?1:-1,g=new T.Group(),P=(m,G,x,y,z,ry=0,rx=0,rz=0)=>{const u=new T.Mesh(G,m);u.position.set(-s*w/2+x,y,z);u.rotation.set(rx,ry,rz,'YXZ');if(m.transparent)u.userData.noAO=true;else u.castShadow=true;g.add(u)}
+   for(let k=0;k<n;k++){const s=n===1?-1:k?1:-1,g=new T.Group(),anta=yard(),P=(m,G,x,y,z,...r)=>anta.put('a',m,G,-s*w/2+x,y,z,...r)
     if(q.piena){P(m,bx(w-.02,q.h,.06),0,q.h/2,0);for(const [y,h] of [[q.h*.2,q.h*.28],[q.h*.56,q.h*.34],[q.h*.87,q.h*.16]])for(const f of [-1,1])P(m,rb(w-.3,h,.03,.01),0,y,f*.035)}
     else{P(glass,pl(w-.1,q.h-.1),0,q.h/2,0);for(const u of [-1,1])P(m,rb(.08,q.h,.055,.01),u*(w/2-.045),q.h/2,0);P(m,rb(w-.02,.08,.055,.01),0,q.h-.04,0);P(m,rb(w-.02,q.zoccolo||.24,.055,.01),0,(q.zoccolo||.24)/2,0);if(q.traversa)P(m,bx(w-.1,.05,.05),0,q.traversa,0)}
     for(const f of [-1,1]){P(q.oro||acc,rb(.028,Math.min(1,q.h*.36),.028,.012),-s*(w/2-.13),1.08,f*.075);for(const y of [.72,1.44])P(q.oro||acc,bx(.02,.02,.06),-s*(w/2-.13),y,f*.045)}
-    g.position.x=s*q.w/2;g0.add(g);ante.push([g,s,q])}
+    for(const [,u] of anta.close(1)){u.receiveShadow=false;if(u.material.transparent)u.userData.noAO=true;g.add(u)}g.position.x=s*q.w/2;g0.add(g);ante.push([g,s,q])}
    const [cx,cz]=place(p,q.x,q.z);q.cx=cx;q.cz=cz;q.gap=0}
   let pronte=!o.auto;const vetture=()=>{pronte=true;for(const [kind,color,x,z,g,y=.275] of o.auto){const c=shopCar(kind,color);c.ready.then(()=>{still(c,true);c.root.position.set(x,y,z);c.root.rotation.y=g*Math.PI/180;Z.auto.add(c.root)})}}
   let was=-1

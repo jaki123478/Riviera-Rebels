@@ -1,0 +1,116 @@
+{
+  "pezzi": [
+    {
+      "centro": { "x": 30, "y": 0, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 60, "p": 130},
+      "nome": "basamento"
+    },
+    {
+      "centro": { "x": 30, "y": 40, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 60, "l": 40, "p": 80},
+      "nome": "colonna"
+    },
+    {
+      "centro": { "x": 30, "y": 100, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 40, "p": 40},
+      "nome": "capitello"
+    },
+    {
+      "centro": { "x": 30, "y": 140, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 30, "y": 180, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 30, "y": 220, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 30, "y": 260, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 30, "y": 300, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 30, "y": 340, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 30, "y": 60, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "griglia"
+    },
+    {
+      "centro": { "x": 30, "y": 100, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "griglia"
+    },
+    {
+      "centro": { "x": 30, "y": 140, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "griglia"
+    },
+    {
+      "centro": { "x": 30, "y": 180, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "griglia"
+    },
+    {
+      "centro": { "x": 30, "y": 220, "z": 65 },
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 20, "p": 20},
+      "nome": "griglia"
+    }
+  ]
+}

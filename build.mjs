@@ -12,11 +12,17 @@ const skin=await page.evaluate(async src=>{
 },'data:image/png;base64,'+read('art/pilota.png').toString('base64'))
 await browser.close()
 import {readFileSync as read, writeFileSync,statSync} from 'node:fs'
-const script=(await build({entryPoints:['src/main.js'],bundle:true,minify:!process.env.NOMIN,write:false,target:'es2021',legalComments:'inline',loader:{'.hdr':'dataurl','.jpg':'dataurl','.glb':'dataurl','.png':'dataurl','.webp':'dataurl','.bin':'dataurl'},define:{},plugins:[{name:'draco',setup(b){b.onLoad({filter:/draco_decoder\.js$/},a=>({contents:read(a.path,'utf8'),loader:'text'}))}}]})).outputFiles[0].text
+// foto, modelli e suoni stanno fuori dal programma, uno per pezzo: la pagina li legge, li passa al browser come file e butta subito il testo.
+// Dentro il programma ne resterebbero in memoria tre copie (pagina, sorgente, stringhe).
+const TIPI={hdr:'application/octet-stream',bin:'application/octet-stream',jpg:'image/jpeg',png:'image/png',webp:'image/webp',glb:'model/gltf-binary'},pezzi=[]
+const risorse={name:'risorse',setup(b){b.onLoad({filter:/\.(hdr|jpg|glb|png|webp|bin)$/},a=>{let n=pezzi.findIndex(p=>p.path===a.path);if(n<0)n=pezzi.push({path:a.path,tipo:TIPI[a.path.split('.').pop()]})-1;return {contents:'export default window.RISORSE['+n+']',loader:'js'}})}}
+const script=(await build({entryPoints:['src/main.js'],bundle:true,minify:!process.env.NOMIN,write:false,target:'es2021',legalComments:'inline',define:{},plugins:[risorse,{name:'draco',setup(b){b.onLoad({filter:/draco_decoder\.js$/},a=>({contents:read(a.path,'utf8'),loader:'text'}))}}]})).outputFiles[0].text
 const font=(name,w,style,family)=>'@font-face{font-display:swap;font-family:'+family+';font-weight:'+w+';font-style:'+style+';src:url(data:font/woff2;base64,'+read('node_modules/@fontsource/'+name+'/files/'+name+'-latin-'+w+'-'+style+'.woff2').toString('base64')+') format("woff2")}'
 const fonts=font('barlow-condensed',900,'italic','Cond')+font('barlow-condensed',700,'normal','Cond')+font('barlow',600,'normal','Base')
 const copyright=['three','@fontsource/barlow','@fontsource/barlow-condensed'].map(m=>read('node_modules/'+m+'/LICENSE','utf8')).join('\n')
-const html=read('src/index.html','utf8').replace('/*STYLE*/',()=>fonts+read('src/style.css','utf8')).replace('/*CODE*/',()=>script.replaceAll('</script','<\\/script'))
+const apre="<script>window.RISORSE=[];window.PEZZO=tipo=>{const s=document.currentScript,p=s.previousElementSibling,t=p.textContent;let b;if(Uint8Array.fromBase64)b=Uint8Array.fromBase64(t);else{const c=atob(t),n=c.length;b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=c.charCodeAt(i)}RISORSE.push(URL.createObjectURL(new Blob([b],{type:tipo})));p.remove();s.remove()}</script>\n"
+const fuori=apre+pezzi.map(p=>'<script type="text/plain">'+read(p.path).toString('base64')+'</script><script>PEZZO("'+p.tipo+'")</script>').join('\n')+'\n'
+const html=read('src/index.html','utf8').replace('/*STYLE*/',()=>fonts+read('src/style.css','utf8')).replace('<script>/*CODE*/',()=>fuori+'<script>'+script.replaceAll('</script','<\\/script'))
 writeFileSync(process.env.USCITA||'Midnight Rebels.html',html.replace('PILOT_SKIN_URL',skin)+'\n<!--\n'+copyright+'\n-->')
 console.log(process.env.USCITA||'Midnight Rebels.html',statSync(process.env.USCITA||'Midnight Rebels.html').size,'bytes')
 

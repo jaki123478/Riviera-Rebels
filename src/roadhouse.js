@@ -105,7 +105,7 @@ function build(){
 export function grigliaIn(open,dry,renderer){
  const p=GRIGLIA,{B,M}=build(),S=salaGriglia(B,M),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='griglia-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(E,open);for(const n of [IN,GR,'porte','buio','auto'])add(n,dry)
- for(const [z,o] of B.close()){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
  for(const o of S.pavimenti){o.receiveShadow=true;Z[IN].add(o);specchio.floors.push(o)}for(const o of S.vivi)Z[IN].add(o)
  indoorAll(Z[IN],indoorEnv(renderer),.62,.16)
  {const m=std(0x17110d,.9),b=new T.Mesh(bx(31,3.4,.05),m),c=new T.Mesh(bx(.05,3.4,17),m);b.position.set(-.4,Y+1.7,3.3);c.position.set(-15.9,Y+1.7,-4.8);Z.buio.add(b,c)}

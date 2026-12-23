@@ -27,7 +27,7 @@ import {Share,COURSES} from './share.js'
 import {Voip,VOICE,VOICE_LABEL} from './voip.js'
 import {conto} from './conto.js'
 import {showTel} from '../server/src/row.js'
-import {weather} from './light.js'
+import {weather,soaked} from './light.js'
 import {TIPI as TEMPI,forza as ventoOra} from './meteo.js'
 import {prato} from './solid.js'
 import {STREET,HEROES,isWoman} from './people.js'
@@ -624,7 +624,7 @@ function action(id,dir=1){
   else sim.tell('SCENDI, ENTRA E PUNTA L’ARMA SUL CASSIERE',3)
   break
  case 'tyres':
-  if(data.credits<120)notice='CREDITI INSUFFICIENTI'
+  if(data.credits<120)sim.tell('CREDITI INSUFFICIENTI',2.4)
   else{data.credits-=120;sim.tyres=100;sim.tell('GOMME NUOVE',2);sound.effect('lap');save();show('store','tyres')}
   break
  case 'refuel':{

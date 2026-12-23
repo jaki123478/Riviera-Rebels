@@ -354,7 +354,7 @@ export function cavalli(P,M){
     const r=.68+(i%6)*.31;
     const h=.37+.13*sin(i*3.7)+.21*(1-r/2.5);
     const g=masso(.56+.1*cos(i),i).scale(1,h*2.1,1).translate(0,-h*.75,0);
-    settore(a,r,.49).pezzo(i%5===0?t:s,g,0,0,0,.23*sin(i),.3*cos(i));
+    settore(a,r,.49).pezzo(s,g,0,0,0,.23*sin(i),.3*cos(i));
   }
 
   // Cavallo impennato. Le quote locali vanno dagli zoccoli alle orecchie.

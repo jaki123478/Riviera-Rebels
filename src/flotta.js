@@ -15,7 +15,7 @@ export function scafo(kind){
   M??=materiali();const B=yard(),g=new T.Group(),mobili=SCAFI[kind]((m,o,...q)=>B.put('scafo',m,o,...q),M)||{}
   for(const [n,{pieces}] of Object.entries(mobili))for(const [m,o,...q] of pieces)B.put(n,m,o,...q)
   const zone={scafo:g};for(const [n,{pivot}] of Object.entries(mobili)){zone[n]=new T.Group();zone[n].name=n;zone[n].position.set(...pivot);g.add(zone[n])}
-  for(const [z,m] of B.close())zone[z].add(m);return g
+  for(const [z,m] of B.close(1))zone[z].add(m);return g
  })()
  return base.clone(true)
 }

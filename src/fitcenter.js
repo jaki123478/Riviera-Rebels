@@ -95,7 +95,7 @@ function build(){
 export function fitnessIn(open,dry,renderer){
  const p=FITNESS,{B,M}=build(),S=salaFitness(B,M),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='fitness-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(E,open);for(const n of [IN,'macchine','soppalco','vive',GR,'porte','buio','auto'])add(n,dry)
- for(const [z,o] of B.close()){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
  for(const o of [...S.mobili,...S.vivi])Z.vive.add(o);const env=indoorEnv(renderer);for(const n of [IN,'macchine','soppalco','vive'])indoorAll(Z[n],env,.7,.2)
  {const o=graminacee(CIUFFI,.15);Z[E].add(o)}
  for(const s of S.specchi){for(const o of s.mesh)Z[IN].add(o);specchi.push(s)}

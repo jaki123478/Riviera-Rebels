@@ -1,0 +1,68 @@
+{
+  "pezzi": [
+    {
+      "centro": { "x": 45, "y": 20, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 0, "z": 0 },
+      "materiale": "legno",
+      "misure": { "h": 40, "l": 90, "p": 240 },
+      "nome": "pedana"
+    },
+    {
+      "centro": { "x": 45, "y": 80, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 0, "z": 0 },
+      "materiale": "acciaio",
+      "misure": { "h": 100, "l": 10, "p": 10 },
+      "nome": "palo"
+    },
+    {
+      "centro": { "x": 45, "y": 180, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 90, "z": 0 },
+      "materiale": "plastica_rossa",
+      "misure": { "h": 20, "l": 10, "p": 10 },
+      "nome": "soffione"
+    },
+    {
+      "centro": { "x": 45, "y": 200, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 90, "z": 0 },
+      "materiale": "plastica_bianca",
+      "misure": { "h": 20, "l": 10, "p": 10 },
+      "nome": "rubinetto"
+    },
+    {
+      "centro": { "x": 45, "y": 220, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 90, "z": 0 },
+      "materiale": "plastica_bianca",
+      "misure": { "h": 20, "l": 10, "p": 10 },
+      "nome": "portasapone"
+    },
+    {
+      "centro": { "x": 45, "y": 240, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 90, "z": 0 },
+      "materiale": "acciaio",
+      "misure": { "h": 20, "l": 10, "p": 10 },
+      "nome": "gancio"
+    },
+    {
+      "centro": { "x": 45, "y": 260, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 90, "z": 0 },
+      "materiale": "plastica_bianca",
+      "misure": { "h": 20, "l": 10, "p": 10 },
+      "nome": "asciugamano"
+    },
+    {
+      "centro": { "x": 45, "y": 280, "z": 120 },
+      "forma": "cilindro",
+      "giro": { "x": 0, "y": 90, "z": 0 },
+      "materiale": "plastica_bianca",
+      "misure": { "h": 20, "l": 10, "p": 10 },
+      "nome": "asciugamano"
+    }
+  ]
+}

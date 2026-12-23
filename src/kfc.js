@@ -122,7 +122,7 @@ function build(){
 export function kfcIn(open,dry,renderer){
  const p=KFC,{B,M}=build(),S=salaKfc(B,M),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='kfc-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(E,open);for(const n of [IN,GR,'porte','buio'])add(n,dry)
- for(const [z,o] of B.close()){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z!==E)o.castShadow=false;Z[z].add(o)}
  for(const o of S.pavimenti){o.receiveShadow=true;Z[IN].add(o);specchio.floors.push(o)}for(const o of S.vivi)Z[IN].add(o)
  indoorAll(Z[IN],indoorEnv(renderer),1,.3)
  {const m=std(0x1a1614,.9),b=new T.Mesh(bx(27.4,3.9,.05),m),c=new T.Mesh(bx(.05,3.9,20),m);b.position.set(-27.4,Y+2,37.3);c.position.set(-41,Y+2,27.6);Z.buio.add(b,c)}

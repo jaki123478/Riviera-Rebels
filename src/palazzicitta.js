@@ -119,9 +119,13 @@ export function edificio(K,M,n,x,z,w,d,h,o={}){
    B(P,M.ferro,u+s*l/2,y+.5,v-prof/2,.03,.96,.03);
   }
  }
+ let conta=n*7;
  function finestra(P,u,y,l,al,v,lit,div=2){
   B(P,A.ombra,u,y,v,l+.14,al+.15,.095);
-  P(lit?A.acceso:M.vetro,pl(l,al),u,y,v+.052);
+  // ogni finestra ha il suo riquadro dei sedici disegnati: tende, riflessi e luci diverse
+  const k=conta=(conta*5+3+Math.round(Math.abs(u*7+y*3)))%64,g=pl(l,al),U=g.attributes.uv;
+  for(let i=0;i<4;i++)U.setXY(i,(k%4+.02+.96*U.getX(i))/4,((k>>2)%4+.02+.96*U.getY(i))/4);
+  P(lit&&k%3===0?A.acceso:M.vetro,g,u,y,v+.052);
   for(let s of [-1,1]){
    B(P,M.infisso,u+s*l/2,y,v+.076,.062,al+.07,.077);
    B(P,M.infisso,u,y+s*al/2,v+.076,l,.062,.077);

@@ -1,7 +1,7 @@
 // Montaggio grafico degli isolati comuni: ogni disegno si costruisce una volta sola e poi si ripete in città con le stesse forme in memoria. Misure in isolati.js.
 import * as T from 'three'
 import {luogo,qui,piano,H} from './luogo.js'
-import {pietre} from './palazzi.js'
+import {pietre,scritte} from './palazzi.js'
 import {foto} from './superfici.js'
 import {std,bx,cy,pl,pavers} from './cantiere.js'
 import * as O from './ornati.js'
@@ -26,10 +26,10 @@ function isolato(K,n){
  const D=DISEGNI[n],C=[{conci:0xd9c8a8,intonaco:0xe0c290,pietra:0xcbbb9b},{conci:0xcfc3b0,intonaco:0xd9d2c4,pietra:0xc3b8a4},{conci:0xdacbb0,intonaco:0xe2c9a6,pietra:0xd0bfa0}][n]
  const M=pietre(K,C),OM=corredo(K,O,.15,1),AM=corredo(K,A);for(const m of [...Object.values(OM),...Object.values(AM)].flat())if(m?.isMaterial)m.userData.fine=1
  M.vetrina=[v1,v2,v3,v4,v5,v6,v7,v8].map(u=>{const t=foto(u);return K.lit(std(0xffffff,.42,0,{map:t,emissive:0xffffff,emissiveMap:t}),.1,.95)})
- K.scritte=new Map()
+ K.scritte=scritte(K,NOMI.flat().map(q=>q[0]))
  for(const [i,[stile,h,X,Z,w,d,g]] of D.palazzi.entries()){
   const a=g*H,c=Math.cos(a),s=Math.sin(a),P=qui(K.e,X,0,Z,a)
-  edificio({...K,e:P,B:{relief:(z,m,l,W,Q,x,y,k,r,...o)=>K.B.relief(z,m,l,W,Q,X+x*c+k*s,y,Z-x*s+k*c,a+r,...o)}},M,stile,0,0,w,d,h,{nomi:NOMI[(n+i)%3]})
+  edificio({...K,e:P,B:{relief:(z,m,l,W,Q,x,y,k,r,...o)=>K.B.relief(z,m,l,W,Q,X+x*c+k*s,y,Z-x*s+k*c,a+r,...o),put:(z,m,g,x,y,k,r)=>K.B.put(z,m,g,X+x*c+k*s,y,Z-x*s+k*c,a+r)}},M,stile,0,0,w,d,h,{nomi:NOMI[(n+i)%3]})
   if(i){K.arreda(P,A.portone,AM,0,0,d/2-.16,0,2.58,3.38);for(const q of [-1,1]){P(M.portone,bx(1.16,2.56,.07),q*.58,1.3,d/2-.18);for(const y of [.55,1.55])P(M.portone,bx(.86,.78,.1),q*.58,y+.12,d/2-.17)}P(M.nero,pl(2.6,3.4),0,1.7,d/2-.3)}
  }
  // androne del primo palazzo, portone aperto con le ante contro il muro

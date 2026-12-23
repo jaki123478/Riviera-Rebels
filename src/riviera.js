@@ -177,7 +177,7 @@ function build(){
   for(const X of [4.6,9.6,14.6]){put(D2,M.flag,cy(.035,.06,8.4,16),X,4.6,16.6);put(D2,M.flag,new T.SphereGeometry(.08,14,10),X,8.85,16.6)}
  }
  const floor=pl(47.9,29.9).rotateX(-H);stretch(floor,47.9/4.8,29.9/4.8);floor.translate(0,Y+.004,-3)
- return {parts:B.close(),B,I,M,floor}
+ return {parts:B.close(1),B,I,M,floor}
 }
 /** drappi delle tre aste: tricolore e due neri col nome */
 function drappi(to){

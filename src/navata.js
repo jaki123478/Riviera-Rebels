@@ -217,7 +217,7 @@ function alberi(to){
 export function chiesaIn(open,dry,renderer){
  const p=CHIESA,k=build(),I=dentro(k),Z={},add=(n,to)=>{const g=Z[n]=new T.Group();g.name='chiesa-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
  add(D2,open);add(IN,dry);add(GR,dry);add(PR,open);add('verde',open);add('vivo',dry);add('porte',dry);add('luce',dry)
- for(const [z,o] of k.B.close()){if(o.material.transparent)o.userData.noAO=true;if(z===GR||z===PR)o.castShadow=false;Z[z].add(o)}
+ for(const [z,o] of k.B.close(1)){if(o.material.transparent)o.userData.noAO=true;if(z===GR||z===PR)o.castShadow=false;Z[z].add(o)}
  const {x0,x1,z0,z1}=NAVE,pav=pl(x1-x0,z1-z0).rotateX(-H);stretch(pav,(x1-x0)/4.8,(z1-z0)/4.8);pav.translate((x0+x1)/2,FL+.004,(z0+z1)/2)
  const floor=new T.Mesh(pav,polished(std(0xb0aaa0,.4,0,{map:tex(1024,1024,(c,W,Hh)=>{const r=dice(23);c.fillStyle='#8f897f';c.fillRect(0,0,W,Hh);for(let i=0;i<260;i++){const x=r()*W,y=r()*Hh,R=30+r()*180;for(const [a,b] of [[0,0],[W,0],[-W,0],[0,Hh],[0,-Hh]]){const g=c.createRadialGradient(x+a,y+b,0,x+a,y+b,R),t=r()<.5?'255,246,232,':'48,40,32,';g.addColorStop(0,'rgba('+t+(.03+r()*.07)+')');g.addColorStop(1,'rgba('+t+'0)');c.fillStyle=g;c.fillRect(x+a-R,y+b-R,R*2,R*2)}}grit(c,W,Hh,30000,.07,3);c.fillStyle='rgba(30,26,22,.5)';c.fillRect(0,0,W,2);c.fillRect(0,0,2,Hh)},1)}),.42));floor.receiveShadow=true;floor.userData.quota=FL;Z[IN].add(floor);specchio.floors.push(floor)
  const env=indoorEnv(renderer);indoorAll(Z[IN],env,1,.42)

@@ -2,6 +2,7 @@
 // Le misure e gli ostacoli stanno in distributori.js. Tutto è geometria: niente immagini appoggiate.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {compatta} from './compatta.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {texture} from './geo.js'
 import {cityGlow,roadMaterial} from './light.js'
@@ -218,7 +219,7 @@ function build(){
   const t=new T.TextureLoader().load(grassUrl);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const Me=std(0x8f9a74,.95,0,{map:t})
   for(const [X,Z,w,d,r] of [[-39.2,31,9.4,25.6,2.6],[0,-41.2,87,5.6,1.6],[42.2,34,3.6,18,1.4]]){const s=loop(w,d,r),h=new T.Path();outline(w-.4,d-.4,r-.2).reverse().forEach(([x,z],i)=>i?h.lineTo(x,z):h.moveTo(x,z));s.holes.push(h);const g=new T.ExtrudeGeometry(s,{depth:.17,bevelSize:.015,bevelThickness:.015,bevelSegments:1});g.rotateX(-Math.PI/2);put(O,M.curb,g,X,Y,Z);put(O,Me,slab(w-.38,d-.38,r-.2,1,2.2),X,Y+.13,Z)}
  }
- const parts=[];for(const zone of [D,O])for(const {m,g} of Object.values(L[zone])){const o=new T.Mesh(mergeGeometries(g),m);o.castShadow=!m.transparent&&!lights.some(l=>l[0]===m);o.receiveShadow=true;parts.push([zone,o])}
+ const parts=[];for(const zone of [D,O])for(const {m,g} of Object.values(L[zone])){const o=new T.Mesh(compatta(mergeGeometries(g)),m);o.castShadow=!m.transparent&&!lights.some(l=>l[0]===m);o.receiveShadow=true;parts.push([zone,o])}
  // spazzole dell'autolavaggio: rulli di setole
  const hair=tex(256,256,(c,W,H)=>{c.fillStyle='#1d58bd';c.fillRect(0,0,W,H);const r=dice(3);c.globalAlpha=.6;for(let i=0;i<2600;i++){c.strokeStyle=r()<.5?'#0d2f70':'#4f8fe6';c.beginPath();const x=r()*W,y=r()*H;c.moveTo(x,y);c.lineTo(x+r()*7-3,y+9);c.stroke()}},1);hair.repeat.set(4,4)
  const roll=new T.CylinderGeometry(.44,.44,2.7,40,24);{const p=roll.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.1*Math.sin(a*20+p.getY(i)*9)+.05*Math.sin(p.getY(i)*31);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}roll.computeVertexNormals()}
