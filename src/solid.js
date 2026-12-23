@@ -79,7 +79,7 @@ function list(){
  // davanti al ristorante della spiaggia la barriera delle auto si apre sul varco e gira attorno al piazzale
  for(const [a,b] of [[BZ0,PIAZZALE[0]],[PIAZZALE[1],BZ1]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2,'car')));for(const z of PIAZZALE)o.push(as('ringhiera',box(22,z,4.6,.3,'car')));for(const [a,b] of [[PIAZZALE[0],-433],[-409,PIAZZALE[1]]])o.push(as('ringhiera',box(15,(a+b)/2,.3,(b-a)/2,'car')));o.push(as('ringhiera',box(26.4,(PIAZZALE[0]+PIAZZALE[1])/2,.3,(PIAZZALE[1]-PIAZZALE[0])/2,'car')));for(const [a,b] of tagliati(BZ0-3,BZ1+3))o.push(box(15,(a+b)/2,.28,(b-a)/2,'foot'));for(const [a,b] of VARCHI)for(const z of [a,b])o.push(box(15,z,.32,.32,'foot'))
  baiaSolids((x,z,w,d)=>o.push(box(x,z,w,d,'foot')));ristoroSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(RISTORO,X,Z),hz,hx,only);b.lv=lv;o.push(b)})
- o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored)
+ o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(107,-650,4.35,21),mat:'metallo'})
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})

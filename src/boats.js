@@ -3,6 +3,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {SEA} from './water.js'
 import {moor} from './solid.js'
+import {yachtporto} from './yachtporto.js'
 
 const WHITE=new T.Color(0xf1efe8),NAVY=new T.Color(0x14263d),RED=new T.Color(0x6e2320),TEAK=new T.Color(0x9a6a3f),GLASS=new T.Color(0x10161c),STEEL=new T.Color(0xb9bec2),CLOTH=new T.Color(0xf4eee0),HEM=new T.Color(0xd9cfb9)
 /** superficie da una funzione (u,v)→[x,y,z]; color(x,y,z,u,v) dà la tinta di ogni vertice */
@@ -49,5 +50,6 @@ export function fleet(spots,solid=false){
  const m=new T.InstancedMesh(shape,new T.MeshStandardMaterial({vertexColors:true,roughness:.42,side:T.DoubleSide}),spots.length),d=new T.Object3D()
  m.castShadow=m.receiveShadow=true;m.frustumCulled=false
  m.userData.float=t=>{spots.forEach(([x,z,k],i)=>{const p=t*.8+i*2.3;d.position.set(x,SEA+.02+Math.sin(p)*.13,z);d.rotation.set(Math.sin(p*.9+1)*.022,i*2.4+Math.sin(t*.05+i)*.08,.05+Math.sin(p*1.1)*.035,'YXZ');d.scale.setScalar(k);d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.instanceMatrix.needsUpdate=true}
+ if(solid)yachtporto(m)
  m.userData.float(0);return m
 }
