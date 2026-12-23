@@ -526,7 +526,7 @@ function start(track){
  officina.garage.tune=data.tune??={};sim.spec=officina.specOf(data.chosen)
  if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100)}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false;carry=0
- show('drive')
+ show('drive');if(app.riscalda())copri()
  if(track)sound.effect('tick')
  else sim.tell('RIVA NOVA · '+(prefs.nick||'PILOTA 07').toUpperCase(),2)
  hintUntil=5.5
@@ -1074,7 +1074,9 @@ function map(el,track,driver){
   c.fillStyle='#2a7496';c.fillRect(15,N-320,10,S-N+640)
   if(x<XL+260)rough(c,14,'#2c3042')
   if(z>S-330)scalo(c,'#2c3042')
-  for(let bx=XL;bx<0;bx+=D)for(let bz=N;bz<S;bz+=D){
+  // si disegna solo quello che entra nel cerchio
+  const G=242,b0=Math.max(XL,XL+Math.floor((x-G-XL)/D)*D),b1=Math.min(0,x+G),k0=Math.max(N,N+Math.floor((z-G-N)/D)*D),k1=Math.min(S,z+G)
+  for(let bx=b0;bx<b1;bx+=D)for(let bz=k0;bz<k1;bz+=D){
    const isPark=(bx===-3*D&&bz===-D)||(bx===-5*D&&bz===D)
    c.fillStyle=isPark?'#1c3d38':'#1b1e34'
    c.fillRect(bx+15,bz+15,D-30,D-30)
@@ -1082,14 +1084,16 @@ function map(el,track,driver){
   }
   // Explorable shop interior footprints on minimap
   for(const p of places){
+   if(p.x0>x+G||p.x1<x-G||p.z0>z+G||p.z1<z-G)continue
    c.fillStyle=p.hue+'55'
    c.fillRect(p.x0,p.z0,p.x1-p.x0,p.z1-p.z0)
   }
   for(const s of fuelStops){c.fillStyle='#ffd23e';c.fillRect(s.x-4,s.z-7,8,14)}
   // Roads & center dashed markings
   c.beginPath()
-  for(let j=XL;j<=0;j+=D){c.moveTo(j,N);c.lineTo(j,S)}
-  for(let j=N;j<=S;j+=D){c.moveTo(XL,j);c.lineTo(0,j)}
+  if(b1>=b0&&k1>=k0){const u0=Math.max(XL,x-G),u1=Math.min(0,x+G),v0=Math.max(N,z-G),v1=Math.min(S,z+G)
+   for(let j=b0;j<=u1;j+=D){c.moveTo(j,v0);c.lineTo(j,v1)}
+   for(let j=k0;j<=v1;j+=D){c.moveTo(u0,j);c.lineTo(u1,j)}}
   path('#2c3042',30);path('#9da3b4',21)
   c.setLineDash([6,8]);path('#f7eee2',1.6);c.setLineDash([])
 
@@ -1211,6 +1215,7 @@ function quadro(city){
  const m=city&&volo.m,V=city&&volo.viaggio;e.hidden=!m;document.body.classList.toggle('invola',!!m);document.body.classList.toggle('aereo',!!V);n.style.opacity=V?V.nuvole:0;if(!m)return
  const g=sottoAereo(m.x,m.z),q=(a,b,c)=>'<div><small>'+a+'</small><b>'+b+'</b><i>'+c+'</i></div>',T=TIPI[m.k];setHtml('#volo',q('Velocità',Math.round(Math.hypot(m.v,m.terra?0:m.vy)*3.6),'km/h')+q('Quota',Math.max(0,Math.round(m.y-g)),'m')+q('Salita',(m.vy>=0?'+':'')+m.vy.toFixed(1),'m/s')+'<div class="gas"><small>'+(T.eli?'Rotore':'Motore')+'</small><s><u style="width:'+Math.round((T.eli?m.giri:m.thr)*100)+'%"></u></s></div>'+(volo.stallo?'<strong>STALLO · ABBASSA IL MUSO</strong>':T.eli||!m.terra?'':m.v>T.vs*1.06?'<strong class="ok">ALZA IL MUSO</strong>':''))
 }
+let mappaT=0
 function dashboard(){
  const m=(n,v)=>'<div><small>'+n+'</small><b>'+v+'</b></div>'
  const city=!run,dest=city&&sim.next()
@@ -1249,7 +1254,8 @@ function dashboard(){
    hint.innerHTML=text.split('|').map(v=>'<span>'+v.replace(/^(\S+)/,'<kbd>$1</kbd>')+'</span>').join('')
   }
  }
- map($('#radar'),run,sim)
+ // la mappa tonda si ridisegna 25 volte al secondo: basta all'occhio e costa meno della metà
+ {const o=performance.now();if(o-mappaT>38){mappaT=o;map($('#radar'),run,sim)}}
  if(city)cityHud()
  else for(const id of ['#task','#sub','#ammo','#passed'])$(id).hidden=true
 }
@@ -1373,8 +1379,10 @@ function natura(on){
   folla:k((sim.peds||[]).filter(p=>!(p.down>0)&&Math.hypot(p.x-x,p.z-z)<24).length/7),ora:dayClock.t*24,stagione:season.now,pioggia:season.now===3?0:weather.rain,neve:season.now===3?weather.rain:0,
   vento:ventoOra.value,dentro:tetto,auto:!tetto&&!sim.parked&&sim.vtype!=='moto'&&sim.vtype!=='boat'})
 }
+/** schermata di caricamento finché il disegno non è pronto; intanto il tempo di gioco è fermo */
+function copri(){$('#loading').hidden=false;const via=()=>app.pronta?$('#loading').hidden=true:setTimeout(via,60);via()}
 function loop(t){
- const dt=prev?Math.min(.12,(t-prev)/1000):0
+ const dt=prev&&$('#loading').hidden?Math.min(.12,(t-prev)/1000):0
  prev=t;pad(dt)
  if(!document.hidden){step(dt);watchLive()}
 }
@@ -1385,7 +1393,7 @@ async function boot(){
   if(lan)start(null)
   else show('title')
   step(0)
-  const via=()=>app.pronta?$('#loading').hidden=true:setTimeout(via,60);via()
+  copri()
   app.renderer.setAnimationLoop(loop)
  }catch(err){
   console.error(err);$('#loading span').textContent='Avvio 3D non riuscito. Usa Chrome o Edge con WebGL 2 e accelerazione grafica attiva.'

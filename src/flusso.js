@@ -43,7 +43,10 @@ export function flusso(renderer,scene,camera,bersaglio){
  const immagini=m=>{if(m.transmission>0)vetro(m);if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass)m.forceSinglePass=true;let l=stato.get(m);if(l&&l.v===m.version)return l.t;l={v:m.version,t:[]};for(const k of TEX)if(m[k]?.isTexture)l.t.push(m[k]);stato.set(m,l);return l.t}
  /** programma già chiesto per questa versione del materiale? e pronto? (un materiale modificato ne vuole uno nuovo) */
  const fatti=new WeakMap(),firme=new WeakMap(),firma=o=>{let f=firme.get(o.geometry);if(f==null){const a=o.geometry.attributes;firme.set(o.geometry,f=(a.color?a.color.itemSize:0)+(a.tangent?8:0)+(a.uv1?16:0)+(a.uv2?32:0)+(o.geometry.morphAttributes.position?64:0)+(a.normal?0:128)+(a.uv?0:256))}return f+(o.isSkinnedMesh?512:0)+(o.isInstancedMesh?1024+(o.instanceColor?2048:0):0)}
- const chiesto=(m,o)=>fatti.get(m)?.get(firma(o))===m.version,pronto=(m,o)=>{if(!chiesto(m,o))return false;const P=props.get(m).programs;if(!P)return false;for(const pr of P.values())if(pr.isReady&&!pr.isReady())return false;return true}
+ const chiesto=(m,o)=>fatti.get(m)?.get(firma(o))===m.version,pronto=(m,o)=>{if(!chiesto(m,o))return false;const P=props.get(m).programs;if(!P)return false;let ok=true;for(const pr of P.values()){if(!parallelo){if(!scaldati.has(pr)){daScaldare.add(pr);ok=false}}else if(pr.isReady&&!pr.isReady())ok=false}return ok}
+ // Firefox non prepara i programmi in parallelo: il primo uso di ognuno blocca tutto. Si scaldano uno alla volta, tanti dietro il caricamento e pochi giocando
+ const parallelo=!!renderer.getContext().getExtension('KHR_parallel_shader_compile'),scaldati=new WeakSet(),daScaldare=new Set();let calma=0
+ const scalda=ms=>{const t0=performance.now();if(t0<calma)return;for(const pr of daScaldare){daScaldare.delete(pr);try{pr.getUniforms()}catch{}scaldati.add(pr);const t=performance.now();if(t-t0>=ms){if(ms<50)calma=t+Math.min(600,(t-t0)*1.5);break}}}
  /** mancano immagini o programma? */
  const manca=o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||!m.visible)continue;if(!pronto(m,o))return 2;for(const t of immagini(m))if(!caricata(t))return 1}return 0}
  const l0=o=>o.children.length>0||o.isSkinnedMesh,quieto=o=>{const p=o.position,q=o.quaternion,k=o.scale,f=fermi.get(o);if(!f){if(o.matrixAutoUpdate)fermi.set(o,[p.x,p.y,p.z,q.x,q.y,q.z,q.w,k.x,k.y,k.z,ora]);return}
@@ -92,9 +95,11 @@ export function flusso(renderer,scene,camera,bersaglio){
   if(ora-pulito<6)return;pulito=ora;let n=0;const vive=new Set()
   scene.traverse(o=>{if(!o.isMesh||!o.material||n>40)return;const g=o.geometry;for(const m of [].concat(o.material))for(const t of immagini(m)){if(vive.has(t))continue;vive.add(t);const v=visto.get(t);if(v!=null&&ora-v>40&&!t.isRenderTargetTexture&&!t.userData.fissa&&caricata(t)&&t.image&&!(t.image.width===0)){t.dispose();visto.delete(t);visto.delete(g);if(!o.userData.sempre)mette(o,false);n++}}})
  }
- return {cfg,attesa,conta,
+ return {cfg,attesa,conta,parallelo,
   /** prima passata intera, dietro la schermata di caricamento: torna vero quando ciò che si vede è pronto */
-  primo(time){ora=time;const K=.0028*Math.tan(camera.fov*Math.PI/360)/.51;for(const a of scene.children)guarda(a,a.visible,K);for(const [o,d] of attesa)if(d>=1000)attesa.delete(o);prepara(14);return !attesa.size},
+  primo(time){ora=time;const K=.0028*Math.tan(camera.fov*Math.PI/360)/.51;for(const a of scene.children)guarda(a,a.visible,K);for(const [o,d] of attesa)if(d>=1000)attesa.delete(o);prepara(14);if(!parallelo)scalda(220);return !attesa.size},
+  /** quanto si può aspettare al massimo dietro il caricamento */
+  get pazienza(){return parallelo?14000:45000},
   /** tutto subito, senza aspettare: al primo caricamento e nei cambi di luogo */
   tutto(){scene.traverse(o=>{if(o.layers.mask===VIA&&!o.userData.contenitore)o.layers.mask=1})},
   giro(time,ms=2.5){
@@ -104,22 +109,59 @@ export function flusso(renderer,scene,camera,bersaglio){
 const K=.0028*cfg.dettaglio*Math.tan(camera.fov*Math.PI/360)/.51
    if(turno===0){radici=[];for(const a of scene.children){if(!a.visible)continue;if(a.children.length>12&&!a.isMesh)for(const b of a.children)radici.push(b);else radici.push(a)}}
    const passo=Math.ceil(radici.length/5);for(let i=turno*passo;i<Math.min(radici.length,(turno+1)*passo);i++){const o=radici[i];guarda(o,o.visible&&o.parent?.visible!==false,K)}
-   turno=(turno+1)%5;prepara(ms);pulisci()
+   turno=(turno+1)%5;prepara(ms);if(!parallelo)scalda(cfg.forte?220:1);pulisci()
   }}
 }
-/** chi è nascosto non aggiorna le posizioni dei suoi pezzi: migliaia di calcoli in meno a ogni fotogramma */
 const arrivi=[]
 /** tiene nota di ogni oggetto aggiunto mentre si gioca */
 export function sorveglia(){const f=T.Object3D.prototype.add;if(f.sorveglia)return;T.Object3D.prototype.add=function(...a){if(arrivi.length<4000)for(const o of a)if(o)arrivi.push(o);return f.apply(this,a)};T.Object3D.prototype.add.sorveglia=1}
-export function risparmia(){const f=T.Object3D.prototype.updateMatrixWorld;if(f.risparmia)return;T.Object3D.prototype.updateMatrixWorld=function(force){if(!force&&this.parent&&(!this.visible||!this.matrixAutoUpdate&&!this.matrixWorldNeedsUpdate&&!this.children.length))return;f.call(this,force)};T.Object3D.prototype.updateMatrixWorld.risparmia=1}
+/**
+ * Posizioni a costo minimo: un oggetto ricalcola la sua matrice solo se si è mosso lui o chi lo porta.
+ * Di ciò che è nascosto si aggiorna un sessantaquattresimo alla volta: torna esatto appena si rivede.
+ */
+export function risparmia(){
+ const P=T.Object3D.prototype;if(P.updateMatrixWorld.risparmia)return
+ let giro=0;const aggiungi=P.add
+ // chi cambia genitore va ricalcolato anche se da parte sua è fermo
+ P.add=function(...a){for(const o of a)if(o)o.matrixWorldNeedsUpdate=true;return aggiungi.apply(this,a)}
+ const segna=(n,p,q,k)=>{n[0]=p.x;n[1]=p.y;n[2]=p.z;n[3]=q._x;n[4]=q._y;n[5]=q._z;n[6]=q._w;n[7]=k.x;n[8]=k.y;n[9]=k.z}
+ // chi chiede la matrice a metà fotogramma (pose, mani, sportelli) lascia detto per quale posizione vale
+ P.updateMatrix=function(){this.matrix.compose(this.position,this.quaternion,this.scale);if(this._fermo!==undefined)segna(this._fermo,this.position,this.quaternion,this.scale);this.matrixWorldNeedsUpdate=true}
+ P.updateMatrixWorld=function(force){
+  // «true» arriva solo da chi vuole tutto esatto subito, nascosti compresi; tra di noi si passa 1
+  const su=this.parent;if(force===true)force=2
+  if(su===null)giro++
+  else if(!this.visible&&force!==2){
+   if(this._visto===true&&(giro+this.id&63)!==0){if(force)this.matrixWorldNeedsUpdate=true;return}
+   this._visto=true;force=2
+  }
+  if(this.matrixAutoUpdate||this._fermo!==undefined){
+   if(this.isBone){this.matrix.compose(this.position,this.quaternion,this.scale);this.matrixWorldNeedsUpdate=true}
+   else{
+    const p=this.position,q=this.quaternion,k=this.scale,f=this._fermo
+    if(f===undefined||f[0]!==p.x||f[1]!==p.y||f[2]!==p.z||f[3]!==q._x||f[4]!==q._y||f[5]!==q._z||f[6]!==q._w||f[7]!==k.x||f[8]!==k.y||f[9]!==k.z){
+     segna(f===undefined?this._fermo=new Array(10):f,p,q,k)
+     this.matrix.compose(p,q,k);this.matrixWorldNeedsUpdate=true
+    }
+   }
+  }
+  if(this.matrixWorldNeedsUpdate||force){
+   if(this.matrixWorldAutoUpdate===true){if(su===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(su.matrixWorld,this.matrix)}
+   this.matrixWorldNeedsUpdate=false;if(!force)force=1
+  }
+  const c=this.children;for(let i=0,l=c.length;i<l;i++)c[i].updateMatrixWorld(force)
+ }
+ P.updateMatrixWorld.risparmia=1
+}
 /** qualità che si adatta da sola: misura i fotogrammi e regola nitidezza della scena e dettagli lontani */
 export function regola(cfg,applica,dettagli){
- let ultimo=0,media=16.7,t=0,buono=0,scala=1,det=1,tetto=1,prima=0,fermo=0,giri=0;const F=new Float32Array(48).fill(16.7)
- return {get stato(){return {fps:Math.round(1000/media),scala:+scala.toFixed(2),det:+det.toFixed(2)}},
+ let mezza=0,ultimo=0,media=16.7,t=0,buono=0,scala=1,det=1,tetto=1,prima=0,fermo=0,giri=0;const F=new Float32Array(48).fill(16.7)
+ return {/** vero se il computer fatica: le ombre si ridisegnano un fotogramma sì e uno no */get fatica(){return performance.now()<mezza},
+ get stato(){return {fps:Math.round(1000/media),scala:+scala.toFixed(2),det:+det.toFixed(2)}},
   passo(cpu,attivo){
    const n=performance.now(),d=n-ultimo;ultimo=n;if(d>220||!attivo){t=n+900;return}
    // conta il ritmo normale (6 fotogrammi su 10), non il singolo scatto di un caricamento
-   F[giri++%48]=d;if(giri%8===0)media=Float32Array.from(F).sort()[29];if(n<t)return
+   F[giri++%48]=d;if(giri%8===0)media=Float32Array.from(F).sort()[29];if(media>20.5)mezza=n+20000;if(n<t)return
    if(media>18.6){buono=0;t=n+900
     const lento=cpu>media*.72
     if(!lento&&scala>.6){scala=Math.max(.6,scala-(media>30?.16:.08));tetto=Math.min(tetto,scala+.08);applica(scala)}

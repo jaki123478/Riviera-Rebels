@@ -155,6 +155,7 @@ export function engine(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
+ let fluida=false,fluidaA=0,calmi=0,ultimoR=0
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,2300)
  const ocean=sea();scene.add(ocean)
  const reflected=new T.PerspectiveCamera(),buffer=new T.WebGLRenderTarget(440,248)
@@ -802,9 +803,11 @@ export function engine(canvas){
   waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)
   // primo disegno: tutti gli shader si compilano insieme in parallelo, poi si disegna
   if(!pronta){
-   attesa0??=performance.now();if(flow.primo(performance.now()/1e3)||performance.now()-attesa0>14000){pronta=true;sorveglia()}
+   attesa0??=performance.now();if(flow.primo(performance.now()/1e3)||performance.now()-attesa0>flow.pazienza){pronta=true;sorveglia();fluidaA=performance.now()}
    return
   }
+  // dove i programmi si preparano uno per volta (Firefox) la schermata di caricamento resta finché il disegno scorre
+  if(!fluida){const n=performance.now();calmi=n-ultimoR<170?calmi+1:0;ultimoR=n;fluida=flow.parallelo||calmi>5||n-fluidaA>25000;flow.cfg.forte=!fluida}
   // le posizioni si calcolano una volta sola, poi valgono per specchi, riflessi e immagine finale
   scene.matrixWorldAutoUpdate=false;scene.updateMatrixWorld();camera.updateMatrixWorld();giri++
   flow.giro(performance.now()/1e3)
@@ -835,7 +838,7 @@ export function engine(canvas){
    const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible),L=specchi.filter(s=>{const o=s.mesh[0];if(!o?.parent?.visible)return false;o.getWorldPosition(sP);o.getWorldDirection(sN);s.n=sN.toArray();s.p=sP.toArray();const d=(cam.x-sP.x)*sN.x+(cam.z-sP.z)*sN.z;return d>.05&&d<38&&s.mesh.some(m=>vedo.intersectsObject(m))})
    for(const s of specchi)if(!L.includes(s)){s.on.value=0;s.pronto=false}
    L.forEach((s,i)=>{
-    if(s.pronto&&L.length>1&&(giri+i)%2)return
+    if(s.pronto&&(giri+i)%((L.length>1?2:1)*(autoQ.fatica?2:1)))return
     s.rt??=new T.WebGLRenderTarget(720,405,{type:T.HalfFloatType});sN.fromArray(s.n);sP.fromArray(s.p)
     const gira=(v,o)=>o.copy(v).addScaledVector(sN,-2*sA.copy(v).sub(sP).dot(sN));reflected.copy(camera);gira(cam,reflected.position);reflected.lookAt(gira(aim,sB));reflected.far=90;reflected.updateProjectionMatrix();taglia(reflected,sN,sP)
     for(const o of via)o.visible=false;for(const q of specchi)for(const o of q.mesh)o.visible=false
@@ -859,9 +862,11 @@ export function engine(canvas){
    scene.background=cielo
    specchio.map.value=buffer.texture;specchio.on.value=1
   }
-  specchiera();draw();autoQ.passo(performance.now()-inizio,view==='drive')
+  specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
  pilotIn.root.userData.persona=avatar.root.userData.persona=1
- return {get pronta(){return !!pronta},flow,lastra,autoQ,get mezzo(){return player},get io(){return avatar},get pilota(){return pilotIn},renderer,scene,camera,load,render,resize,rotate:(dx,dy)=>{orbit=delta(orbit+dx*.007,0);orbitY=clamp(orbitY+dy*.01,-.64,4)},center:()=>{orbit=0;orbitY=0}}
+ return {get pronta(){return !!pronta&&fluida},
+  /** Firefox: a inizio partita prepara la scena nuova dietro la schermata di caricamento; vero se serve aspettare */
+  riscalda(){if(flow.parallelo||!pronta)return false;pronta=null;attesa0=null;fluida=false;calmi=0;return true},flow,lastra,autoQ,get mezzo(){return player},get io(){return avatar},get pilota(){return pilotIn},renderer,scene,camera,load,render,resize,rotate:(dx,dy)=>{orbit=delta(orbit+dx*.007,0);orbitY=clamp(orbitY+dy*.01,-.64,4)},center:()=>{orbit=0;orbitY=0}}
 }

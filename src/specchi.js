@@ -28,7 +28,7 @@ export function mirrors(body,list,car={}){
  const all=[],inView=new T.Frustum(),pv=new T.Matrix4(),ball=new T.Sphere();let tick=0,side=0
  for(const s of list){
   const n=V(...s.n).normalize(),k=s.pane?oval(s.pane,n):s.mesh&&pane(body,s.mesh,s.box,n,.0016);if(!k)continue
-  const rt=new T.WebGLRenderTarget(s.w,s.h,{type:T.HalfFloatType}),m=new T.Mesh(k.g,new T.MeshBasicMaterial({map:rt.texture,color:new T.Color(.86,.9,.93),side:T.DoubleSide}));m.userData.noAO=true;m.visible=false
+  const rt=new T.WebGLRenderTarget(s.w,s.h,{type:T.HalfFloatType}),m=new T.Mesh(k.g,new T.MeshBasicMaterial({map:rt.texture,color:new T.Color(.86,.9,.93),side:T.DoubleSide}));m.userData.noAO=m.userData.sempre=true;m.visible=false
   if(s.rim){const q=frame(k.g,s.rim);if(q){if(s.steel){q.material.color.setHex(0xd2d6da);q.material.metalness=1;q.material.roughness=.12}body.add(q)}}
   const p=s.mesh?.parent;body.add(m);p?.name==='door_l'&&p.attach(m)
   const cam=new T.PerspectiveCamera(s.fov,k.aspect,.12,2300);all.push({m,rt,cam,s,ready:false})
@@ -41,11 +41,11 @@ export function mirrors(body,list,car={}){
   draw(renderer,scene,eye,hide){
    if(!all.length||++tick%2)return
    inView.setFromProjectionMatrix(pv.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
-   const seen=all.filter(q=>{q.m.geometry.boundingSphere||q.m.geometry.computeBoundingSphere();return inView.intersectsSphere(ball.copy(q.m.geometry.boundingSphere).applyMatrix4(q.m.matrixWorld))});if(!seen.length)return
+   const seen=all.filter(q=>{if(!q.m.visible)q.m.updateWorldMatrix(true,false);q.m.geometry.boundingSphere||q.m.geometry.computeBoundingSphere();return inView.intersectsSphere(ball.copy(q.m.geometry.boundingSphere).applyMatrix4(q.m.matrixWorld))});if(!seen.length)return
    const rest=seen.filter(q=>!q.s.hide),mid=seen.find(q=>q.s.hide),q=mid&&(tick%4===0||!rest.length)?mid:rest[side++%rest.length],M=body.matrixWorld,was=hide.map(o=>o.visible),r=body.children.map(o=>o.visible),auto=renderer.shadowMap.autoUpdate
    q.cam.position.copy(a.set(...q.s.from).applyMatrix4(M));q.cam.up.set(0,1,0);q.cam.lookAt(b.set(...q.s.dir).multiplyScalar(20).add(V(...q.s.from)).applyMatrix4(M));q.cam.updateMatrixWorld(true)
    hide.forEach(o=>o.visible=false);for(const o of all)o.m.visible=false;car.before?.(!!q.s.hide);if(q.s.hide)for(const o of body.children)if(!o.isLight)o.visible=false
-   renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(q.rt);renderer.clear();renderer.render(scene,q.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=auto
+   ;(body.parent||body).updateMatrixWorld();renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(q.rt);renderer.clear();renderer.render(scene,q.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=auto
    body.children.forEach((o,i)=>o.visible=r[i]);car.after?.();hide.forEach((o,i)=>o.visible=was[i]);q.ready=true;for(const o of all)o.m.visible=o.ready
   }}
 }

@@ -154,8 +154,10 @@ body[data-view=film] #actions{top:9vh}
 #roomButtons button:first-child{background:#e34429}
 #room p,#room label{font-size:.89em;color:#d4d5e0}
 #status{color:var(--mint);margin:.75em 0}
+@media(min-aspect-ratio:3/2){.home .pick{min-height:1.72em;margin-block:0}.home{transform:translateY(-54%)}}
 @media(max-height:500px){.home .pick{min-height:1.55em}}
 #events{position:absolute;right:3.3vw;top:calc(4.2vh + 58px);display:grid;justify-items:end;gap:6px}
+body:has(#ring.on) #events{top:calc(18vh + 76px)}
 #events button{background:#121427cc;padding:.7em}
 #events button:first-child{color:var(--mint)}
 body[data-view=store] #shade{background:linear-gradient(90deg,#090b1bf2,#090b1bb8 40%,#090b1b30)}
