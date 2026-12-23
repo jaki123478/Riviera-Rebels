@@ -4,7 +4,7 @@ Gioco 3D a mondo aperto ambientato in una riviera italiana inventata. Gira nel b
 
 ## Giocare
 
-**[Scarica Midnight Rebels.html](https://github.com/jaki123478/Riviera-Rebels/raw/main/gioco/Midnight%20Rebels.html)** (152 MB): è il gioco completo in un solo file. Salvalo sul computer e aprilo in Chrome o Edge.
+**[Scarica Midnight Rebels.html](https://github.com/jaki123478/Riviera-Rebels/raw/main/gioco/Midnight%20Rebels.html)** (155 MB): è il gioco completo in un solo file. Salvalo sul computer e aprilo in Chrome o Edge.
 
 Funziona anche in Firefox, ma lì il primo avvio è più lungo e il gioco è meno fluido.
 Il primo clic o tasto accende l'audio. Se il PC fatica: Opzioni → Grafica → Leggera.
@@ -33,8 +33,13 @@ Il risultato è `Midnight Rebels.html` nella cartella principale. La copia in `g
 | Clacson | B | L3 |
 | Radio | N | freccia sinistra |
 | Rifornimento in auto | R | LB vicino alla pompa |
+| Scavalcare un cancello, tuffarsi, uscire dall'acqua | F | LB |
+| Nuotare | WASD, Maiusc per lo stile libero | levetta sinistra |
+| Ballare al Disco Club, cambiare passo | F sulla pista | LB |
 
 I comandi giusti compaiono sullo schermo secondo quello che stai usando.
+
+Attento ai marciapiedi: SUV, furgoni e moto ci salgono, le auto normali prendono un colpo, le sportive basse sbattono e si rovinano. Per loro ci sono i passi carrabili.
 
 ## Giocare online
 
