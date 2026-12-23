@@ -1,3 +1,4 @@
+import {NOTTE} from './cielonotte.js'
 import * as T from 'three'
 import {V,texture,seeded} from './geo.js'
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js'
@@ -31,6 +32,7 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
   float hash(vec2 p){vec3 u=fract(vec3(p.xyx)*.1031);u+=dot(u,u.yzx+33.33);return fract((u.x+u.y)*u.z);}
   float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
   float fbm(vec2 p){return noise(p)*.51+noise(p*2.15)*.27+noise(p*4.3)*.14+noise(p*9.4)*.08;}
+  ${NOTTE}
   vec3 skyAt(vec3 r,float fine){
     float h=max(r.y,0.);
     float d=distance(sun,r);
@@ -53,9 +55,8 @@ export const SKY=`uniform float time;uniform vec3 sun;uniform float day,night,ra
     dc=mix(dc,mix(vec3(.96,.96,.98),vec3(.66,.7,.76),smoothstep(.4,1.,nubi)*smoothstep(.42,.72,n)),layer*.8)+vec3(1.,.92,.75)*exp(-d*7.)*.55;
     dc=mix(dc,vec3(1.,.98,.9),1.-smoothstep(.05,.055,d));
     c=mix(c,dc,day);
-    vec3 nc=mix(vec3(.07,.08,.16),vec3(.008,.012,.035),smoothstep(0.,.45,h));
-    nc=mix(nc,vec3(.04,.045,.07),layer*.6);
-    if(fine>.5)nc+=vec3(step(.9975,hash(floor(r.xz/(h+.15)*300.)))*smoothstep(.04,.25,h)*(1.-layer));
+    // stelle, via lattea e chiarore della città: cielonotte.js, colori lineari
+    vec3 nc=vec3(.05);if(night>.001){nc=bagliore(r);if(fine>.5)nc+=stelle(r,time)*(1.-layer);nc=mix(pow(nc,vec3(.4545)),vec3(.13,.14,.18),layer*.5);}
     vec3 moon=normalize(vec3(-sun.x,max(.35,-sun.y),-sun.z));
     nc=mix(nc,vec3(.92,.93,1.),1.-smoothstep(.028,.031,distance(r,moon)));nc+=vec3(.12,.14,.22)*exp(-distance(r,moon)*9.);
     c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.72,.86,1.3),night*.8*(.45+.55*opp));

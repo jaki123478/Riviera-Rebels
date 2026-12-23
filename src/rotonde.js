@@ -1,10 +1,11 @@
 // Rotatorie: anello con cordolo, prato e aiuola di pietre e agavi, righe a terra. In campagna mette anche il disco d'asfalto.
-// Dove stanno: hills.js (campagna) e incroci.js (città). L'aiuola è di ChatGPT Astra (portali.js).
+// Dove stanno: hills.js (campagna) e incroci.js (città). I quattro giardini al centro (fontana e sculture) sono di ChatGPT Astra (isolagiardino.js).
 import * as T from 'three'
 import {Batch} from './geo.js'
 import {roadMaterial} from './light.js'
 import {photo,std} from './landkit.js'
-import {aiuola} from './portali.js'
+import {isola} from './isolagiardino.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const TAU=Math.PI*2
 /** lista di {x,z,y,r isola,R asfalto}; asfalto=true disegna anche il disco di strada; bracci = angoli (direzione dal centro) delle strade che entrano */
 export function rotonde(group,list,asfalto,bracci=()=>[]){
@@ -25,6 +26,11 @@ export function rotonde(group,list,asfalto,bracci=()=>[]){
  if(asfalto){const g=new T.CircleGeometry(list[0].R,48).rotateX(-Math.PI/2),u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/5,p.getZ(i)/5);posa(g,roadMaterial(),.046)}
  const prato=new T.CircleGeometry(r-.5,36).rotateX(-Math.PI/2),u=prato.attributes.uv,p=prato.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)*.3,p.getZ(i)*.3)
  posa(prato,std({map:photo('erba_d'),color:0xa9bf74,roughness:.95}),.15)
- posa(aiuola(r),std({vertexColors:true,roughness:.9,side:T.DoubleSide}),.14,true)
+ // un giardino diverso per ogni rotatoria, a turno: pietra, verde e fiori in un pezzo solo; acciaio, acqua e luci a parte
+ const opaco=std({vertexColors:true,roughness:.85,side:T.DoubleSide}),lucido=std({vertexColors:true,roughness:.3,metalness:.8}),acqua=std({vertexColors:true,roughness:.08,metalness:.1}),luce=new T.MeshStandardMaterial({vertexColors:true,emissive:0xffd9a0,emissiveIntensity:.9,roughness:.5})
+ for(let tipo=0;tipo<4;tipo++){const qui=list.filter((o,k)=>(k+(asfalto?1:0))%4===tipo);if(!qui.length)continue
+  const G=isola(tipo),nude=[G.pietra,G.verde,G.fiori].filter(Boolean).map(g=>{const q=g.index?g.toNonIndexed():g;for(const k in q.attributes)if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q}),s=(r-.75)/6.12
+  for(const [g,m,ombra] of [[mergeGeometries(nude),opaco,true],[G.acciaio,lucido,true],[G.acqua,acqua,false],[G.luci,luce,false]]){if(!g)continue
+   const i=new T.InstancedMesh(g,m,qui.length);qui.forEach((o,k)=>{M.position.set(o.x,o.y-.02,o.z);M.rotation.set(0,k*1.7,0);M.scale.set(s,1,s);M.updateMatrix();i.setMatrixAt(k,M.matrix)});M.scale.set(1,1,1);i.castShadow=ombra;i.receiveShadow=true;i.computeBoundingSphere();group.add(i)}}
  const c=b.make(std({vertexColors:true,side:T.DoubleSide,roughness:.9})),s=righe.make(std({vertexColors:true,side:T.DoubleSide,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2}));c.receiveShadow=s.receiveShadow=true;group.add(c,s)
 }

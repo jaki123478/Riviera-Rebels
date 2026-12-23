@@ -85,6 +85,7 @@ import {misura as altezzaCancelli} from './scavalco.js'
 import {misuratore} from './misura.js'
 import {swellAt} from './water.js'
 import {places,models,navpoint,tinta,stations,insideShop} from './town.js'
+import {PC} from './qualita.js'
 import {paints,clamp,mix,delta} from './race.js'
 
 function buildInteriors(group){
@@ -181,7 +182,7 @@ export function engine(canvas){
  // immagine finale: scena, ombre di contatto, bagliori, colore e bordi in pochi passaggi leggeri (pellicola.js)
  const lastra=pellicola(renderer,scene,camera),flow=flusso(renderer,scene,camera,()=>lastra.bersaglio)
  risparmia()
- const autoQ=regola(null,s=>{autoScala=s;misura()},d=>{flow.cfg.dettaglio=d})
+ const autoQ=regola(null,s=>{autoScala=s;misura()},d=>{flow.cfg.dettaglio=d*PC.lontano});flow.cfg.dettaglio=PC.lontano
  let autoScala=1
  const draw=()=>{lastra.disegna();if(window.__grab){const cb=window.__grab;window.__grab=null;const o=document.createElement('canvas');o.width=320;o.height=180;o.getContext('2d').drawImage(renderer.domElement,0,0,320,180);cb(o.toDataURL('image/jpeg',.6))}}
 

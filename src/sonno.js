@@ -1,6 +1,9 @@
 // Immagini a riposo. Una scritta o una foto già copiata sulla scheda video non serve più aperta in memoria: resta solo la sua versione compressa,
 // e si riapre da sola quando l'oggetto deve tornare a vedersi (flusso.js la chiede e intanto l'oggetto aspetta spento).
 import * as T from 'three'
+/** lato massimo delle foto in punti, 0 = intere: lo decide qualita.js guardando il PC */
+export const limite={px:0}
+const stringi=async b=>{const k=limite.px/Math.max(b.width,b.height);if(!limite.px||k>=1)return b;try{const o=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',resizeWidth:Math.max(1,Math.round(b.width*k)),resizeHeight:Math.max(1,Math.round(b.height*k)),resizeQuality:'medium'});b.close();return o}catch{return b}}
 const lette=new WeakMap(),svegli=new Map(),conta={dorme:0,mb:0,aperte:0};let invio=0
 /** compressione fuori dal filo del gioco: due aiutanti ricevono una copia della tela e restituiscono il file */
 const aiuti=[],attese=new Map();let giro=0
@@ -20,7 +23,7 @@ const campo=Object.getOwnPropertyDescriptor(T.Texture.prototype,'image')
 Object.defineProperty(T.Texture.prototype,'image',{...campo,get(){const s=this.source,n=s.nanna;if(s.data||!n)return s.data;s.mai=1;const c=riapri(n,n.ref?.deref(),()=>{s.needsUpdate=true;this.needsUpdate=true});s.data=c;s.nanna=null;return c}})
 /** una tela delle misure giuste con il disegno di prima, messo sotto a quello che intanto ci è stato scritto */
 function riapri(n,c,fatto){
- c??=document.createElement('canvas');if(c.width!==n.w||c.height!==n.h){c.width=n.w;c.height=n.h;const x=c.getContext('2d');createImageBitmap(n.blob).then(b=>{x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='destination-over';x.drawImage(b,0,0);x.restore();b.close();fatto()}).catch(()=>{})}
+ c??=document.createElement('canvas');if(c.width!==n.w||c.height!==n.h){c.width=n.w;c.height=n.h;const x=c.getContext('2d');createImageBitmap(n.blob).then(b=>{x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='destination-over';x.drawImage(b,0,0,n.w,n.h);x.restore();b.close();fatto()}).catch(()=>{})}
  return c
 }
 const chiudi=(s,blob,ref)=>{const d=s.data;s.nanna={blob,w:d.width,h:d.height,v:s.version,ref:ref?new WeakRef(d):null};conta.dorme++;conta.mb+=d.width*d.height*4/1048576;s.data=null;if(foto(d))d.close();else d.width=d.height=0 /* la tela si svuota subito: aspettare il browser costa centinaia di MB */}
@@ -42,7 +45,7 @@ export function addormenta(t,uso,pelle,ora){
 export function sveglia(t){
  const s=t.source,n=s.nanna;if(s.data||!n||n.apre)return
  const c=n.ref?.deref();if(c&&s.version!==n.v){s.data=riapri(n,c,()=>{s.needsUpdate=true;t.needsUpdate=true});s.mai=1;s.nanna=null;return}
- n.apre=1;createImageBitmap(n.blob,{imageOrientation:t.flipY?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(b=>{n.apre=0;if(s.data||s.nanna!==n){b.close();return}s.data=b;svegli.set(s,{t,da:performance.now()})}).catch(()=>{n.apre=0;s.mai=1})
+ n.apre=1;createImageBitmap(n.blob,{imageOrientation:t.flipY?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(stringi).then(b=>{n.apre=0;if(s.data||s.nanna!==n){b.close();return}s.data=b;svegli.set(s,{t,da:performance.now()})}).catch(()=>{n.apre=0;s.mai=1})
 }
 /** richiude le immagini riaperte appena la scheda video ne ha la copia */
 export function richiudi(caricata){for(const [s,q] of svegli){if(!s.nanna){svegli.delete(s);continue}if(caricata(q.t)||performance.now()-q.da>15000){const d=s.data;s.data=null;if(foto(d))d.close();svegli.delete(s)}}}
@@ -51,7 +54,7 @@ export const conByte=loader=>loader.register(parser=>{
  const f=parser.loadImageSource.bind(parser);parser.loadImageSource=(i,l)=>{const d=parser.json.images[i],q=parser.sourceCache
   if(d.bufferView===undefined||!l.isImageBitmapLoader)return f(i,l).then(async t=>{if(t&&d.bufferView!==undefined&&!t.source.byte)t.source.byte=new Blob([await parser.getDependency('bufferView',d.bufferView)],{type:d.mimeType});return t})
   // la foto è già in memoria: si apre da lì. Passare da un indirizzo temporaneo farebbe una richiesta al browser per ognuna (oltre mille)
-  return q[i]?q[i].then(t=>t.clone()):q[i]=parser.getDependency('bufferView',d.bufferView).then(async v=>{const b=new Blob([v],{type:d.mimeType}),t=new T.Texture(await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.source.byte=b;t.userData.mimeType=d.mimeType;t.needsUpdate=true;return t})}
+  return q[i]?q[i].then(t=>t.clone()):q[i]=parser.getDependency('bufferView',d.bufferView).then(async v=>{const b=new Blob([v],{type:d.mimeType}),t=new T.Texture(await stringi(await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})));t.source.byte=b;t.userData.mimeType=d.mimeType;t.needsUpdate=true;return t})}
  // appena letto un modello, le sue immagini si chiudono: si riaprono quando qualcuno lo guarda. Resta aperto il colore, che il gioco rilegge per vernici e vestiti
  return {name:'riviera_riposo',afterRoot:async g=>{const via=new Set(),no=new Set();for(const s of g.scenes)s.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(t?.isTexture&&t.source.byte)(k==='map'?no:via).add(t.source)}});for(const s of via)if(!no.has(s)&&!s.mai&&foto(s.data))chiudi(s,s.byte)}}
 })

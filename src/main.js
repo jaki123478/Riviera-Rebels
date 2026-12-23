@@ -1,3 +1,4 @@
+import {PC,adatta} from './qualita.js'
 import './tele.js'
 import {tocca,RITMI} from './ritmo.js'
 import {nomeDi} from './strada.js'
@@ -97,7 +98,7 @@ try{
  }
 }catch{}
 
-const prefs=store.list[store.active]
+const prefs=adatta(store.list[store.active])
 let data=prefs.town
 prefs.model=data.chosen
 // la radio parte sempre spenta: la accendi tu
@@ -145,7 +146,7 @@ function loadProfile(idx){
  const next=store.list[store.active]
  for(const k of Object.keys(prefs))delete prefs[k]
  Object.assign(prefs,defaultPrefs(),next,{town:{...fresh(),...(next.town||{})}})
- data=prefs.town;prefs.model=data.chosen;names[0]=prefs.nick||'Pilota 07'
+ adatta(prefs);data=prefs.town;prefs.model=data.chosen;names[0]=prefs.nick||'Pilota 07'
  prefs.radioOn=false;sound.sync()
  if(app)app.resize(prefs.quality,prefs.shadows,prefs.reflect)
  save()
@@ -299,6 +300,7 @@ function show(next,focus){
    choice('music','Volume Radio',Math.round(prefs.music*100)+'%')+
    choice('engineVol','Volume Motore',Math.round((prefs.engineVol??.9)*100)+'%')+
    choice('fx','Effetti e Sirene',Math.round(prefs.fx*100)+'%')+
+   choice('autoq','Qualità in base al PC',prefs.autoq?'Automatica · '+PC.nome:'Scelta da te')+
    choice('quality','Qualità 3D',qualityLabel(prefs.quality))+
    choice('ritmo','Fluidità',RITMI[prefs.ritmo]||RITMI.auto)+
    choice('reflect','Riflessi Asfalto',prefs.reflect?'Attivi':'Spenti')+
@@ -871,13 +873,14 @@ function action(id,dir=1){
   prefs.mute=false;sound.sync();show('options',id);break
  case 'quality':{
   const cur=qualityLevels.findIndex(x=>Math.abs(x[1]-prefs.quality)<.08)
-  prefs.quality=qualityLevels[mod((cur<0?2:cur)+dir,qualityLevels.length)][1]
+  prefs.quality=qualityLevels[mod((cur<0?2:cur)+dir,qualityLevels.length)][1];prefs.autoq=false
   app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
  }
  case 'ritmo':{const L=Object.keys(RITMI);prefs.ritmo=L[mod(Math.max(0,L.indexOf(prefs.ritmo))+(dir||1),L.length)];save();show('options',id);break}
  case 'partitaApri':partitaApri();break
- case 'reflect':prefs.reflect=!prefs.reflect;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
- case 'shadows':prefs.shadows=!prefs.shadows;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
+ case 'autoq':prefs.autoq=!prefs.autoq;adatta(prefs);app.resize(prefs.quality,prefs.shadows,prefs.reflect);save();show('options',id);break
+ case 'reflect':prefs.autoq=false;prefs.reflect=!prefs.reflect;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
+ case 'shadows':prefs.autoq=false;prefs.shadows=!prefs.shadows;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
  case 'tempo':{const L=['auto',...Object.keys(TEMPI)];prefs.tempo=L[mod(Math.max(0,L.indexOf(prefs.tempo))+(dir||1),L.length)];if(TEMPI[prefs.tempo])weather.tipo=prefs.tempo;else weather.left=20;save();show('options',id);break}
   case 'season':{const L=['auto',0,1,2,3];prefs.season=L[mod(L.indexOf(prefs.season??'auto')+(dir||1),5)];save();show('options',id);break}
  case 'calm':prefs.calm=!prefs.calm;show('options',id);break

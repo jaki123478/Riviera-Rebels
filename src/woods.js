@@ -1,5 +1,6 @@
 // Boschi, cespugli, massi ed erba della campagna. Alberi generati con ez-tree (MIT, Daniel Greenheck).
 // Vicino si vede l'albero vero in 3D; lontano la sua sagoma, fotografata dal modello all'avvio.
+import {PC} from './qualita.js'
 import * as T from 'three'
 import {seeded} from './geo.js'
 import {glb} from './draco.js'
@@ -24,13 +25,13 @@ const KINDS=[
 // quanto si piega la cima (m), quanto tremano le foglie (m), con che ritmo: il pino è rigido, il frassino leggero, il cipresso oscilla tutto
 const ELASTICO=[[.5,.02,1.1],[.18,.045,1.7],[.38,.08,2.7],[.75,.016,.8],[.07,.045,3.2]]
 // distanza a cui si passa al modello vero e numero massimo di modelli veri, per tipo (vedi hills.js: plants.k)
-const NEAR=[70,70,70,85,55,170,170],CAP=[150,110,110,40,90,90,90]
+const NEAR=[70,70,70,85,55,170,170].map(v=>v*PC.verde),CAP=[150,110,110,40,90,90,90]
 // le foglie hanno la stessa luce sui due lati
 const twoSided=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(!gl_FrontFacing)normal=-normal;')}
 
 /** fotografa ogni albero di lato e restituisce una texture con le sagome affiancate */
 function portraits(renderer,bake){
- const W=512,rt=new T.WebGLRenderTarget(W,W,{samples:4}),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,0,-50,50),px=new Uint8Array(W*W*4),all=new Uint8Array(W*bake.length*W*4)
+ const W=256,rt=new T.WebGLRenderTarget(W,W,{samples:4}),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,0,-50,50),px=new Uint8Array(W*W*4),all=new Uint8Array(W*bake.length*W*4)
  const old=renderer.getRenderTarget(),color=new T.Color(),alpha=renderer.getClearAlpha();renderer.getClearColor(color)
  scene.add(new T.HemisphereLight(0xffffff,0x4a4a44,2.6))
  bake.forEach(({geo,mats},k)=>{

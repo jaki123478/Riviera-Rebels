@@ -1,0 +1,11 @@
+// quale fascia prende ogni PC: node tools/prova_fascia.mjs
+import {fascia} from '../src/fascia.js'
+const A=n=>'ANGLE ('+n+' Direct3D11 vs_5_0 ps_5_0, D3D11)',C=[
+ [A('AMD, AMD Radeon RX 6400 (0x0000743F)'),2],[A('AMD, AMD Radeon RX 580 Series (0x67DF)'),3],[A('AMD, AMD Radeon RX 7800 XT (0x747E)'),3],[A('AMD, AMD Radeon RX 550 (0x699F)'),2],[A('AMD, AMD Radeon(TM) Vega 8 Graphics (0x15D8)'),1],[A('AMD, AMD Radeon 780M Graphics (0x15BF)'),2],[A('AMD, AMD Radeon(TM) Graphics (0x1638)'),1],[A('AMD, AMD Radeon R7 200 Series (0x6613)'),1],[A('AMD, AMD Radeon HD 6450 (0x6779)'),0],
+ [A('Intel, Intel(R) HD Graphics 3000 (0x0126)'),0],[A('Intel, Intel(R) HD Graphics 4000 (0x0166)'),0],[A('Intel, Intel(R) HD Graphics 530 (0x1912)'),1],[A('Intel, Intel(R) UHD Graphics 630 (0x3E92)'),1],[A('Intel, Intel(R) Iris(R) Xe Graphics (0x9A49)'),1],[A('Intel, Intel(R) Arc(TM) A770 Graphics (0x56A0)'),3],[A('Intel, Intel(R) Arc(TM) A380 Graphics (0x56A5)'),2],
+ [A('NVIDIA, NVIDIA GeForce GT 210 (0x0A65)'),0],[A('NVIDIA, NVIDIA GeForce GT 730 (0x1287)'),1],[A('NVIDIA, NVIDIA GeForce GTX 750 Ti (0x1380)'),2],[A('NVIDIA, NVIDIA GeForce GTX 1050 Ti (0x1C82)'),2],[A('NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x1C03)'),3],[A('NVIDIA, NVIDIA GeForce GTX 1650 (0x1F82)'),2],[A('NVIDIA, NVIDIA GeForce GTX 660 (0x11C0)'),1],[A('NVIDIA, NVIDIA GeForce RTX 3060 (0x2504)'),3],[A('NVIDIA, NVIDIA GeForce MX150 (0x1D10)'),1],
+ ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)',3],['Apple GPU',3],['Google SwiftShader',0],[A('Microsoft, Microsoft Basic Render Driver (0x008C)'),0],['Radeon R9 200 Series, or similar',2],['GeForce GTX 980, or similar',2],['Intel(R) HD Graphics 400, or similar',1],['Intel(R) HD Graphics, or similar',0],['',1],['Scheda mai vista',1]]
+let male=0;const ok=(n,v,x='')=>{if(!v)male++;console.log(v?'ok ':'NO ',n,x)}
+for(const [n,f] of C){const r=fascia(n,{memoria:8,core:8});ok(n.slice(0,60)||'(senza nome)',r===f,r+' atteso '+f)}
+ok('poca memoria scende',fascia(C[0][0],{memoria:4,core:8})===1);ok('telefono al massimo 1',fascia('Adreno (TM) 740',{memoria:8,core:8,mobile:true})===1);ok('mai sotto zero',fascia(C[9][0],{memoria:2,core:2})===0)
+console.log(male?'FALLITI '+male:'TUTTO OK');process.exit(male?1:0)
