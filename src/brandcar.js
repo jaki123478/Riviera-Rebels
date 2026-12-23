@@ -2,6 +2,7 @@ import * as T from 'three'
 import {glb as loader} from './draco.js'
 import {motion} from './realcar.js'
 import {vehicleFinish,vehiclePaint} from './pbr.js'
+import {grezzi} from './grezzi.js'
 import {splitAxles,fourWheels,rimBacks} from './ruote.js'
 // Auto del traffico:
 // - BMW: modellata in Blender per questo gioco
@@ -62,7 +63,7 @@ export function gt3Car(paint){
  const attach=()=>{
   const m=protos.gt3.clone(true)
   m.traverse(o=>{
-   if(o.isMesh&&o.material.name==='body_paint_primary'){o.material=vehiclePaint(o.material,paint)}
+   if(o.isMesh&&o.material.name==='body_paint_primary'){grezzi.set(o,o.material);o.material=vehiclePaint(o.material,paint)}
    if(o.isMesh&&o.material.name==='body_paint_accent'){o.material=vehiclePaint(o.material,0x15171c)}
    if(o.isMesh&&o.material.name==='lc_headlight_lens'){o.material=o.material.clone();o.material.emissive.set(0xfff2d6);o.material.emissiveIntensity=car.on?4:0;car.lamps=o.material}
   })
@@ -77,7 +78,7 @@ export function gt3Car(paint){
 // Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
 export const PAINT={laferrari:'CarPaint',huayra:['mainbody','main_body1'],jesko:'WhitePaint',f812:'Paint',pista:'CarPaint',chiron:'2017BugattiChiron3Mtl',p1:'material_13',gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
  aventador:'Body_Colour',delta:'Paint',gallardo:'paint',gtr:'auto',miata:'Material.002',nsx:'Material.003',p930:'Material.001',r34:'Material.001',rx7:'Material.007',s14:'Material.003',sc300:'Material.002',sian:'Body_Color',testarossa:'Material.001',xj220:'body',urus:'body'}
-const isPaint=(k,n)=>n!=null&&(Array.isArray(PAINT[k])?PAINT[k].includes(n):PAINT[k]===n)
+export const isPaint=(k,n)=>n!=null&&(Array.isArray(PAINT[k])?PAINT[k].includes(n):PAINT[k]===n)
 const tinted=new WeakSet(),masks=new WeakMap()
 // Restituisce il materiale ricolorato, o lo stesso se non è vernice
 export function painted(kind,mat,color){

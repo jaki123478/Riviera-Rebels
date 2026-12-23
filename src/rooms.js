@@ -2,7 +2,7 @@
 // Solo dati e logica (niente grafica): li usano town.js, solid.js, interiors.js e tools/prova_urti.mjs.
 // Coordinate locali: d = metri dalla porta verso il fondo, w = metri di lato (asse z della città).
 // `f` è dove guarda l'oggetto: 'P' porta, 'F' fondo, '+' e '-' i due lati.
-import {PRONTA} from './officine.js'
+import {OFFICINA} from './officine.js'
 import {PLAZAS,CAFE} from './distributori.js'
 import {MONACO,SALONE,STANZA,ESPOSTE,GIOSTRA} from './concessionario.js'
 import {CASINO,STANZA as SANREMO} from './casino.js'
@@ -81,11 +81,6 @@ export const ROOMS=[
   people:[[9.6,-1.2,'-','male_adult_01',0]],clerk:'male_adult_08',
   spots:[...[3.6,5.6,7.6].map(w=>({d:6.5,w,act:'punch',label:'Colpisci il sacco'})),...TAPIS.map(d=>({d,w:-6.7,act:'train',move:'tapis',on:[d,-8,'-'],label:'Corri sul tapis roulant'})),...[-6.6,-3.2].map(w=>({d:8.2,w,act:'train',move:'bench',on:[9.6,w,'P'],label:'Panca piana'})),{d:9.6,w:.6,act:'train',move:'curl',on:[9.7,.6,'F'],label:'Usa i manubri'},{d:5.4,w:-1.2,act:'train',move:'squat',on:[5.1,-1.2,'F'],label:'Squat col bilanciere'}]},
 
- // officina Speedworks: capannone 32 x 28 con le porte grandi, si entra in macchina
- ...(PRONTA?[{name:'Speedworks Performance',type:'tuning',sign:'SPEEDWORKS',hue:'#ff4b3a',road:-2,dir:-1,z:194,face:70,depth:28,half:16,hall:1,counter:[21,-11.4,3],clerk:'male_adult_12',
-  items:[{m:'security_camera_01',d:.7,w:15.4,f:'F',y:5.6,k:1.6},{m:'classic_laptop',d:21,w:-11.9,f:'F',y:1.05,k:.6},{m:'cardboard_box_01',d:26.6,w:8.4,f:'P',y:.34},{m:'cardboard_box_01',d:26.7,w:9.3,f:'+',y:.34},{m:'cardboard_box_01',d:1.2,w:-11.2,f:'P',y:.34},{m:'cardboard_box_01',d:5.4,w:-14.8,f:'P'},{m:'cardboard_box_01',d:6.1,w:-14.7,f:'+'},{m:'metal_stool_01',d:25.6,w:7.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P',y:.25},{m:'wall_clock',d:27.75,w:-3.4,f:'P',y:3.9,k:1.6}],
-  people:[[17.6,-4.2,'+','male_adult_17',0],[9.6,-4.6,'-','male_adult_04',0]],
-  spots:[{d:19.6,w:-11.4,act:'store',label:'Parla con il meccanico'},{d:7.6,w:6.4,act:'store',label:'Elabora l’auto'},{d:7.6,w:12.4,act:'store',label:'Elabora l’auto'}]}]:[])
 ]
 // Negozi che prima erano chioschi sul marciapiede: slot = il loro vecchio numero (lo usano salvataggi e missioni)
 const stools=(d,ws)=>row('metal_stool_01','P',d,ws,{k:.86}),lamps=(d,ws,y=2.7)=>row('hanging_industrial_lamp','P',d,ws,{y}),shelf=(d,w,f)=>[{m:'steel_frame_shelves_03',d,w,f},...food(d,w,f)]
@@ -207,6 +202,11 @@ ROOMS.push({name:'Fitness Center',type:'fitness',sign:'FITNESS CENTER',hue:'#ffb
 ROOMS.push({name:'Supermercato Riva',type:'super',sign:'RIVA MARKET',hue:'#9fdc7a',road:MERCATO.road,dir:MERCATO.dir,...SALAM,hall:1,items:[]})
 // Ospedale San Nicola: pronto soccorso, degenza, ambulatorio (grafica in sannicola.js e salaospedale.js)
 ROOMS.push({name:'Ospedale San Nicola',type:'osp',sign:'OSPEDALE SAN NICOLA',hue:'#7fd8ff',road:OSPEDALE.road,dir:OSPEDALE.dir,...SALAO,hall:1,items:[]})
+// officina Speedworks: capannone 32 x 28 con le porte grandi, si entra in macchina (grafica in speedworks.js)
+ROOMS.push({name:'Speedworks Performance',type:'tuning',sosta:8,sign:'SPEEDWORKS',hue:'#ff4b3a',road:OFFICINA.road,dir:-1,z:OFFICINA.z+8,face:70,depth:28,half:16,hall:1,counter:[21,-11.4,3],clerk:'construction_male_03',
+  items:[{m:'security_camera_01',d:.7,w:15.4,f:'F',y:5.6,k:1.6},{m:'classic_laptop',d:21,w:-11.9,f:'F',y:1.05,k:.6},{m:'cardboard_box_01',d:26.6,w:8.4,f:'P',y:.34},{m:'cardboard_box_01',d:26.7,w:9.3,f:'+',y:.34},{m:'cardboard_box_01',d:1.2,w:-11.2,f:'P',y:.34},{m:'cardboard_box_01',d:5.4,w:-14.8,f:'P'},{m:'cardboard_box_01',d:6.1,w:-14.7,f:'+'},{m:'metal_stool_01',d:25.6,w:7.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P',y:.25},{m:'wall_clock',d:27.75,w:-3.4,f:'P',y:3.9,k:1.6}],
+  people:[[17.6,-4.2,'+','construction_male_01',0],[9.6,-4.6,'-','gardener_male_01',0]],
+  spots:[{d:19.6,w:-11.4,act:'store',label:'Parla con il meccanico'},{d:7.6,w:6.4,act:'store',label:'Elabora l’auto'},{d:7.6,w:12.4,act:'store',label:'Elabora l’auto'}]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica

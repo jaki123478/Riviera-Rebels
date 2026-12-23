@@ -32,6 +32,7 @@ import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES}
 import {inWash,LOTS,place} from './distributori.js'
 import {WATCHES,alive as aliveWatch,run as runWatches,crono,hasCrono} from './orologi.js'
 import {giocata} from './casino.js'
+import * as officina from './bancone.js'
 import {mostra,SCHEDA} from './motosalone.js'
 import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
@@ -218,8 +219,8 @@ const salone=()=>shop===0||places[shop]?.type==='prestige'||places[shop]?.type==
 function show(next,focus){
  if(looking&&screen==='garage'){app.center();looking=false}
  if(screen==='store'&&salone()&&next!=='store')app.load(null,prefs.paint,data.chosen)
- document.body.classList.toggle('showroom',next==='store'&&(salone()||desk==='moto'))
- if(next!=='store'){giocata.vista=null;mostra.idx=-1;mostra.on=false}
+ document.body.classList.toggle('showroom',next==='store'&&(salone()||desk==='moto'||desk==='tuning'))
+ if(next!=='store'){if(officina.banco.chi>=0)officina.esci();giocata.vista=null;mostra.idx=-1;mostra.on=false}
  screen=next;document.body.dataset.view=next;hud.hidden=next!=='drive'
  keys.clear();held.clear();document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))
  bar();let html=''
@@ -364,6 +365,7 @@ function cellaPanel(){
 const fuoriDiCella=(testo,sotto='Sei libero')=>buio(sotto,testo,()=>{libera(sim);app.center?.();show('drive');save();sim.tell('SEI LIBERO · L’AUTO È QUI DAVANTI',3)},1300)
 /** menu dei banconi negli edifici: negozi, casinò, commissariato */
 function deskPanel(p){
+ if(desk==='tuning')return officina.pannello({title,choice,pick,stack,panel,cr},sim,...(contoLibero()&&(data.bank||0)>=1?[Math.floor(data.bank),1]:[data.credits,0]))
  if(desk==='cella')return cellaPanel()
  if(desk==='atm')return contoPanel(stall)
  if(desk==='caveau')return panel(title(cr(data.credits),'Caveau')+'<p class="info">Porta d’acciaio con apertura a tempo: la può aprire solo il cassiere.</p>'+stack(pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Lascia stare','left')))
@@ -407,12 +409,18 @@ let bayShift=0,creditsOff=0
 const bays=()=>{const l=data.owned.filter(i=>i!==data.chosen);return [0,1,2].map(i=>l.length>3?l[(i+bayShift)%l.length]:l[i])}
 const nap=()=>{document.body.classList.remove('nap');void document.body.offsetWidth;document.body.classList.add('nap')}
 function pass(h){dayClock.t=(dayClock.t+h/24)%1}
+/** apre il banco di Speedworks: il mezzo sale nel box e la telecamera gli gira attorno */
+function lavora(){
+ officina.garage.tune=data.tune??={};const no=officina.entra(sim,data.chosen);if(no){sim.tell(no,2.6);return}
+ desk='tuning';giocata.vista=officina.inquadra(sim,0);show('store','item')
+}
 /** usa il punto d'azione davanti al giocatore dentro un edificio */
 function useSpot(q){
  const pay=n=>{let ok=false;const f=()=>{ok=data.credits>=n;if(ok)data.credits-=n};contoLibero()?conCarta(data,f,places[sim.inside]?.name,dayClock.t):f();if(!ok)sim.tell('SERVONO '+cr(n));return ok}
  if(q.act==='pompa'){faiBenzina(q.g);return}
  reparto=q.reparto||reparto;fai=q.fai||0;shop=sim.inside;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
  const place=places[sim.inside]
+ if(place?.type==='tuning'&&q.act==='store'){lavora();return}
  // l'attico si usa solo dopo averlo comprato
  if(place?.type==='loft'&&!data.shops.includes(shop)){desk='deed';show('store');return}
  if(place?.type==='suite'&&!welcome(data,sim,place.name)){sim.tell('SEI OSPITE · PRIMA PARLA CON IL PADRONE DI CASA',2.6);return}
@@ -422,7 +430,7 @@ function useSpot(q){
  case 'bay':{
   const i=sim.bays[q.bay];if(i==null){sim.tell('POSTO VUOTO · I MEZZI SI COMPRANO DA RIVA MOTORS',2.6);break}
   if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}
-  goHome(sim);data.chosen=prefs.model=i;sim.spec=models[i];app.load(null,prefs.paint,i)
+  goHome(sim);data.chosen=prefs.model=i;sim.spec=officina.specOf(i);app.load(null,prefs.paint,i)
   Object.assign(sim,{parked:null,x:place.sx+place.dir*5.4,z:place.z,a:Math.PI,v:0,vx:0,turn:0,inside:-1,tumble:0});app.center();sound.effect('lap');save();sim.tell(models[i].name.toUpperCase()+' FUORI DAL GARAGE',2.4);break
  }
  case 'shuffle':if(data.owned.length<5)sim.tell('I TUOI MEZZI SONO GIÀ TUTTI QUI',2);else{bayShift+=3;sound.effect('click')}break
@@ -489,7 +497,7 @@ function start(track){
  quitLAN?.();quitLAN=null
  run=track
  sim=track?new Race(track,mode,prefs.level,sound.effect):new Drive(sound.effect)
- sim.spec=models[data.chosen]
+ officina.garage.tune=data.tune??={};sim.spec=officina.specOf(data.chosen)
  if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100)}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false;carry=0
  show('drive')
@@ -511,7 +519,13 @@ function end(){
  show('result')
 }
 /** acquisti che si pagano con la carta, se è il metodo scelto e c'è del saldo */
-const SPESE=/^(eat\d|pagaspesa|medica|wear|buy\w*|tyres|repair|respray|payfine|protect)$/;let cassa=false
+let clacsonAlle=0
+/** il clacson montato sul mezzo di chi gioca; uno lungo non si accavalla */
+function clacson(){
+ const n=sim&&!sim.ride&&officina.montaggio(data.chosen).cl||0,t=performance.now()/1000;if(n&&t<clacsonAlle)return
+ clacsonAlle=t+officina.durata(n);sound.effect('horn'+(n||''))
+}
+const SPESE=/^(eat\d|pagaspesa|medica|monta|aggiusta|wear|buy\w*|tyres|repair|respray|payfine|protect)$/;let cassa=false
 /** benzina a piedi, accanto alla pompa */
 function faiBenzina(g){
  const conto=Math.floor(data.bank||0),need=(100-(sim.fuel??100))*1.6,carta=contoLibero()&&conto>=Math.min(need,8),modo=carta?'carta':'contanti'
@@ -580,6 +594,7 @@ function action(id,dir=1){
   // chi hai davanti viene prima del negozio, se non sei già dentro
   if(sim.parked&&sim.inside<0&&nearestPed(sim)&&!spotHere(sim)){action('talkPed');break}
   if(sim.parked&&(places[sim.inside]?.room||spotHere(sim))){const q=spotHere(sim);if(!q)break;if(sim.job){sim.tell('CONSEGNA IN CORSO');break}useSpot(q);break}
+  if(!sim.parked&&Math.abs(sim.v)<4&&officina.vicina(sim.x,sim.z)){shop=places.findIndex(p=>p.type==='tuning');lavora();break}
   shop=nearest(sim);item=0;desk=''
   if(shop<0){
    if(nearestPed(sim)){action('talkPed');break}
@@ -588,7 +603,7 @@ function action(id,dir=1){
   if(Math.abs(sim.v)>4){sim.tell('FERMATI PER ENTRARE');break}
   if(sim.job){sim.tell('CONSEGNA IN CORSO');break}
   show('store');break
- case 'item':if(desk){item+=dir;show('store','item');break}
+ case 'item':if(desk==='tuning'){officina.giraReparto(dir);show('store','item');break}if(desk){item+=dir;show('store','item');break}
   if(salone()){const l=listino();item=l[mod(l.indexOf(item)+dir,l.length)];show('store','item');break}
   item=mod(item+dir,shop===6?armList.length:shop===1?jobs.length:3);show('store','item');break
  case 'eat0':case 'eat1':case 'eat2':case 'eat3':case 'eat4':case 'eat5':{
@@ -646,12 +661,18 @@ function action(id,dir=1){
  case 'respray':
   if(data.credits<400)sim.tell('FONDI INSUFFICIENTI')
   else{
-   goHome(sim);data.credits-=400;prefs.paint=(prefs.paint+1)%paints.length
+   goHome(sim);data.credits-=400;prefs.paint=(prefs.paint+1)%paints.length;if(data.tune?.[data.chosen])delete data.tune[data.chosen].v
    app.load(null,prefs.paint,data.chosen)
    sim.clearWanted('AUTO RIVERNICIATA · POLIZIA SEMINATA!')
    sound.effect('lap');save()
   }
   show('drive');break
+ case 'scelta':{const s=officina.giraScelta(dir);if(s)sound.effect(s);show('store','scelta');break}
+ case 'suonalo':sound.effect('horn'+(officina.banco.n||''));break
+ case 'monta':{const n=officina.conto();if(n==null)break;if(data.credits<n){sim.tell('FONDI INSUFFICIENTI');break}
+  data.credits-=n;const t=officina.monta();sim.spec=officina.specOf(data.chosen);sound.effect('avvita');sim.tell(t.toUpperCase(),2);save();show('store','scelta');break}
+ case 'aggiusta':{const n=officina.contoRiparazione(sim.carHp??100,sim.tyres??100);if(data.credits<n){sim.tell('FONDI INSUFFICIENTI');break}
+  data.credits-=n;sim.carHp=100;sim.tyres=100;sim.burn=sim.bent=0;sound.effect('avvita');sim.tell('COME NUOVA · CARROZZERIA E GOMME',2.2);save();show('store','scelta');break}
  case 'buygun':{const k=armList[item%armList.length],had=data.arms.own.includes(k);if(buyArm(data,k)){sim.tell(ARMS[k].name.toUpperCase()+(had?' · MUNIZIONI +'+ARMS[k].ammo:' ACQUISTATA'),2);sound.effect('draw');save()}else sim.tell('FONDI INSUFFICIENTI');show('store','buygun');break}
  case 'repair':
   if(data.credits<250)sim.tell('FONDI INSUFFICIENTI')
@@ -665,8 +686,8 @@ function action(id,dir=1){
    if(salone()){
     // l'auto ti aspetta fuori, col muso verso la strada
     const p=places[shop];if(p.room&&sim.parked){const u=p.room.uscita;[sim.x,sim.z]=u?place(LOTS.find(l=>l.kind===(p.type==='moto'?'riviera':'monaco')),...u):[p.x,p.z];sim.a=u?-p.dir*Math.PI/2:Math.PI;sim.vx=sim.vz=sim.turn=0;sim.inside=-1;app.center()}
-    prefs.model=item;sim.spec=models[item];prefs.paint=tinta(item)
-    goHome(sim);sim.spec=models[item];app.load(null,prefs.paint,item);sim.parked=null;sim.v=0
+    prefs.model=item;sim.spec=officina.specOf(item);prefs.paint=tinta(item)
+    goHome(sim);sim.spec=officina.specOf(item);app.load(null,prefs.paint,item);sim.parked=null;sim.v=0
    }
    sim.tell(salone()?models[item].name:'ATTIVITÀ ACQUISTATA');sound.effect('lap')
   }
@@ -756,7 +777,7 @@ function action(id,dir=1){
  case 'mode':mode=Object.keys(labels)[mod(Object.keys(labels).indexOf(mode)+dir,3)];show('races',id);break
  case 'track':selected=mod(selected+dir,tracks.length);show('races',id);break
  case 'level':prefs.level=mod(prefs.level+dir,3);show('races',id);break
- case 'paint':prefs.paint=mod(prefs.paint+dir,paints.length);show('garage',id);break
+ case 'paint':prefs.paint=mod(prefs.paint+dir,paints.length);if(data.tune?.[data.chosen])delete data.tune[data.chosen].v;show('garage',id);break
  case 'fx':case 'music':case 'engineVol':
   prefs[id]=mod(Math.round((prefs[id]??.8)*10)+dir,11)/10
   prefs.mute=false;sound.sync();show('options',id);break
@@ -829,7 +850,7 @@ document.addEventListener('keydown',e=>{
  else if(screen==='film')action('title')
  else if(screen==='drive'){
   if(k==='KeyC')action('camera')
-  if(k==='KeyB'&&!sim?.parked&&!voip.on)sound.effect('horn')
+  if(k==='KeyB'&&!sim?.parked&&!voip.on)clacson()
   if(!run&&k==='KeyG')action('hitPed')
   if(!run&&k==='KeyQ'&&sim?.parked)sim.fire()
   if(!run&&k==='KeyE')action('exitcar')
@@ -950,7 +971,7 @@ function pad(dt){
   if(!run&&sim.parked&&pressed(1))action('hitPed')
   if(!run&&pressed(8))action('map')
   if(!run&&sim.friends&&pressed(10)&&!voip.on)action('invite')
-  else if(pressed(10)&&!sim.parked)sound.effect('horn')
+  else if(pressed(10)&&!sim.parked)clacson()
   if(pressed(11)){
    if(sim.parked){sim.look=sim.a;sim.tilt=0}
    else if(run)sim.x=sim.vx=sim.v=0
@@ -1147,7 +1168,7 @@ function dashboard(){
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+(sim.cesto?.length?m('Cestino',sim.cesto.length+' · '+cr(totale(sim.cesto))):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
- const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.parked&&!vicinoAlMezzo()?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>')+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
+ const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.parked&&!vicinoAlMezzo()?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>')+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
@@ -1271,6 +1292,7 @@ function step(dt){
   spesa();dashboard()
  }
  const preview=screen==='store'&&salone()
+ officina.garage.tune=data.tune??={};if(screen==='store'&&desk==='tuning'&&sim)giocata.vista=officina.inquadra(sim,dt)
  const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista||screen==='result'||screen==='options'&&origin==='pause'
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt)}

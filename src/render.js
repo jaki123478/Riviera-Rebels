@@ -55,6 +55,9 @@ import {specchio,sopra,specchi,taglia} from './cantiere.js'
 import {fitnessIn} from './fitcenter.js'
 import {mercatoIn} from './rivamarket.js'
 import {ospedaleIn} from './sannicola.js'
+import {speedworksIn} from './speedworks.js'
+import {vesti} from './vestito.js'
+import {montaggio} from './elabora.js'
 import {palestra} from './esercizi.js'
 import {tetto,sottoscala} from './livelli.js'
 import {pellicola} from './pellicola.js'
@@ -333,7 +336,7 @@ export function engine(canvas){
  }
  function ensurePlayer(paint=0,modelIdx=0,ride=null){
   const model=models[modelIdx],nextKey=ride?'r'+ride.look:(model?.kind||model?.body||0)+'/'+(paint%paints.length)
-  if(player&&playerKey===nextKey)return
+  if(player&&playerKey===nextKey){if(!ride&&!player.type)vesti(player,model?.kind,montaggio(modelIdx));return}
   if(player)scene.remove(player.root)
   player=ride?rideCar(ride):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
@@ -351,7 +354,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer),ospedale=ospedaleIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera);ospedale(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer),ospedale=ospedaleIn(scenery,fuelGroup,renderer),speed=speedworksIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera);ospedale(s,t,d,camera);speed(s,t,d)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()

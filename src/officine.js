@@ -2,8 +2,8 @@
 // Coordinate locali come i distributori: X lungo la strada, Z verso la strada, origine al centro dell'isolato.
 const D=124
 /** finché la grafica (speedworks.js) non c'è, l'isolato resta quello di sempre */
-export const PRONTA=false
-export const OFFICINA={kind:'officina',road:-2,dir:-1,z:186,sx:-2*D,u:-2*D-D/2,gates:[[-30,-10],[8,26]],lamps:[[-36,40],[0,41],[37,38],[-41,-4]]}
+export const PRONTA=true
+export const OFFICINA={kind:'officina',road:-3,dir:-1,z:310,sx:-3*D,u:-3*D-D/2,gates:[[-30,-10],[8,26]],lamps:[[-36,40],[0,41],[37,38],[-41,-4]]}
 /** capannone, palazzina, porte [centro, larghezza, quanto è alzata la serranda] e ponti sollevatori */
 export const HALL={x0:-24,x1:8,z0:-36,z1:-8,h:8.6},TOWER={x0:8,x1:24,z0:-28,z1:2,h:10.6},DOOR=4.9
 export const DOORS=[{x:-17.5,w:7,up:4.6},{x:-6.2,w:6.6,up:2.75},{x:3.7,w:6,up:0}]

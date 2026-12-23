@@ -71,7 +71,7 @@ export class Race{
    const boost=input.boost&&this.nitro>0&&this.lock===0&&this.v>4&&!input.brake
    if(boost&&!this.boost)this.fx('boost')
    this.boost=boost
-   this.nitro=clamp(this.nitro+dt*(boost?-.25:((this.v>10?.018:0)+(this.drift?.18:0))),0,1)
+   this.nitro=clamp(this.nitro+dt*(boost?-.25/(this.spec?.nitro||1):((this.v>10?.018:0)+(this.drift?.18:0))),0,1)
    if(this.nitro===0)this.lock=1.1
    const throttle=input.gas||boost
    const accel=input.brake?-26*input.brake:boost?22:throttle?input.gas*(14-8*(this.v/67)**2):-6

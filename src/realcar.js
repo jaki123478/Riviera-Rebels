@@ -33,6 +33,7 @@ loader.load(carUrl,g=>{
 
 import {vehicleFinish,vehiclePaint} from './pbr.js'
 import {rimBacks} from './ruote.js'
+import {grezzi} from './grezzi.js'
 
 // Movimento comune: ruote, rollio e beccheggio. dir=-1 se il modello è girato di 180° dentro body
 export function motion(body,wheels,dir=1){
@@ -92,7 +93,7 @@ export function realCar(paint,fallback){
  const wheels=[]
  const attach=()=>{
   const m=proto.clone(true)
-  m.traverse(o=>{if(o.isMesh&&o.material.name==='Body_Color')o.material=vehiclePaint(o.material,paint)})
+  m.traverse(o=>{if(o.isMesh&&o.material.name==='Body_Color'){grezzi.set(o,o.material);o.material=vehiclePaint(o.material,paint)}})
   car.door=m.getObjectByName('door_l')
   // Ordine YXZ: prima sterza (asse Y), poi gira sul proprio asse (X) senza traballare
   for(const n of ['wheel_fl','wheel_fr','wheel_rl','wheel_rr']){const w=m.getObjectByName(n);w.rotation.order='YXZ';wheels.push(w)}

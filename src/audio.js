@@ -1,4 +1,5 @@
 import {gear} from './race.js'
+import {CLACSON} from './elabora.js'
 import {tuner} from './diretta.js'
 import {suono} from './moto.js'
 
@@ -183,8 +184,10 @@ export function audio(prefs){
    note(fx,'sine',88,.42,t,.17,46,.002);hiss(fx,.3,t,.07,680);hiss(fx,.12,t+.018,.03,2900)
   }else if(type==='step'){
    note(fx,'sine',120,.1,t,.07,60,.002);hiss(fx,.09,t,.06,900)
-  }else if(type==='horn'){
-   note(fx,'sawtooth',392,.16,t,.28,0,.008);note(fx,'sawtooth',493.88,.14,t,.28,0,.008)
+  }else if(type==='avvita'){
+   for(let k=0;k<3;k++)for(let i=0;i<9;i++){const q=t+k*.42+i*.032;note(fx,'sawtooth',96+i*7,.07,q,.028,70,.002);hiss(fx,.09,q,.022,3400)}
+  }else if(type.startsWith('horn')){
+   const [,onda,forte,L]=CLACSON[+type.slice(4)||0]||CLACSON[0];for(const [n,da,dur,fin] of L)note(fx,onda,hz(n),forte,t+da,dur,fin?hz(fin):0,.008)
   }else if(type==='finish'||type==='lap'||type==='pass'){
    const seq=type==='finish'?[62,65,69,72,74,81]:type==='lap'?[67,74,79]:[62,69]
    seq.forEach((v,i)=>note(fx,'triangle',hz(v),.21,t+i*.084,.52))

@@ -27,6 +27,7 @@ import gt500 from './assets/cars/shop/gt500.glb'
 import gt3rs from './assets/cars/shop/gt3rs.glb'
 import fastback from './assets/cars/shop/fastback.glb'
 import laferrari from './assets/cars/shop/laferrari.glb'
+import {grezzi} from './grezzi.js'
 import huayra from './assets/cars/shop/huayra.glb'
 import jesko from './assets/cars/shop/jesko.glb'
 import f812 from './assets/cars/shop/f812.glb'
@@ -43,7 +44,7 @@ export function shopCar(kind,paint,ready){
  const car={root,kind,paint,door:null,seat:SEAT[kind]||null,drive:motion(body,wheels,-1)}
  car.ready=load(kind).then(p=>{
   const m=p.clone(true)
-  if(paint!=null)m.traverse(o=>{if(o.isMesh)o.material=painted(kind,o.material,new T.Color(paint).getHex())})
+  if(paint!=null)m.traverse(o=>{if(o.isMesh){grezzi.set(o,o.material);o.material=painted(kind,o.material,new T.Color(paint).getHex())}})
   car.door=m.getObjectByName('door_l')
   for(const n of ['wheel_lf','wheel_rf','wheel_lr','wheel_rr']){const w=m.getObjectByName(n);w.rotation.order='YXZ';wheels.push(w)}
   body.add(m)
