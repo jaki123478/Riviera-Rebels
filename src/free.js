@@ -1,6 +1,7 @@
 import {STREET} from './people.js'
 import {clamp,mix,mod,delta} from './race.js'
-import {walking,insideShop,occhi} from './town.js'
+import {walking,insideShop,occhi,sguardo} from './town.js'
+import {nuota} from './nuoto.js'
 import {near as solids,ray,felled,ground} from './solid.js'
 import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
@@ -823,7 +824,7 @@ export class Drive{
   }
   this.crashes(near,cops)
   if(this.parked){
-   walking(this,dt,input);this.keepOut(this);if(inCountry(this.x))shore(this,.6)
+   if(!nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)})){walking(this,dt,input);this.keepOut(this)}
    // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
    this.bruise=Math.max(0,(this.bruise||0)-dt)
    if(this.jump<1.1){

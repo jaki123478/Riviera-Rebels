@@ -10,6 +10,7 @@ import {mano} from './gesti.js'
 import {GESTI as MOSSE} from './movimenti.js'
 import {ground} from './solid.js'
 import {gait} from './passo.js'
+import {bracciata} from './bracciate.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
 import {HEROES,STREET,fabrics,eyeAtlas} from './people.js'
@@ -612,9 +613,9 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   pioggia.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHandMiddle1.getWorldPosition(at);if(B.RightHandMiddle3){B.RightHandMiddle3.getWorldPosition(mid);at.lerp(mid,.55);B.RightHandMiddle2.getWorldPosition(mid);at.lerp(mid,-.25)}at.applyMatrix4(inv);pioggia.position.set(at.x,at.y+.01,at.z);pioggia.rotation.set(-.1+Math.sin(performance.now()*.0021+style.ombrello)*.02,0,.13)
  }
  // gesti quotidiani (gesti.js): la mano destra segue il percorso, l'oggetto sta tra le dita, la testa accompagna
- let presa=null;const MQ=[],GQ=[0,0,0,0,0,0].map(()=>new T.Quaternion()),GB=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
+ let presa=null,chino=0;const MQ=[],GQ=[0,0,0,0,0,0].map(()=>new T.Quaternion()),GB=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],PUNTA=[0,-.055,-.3],PO=new T.Vector3(),PX=new T.Vector3(),PY=new T.Vector3(),PZ=new T.Vector3(),PQ=new T.Quaternion(),PF=new T.Quaternion(),PM=new T.Matrix4(),PE=new T.Euler(-.18,0,0),bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
  function gesto(){
-  const g=style.gesto;if(!g){if(presa)presa.visible=false;return}
+  const g=style.gesto;chino=0;if(!g){if(presa)presa.visible=false;return}
   if(g.tipo==='manette'){
    // mani dietro la schiena, testa bassa
    if(presa)presa.visible=false;const k=T.MathUtils.smoothstep(g.t,.1,.7),N=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'];N.forEach((n,i)=>B[n]&&(MQ[i]??=new T.Quaternion()).copy(B[n].quaternion))
@@ -633,8 +634,14 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    if(presa){presa.visible=true;presa.position.set(p[0],p[1],p[2]);presa.rotation.set(0,0,0)}return
   }
   limb('RightArm','RightForeArm','RightHand',[p[0]+root.position.x,p[1]+root.position.y,p[2]+root.position.z],POLO)
+  // la pistola della benzina va da sola verso il buco del serbatoio e la mano la segue: il palmo resta sull'impugnatura
+  const buco=G.cosa==='pistola'&&g.buco&&g.infila>0&&B.RightHandMiddle1?g.buco:null
+  if(buco){const giu=T.MathUtils.smoothstep(g.infila,0,1)*(buco.pende||0),palmo=V3(1,-.22-Math.tan(giu)*.8,-.12);point('RightHand','RightHandMiddle1',palmo,1);root.updateWorldMatrix(true,true);B.RightHandMiddle1.getWorldPosition(mid).applyMatrix4(inv);versoIlBuco(g,buco)
+   for(let i=0;i<2;i++){for(let j=0;j<3;j++)p[j]+=PO.getComponent(j)-mid.getComponent(j);limb('RightArm','RightForeArm','RightHand',[p[0]+root.position.x,p[1]+root.position.y,p[2]+root.position.z],POLO);point('RightHand','RightHandMiddle1',palmo,1);root.updateWorldMatrix(true,true);B.RightHandMiddle1.getWorldPosition(mid).applyMatrix4(inv)}}
   const oggetto=g.cosa||G.cosa,tiene=!!oggetto&&!/carta|soldi|pistola/.test(oggetto)
-  point('RightHand','RightHandMiddle1',tiene?V3(.62-.35*k,.12+.35*k,-.75):G.cosa==='pistola'?V3(1,-.22,-.12):V3(1,-.05,-.3),1)
+  // quanto manca al braccio disteso, misurato dalla spalla di chi sta dritto
+  if(buco||g.tipo==='apre'){const t=buco?PO:{x:g.meta[0],y:g.meta[1],z:g.meta[2]};chino=T.MathUtils.smoothstep(Math.hypot(t.x-.19,t.y-1.42*height,t.z),.5,.82)*(buco?T.MathUtils.smoothstep(g.infila,0,1):1)}
+  if(!buco)point('RightHand','RightHandMiddle1',tiene?V3(.62-.35*k,.12+.35*k,-.75):G.cosa==='pistola'?V3(1,-.22,-.12):V3(1,-.05,-.3),1)
   for(const f of ['Index','Middle','Ring','Pinky']){const h='RightHand'+f;point(h+1,h+2,tiene?V3(.35-.4*k,0,-1):G.cosa==='pistola'?V3(.3,-.9,-.35):V3(.85,-.25,-.55),1);point(h+2,h+3,tiene?V3(-.5,0,-.75):G.cosa==='pistola'?V3(-.8,-.5,-.3):V3(.55,-.4,-.8),1)}
   if(m.peso<1)GB.forEach((n,i)=>{if(B[n]){B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))}})
   if(k>.01)point('Neck','Head',G.beve?V3(-.12*k,1,0):V3(.2*k,1,0),k*.8);else if(G.guarda)point('Neck','Head',V3(.38,1,.06),m.peso*.8)
@@ -642,8 +649,16 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(m.vista&&!presa){presa=cosa(m.vista);presa.tipo=m.vista;front.add(presa)}
   if(presa){presa.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHand.getWorldPosition(at).applyMatrix4(inv);(B.RightHandMiddle1||B.RightHand).getWorldPosition(mid).applyMatrix4(inv)
    if(tiene){presa.position.copy(at).lerp(mid,1.05);presa.position.x-=.045;presa.position.y+=.01;presa.rotation.set(G.cannuccia?.12*k:G.beve?.15+1.15*k:.5*k,0,0)}
+   else if(buco){presa.position.copy(PO);presa.quaternion.copy(PQ);presa.children[0]?.userData.leva?.(g.infila>1.9?1:0)}
    else if(m.vista==='pistola'){presa.position.copy(at).lerp(mid,1);presa.position.y-=.004;presa.rotation.set(-.18,0,0)}
    else{fw.copy(mid).sub(at).normalize();presa.position.copy(mid).addScaledVector(fw,.085);presa.position.y-=.008;presa.rotation.set(0,0,-.25)}}
+ }
+ /** posa della pistola tra la mano e il foro: infila 0 = in mano, 1 = davanti al foro, 2 = dentro fino in fondo. Lascia posizione e giro in PO e PQ */
+ function versoIlBuco(g,b){
+  const u=T.MathUtils.smoothstep(g.infila,0,1),k=T.MathUtils.smoothstep(g.infila-1,0,1),[fx,fz]=b.f,a=b.pende||0
+  PX.set(-fz,0,fx);PZ.set(-fx*Math.cos(a),Math.sin(a),-fz*Math.cos(a));PY.crossVectors(PZ,PX);PQ.setFromRotationMatrix(PM.makeBasis(PX,PY,PZ))
+  PO.set(...PUNTA).applyQuaternion(PQ).negate().add(PY.set(...b.p)).addScaledVector(PZ.set(...b.d),b.fondo*k-.13*(1-k)).applyMatrix4(inv);front.getWorldQuaternion(PF).invert();PQ.premultiply(PF)
+  PX.copy(mid);PX.y-=.004;PO.lerpVectors(PX,PO,u);PF.setFromEuler(PE);PQ.slerp(PF,1-u)
  }
  /** dove sta nel mondo l'oggetto che ha in mano (per il tubo della pompa), o null */
  const stretta=out=>presa?.visible?presa.localToWorld(out.set(0,-.012,.14)):null
@@ -708,8 +723,34 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    arto(s,0,A.mani[i],new T.Vector3(o*.7,-1,.3),A.km[i]);const k=A.km[i];if(k>.3)for(const f of ['Index','Middle','Ring','Pinky']){point(s+'Hand'+f+1,s+'Hand'+f+2,V3(.8,-.6,-o*.3),k*.7);point(s+'Hand'+f+2,s+'Hand'+f+3,V3(-.1,-1,-o*.3),k*.7)}})
  }
  const sp0=w=>Math.abs(w||0)
+ // ---- nuoto (nuoto.js): il corpo ruota attorno al bacino, che sta alla quota N.y; bracciate.js dà le direzioni di braccia e gambe ----
+ let fuoriAcqua=0;const NR=new T.Quaternion(),NY=new T.Vector3(0,1,0),NV=new T.Vector3(),DITA=['Index','Middle','Ring','Pinky'],TUFFO={testa:[0,1,.12],schiena:[0,1,-.05],braccio:[.1,1,.04],mano:[-.05,1,0],coscia:[.03,-1,.02],piede:[.02,-1,-.16]}
+ function nuota(N,x,z,a){
+  const h=N.h,s=T.MathUtils.smoothstep(h,0,1),tuffo=N.stile==='tuffo',b=tuffo?null:bracciata(N.stile,N.t,N.e),W=v=>V3(v[2],v[1],v[0])
+  front.rotation.y=0;root.rotation.set(-Math.PI/2*s+(b?b.becco*(N.stile==='galla'?1:s):0)+N.becco*(.25+.75*s)-(N.esce!=null?.32*Math.sin(Math.min(1,N.esce/.75)*Math.PI):0),-a,0);if(b)root.quaternion.multiply(NR.setFromAxisAngle(NY,-b.rollio*s));root.updateWorldMatrix(true,true)
+  if(N.esce==null){
+   const S=b?.schiena||TUFFO.schiena;point('Spine','Spine1',W(S),1);point('Spine1','Spine2',W(S),1);point('Neck','Head',W(b?.testa||TUFFO.testa),1)
+   for(const [n,o] of [['Left',-1],['Right',1]]){
+    const l=b?.[n],v=(k,m=0)=>l?W(l[k]):V3(TUFFO[k][2],TUFFO[k][1],TUFFO[k][0]*o),alto=l?Math.max(0,l.braccio[1]):1,q=l?l.braccio:null
+    // la clavicola accompagna il braccio che si allunga oltre la testa
+    if(B[n+'Shoulder'])point(n+'Shoulder',n+'Arm',V3(q?q[2]*.35:.05,.62*alto,o),.85)
+    point(n+'Arm',n+'ForeArm',v('braccio'),1);point(n+'ForeArm',n+'Hand',l?W(l.avambraccio):v('braccio'),1);point(n+'Hand',n+'HandMiddle1',v('mano'),1)
+    for(const f of DITA)for(const k of [1,2])point(n+'Hand'+f+k,n+'Hand'+f+(k+1),v('mano'),.8)
+    point(n+'UpLeg',n+'Leg',v('coscia'),1);point(n+'Leg',n+'Foot',l?W(l.gamba):v('coscia'),1);point(n+'Foot',n+'ToeBase',v('piede'),1)
+   }
+  }else{
+   // si tira su dal bordo: mani piatte, spinta, un piede, poi l'altro
+   const k=N.esce,E=N.bordo,fx=Math.sin(E.a),fz=-Math.cos(E.a),e=(p,q)=>T.MathUtils.smoothstep(k,p,q),su=e(.2,.56),chino=Math.sin(Math.PI*e(.2,1));point('Spine','Spine1',V3(.55*chino,1,0),1);point('Spine1','Spine2',V3(.75*chino,1,0),1);point('Neck','Head',V3(.15,1,0),1)
+   for(const [n,o] of [['Left',-1],['Right',1]]){const q=o>0?e(.4,.66):e(.6,.9);const die=o<0?e(.44,.62)*(1-e(.74,.9)):0;point(n+'UpLeg',n+'Leg',V3(.12+.25*su-.95*die,-1,o*.12),1);point(n+'Leg',n+'Foot',V3(-.3-.35*su-1.1*die,-1,0),1);point(n+'Foot',n+'ToeBase',V3(-.2,-1,o*.1),1)
+    if(q>0){const w=o>0?.3:.62,X=E.p[0]+fx*w-fz*o*.12,Z=E.p[2]+fz*w+fx*o*.12;arto(n,1,[X-fx*.5*(1-q),E.y+.1-.5*(1-q)+.2*Math.sin(q*Math.PI),Z-fz*.5*(1-q)],new T.Vector3(o*.25,.4,-1),q);point(n+'Foot',n+'ToeBase',V3(1,-.42,o*.16),q)}}
+  }
+  root.position.set(x,N.y-stand,z);root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(NV);root.position.x+=x-NV.x;root.position.y+=N.y+(b?b.su*s:0)-NV.y;root.position.z+=z-NV.z
+  if(N.esce!=null){const k=N.esce,E=N.bordo,fx=Math.sin(E.a),fz=-Math.cos(E.a),w=T.MathUtils.smoothstep(k,.02,.16)*(1-T.MathUtils.smoothstep(k,.6,.8));for(const [n,o] of [['Left',-1],['Right',1]]){arto(n,0,[E.p[0]+fx*.1-fz*o*.24,E.y+.05,E.p[2]+fz*.1+fx*o*.24],new T.Vector3(o*.9,.1,.6),w);point(n+'Hand',n+'HandMiddle1',V3(1,-.1,-o*.25),w)}
+   for(const [n,o] of [['Left',-1],['Right',1]]){const q=o>0?T.MathUtils.smoothstep(k,.4,.66):T.MathUtils.smoothstep(k,.6,.9);if(q>0){const d=o>0?.3:.62,X=E.p[0]+fx*d-fz*o*.12,Z=E.p[2]+fz*d+fx*o*.12;arto(n,1,[X-fx*.5*(1-q),E.y+.1-.5*(1-q)+.2*Math.sin(q*Math.PI),Z-fz*.5*(1-q)],new T.Vector3(o*.25,.4,-1),q);point(n+'Foot',n+'ToeBase',V3(1,-.42,o*.16),q)}}}
+  else if(N.h<.5&&N.fondo!=null)for(const n of ['Left','Right']){B[n+'Foot'].getWorldPosition(NV);if(NV.y<N.fondo+.1)arto(n,1,[NV.x,N.fondo+.1,NV.z],new T.Vector3(n==='Left'?-.25:.25,.6,-1),1)}
+ }
  // ---- raccordo: quando la posa calcolata salta (si siede, afferra, finisce un gesto) il corpo ci arriva in un attimo invece che di scatto ----
- const J={on:false,t:1,dur:.3,ult:0,p:new T.Vector3(),off:new T.Vector3(),raw:new T.Vector3(),fin:new T.Vector3(),rq:new T.Quaternion(),fq:new T.Quaternion(),oq:new T.Quaternion(),pass:0,passp:0}
+ const J={on:false,t:1,dur:.3,ult:0,p:new T.Vector3(),off:new T.Vector3(),raw:new T.Vector3(),fin:new T.Vector3(),rq:new T.Quaternion(),fq:new T.Quaternion(),oq:new T.Quaternion(),pre:new T.Vector3(),preq:new T.Quaternion(),pass:0,passp:0}
  /** rimette le ossa come le aveva lasciate la posa, senza il raccordo */
  function sciogli(){
   if(!J.on)return;J.on=false;for(const s of save)if(s.raw)s.b.quaternion.copy(s.raw);root.rotation.x=root.rotation.z=0
@@ -720,15 +761,16 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(!dt&&!nuovo)return
   let salto=0
   for(const s of save){
-   const q=s.b.quaternion;if(!s.raw){s.raw=q.clone();s.fin=q.clone();s.off=new T.Quaternion();s.pas=0;continue}
-   const v=angolo(q,s.raw);if(!nuovo&&v>.16+2.2*s.pas)salto=Math.max(salto,v);s.pas=v;s.raw.copy(q)
+   const q=s.b.quaternion;if(!s.raw){s.raw=q.clone();s.pre=q.clone();s.fin=q.clone();s.off=new T.Quaternion();s.pas=0;continue}
+   // `pre` = da dove misurare lo stacco: la posa di adesso se è saltata, quella di prima se si stava solo muovendo (altrimenti il corpo resta indietro di un fotogramma)
+   const v=angolo(q,s.raw),su=!nuovo&&v>.16+2.2*s.pas;if(su)salto=Math.max(salto,v);s.pre.copy(su?q:s.raw);s.pas=v;s.raw.copy(q)
   }
-  const vr=angolo(root.quaternion,J.rq),vp=root.position.distanceTo(J.raw);if(!nuovo&&(vr>.2+2.2*J.pass||vp>.035+2.2*J.passp))salto=Math.max(salto,vr,vp*2,.2)
-  J.pass=vr;J.passp=vp;J.rq.copy(root.quaternion);J.raw.copy(root.position)
+  const vr=angolo(root.quaternion,J.rq),vp=root.position.distanceTo(J.raw),sr=vr>.2+2.2*J.pass,sp=vp>.035+2.2*J.passp;if(!nuovo&&(sr||sp))salto=Math.max(salto,vr,vp*2,.2)
+  J.preq.copy(sr?root.quaternion:J.rq);J.pre.copy(sp?root.position:J.raw);J.pass=vr;J.passp=vp;J.rq.copy(root.quaternion);J.raw.copy(root.position)
   if(nuovo)J.t=J.dur
   else if(salto){
-   J.t=0;J.dur=.2+.16*Math.min(1,salto/1.4);for(const s of save)s.off.copy(s.fin).multiply(q1.copy(s.raw).invert())
-   J.oq.copy(J.fq).multiply(q1.copy(J.rq).invert());J.off.copy(J.fin).sub(J.raw)
+   J.t=0;J.dur=.2+.16*Math.min(1,salto/1.4);for(const s of save)s.off.copy(s.fin).multiply(q1.copy(s.pre).invert())
+   J.oq.copy(J.fq).multiply(q1.copy(J.preq).invert());J.off.copy(J.fin).sub(J.pre)
   }
   if(J.t<J.dur){
    J.t+=dt;const k=1-T.MathUtils.smootherstep(J.t/J.dur,0,1),cose=[weapon,cell,snack,presa].filter(o=>o?.visible),m=B.RightHandMiddle1||B.RightHand
@@ -753,7 +795,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   now.draw=T.MathUtils.clamp(now.draw+(style.armed?dt:-dt)/.45,0,1)
   now.phone+=((style.phone||style.eat?1:0)-now.phone)*Math.min(1,dt*7);now.t=(now.t||0)+(style.eat?dt:0);now.ear+=((style.eat?.62+.34*Math.sin(now.t*4):style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
   // Le pose speciali continuano a usare i tempi e le miscele originali.
-  const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
+  const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.nuoto&&!fuoriAcqua&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
    &&!(style.rise>.01||style.swing>.01||style.fall||now.fall>.01||style.armed||now.draw||now.ready>.01||style.phone||style.eat||now.phone>.01||style.hands||now.hands>.01||style.look||now.look>.01||style.hit>.01||style.lame>.05||style.hold||now.clutch>.02||Math.abs(now.twist)>.01)
   sciogli()
   if(L.active)restore()
@@ -761,7 +803,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(free)stride(x,z,a,sp,dt)
   else{
    eyes.value.set(0,0);L.acc=L.turn=L.glance=L.nod=L.focus=0
-   const target=sp<.25?'Idle':sp<3?'Walk':'Run'
+   const target=sp<.25||style.nuoto?'Idle':sp<3?'Walk':'Run'
    for(const k in w){w[k]+=((k===target?1:0)-w[k])*Math.min(1,dt*7);acts[k]?.setEffectiveWeight(w[k])}
   if(acts.Stride){
    // passo tranquillo e passo svelto camminano in fase e si mescolano con la velocità: il piede d'appoggio resta fermo a terra
@@ -910,6 +952,11 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   }
   // chi cammina a fatica: schiena un po' curva, sguardo a terra
   if(style.curvo){point('Spine','Spine1',V3(.3,1,0),style.curvo);point('Spine1','Spine2',V3(.42,1,0),style.curvo);point('Neck','Head',V3(.4,1,0),style.curvo)}
+  // si china quanto serve per arrivare a un punto basso (lo sportellino della benzina): schiena in avanti e ginocchia piegate
+  now.piega=(now.piega||0)+((style.gesto?chino:0)-(now.piega||0))*Math.min(1,dt*4.5)
+  if(now.piega>.01){const k=now.piega;point('Spine','Spine1',V3(.5*k,1,0),1);point('Spine1','Spine2',V3(.85*k,1,0),1);point('Neck','Head',V3(1.1*k,1,.12*k),1);for(const [s,o] of [['Left',-1],['Right',1]]){point(s+'UpLeg',s+'Leg',V3(.62*k+.02,-1,o*(.08+.06*k)),1);point(s+'Leg',s+'Foot',V3(-.5*k,-1,o*.02),1);point(s+'Foot',s+'ToeBase',V3(1,-.42,o*.22),1)}}
+  if(style.nuoto){hold();nuota(style.nuoto,x,z,a);fuoriAcqua=2;raccorda(dt);strap();return}
+  if(fuoriAcqua){fuoriAcqua--;root.rotation.x=root.rotation.z=0}
   hold();gesto();cestino();ombrello();rider()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){

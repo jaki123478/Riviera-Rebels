@@ -1,5 +1,6 @@
 // Oggetti che i personaggi tengono in mano: pistole vere (GLB) e telefonino.
 import * as T from 'three'
+import {erogatore} from './bocchettone.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {glb} from './draco.js'
 import {texture} from './geo.js'
@@ -130,7 +131,8 @@ export function cosa(tipo,vuoto){
   a(M.acciaio,new T.CylinderGeometry(.036,.03,.055,20,1,true),.095,.047,.07);a(M.acciaio,new T.CircleGeometry(.03,20),.095,.024,.07,-Math.PI/2);for(let i=0;i<18;i++)G.patatine.push(a(M.patata,new RoundedBoxGeometry(.008,.066+i%4*.008,.008,1,.0015),.095+(i%4-1.5)*.012,.066+i%3*.006,.07+(Math.floor(i/4)-2)*.01,(i%3-1)*.14,0,(i%5-2)*.09))
   a(M.ceramica,new T.CylinderGeometry(.022,.017,.02,24),.045,.03,-.085);a(C.salsa,new T.CircleGeometry(.0195,24),.045,.0395,-.085,-Math.PI/2);if(!vuoto){const n=g.children.length;boccale(a,.15,.098,-.06);G.boccale=g.children.slice(n)}
  }
- else if(tipo==='pistola'){a(M.verde,new RoundedBoxGeometry(.034,.05,.15,3,.012),0,.02,-.02);a(M.gomma,new RoundedBoxGeometry(.03,.036,.13,3,.012),0,-.004,.05,.35);a(M.acciaio,new T.TubeGeometry(new T.CatmullRomCurve3([[0,.022,-.09],[0,.026,-.16],[0,.012,-.22],[0,-.03,-.27]].map(p=>new T.Vector3(...p))),20,.0105,12));a(M.gomma,new T.TorusGeometry(.036,.005,8,20,3.4),0,-.034,.03,0,Math.PI/2,2.9);a(M.gomma,cil(.017,.014,.05,16),0,-.012,.12,1.2)}
+  // pistola della pompa di Astra: impugnatura all'origine, punta e verso in userData
+  else if(tipo==='pistola'){const e=erogatore();g.add(e);g.userData.leva=e.userData.leva}
  return g
 }
 /** tubo della pompa che pende tra due punti del mondo: aggiorna(da,a) */

@@ -158,6 +158,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Prove di testi e di piccoli oggetti (`tools/glm/`): modello locale GLM-4 9B.
 - Oggetti da strada (`src/pezzi/`): disegnati una parte alla volta da Qwen2.5-Coder 14B (fermata del bus, orologio, colonnina elettrica) e da DeepSeek-Coder 6.7B (panchina, paracarri con la corda), con misure, controlli e scritte di Claude.
 - Giardini sopra i negozi (`src/pensile.js`): ChatGPT (Astra), con misure e correzioni di Claude.
+- Giardini pubblici (`src/villa.js`), bocchettone e pistola del carburante (`src/bocchettone.js`), ritmo delle bracciate (`src/bracciate.js`): ChatGPT (Astra), con misure, collegamenti e correzioni di Claude.
 
 ## Vetrine, mare e gesti
 - Vetrine dei negozi (`src/fronti.js`, `src/botteghe.js`), barche (`src/natanti.js`) e gesti delle persone (`src/movimenti.js`): modelli e movimenti scritti in codice per il gioco con l'aiuto di ChatGPT, poi rifiniti a mano. Manifesti e cartelloni (`src/affissioni.js`): immagini generate con ChatGPT, marche inventate.

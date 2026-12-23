@@ -19,8 +19,7 @@ const POSTI=[[0,0,1,0],[1,0,-1,1],[2,0,1,2],[3,0,-1,0],[5,0,-1,1],
  [0,2,-1,2],[1,2,1,0],[2,2,1,1],[3,2,-1,2],[4,2,1,0],
  [0,3,1,0],[1,3,-1,1],[2,3,1,2],[1,4,1,2],[3,4,-1,0],[0,5,1,1],[1,5,-1,2],[0,6,1,0],[1,6,1,1],[1,7,-1,0],
  [0,8,1,2],[2,8,-1,1],[0,9,-1,1],[1,9,1,0],[2,9,1,2],[0,10,1,0],[1,10,-1,2],[2,10,1,1],[3,10,-1,0],[4,10,1,2],[5,10,-1,1]]
-/** i parchi, uno per quartiere (centro dell'isolato) */
-export const PARCHI=[[-310,-682],[-806,-186],[-682,310],[-434,434]]
+export {PARCHI} from './villadati.js'
 const TARGHE=['Colombo','Perego','Carraro','Bertolazzi','Dellaquila','Borgonovo','Cavallini','Maioli','Giacomelli','Santoro']
 const VOCI=['Sì? … Se è il corriere, lasci pure in portineria, scendo dopo.','Chi è? Guardi che la festa è al terzo piano, qui si dorme.','Pronto? No, ha sbagliato interno: il dottore riceve al secondo.','Apro, apro… spinga forte, il portone si blocca con l’umidità.','Se è per la macchina in doppia fila: la sposto subito, promesso!','Non compriamo niente, grazie. Però bella voce.']
 const AVVISI=['Assemblea di condominio giovedì alle 19 nell’androne. Si parla dell’ascensore, di nuovo.','Si prega di non lasciare le biciclette davanti alle cassette della posta.','Smarrito gatto grigio di nome Turbo. Risponde solo se sente aprire il frigorifero.','Pulizia delle scale il lunedì e il venerdì mattina: attenzione, pavimento bagnato.','La terrazza sul tetto è di tutti: chi stende il bucato lo ritiri prima di sera.']

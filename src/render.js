@@ -6,6 +6,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
 import {human,resident,peopleReady} from './human.js'
 import {tubo} from './handheld.js'
+import {bocchettone} from './serbatoio.js'
 import {servizio} from './servizio.js'
 import {STREET,SQUAD,heroKind} from './people.js'
 import {shopCar,patrol} from './shopcar.js'
@@ -21,6 +22,10 @@ import {saddle} from './sella.js'
 import {sea,waterUniforms} from './water.js'
 import {skyUniforms} from './light.js'
 const waterTime=skyUniforms.time
+mareVivo.onda=(x,z)=>swellAt(x,z,waterTime.value)
+/** posa del nuoto passata al personaggio (sempre lo stesso oggetto) e quota morbida della visuale quando si entra o si esce dall'acqua */
+const NUO={};let qAcqua=null,qTempo=0
+const quotaAcqua=(q,dentro,dt)=>{qTempo=dentro?1.2:Math.max(0,qTempo-(dt||0));if(qTempo<=0||qAcqua==null||Math.abs(q-qAcqua)>6){qAcqua=q;return q}qAcqua+=(q-qAcqua)*(1-Math.exp(-(dt||.016)*(dentro?5:7)));return qAcqua}
 import {LAKE} from './hills.js'
 import {guestWorld} from './guests.js'
 import {season,dress} from './season.js'
@@ -71,6 +76,10 @@ import {scegli} from './movimenti.js'
 import {flusso,spezza,regola,risparmia,sorveglia} from './flusso.js'
 import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
+import {mareVivo,acquaAltrui} from './nuoto.js'
+import {RITMO} from './bracciate.js'
+import {bagno} from './bagno.js'
+import {swellAt} from './water.js'
 import {places,models,navpoint,tinta,stations,insideShop} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
 
@@ -325,7 +334,7 @@ export function engine(canvas){
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
- const golfo=flotta(scene,k=>STREET[k*5%STREET.length]),wakes=wake(scene),clock0=()=>waterTime.value
+ const golfo=flotta(scene,k=>STREET[k*5%STREET.length]),wakes=wake(scene),schizzi=bagno(scene),clock0=()=>waterTime.value
  const settle=(c,x,z,a,down)=>{if(c.type==='boat')float(c,x,z,a,clock0());else seat(c.root,x,z,a);c.rest?.(down)}
  let fleetSeen=[]
  function fleetCars(s){
@@ -665,16 +674,20 @@ export function engine(canvas){
   const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
   if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
   else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
+  // sportellino del serbatoio: si apre e si chiude con i gesti di chi fa benzina; se smette a metà si richiude da solo
+  {const b=act?.bocca?.pezzo;if(b){if(serba&&serba.b!==b)serba.b.gruppo.visible=false;serba={b,k:act.sport[0],t:act.sport[1]}}else if(serba){serba.t=Math.max(0,serba.t-(dt||0)*3);if(!serba.t)serba.k=Math.max(0,serba.k-(dt||0)*2.5)}
+   if(serba){serba.b.gruppo.visible=true;serba.b.apri(serba.k,serba.t);if(!b&&!serba.k){serba.b.gruppo.visible=false;serba=null}}}
   // il tubo della pompa segue la mano
   {const da=act?.tubo?.da,h=da&&avatar.stretta(hoseA);if(h){if(!hose)scene.add(hose=tubo());const g=ground(act.x,act.z);hose.visible=true;hose.aggiorna(hoseB.set(da[0],da[1]+.27,da[2]),h,g)}else if(hose)hose.visible=false}
   if(foot){
    if(!doorOn&&!act&&!inPalestra)
    {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
-    avatar.style.scala=sim.jump?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
+    {const n=foot?sim.nuoto:null;avatar.style.nuoto=n?Object.assign(NUO,{y:n.y,h:n.h,becco:n.becco,stile:n.stile,t:n.t,e:n.e,fondo:n.w.tipo==='mare'&&n.w.fondo(sim.x,sim.z)<-4?null:n.w.fondo(sim.x,sim.z),esce:n.fase==='esce'?n.k:null,bordo:n.bordo}):null;sim.quotaPiedi=n?n.y-.95:ground(sim.x,sim.z)}
+    avatar.style.scala=sim.jump||sim.nuoto?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    // l'angolo girato in auto (o al tavolo da gioco) passa allo sguardo: la visuale resta dov'era e si cammina dove si guarda
    if(!giocata.vista){if(eraVista)orbit=orbitY=0;else if(orbit||orbitY){sim.look=delta((sim.look??sim.a)+orbit,0);sim.tilt=clamp((sim.tilt||0)+orbitY,-.61,1.3);orbit=orbitY=0}}eraVista=!!giocata.vista
-   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
+   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),nuo=sim.nuoto,pelo=nuo?nuo.w.sup(sim.x,sim.z):-99,gy=quotaAcqua(nuo?Math.max(nuo.y-.95,pelo-1.02):ground(sim.x,sim.z),!!nuo,dt)
    if(!back)sim.aimA=a
    aimCam+=((sim.armed>0?.3+.7*(sim.raise||0):sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*9);zoomIn+=((sim.aiming?1:0)*(sim.raise||0)-zoomIn)*Math.min(1,dt*10)
    {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position);f.scale.setScalar(sim.arms?.gun==='pompa'?.8:.5);f.material.rotation=Math.random()*6.28;if(f.visible&&dt>0)fx.puff('gun',f.position.x,f.position.y,f.position.z,Math.sin(sim.a)*1.6,.3,-Math.cos(sim.a)*1.6)}
@@ -686,6 +699,7 @@ export function engine(canvas){
    {const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.min(l,Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3));agio=Math.abs(agio-free)>6?free:agio+(free-agio)*(1-Math.exp(-(dt||.016)*(free<agio?15:4.5)));const q=Math.min(l,agio);cx=sim.x+lx/l*q;cz=sim.z+lz/l*q}
    const cg=cx<-880||rialzo(cx,cz)!=null?ground(cx,cz)+.45:-9
    cam.set(cx,Math.max(cg,gy+clamp(mix(1.66,1.52,stretto)+orbitY+(sim.tilt||0),.52,maxH)),cz)
+   if(nuo)cam.y=Math.max(cam.y,pelo+.34)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
    if(inRoom){const q=sottoscala(cx,cz);cam.y=q?Math.max(cam.y,q+.75):Math.min(cam.y,tetto(cx,cz,gy)-.3)}
    if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
@@ -726,7 +740,8 @@ export function engine(canvas){
     o.actor.root.visible=!!peer.foot||!!open;Object.assign(o.actor.style,{sit:0,astride:0,casco:0,armed:g?.gun&&peer.foot?1:0,aim:g?.gun&&peer.foot?1:0,gun:g?.gun||'beretta',fall:g?.dead?1:0})
     const home=!peer.foot&&open?o.mesh.bank||o.car:network;if(o.actor.root.parent!==home)home.add(o.actor.root)
     if(!peer.foot&&open){const st=o.actor.style;st.sit=1;st.astride=siede(o.mesh.kind)?0:1;st.casco=st.astride&&o.mesh.kind!=='acqua'?1:0;st.lean=o.mesh.lean||0;st.grip=o.mesh.grip;st.peg=o.mesh.peg;st.wheel=!st.astride;st.seat=open[1];o.actor.pose(open[0],open[2],0,0,0,dt)}else o.actor.style.wheel=false
-    if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,peer.jump,dt,false)
+    {const w=peer.foot&&peer.jump<0?acquaAltrui(peer.px,peer.pz):null;if(w){const st=o.actor.style,n=st.nuoto||(st.nuoto={h:0,t:0,becco:0,e:.8,esce:null,fondo:null}),k=-Math.round(peer.jump);n.stile=['rana','crawl','galla','rana'][k-1]||'galla';n.t+=(dt||0)*RITMO[n.stile];n.h+=((k===3?0:1)-n.h)*Math.min(1,(dt||0)*3);n.y=w.sup(peer.px,peer.pz)-.5+.39*n.h}else o.actor.style.nuoto=null}
+    if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,Math.max(0,peer.jump),dt,false)
    }
    while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}
    guestTick(sim,time,dt,camera.position,cityGlow.value)
@@ -739,7 +754,7 @@ export function engine(canvas){
    for(const [i,c] of sim.cops.entries())if(!c.active&&copMeshes[i])mend(copMeshes[i].root)
   }
   if(foot&&player.rest)player.rest(sim.parked.down);else player.drive(v,turn,drift,brake,boost,dt,!area&&!show&&sim?.ay!=null?sim:null)
-  {const on=!show&&!area&&!foot&&player.type==='boat',q=VEHICLES[player.kind]?.size;wakes(on,driver.x,driver.z,driver.a,v,q?.hw||1,q?.hl||1,clock0(),dt)}
+  {const on=!show&&!area&&!foot&&player.type==='boat',q=VEHICLES[player.kind]?.size;schizzi(!show&&!area&&foot?sim:null,dt||0,cityGlow.value);wakes(on,driver.x,driver.z,driver.a,v,q?.hw||1,q?.hl||1,clock0(),dt)}
   // abitacolo: volante e mani, strumenti e specchietti (solo le auto con il volante separato)
   if(player.ready&&player.here===undefined){const c=player;c.here=false;c.ready.then(()=>c.here=true)}
   if(player.cabin===undefined&&player.type!=='boat'&&player.here!==false&&(cabinT-=dt||.016)<0){cabinT=.25;let full=false;player.root.traverse(o=>full||=o.isMesh&&!o.userData.noAO&&o.geometry.attributes.position.count>200);if(full)player.cabin=player.type==='moto'?saddle(player):cabin(player,player.gt3?'gt3':!area&&!show&&sim.ride&&!sim.ride.type?sim.ride.kind:player.kind)}
@@ -874,7 +889,14 @@ export function engine(canvas){
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
  pilotIn.root.userData.persona=avatar.root.userData.persona=1
- return {get pronta(){return !!pronta&&fluida},
+ /** il bocchettone del veicolo del giocatore dal lato del punto (x,z): su = centro sulla carrozzeria, p = foro, d = verso del tubo, f = verso orizzontale di chi ci sta davanti, pende = quanto inclinare la pistola */
+ const bocca=(x,z,fit={})=>{
+  const r=player?.root;if(!r||player.type==='boat')return null;r.updateMatrixWorld(true);const moto=player.type==='moto',lato=r.worldToLocal(V(x,0,z)).x<0?-1:1,b=bocchettone(r,{hw:fit.hw||.95,hl:fit.hl||2.2,moto,lato,tinta:typeof player.paint==='number'?player.paint:undefined}),g=b.gruppo
+  g.updateMatrixWorld(true);const su=g.getWorldPosition(new T.Vector3()),foro=g.localToWorld(g.userData.bocca.clone()),n=moto?new T.Vector3(lato,0,0).transformDirection(r.matrixWorld):b.n.clone().transformDirection(r.matrixWorld),l=Math.hypot(n.x,n.z)||1,f=[-n.x/l,-n.z/l],giu=moto?1.02:Math.max(.1,Math.asin(Math.min(.95,-g.userData.asse.clone().normalize().applyQuaternion(g.getWorldQuaternion(new T.Quaternion())).y)))
+  return {pezzo:b,su:su.toArray(),p:foro.toArray(),f,d:[f[0]*Math.cos(giu),-Math.sin(giu),f[1]*Math.cos(giu)],pende:giu-.4337,fondo:.085}
+ }
+ let serba=null
+ return {bocca,get pronta(){return !!pronta&&fluida},
   /** Firefox: a inizio partita prepara la scena nuova dietro la schermata di caricamento; vero se serve aspettare */
   riscalda(){if(flow.parallelo||!pronta)return false;pronta=null;attesa0=null;fluida=false;calmi=0;return true},flow,lastra,autoQ,get mezzo(){return player},get io(){return avatar},get pilota(){return pilotIn},renderer,scene,camera,load,render,resize,rotate:(dx,dy)=>{orbit=delta(orbit+dx*.007,0);orbitY=clamp(orbitY+dy*.01,-.64,4)},center:()=>{orbit=0;orbitY=0}}
 }

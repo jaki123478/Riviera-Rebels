@@ -23,6 +23,7 @@ const copyright=['three','@fontsource/barlow','@fontsource/barlow-condensed'].ma
 const apre="<script>window.RISORSE=[];window.PEZZO=tipo=>{const s=document.currentScript,p=s.previousElementSibling,t=p.textContent;let b;if(Uint8Array.fromBase64)b=Uint8Array.fromBase64(t);else{const c=atob(t),n=c.length;b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=c.charCodeAt(i)}RISORSE.push(URL.createObjectURL(new Blob([b],{type:tipo})));p.remove();s.remove()}</script>\n"
 const fuori=apre+pezzi.map(p=>'<script type="text/plain">'+read(p.path).toString('base64')+'</script><script>PEZZO("'+p.tipo+'")</script>').join('\n')+'\n'
 const html=read('src/index.html','utf8').replace('/*STYLE*/',()=>fonts+read('src/style.css','utf8')).replace('<script>/*CODE*/',()=>fuori+'<script>'+script.replaceAll('</script','<\\/script'))
+if(process.env.USCITA==='no'){console.log('si compila');process.exit()} // solo controllo, senza scrivere il file grande
 writeFileSync(process.env.USCITA||'Midnight Rebels.html',html.replace('PILOT_SKIN_URL',skin)+'\n<!--\n'+copyright+'\n-->')
 console.log(process.env.USCITA||'Midnight Rebels.html',statSync(process.env.USCITA||'Midnight Rebels.html').size,'bytes')
 

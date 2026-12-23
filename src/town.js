@@ -1,7 +1,8 @@
 import {stops} from './free.js'
-import {open,VIEW,VILLAGE} from './hills.js'
+import {open,VIEW,VILLAGE,LAKE} from './hills.js'
 import {suScalo} from './aeroporto.js'
-import {suBaia} from './baia.js'
+import {suBaia,guado} from './baia.js'
+import {esciDallAcqua,dallaBarca} from './nuoto.js'
 import {ray,ground} from './solid.js'
 import {scala,piede} from './livelli.js'
 import {FUORI} from './fitness.js'
@@ -111,7 +112,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
+ return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
 }
 
 export const jobs=[
@@ -190,6 +191,10 @@ export function progress(s,dt,data,store){
 export function interact(s){
  if(s.parked){
   const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s),q=boardable(s)
+  if(s.nuoto){
+   if(q?.ride.type==='boat'){s.nuoto=null;board(s,q)}else if(s.vtype==='boat'&&own<4.6){s.nuoto=null;Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL TIMONE')}else if(!esciDallAcqua(s))s.tell('NUOTA FINO AL BORDO',1.4)
+   return
+  }
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
   if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):q.ride.type?null:{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(q)};board(s,q);s.doorAnim=d;return}
   if(t&&own>3.4){steal(s,t);return}
@@ -202,7 +207,10 @@ export function interact(s){
  }else{
   if(Math.abs(s.v)>4){s.tell('FERMATI PER SCENDERE');return}
   const off=s.vtype==='car'?null:stepOff(s,footAllowed)
-  if(s.vtype==='boat'&&!off){s.tell('ACCOSTA AL PONTILE PER SCENDERE',2);return}
+  if(s.vtype==='boat'&&!off){
+   const l=s.body.hw+.75,p={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false};for(const k of [1,-1])if(dallaBarca(s,p.x+Math.cos(p.a)*l*k,p.z+Math.sin(p.a)*l*k)){s.parked=p;s.a=p.a+k*Math.PI/2;s.look=p.a;s.tilt=0;s.heldJump=true;s.v=s.turn=s.vx=0;s.boost=s.drift=false;s.tell('IN ACQUA');return}
+   s.tell('ACCOSTA AL PONTILE PER SCENDERE',2);return
+  }
   s.parked={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false}
   s.look=s.a;s.tilt=0;s.heldJump=false
   const from=s.vtype==='moto'?saddle(s,false):null;let lato=-1
@@ -239,7 +247,7 @@ export function walking(s,dt,i){
  // passo con l'inerzia di una persona: parte e si ferma in due appoggi, non di scatto
  const top=s.aiming?AIM.slow:(s.raise||0)>.3&&!i.boost?AIM.rush:i.boost?7.4*(s.fit||1):2.05,q=s.jump?null:scala(s.x,s.z,piede.y??ground(s.x,s.z))
  // sulle scale un gradino per piede: circa due e mezzo al secondo, cinque di corsa
- const passo=q?top+(Math.min(top,q.run*(i.boost?5:2.6))-top)*q.w:top
+ const passo=(q?top+(Math.min(top,q.run*(i.boost?5:2.6))-top)*q.w:top)*(1-.62*(s.guado||0))
  const wx=Math.sin(yaw)*length*passo-(s.mx||0),wz=-Math.cos(yaw)*length*passo-(s.mz||0),wl=Math.hypot(wx,wz)||1,step=Math.min(wl,(length?i.boost?15:17:22)*dt)
  s.mx=(s.mx||0)+wx/wl*step;s.mz=(s.mz||0)+wz/wl*step
  const oldX=s.x,oldZ=s.z

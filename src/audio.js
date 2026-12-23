@@ -160,6 +160,15 @@ export function audio(prefs){
    hiss(fx,.88,t,.35,510+Math.random()*240)
    note(fx,'triangle',115,.36,t,.29,31)
    tune(music.gain,.23,.01);music.gain.setTargetAtTime(.8,t+.25,.13)
+  }else if(type==='tuffo'){
+   // tonfo nell'acqua: colpo cupo, scroscio e bollicine
+   note(fx,'sine',95,.42,t,.22,38);hiss(fx,.62,t,.16,520);hiss(fx,.42,t+.05,.55,1300);hiss(fx,.2,t+.22,.9,2600);for(let i=0;i<9;i++)note(fx,'sine',260+Math.random()*420,.035,t+.25+i*.07+Math.random()*.04,.06,700)
+  }else if(type==='remata'){
+   hiss(fx,.09,t,.34,760+Math.random()*180);hiss(fx,.05,t+.12,.4,1900);if(Math.random()<.6)note(fx,'sine',340+Math.random()*200,.018,t+.2,.07,620)
+  }else if(type==='bracciata'){
+   hiss(fx,.13,t,.13,1050+Math.random()*350);hiss(fx,.07,t+.08,.3,2300)
+  }else if(type==='sgocciola'){
+   hiss(fx,.16,t,.5,1500);for(let i=0;i<12;i++)note(fx,'sine',900+Math.random()*900,.02,t+.1+i*.09+Math.random()*.05,.05,1500)
   }else if(type==='legno'){
    // tronco o panchina: colpo sordo e schianto secco
    hiss(fx,.6,t,.16,330+Math.random()*90);note(fx,'triangle',92,.42,t,.2,38);hiss(fx,.34,t+.03,.05,2100+Math.random()*700);hiss(fx,.2,t+.11,.06,1500)

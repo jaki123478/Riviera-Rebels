@@ -9,9 +9,9 @@ import {dissolve} from './dissolve.js'
 export const PALME=[...[-1,1].flatMap(s=>[-1,1].flatMap(q=>[[s*6,q*26,.6],[s*26,q*6,.6],[s*36,q*36,.68]]))]
 const R=64
 /** list = [[u,v]…] centri degli isolati, y = quota del tetto; torna la funzione che accende solo i tetti vicini e davanti */
-export function tetti(group,list,y=5){
+export function tetti(group,list,y=5,disegno=pensile){
  const raccogli=()=>{const L=[],M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),U=new T.Vector3(1,1,1);return [L,(m,g,x=0,yy=0,z=0,ry=0,rx=0,rz=0)=>{g=g.index?g.toNonIndexed():g.clone();for(const k of Object.keys(g.attributes))if(!/^(position|normal|uv)$/.test(k))g.deleteAttribute(k);g.applyMatrix4(M.compose(new T.Vector3(x,yy,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),U));L.push([m,g])}]}
- const [LP,P]=raccogli(),[LD,D]=raccogli();pensile(P,D);const file=[]
+ const [LP,P]=raccogli(),[LD,D]=raccogli();disegno(P,D);const file=[]
  for(const [L,far] of [[LP,330],[LD,125]]){const {uniti,resto}=gruppi(L),per=new Map(),fatti=uniti.map(unisci);for(const [m,g] of resto)per.has(m)?per.get(m).push(g):per.set(m,[g])
   for(const [m,l] of per)fatti.push([m,compatta(mergeGeometries(l))])
   for(const [m,g] of fatti){const o=new T.InstancedMesh(g,dissolve(m,far+40,30),list.length);o.frustumCulled=false;o.receiveShadow=true;o.castShadow=!m.transparent&&far>200;o.count=0;group.add(o);file.push([o,far])}}

@@ -174,6 +174,17 @@ export function roadMaterial(){
    shader.uniforms.strength=mat.userData.strength;shader.uniforms.dusk=duskGlow;shader.uniforms.rainy=soaked
    const wetFn='float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}float wetAt(vec2 p){float n=vn(p*.045)*.6+vn(p*.13)*.3+vn(p*.5)*.1;return smoothstep(.52,.62,n);}\n'
    shader.fragmentShader='varying vec3 wp; uniform mat4 projectionMatrix; uniform sampler2D mirror; uniform float strength; uniform float dusk; uniform float rainy;\n'+wetFn+shader.fragmentShader
+    // la stessa foto due volte, girata e a un'altra misura: le crepe restano solo a tratti e non si ripetono; rappezzi e scie delle ruote
+    .replace('#include <map_fragment>',`float crepe=smoothstep(.52,.68,vn(wp.xz*.021+3.));
+#ifdef USE_MAP
+{vec2 q=mat2(.6,.8,-.8,.6)*vMapUv*.83+.37;vec3 A=texture2D(map,vMapUv).rgb,B=texture2D(map,q).rgb,s=mix(max(A,B)*.9,A,crepe);
+ s*=.88+.22*vn(wp.xz*.11)+.06*vn(wp.xz*.9);
+ vec2 k=wp.xz/vec2(7.3,11.9),c=floor(k),f=(k-c-.5)*vec2(7.3,11.9);float h=hsh(c+7.),w=1.2+h*1.4;vec2 o=abs(f+vec2(hsh(c)-.5,hsh(c+3.)-.5)*2.);
+ if(h>.9){float d=max(o.x-w,o.y-w*1.5);s=mix(s,vec3(dot(s,vec3(.33)))*mix(.66,.8,h*10.-9.),smoothstep(.03,-.03,d));s*=1.-.35*smoothstep(.07,.0,abs(d));}
+ if(wp.x>-881.&&wp.x<12.){vec2 g=abs(mod(wp.xz+62.,124.)-62.);float e=min(g.x,g.y),l=max(g.x,g.y);if(e<11.8&&l>13.){float t=abs(e-5.45);s*=1.-.13*smoothstep(.5,.1,abs(abs(t-2.35)-.76))-.07*smoothstep(.5,.0,abs(t-2.35));}}
+ diffuseColor.rgb*=s;}
+#endif`)
+    .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(.3+.7*crepe);'))
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat wet=max(wetAt(wp.xz)*smoothstep(0.,.45,rainy),rainy*(.55+.45*wetAt(wp.xz*1.7+9.)));roughnessFactor=mix(roughnessFactor,.08,wet);diffuseColor.rgb*=mix(1.,.55,wet);')
     .replace('#include <opaque_fragment>',`
      vec3 rd=normalize(wp-cameraPosition);

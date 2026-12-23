@@ -1,6 +1,7 @@
 // La campagna a ovest della città: rilievo, strade, lago, borgo e boschi. Solo dati e matematica (niente grafica).
 // Quote in metri; le strade sono curve per punti [x,z,quota] e il terreno si adatta alle strade.
 import {seeded} from './rnd.js'
+import {ALBERI,PARCHI} from './villadati.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D
 const smooth=(a,b,v)=>{const k=Math.min(1,Math.max(0,(v-a)/(b-a)));return k*k*(3-2*k)},mix=(a,b,k)=>a+(b-a)*k
 /** confini percorribili della campagna; EDGE è il muretto della città */
@@ -123,6 +124,7 @@ export const CHURCH={x:-1201,z:VILLAGE.z-33,w:11,d:19,h:9}
 const inVillage=(x,z)=>x>VILLAGE.x0-12&&x<VILLAGE.x1+12&&Math.abs(z-VILLAGE.z)<46
 /** alberi e sassi: {x,z,y,s,a,k} k: 0 pino, 1 quercia, 2 frassino, 3 cipresso, 4 cespuglio, 5-6 massi */
 export const plants=[]
+for(const [u,v] of PARCHI)for(const [X,Z,k,s] of ALBERI)if(k)plants.push({x:u+X,z:v+Z,y:.34,s,a:X*2.4+Z,k})
 for(const p of LOTS)for(const [X,Z,k,s,y=.38] of p.plants||[]){const [x,z]=place(p,X,Z);plants.push({x,z,y,s,a:X*2.4+Z,k})}
 // pini e siepi nelle aiuole delle stazioni di servizio
 for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plants.push({x,z,y:.38,s,a:++i*2.4,k})};for(const X of [-38,-27,-9,9,22,33])q(X,-41.4,i%3?1:0,.62+i%4*.09);for(let X=-41;X<42;X+=4.6)q(X,-42.6,4,.62);q(-40.6,24,1,.5);for(const Z of [21,25,29])q(-37.6,Z,4,.42);q(42.2,40,4,.6);q(42.2,29,4,.5);q(42.2,35,3,.42)}

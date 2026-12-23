@@ -24,6 +24,7 @@ import {pranzo} from './pasto.js'
 import {ammanetta,incarcera,custodia,consegna,tratta,libera} from './arresto.js'
 import {canRob,clerkAt,goHome,stealable} from './crime.js'
 import {boardable} from './rides.js'
+import {tuffabile,tuffo,appiglio,esciDallAcqua} from './nuoto.js'
 import {season,SEASONS} from './season.js'
 import {Share,COURSES} from './share.js'
 import {Voip,VOICE,VOICE_LABEL} from './voip.js'
@@ -372,6 +373,8 @@ function lasciaBancomat(){
  esegui(sim,[...(n<0?[{tipo:'banconote',dur:1.3,meta:[.02,1,-.52],fai:()=>sportello.mostra(['Ritira la carta','','','Arrivederci'])}]:[]),{tipo:'ritira',dur:1,meta:[.16,1.32,-.55]}],()=>sportello.mostra(null),{libero:true})
 }
 /** a piedi, fuori, con un veicolo a portata di mano: solo allora si può salire */
+/** i tasti di chi è in acqua */
+const acquaTasti=()=>{const q=boardable(sim),barca=q?.ride.type==='boat'||sim.vtype==='boat'&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)<4.6;return sim.nuoto.fase==='esce'?'':(barca?'<button data-act="exitcar">'+key(3,'E')+' · Sali in barca</button>':'')+(appiglio(sim)?'<button data-act="open">'+key(4,'F')+' · Esci dall’acqua</button>':'')+(sim.nuoto.stile==='crawl'?'':'<button class="muto">'+key(0,'MAIUSC')+' · Stile libero</button>')}
 const vicinoAlMezzo=()=>!sim.jail&&sim.inside<0&&(Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)<5.2||!!stealable(sim)||!!boardable(sim)||!!sim.spare&&Math.hypot(sim.x-sim.spare.x,sim.z-sim.spare.z)<5.2)
 /** quello che si compra da mangiare o da bere si paga e si consuma davvero */
 function consuma(nome,paga=true,banco=''){
@@ -590,7 +593,7 @@ const SPESE=/^(eat\d|vola\d|pagaspesa|medica|monta|aggiusta|wear|buy\w*|tyres|re
 /** benzina a piedi, accanto alla pompa */
 function faiBenzina(g){
  const conto=Math.floor(data.bank||0),need=(100-(sim.fuel??100))*1.6,carta=contoLibero()&&conto>=Math.min(need,8),modo=carta?'carta':'contanti'
- const no=rifornisci(sim,g,{soldi:carta?conto:data.credits,modo,suona:sound.effect,di:(t,s)=>sim.tell(t,s),paga:l=>{const n=Math.ceil(l*1.6);if(carta)conCarta(data,()=>{data.credits-=n},'Distributore Eni',dayClock.t);else data.credits=Math.max(0,data.credits-n);save();sim.tell('PIENO FATTO · -'+cr(n)+(carta?' CON LA CARTA':''),2.6)}})
+ const no=rifornisci(sim,g,{bocca:(x,z)=>app.bocca(x,z,sim.body),soldi:carta?conto:data.credits,modo,suona:sound.effect,di:(t,s)=>sim.tell(t,s),paga:l=>{const n=Math.ceil(l*1.6);if(carta)conCarta(data,()=>{data.credits-=n},'Distributore Eni',dayClock.t);else data.credits=Math.max(0,data.credits-n);save();sim.tell('PIENO FATTO · -'+cr(n)+(carta?' CON LA CARTA':''),2.6)}})
  if(no)sim.tell(no,2.4)
 }
 function action(id,dir=1){
@@ -651,6 +654,9 @@ function action(id,dir=1){
  case 'liftStop':if(sim?.act)liftStop();break
  case 'open':
   if(sim?.act){liftHit();break}
+  if(sim?.nuoto){if(!esciDallAcqua(sim))sim.tell('NUOTA FINO AL BORDO',1.4);break}
+  if(!run&&sim?.parked&&sim.inside<0&&!nearestPed(sim)&&!spotHere(sim)&&tuffo(sim))break
+  if(!run&&sim?.parked&&!spotHere(sim)&&tuffabile(sim)?.tipo==='piscina'&&tuffo(sim))break
   if(!run&&sim.ripeti&&!sim.jail&&!(sim.dead>0)){const r=sim.ripeti;buio('Riprova',r.m.title,()=>{if(riprova(sim,data))app.center?.()},500);break}
   if(!run&&daVendere(sim)){if(sim.stars||sim.report){sim.tell('PRIMA SEMINA LA POLIZIA',2);break}const n=daVendere(sim),nome=sim.ride.name||'Auto rubata';data.credits+=n;buio('Venduta a Rocco',nome+' · +'+cr(n),()=>{rendi(sim);app.center?.();sound.effect('cash');save()},900);break}
   {const p=nearPeer();if(p){askNumber(p.n);break}}
@@ -1266,7 +1272,7 @@ function dashboard(){
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+(sim.cesto?.length?m('Cestino',sim.cesto.length+' · '+cr(totale(sim.cesto))):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city&&!sim.act?.vola?nearest(sim):-1,ped=city&&sim.inside<0&&!sim.act?.vola?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
- const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.act?.vola==='viaggio'?'<button data-act="liftHit">'+key(0,'F')+' · Avanti</button><button data-act="camera">'+key(5,'C')+' · Cambia vista</button>':sim.parked&&!vicinoAlMezzo()&&!accanto(sim)&&!sim.act?.vola?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked||sim.act?.vola?'Scendi':accanto(sim)?'Pilota '+TIPI[accanto(sim).k].nome+' · '+cr(TIPI[accanto(sim).k].costo):boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':boardable(sim).ride.type==='moto'?'Prendi la moto':boardable(sim).ride.preso?'Sali':'Ruba '+(boardable(sim).ride.name||'auto'):stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba '+(nomeDi(FLEET[stealable(sim).kind]?.[0])||'auto'):'Sali')+'</button>')+(sim.ripeti&&!sim.jail&&!(sim.dead>0)?'<button data-act="open">'+key(4,'F')+' · Riprova la missione</button>':daVendere(sim)?'<button data-act="open">'+key(4,'F')+' · Vendi a Rocco · '+cr(daVendere(sim))+'</button>':nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(sim.ripeti||daVendere(sim)?'':peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
+ const btn=sim.nuoto?acquaTasti():sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.act?.vola==='viaggio'?'<button data-act="liftHit">'+key(0,'F')+' · Avanti</button><button data-act="camera">'+key(5,'C')+' · Cambia vista</button>':sim.parked&&!vicinoAlMezzo()&&!accanto(sim)&&!sim.act?.vola?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked||sim.act?.vola?'Scendi':accanto(sim)?'Pilota '+TIPI[accanto(sim).k].nome+' · '+cr(TIPI[accanto(sim).k].costo):boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':boardable(sim).ride.type==='moto'?'Prendi la moto':boardable(sim).ride.preso?'Sali':'Ruba '+(boardable(sim).ride.name||'auto'):stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba '+(nomeDi(FLEET[stealable(sim).kind]?.[0])||'auto'):'Sali')+'</button>')+(sim.ripeti&&!sim.jail&&!(sim.dead>0)?'<button data-act="open">'+key(4,'F')+' · Riprova la missione</button>':daVendere(sim)?'<button data-act="open">'+key(4,'F')+' · Vendi a Rocco · '+cr(daVendere(sim))+'</button>':nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(sim.ripeti||daVendere(sim)?'':sim.parked&&!spot&&tuffabile(sim)&&(!ped||tuffabile(sim).tipo==='piscina')?'<button data-act="open">'+key(4,'F')+' · Tuffati</button>':peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
@@ -1619,6 +1625,7 @@ sayIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')say
 $('#sayRace').addEventListener('click',()=>{sim.share?.challenge();sayClose()})
 function phoneOpen(){return !!document.getElementById('phone')?.classList.contains('on')}
 function openPhone(){
+ if(sim?.nuoto){sim.tell('PRIMA ESCI DALL’ACQUA',1.6);return}
  if(sim?.jail||sim?.presa){sim.tell('TELEFONO SEQUESTRATO',1.6);return}
  let ph=document.getElementById('phone')
  if(!ph){
@@ -1650,6 +1657,8 @@ function items(){
  if(phoneView==='cam')return ['📸 Scatta e pubblica','◀ Indietro']
  return ['◀ Indietro']
 }
+/** porta la voce scelta dentro l'elenco muovendo solo l'elenco: scrollIntoView spostava tutta la pagina, gioco compreso */
+function tieniVista(list,b){if(!b)return;const a=b.offsetTop-list.offsetTop,z=a+b.offsetHeight;if(a<list.scrollTop)list.scrollTop=a;else if(z>list.scrollTop+list.clientHeight)list.scrollTop=z-list.clientHeight}
 function phoneDraw(){
  const ph=document.getElementById('phone');if(!ph)return
  ph.querySelector('#phClock').textContent=String(Math.floor(dayClock.t*24)).padStart(2,'0')+':'+String(Math.floor(dayClock.t*1440)%60).padStart(2,'0')
@@ -1664,7 +1673,7 @@ function phoneDraw(){
  else if(phoneView==='body')html='<b>Fisico</b><div class="stats">'+bodyHtml()+'</div><div class="info">Gambe e fiato: corri più veloce. Petto: incassi meglio. Braccia: pugni più forti.</div>'
  else if(phoneView==='jobs')html='<b>Lavori</b><div class="info">'+(sim.story?'In corso: '+sim.story.m.title:'Chi ti cerca adesso. Scegli e segui il navigatore.')+'</div>'
  else if(phoneView==='call'&&call?.npc){
-  const c=contact(call.id),sec=Math.floor((Date.now()-call.t0)/1000);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+'</div>'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')
+  const c=contact(call.id);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · <span class="durata">00:00</span></div><div class="dice">'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')+'</div>'
  }else if(phoneView==='msgs')html='<b>Messaggi</b><div class="list">'+((data.msgs||[]).slice(0,6).map(m=>{const c=person(m.id);return '<p><i style="background:'+c.color+'">'+c.icon+'</i><span><strong>'+c.name+'</strong>'+m.text+'</span></p>'}).join('')||'<div class="info">Nessun messaggio</div>')+'</div>'
  else if(phoneView==='bag')html='<b>Zaino</b><div class="info">'+(data.food?.length?'Scegli cosa mangiare · '+data.food.length+'/'+BAG:'Vuoto. Compra snack nei negozi, nei bar o ai chioschi.')+'</div>'
  else if(phoneView==='bank')html='<div class="carta"><small>Banca Nazionale</small><i></i><b>'+numeroCarta(data)+'</b><span>'+plain((prefs.nick||'Pilota 07').toUpperCase())+'</span></div><div class="info">Saldo del conto</div><div class="big">'+cr(data.bank||0)+'</div><div class="info">Contanti '+cr(data.credits)+'</div><div class="list log">'+(data.estratto||[]).slice(0,4).map(([v,n,h])=>'<p><span>'+plain(v)+'</span><em>'+(n>0?'+':'')+cr(n)+'</em></p>').join('')+'</div>'
@@ -1674,8 +1683,7 @@ function phoneDraw(){
  else if(phoneView==='old'){
   html='<div class="ava" style="background-image:url(&quot;'+skinUrl+'&quot;)"></div><b>'+nick()+'</b><div class="info">'+cr(data.credits)+' · '+(sim?.stars?'★'.repeat(sim.stars)+' RICERCATO':'Nessun mandato')+' · Salute '+Math.ceil(sim?.hp??100)+'%</div>'
  }else if(phoneView==='call'){
-  const sec=call?.t0?Math.floor((Date.now()-call.t0)/1000):0
-  html='<div class="ava ring'+(call?.state==='ringing'?' on':'')+'">📞</div><b>'+(call?plain(call.who)||'Amico':'Chiamate')+'</b><div class="info">'+(!call?(online()?'Amico online in partita':'Nessun amico collegato · usa "Gioca con amici"'):call.state==='ringing'?(call.in?'Chiamata in arrivo…':'Sto chiamando…'):'In chiamata · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'))+'</div>'+(call?.last?'<div class="bubble">'+call.last+'</div>':'')
+  html='<div class="ava ring'+(call?.state==='ringing'?' on':'')+'">📞</div><b>'+(call?plain(call.who)||'Amico':'Chiamate')+'</b><div class="info">'+(!call?(online()?'Amico online in partita':'Nessun amico collegato · usa "Gioca con amici"'):call.state==='ringing'?(call.in?'Chiamata in arrivo…':'Sto chiamando…'):'In chiamata · <span class="durata">00:00</span>')+'</div>'+(call?'<div class="dice">'+(call.last?'<div class="bubble">'+call.last+'</div>':'')+'</div>':'')
  }else if(phoneView==='cam'){
   html='<div class="shot">'+(window.__lastShot?'<img src="'+window.__lastShot+'">':'<span>Inquadra e scatta</span>')+'</div><b>Fotocamera</b>'
  }else if(phoneView==='social'){
@@ -1684,7 +1692,9 @@ function phoneDraw(){
  }
  // ridisegna solo se cambia qualcosa: altrimenti l'animazione dei tasti ripartiva a ogni fotogramma e restavano invisibili
  const all=phoneView==='home'?html+'<div class="grid">'+phoneApps.map((a,i)=>'<button data-i="'+i+'" class="'+(i===phoneSel?'sel':'')+'"><i style="background:'+a[3]+'">'+a[2]+(a[1]==='msgs'&&badge()?'<u>'+badge()+'</u>':'')+'</i>'+a[0]+'</button>').join('')+'</div>':html+'<div class="apps '+phoneView+'">'+items().map((n,i)=>'<button data-i="'+i+'" class="'+(i===phoneSel?'sel':'')+'">'+n+'</button>').join('')+'</div>'
- if(body.now!==all){const y=body.querySelector('.apps')?.scrollTop||0;body.now=all;body.innerHTML=all;const list=body.querySelector('.apps');if(list){list.scrollTop=y;list.querySelector('.sel')?.scrollIntoView({block:'nearest'})}if(body.view!==phoneView){body.view=phoneView;body.classList.remove('new');void body.offsetWidth;body.classList.add('new')}}
+ if(body.now!==all){const y=body.querySelector('.apps')?.scrollTop||0;body.now=all;body.innerHTML=all;const list=body.querySelector('.apps');if(list){list.scrollTop=y;tieniVista(list,list.querySelector('.sel'))}if(body.view!==phoneView){body.view=phoneView;body.classList.remove('new');void body.offsetWidth;body.classList.add('new')}}
+ // la durata cambia da sola ogni secondo, senza ridisegnare la schermata
+ const du=body.querySelector('.durata');if(du){const s=call?.t0?Math.max(0,Math.floor((Date.now()-call.t0)/1000)):0;du.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
  ph.querySelector('#phHelp').textContent=padActive?'✚ scegli · '+key(0)+' apri · '+key(1)+' indietro':''+(phoneView==='home'?'Frecce':'↑↓')+' scegli · INVIO apri · ESC indietro'
 }
 /** titoli del giornale: raccontano quello che hai combinato davvero */

@@ -3,6 +3,8 @@
 import {lotto,metro,quote,arredata,girato,tondo} from './stanze.js'
 import {croisette,principe} from './piante.js'
 /** quote: suite della Croisette, suite del Principe, tetto del Principe, pedana del ristorante */
+/** piscina sul tetto del Principe: vasca [x0,x1,z0,z1], gradini, pelo dell'acqua e fondo rispetto al lastrico */
+export const PISCINAP={vasca:[18.4,35.6,-13.6,-4.4],scala:[18.4,21.2,-10.2,-7.8],sup:-.1,fondo:-1.6}
 export const SUITEC=5.8,SUITEP=5.4,TETTO=21.3,DEHORS=.115
 /** solo quello che sta davanti (hall) o dietro (suite) alla riga Z=-17 */
 const parte=(d,su)=>({INGOMBRI:d.INGOMBRI.filter(q=>q[1]<-17===su),SEDUTE:d.SEDUTE.filter(q=>q[1]<-17===su),GENTE:d.GENTE.filter(q=>q[1]<-17===su)})
@@ -53,14 +55,14 @@ export const SALAPR=p.stanza({depth:FP+36,half:12.6,porta:0,sosta:8,lampada:4.8,
   p.k(-4.7,-31.4,{...NOTTE,on:[-7.2,-32.4,'P']}),p.k(9,-31.4,{act:'doccia',label:'Rinfrescati',lv:1}),...HP.posti,...SP.posti],
  aperto:[p.k(-19.2,22,{act:'store',desk:'principe',label:'Ordina al ristorante',lv:0}),...[[1,0],[2,2],[5,1],[8,3]].map(([i,n])=>{const [x,z,a]=sedia(i,n);return p.k(x+.75*Math.sin(a*Math.PI/180),z+.75*Math.cos(a*Math.PI/180),{act:'relax',label:'Siediti a tavola',on:[x,z,a],alto:.5,lv:0})}),
   ...LETTINIP.filter((q,i)=>[3,6,8,12,15,19,23].includes(i)).map(([x,z,g])=>p.k(x+.95,z,{act:'lettino',label:'Sdraiati al sole',on:[x,g?z-.85:z+.85,g?'F':'P'],alto:.44,lv:2}))]})
-quote(PRINCIPE,{box:[-42.2,42.2,-38.2,14.7],soglia:[3,12],piani:[[-12.6,12.6,-36,-22,SUITEP],[-41.9,41.9,-37.9,11.95,TETTO],[-12.9,12.9,11.95,14.4,TETTO]]})
+quote(PRINCIPE,{box:[-42.2,42.2,-38.2,14.7],soglia:[3,12],piani:[[-12.6,12.6,-36,-22,SUITEP],[-41.9,PISCINAP.vasca[0],-37.9,11.95,TETTO],[PISCINAP.vasca[1],41.9,-37.9,11.95,TETTO],[PISCINAP.vasca[0],PISCINAP.vasca[1],-37.9,PISCINAP.vasca[2],TETTO],[PISCINAP.vasca[0],PISCINAP.vasca[1],PISCINAP.vasca[3],11.95,TETTO],[...PISCINAP.vasca,TETTO+PISCINAP.fondo],[-12.9,12.9,11.95,14.4,TETTO]],rampe:[[...PISCINAP.scala,TETTO,TETTO+PISCINAP.fondo,'x',9]]})
 export function principeSolids(add){
  const F='foot',{b,due}=muri(add)
  b(-42,42,-38,12.2,'car');b(-13,13,12,14.7,'car')
  // piano terra e primo piano: corpo pieno, tranne hall e suite
  for(const l of [0,1]){due(12.7,42,-38.4,12.1,F,l);due(12.7,13.2,12,14.6,F,l);b(-12.7,12.7,-21.9,-12.1,F,l);b(-12.7,12.7,-39,-36.1,F,l)}due(1.8,13,13.9,14.6,F,0);HP.ostacoli(add);SP.ostacoli(add)
  // tetto: parapetti, volume dell'ascensore, piscina, pergole, lettini, fioriere
- const T=(x0,x1,z0,z1)=>b(x0,x1,z0,z1,F,2);T(-42,42,-38.2,-37.6);for(const s of [-1,1]){T(s*41.6,s*42.2,-38,12.2);T(s*13,s*42,11.6,12.2);T(s*12.6,s*13.1,11.6,14.6)}T(-13,13,14.1,14.7);T(-4.1,4.1,-16.1,-7.8);T(17.9,36.1,-14.2,-3.8)
+ const T=(x0,x1,z0,z1)=>b(x0,x1,z0,z1,F,2);T(-42,42,-38.2,-37.6);for(const s of [-1,1]){T(s*41.6,s*42.2,-38,12.2);T(s*13,s*42,11.6,12.2);T(s*12.6,s*13.1,11.6,14.6)}T(-13,13,14.1,14.7);T(-4.1,4.1,-16.1,-7.8);T(PISCINAP.scala[0]+.3,PISCINAP.scala[1],PISCINAP.scala[3]+.02,PISCINAP.scala[3]+.08)
  for(const [x,z] of LETTINIP)T(x-.45,x+.45,z-1.05,z+1.05);for(const x of [-37,-19,-9,9,18,38])T(x-1.5,x+1.5,9.2,10.1);for(const x of [-38,-12,12,38])T(x-2,x+2,-32.5,-31.5);for(const [x,z,w,d] of [[-29,4.6,17,7.4],[28,5.3,15,6.4],[-25,-24,18,8]])for(const i of [-1,1])for(const j of [-1,1])add(x+i*(w/2-.12),z+j*(d/2-.12),.14,.14,F,2)
  for(let i=0;i<3;i++)add(20.7+6.05*i,-17.35,.3,.3,F,2);for(const x of [-39,39])for(const z of [-22,-4,5])add(x,z,.4,.4,F,2)
  // ristorante all'aperto e giardino

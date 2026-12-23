@@ -3,6 +3,7 @@
 import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
 import {street} from './street.js'
+import {OSTACOLI} from './villadati.js'
 import {officinaSolids} from './officine.js'
 import {monacoSolids} from './concessionario.js'
 import {rivieraSolids} from './motosalone.js'
@@ -16,7 +17,7 @@ import {ospedaleSolids} from './ospedale.js'
 import {casaSolids} from './casa.js'
 import {SCALO,VIA,QUOTA,suScalo,scaloSolids,campoSolids} from './aeroporto.js'
 import {piede,livello} from './livelli.js'
-import {suBaia,quotaBaia,tagliati,baiaSolids,ristoroSolids,RISTORO,VARCHI,Z0 as BZ0,Z1 as BZ1} from './baia.js'
+import {suBaia,quotaBaia,guado,fondale,tagliati,baiaSolids,ristoroSolids,RISTORO,VARCHI,Z0 as BZ0,Z1 as BZ1} from './baia.js'
 import {SOLIDI} from './luoghinuovi.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
@@ -56,7 +57,7 @@ function list(){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
    if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids,mercato:mercatoSolids,ospedale:ospedaleSolids,casa:casaSolids,...SOLIDI}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv,giro)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;if(giro){b.a=-giro;const s=Math.abs(Math.sin(giro)),c=Math.abs(Math.cos(giro));b.ex=b.hw*c+b.hl*s;b.ez=b.hw*s+b.hl*c}o.push(b)},fuel);for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
-   else if(p)for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
+   else if(p){for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));for(const [X,Z,a,b] of OSTACOLI)o.push(box(u+X,v+Z,a,b))}else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
    if(axis?x===0:z===S)continue
@@ -137,6 +138,7 @@ export function ground(x,z){
   // la strada d'accesso è bassa come le altre, con il suo cordolo; in fondo sale sul piazzale
   return Math.min(1,Math.max((Math.abs(x-VIA.x)-VIA.w)/.4,(z-VIA.z1)/4,0))*QUOTA
  }
+ if(x>17.6&&guado(x,z))return fondale(x,z)
  if(x>17.6&&suBaia(x,z))return livello(x,z)??quotaBaia(x,z)
  if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215
  {const q=rialzo(x,z)??livello(x,z);if(q!=null)return q}

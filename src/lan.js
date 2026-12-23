@@ -8,7 +8,7 @@ export function connect(s,prefs){
   busy=true
   try{
    const car=s.parked||s
-   const msg=[car.x,car.z,mod(car.a,Math.PI*2),car.v,car.turn,+car.boost,+car.drift,0,prefs.paint,s.collected.size,+!!s.parked,s.x,s.z,mod(s.a,Math.PI*2),s.walk||0,s.jump||0].map(n=>Number(n).toFixed(3)).join(',')
+   const msg=[car.x,car.z,mod(car.a,Math.PI*2),car.v,car.turn,+car.boost,+car.drift,0,prefs.paint,s.collected.size,+!!s.parked,s.x,s.z,mod(s.a,Math.PI*2),s.walk||0,s.nuoto?-1-Math.max(0,['rana','crawl','galla','tuffo'].indexOf(s.nuoto.stile)):s.jump||0].map(n=>Number(n).toFixed(3)).join(',')
    const body=await (await fetch('sync',{method:'POST',body:msg,signal:AbortSignal.timeout(3200)})).text()
    if(closed)return
    if(!/^\d/.test(body)){s.net=body==='FULL'?'Stanza piena':'Disconnesso';s.people.clear();return}

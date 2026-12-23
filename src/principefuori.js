@@ -2,6 +2,9 @@ import * as T from 'three';
 import * as V from './fiori.js';
 import {bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {piano,qui} from './luogo.js';
+import {PISCINAP} from './grandihotel.js';
+import {acqua as acquaviva} from './vesperdentro.js';
+import piscinaUrl from './assets/astra/piscina.jpg';
 import {lati,facciata,cornicione,fascia,insegna} from './palazzi.js';
 
 // Grand Hotel Principe di Piemonte, prospetto sul lungomare
@@ -234,7 +237,7 @@ export function fuori(K,M,O,A){
  for(let i=0;i<3;i++)orn(O.bandiera,(i-1)*3.9,6.6,15.64,0,i);
 
  // Lastrico solare e parapetti perimetrali
- E(M.marmo,tiled(84,.22,50,[1.25,1.25]),0,21.19,-13);
+ {const [a,b,c,d]=PISCINAP.vasca;for(const [x0,x1,z0,z1] of [[-42,a,-38,12],[b,42,-38,12],[a,b,-38,c],[a,b,d,12]])E(M.marmo,tiled(x1-x0,.22,z1-z0,[1.25,1.25]),(x0+x1)/2,21.19,(z0+z1)/2);}
  E(M.marmo,tiled(26,.22,2.5,[1.25,1.25]),0,21.19,13.25);
  const Y=21.3;
  for(let s of [-1,1]){
@@ -258,13 +261,22 @@ export function fuori(K,M,O,A){
  B(luce,1.35,Y+1.16,-7.84,.06,.06,.02);
 
  // Piscina a bordo rialzato
- B(avorio,27,Y+.205,-9,18,.41,10);
- B(acqua,27,Y+.449,-9,17.42,.055,9.42);
- for(let s of [-1,1]){
-  B(M.marmo,27,Y+.25,-9+s*4.85,18,.5,.3);
-  B(M.marmo,27+s*8.85,Y+.25,-9,.3,.5,9.4);
-  let x=19.5+s*.31;
-  tubo(E,M.zinco,[[x,Y+.49,-3.75],[x,Y+1.08,-3.89],[x,Y+1.13,-4.36],[x,Y+.61,-4.67],[x,Y+.46,-4.67]],.035);
+ {
+  // vasca vera: mosaico, gradini di pietra, faretti sott'acqua, bordo di marmo a filo, corrimano e scaletta
+  const [a,b,c,d]=PISCINAP.vasca,[g0,g1,g2,g3]=PISCINAP.scala,F=Y+PISCINAP.fondo,h=-PISCINAP.fondo,mx=(a+b)/2,mz=(c+d)/2;
+  const foto=u=>{const t=new T.TextureLoader().load(u);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
+  const mos=K.lit(std(0xffffff,.32,0,{map:foto(piscinaUrl),emissive:0x39cfe0,emissiveMap:foto(piscinaUrl)}),.03,.55),Wq=acquaviva(K,0x35c4d2,.46),faro=K.lit(std(0xffffff,.3,0,{emissive:0xe8ffff}),.2,2.6);
+  const tela2=(w,k)=>{const g=pl(w,k),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/2.4,u.getY(i)*k/2.4);return g};
+  E(mos,tela2(b-a,d-c).rotateX(-H),mx,F+.004,mz);
+  for(const [x,z,r,w] of [[a+.004,mz,H,d-c],[b-.004,mz,-H,d-c],[mx,c+.004,0,b-a],[mx,d-.004,PI,b-a]])E(mos,tela2(w,h),x,F+h/2,z,r);
+  B(M.grigio||M.zinco,mx,F-.1,mz,b-a+.4,.16,d-c+.4);
+  for(let k=0;k<9;k++){const y=Y-h*(k+1)/9,x=g0+(g1-g0)*k/9;B(mos,(x+g1)/2-(g1-x)/2+(g1-g0)/18,(y+F)/2+.0,(g2+g3)/2,(g1-g0)/9,Math.max(.02,y-F),g3-g2);B(M.marmo,x+(g1-g0)/18,y+.004,(g2+g3)/2,(g1-g0)/9+.02,.03,g3-g2+.02);}
+  E(Wq,tela2(b-a,d-c).rotateX(-H),mx,Y+PISCINAP.sup,mz);
+  for(const s of [-1,1]){B(M.marmo,mx,Y+.012,s<0?c-.22:d+.22,b-a+.88,.05,.46);B(M.marmo,s<0?a-.22:b+.22,Y+.012,mz,.46,.05,d-c);}
+  for(let i=0;i<5;i++)for(const [z,r] of [[c+.03,0],[d-.03,PI]])E(faro,cy(.12,.12,.03,18).rotateX(H),a+1.7+i*(b-a-3.4)/4,Y-.72,z,r);
+  tubo(E,M.zinco,[[g0-.7,Y,g3+.05],[g0-.7,Y+.88,g3+.05],[g0-.1,Y+.9,g3+.05],[g1-.2,Y-.45,g3+.05],[g1-.05,Y-h+.02,g3+.05]],.024);
+  for(const s of [-1,1]){const z=mz+s*.26;tubo(E,M.zinco,[[b+.55,Y,z],[b+.5,Y+.62,z],[b+.25,Y+.84,z],[b-.03,Y+.6,z],[b-.07,Y,z],[b-.07,Y-1.3,z]],.021);}
+  for(let k=0;k<4;k++)B(M.zinco,b-.07,Y-.32-k*.3,mz,.09,.03,.52);
  }
  function pergola(x,z,w,d){
   for(let i of [-1,1])for(let j of [-1,1]){

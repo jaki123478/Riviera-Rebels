@@ -3,6 +3,7 @@ import {masso,cespuglio} from './fiori.js';
 import {rb,bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {piano,qui} from './luogo.js';
 import {insegna} from './palazzi.js';
+import {acqua as acquaviva} from './vesperdentro.js';
 
 export function fuori(K,M,O,A){
   const E=K.e,PI=Math.PI,H=PI/2;
@@ -260,10 +261,11 @@ export function fuori(K,M,O,A){
 
   // Vasca privata, vetro strutturale e sfioro.
   TBox(trav,15.2,.23,3.68,-2.4,18.515,-5.44);
-  B(piscina,14.82,.81,3.31,-2.4,19.02,-5.44);
+  // vasca vera: fondo e pareti di mosaico, acqua trasparente
+  B(piscina,14.82,.03,3.31,-2.4,18.635,-5.44);B(piscina,14.82,.8,.03,-2.4,19.03,-7.05);for(const x of [-9.79,4.99])B(piscina,.03,.8,3.28,x,19.03,-5.44);
   B(vetro,14.94,1.04,.085,-2.4,19.13,-3.755);
   B(acqua,14.85,.042,.065,-2.4,19.435,-3.79);
-  B(acqua,14.82,.025,3.28,-2.4,19.431,-5.44);
+  E(acquaviva(K,0x35c4d2,.44),pl(14.82,3.28).rotateX(-H),-2.4,19.431,-5.44);
   for(const x of [-9.9,5.1])B(vetro,.075,1.04,3.4,x,19.13,-5.44);
   B(trav,15.1,.88,.18,-2.4,19.06,-7.16);
   B(led,14.7,.035,.055,-2.4,18.69,-3.7);

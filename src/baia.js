@@ -17,6 +17,10 @@ export function quotaBaia(x,z){
  if(z>ZT||x<PASSEGGIO)return a
  const d=x-PASSEGGIO,t=d/(riva(z)-PASSEGGIO);return .28-.3*Math.min(1,d/2)-(1.55-.02)*t**1.35
 }
+/** fondo del mare davanti alla spiaggia: oltre la riva scende di un metro ogni otto */
+export const fondale=(x,z)=>{const d=x-riva(z);return d<0?quotaBaia(x,z):Math.max(-9,MARE-.02-d*.125)}
+/** acqua bassa dove si cammina ancora */
+export const guado=(x,z)=>x>18&&z>Z0+1&&z<ZT-1&&x>riva(z)-.5&&x<riva(z)+9.5
 /** varchi nella balaustra (tra due pilastrini, passo 6 m): ristorante e quattro passerelle */
 export const VARCHI=[[-673,-667],[-613,-607],[-553,-547],[-499,-493],[-433,-409]]
 /** tratti [z0,z1] tagliati dai varchi */

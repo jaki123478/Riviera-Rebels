@@ -4,6 +4,8 @@ import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
 import {DISEGNI,PARCHI,DIETRO,PORTONE} from './isolati.js'
+import {ALBERI} from './villadati.js'
+import {villa} from './villa.js'
 import {Shell,sagomaPalazzo,grounded,SHOP} from './facades.js'
 import {botteghe,dividi} from './botteghe.js'
 import {tetti,PALME} from './tetti.js'
@@ -95,9 +97,10 @@ export function city(group,renderer){
      pave.box(u,.24,v,gap-.7,.05,gap-.7,0xb9b1a6)
      r();const park=PARCHI.some(([a,c])=>a===u&&c===v)
      if(park){
-       b.box(u,.3,v,92,.14,92,0x2f4a2a)
+       // giardino pubblico di Astra (villa.js); sotto resta un prato semplice per chi guarda da lontano; i 64 numeri a caso tengono uguale il resto della città
+       b.box(u,.24,v,92,.14,92,0x3b4a26)
        const own=[]
-       for(let j=0;j<16;j++){const t=[u+(r()-.5)*82,.32,v+(r()-.5)*84,.66+r()*.6,r()*6];trees.push(t);own.push([t[0],t[2],.25*t[3]])}
+       for(const [x,z,k,s] of ALBERI)if(!k){trees.push([u+x,.34,v+z,s,x+z*2]);own.push([u+x,v+z,.25*s])}for(let j=0;j<64;j++)r()
        openPark(u,v,own)
      }else{
        const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m),seme=Math.abs(Math.round(u*3+v*5))
@@ -176,7 +179,7 @@ export function city(group,renderer){
  const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
  group.add(f.make(),muri.make(centri),body,floor,quay,bulbs)
  const pillar=new T.LatheGeometry([[.075,0],[.075,.05],[.05,.08],[.045,.13],[.085,.24],[.09,.31],[.06,.44],[.042,.53],[.05,.56],[.07,.6],[.07,.64]].map(p=>new T.Vector2(...p)),12)
- placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),botteghe(group,negozi),tetti(group,giardini,5.05),affissioni(group,angoli),insegne(group),...furnish(group)])
+ placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),botteghe(group,negozi),tetti(group,giardini,5.05),tetti(group,PARCHI,.37,villa),affissioni(group,angoli),insegne(group),...furnish(group)])
  const signals=lights.map(a=>a.make());group.add(...signals)
  const coins=[]
  for(const [x,z] of stops){
