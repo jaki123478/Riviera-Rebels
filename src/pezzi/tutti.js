@@ -2,6 +2,7 @@
 import {bici} from './bici.js'
 import {cabina_telefono} from './cabina_telefono.js'
 import {cassetta_posta} from './cassetta_posta.js'
+import {cassonetto} from './cassonetto.js'
 import {cestini} from './cestini.js'
 import {chiosco_gelati} from './chiosco_gelati.js'
 import {colonnina_ricarica} from './colonnina_ricarica.js'
@@ -18,4 +19,4 @@ import {parchimetro} from './parchimetro.js'
 import {rastrelliera_bici} from './rastrelliera_bici.js'
 import {telescopio} from './telescopio.js'
 import {vetrinetta_menu} from './vetrinetta_menu.js'
-export const DISEGNI={bici,cabina_telefono,cassetta_posta,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,gazebo_fiori,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,rastrelliera_bici,telescopio,vetrinetta_menu}
+export const DISEGNI={bici,cabina_telefono,cassetta_posta,cassonetto,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,gazebo_fiori,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,rastrelliera_bici,telescopio,vetrinetta_menu}
