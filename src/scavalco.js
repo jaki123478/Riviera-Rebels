@@ -32,8 +32,9 @@ export function davanti(s){
  if(Math.abs(y1-y)>1.4)return null
  const c=m.d+Math.max(.03,(largo-.06)/2),cx=s.x+m.nx*c,cz=s.z+m.nz*c,sp=clamp(largo/2,.04,.8)
  let note=altezze.get(m.o);if(!note)altezze.set(m.o,note=new Map());const id=Math.round(m.lato*2.5)+(m.nx+m.nz>0?'a':'b')
- if(!note.has(id))note.set(id,misura.fn(cx,cz,m.nx,m.nz,.3,sp,y)||{h:0,sopra:99})
- const {h,sopra}=note.get(id)
+ // un posto appena entrato in vista può non avere ancora il suo cancello: se l'altezza non torna si rimisura dopo un secondo, al massimo sei volte
+ let nota=note.get(id);if(!nota||nota.h<LIMITI.min&&nota.volte<6&&s.time-nota.t>1)note.set(id,nota={...(misura.fn(cx,cz,m.nx,m.nz,.3,sp,y)||{h:0,sopra:99}),t:s.time,volte:(nota?.volte||0)+1})
+ const {h,sopra}=nota
  if(h<LIMITI.min||h>LIMITI.max||sopra-h<1.15||sopra<4.6)return null
  return {cx,cz,nx:m.nx,nz:m.nz,sp,h,y0:y,y1,d0:c,d1:t-c,x1,z1}
 }

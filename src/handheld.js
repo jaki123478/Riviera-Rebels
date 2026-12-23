@@ -9,6 +9,7 @@ import nove from './assets/guns/nove.glb'
 import mp5 from './assets/guns/mp5.glb'
 import pompa from './assets/guns/pompa.glb'
 import ak from './assets/guns/ak.glb'
+import {materiali as materialiBud,padellata} from './arredobud.js'
 /** bocca della canna rispetto all'impugnatura: [altezza, distanza]; le armi lunghe si tengono con due mani */
 export const BARREL={beretta:[.045,.2],nove:[.045,.2],mp5:[.1,.36],pompa:[.085,.68],ak:[.063,.6]}
 const guns={}
@@ -107,6 +108,16 @@ export function cosa(tipo,vuoto){
  else if(tipo==='patatina')for(let i=0;i<2;i++)a(M.patata,new RoundedBoxGeometry(.008,.062,.008,2,.002),i*.009,.02+i*.006,0,.1,0,i*.14)
  else if(tipo==='bicchiere')bibitone(a,M,cil,0,-.02,0)
  else if(tipo==='piatto'){a(M.ceramica,new T.LatheGeometry([[0,0],[.1,0],[.115,.004],[.155,.014],[.158,.018],[.15,.017],[.112,.008],[0,.007]].map(p=>new T.Vector2(...p)),48));g.userData.fette=[];if(!vuoto)for(let i=0;i<8;i++){const n=g.children.length;fetta(a,M,0,.014,0,i*Math.PI/4);g.userData.fette.push(g.children.slice(n))}}
+ else if(tipo==='pizzone'){
+  // pizza gigante su tagliere tondo: otto spicchi con salsiccia e fagioli, un boccale accanto non serve
+  const L=M.legnoTondo??=new T.MeshStandardMaterial({color:0x8a5a33,roughness:.75}),F=M.fagiolo??=new T.MeshStandardMaterial({color:0x74301c,roughness:.32});a(L,cil(.225,.215,.018,40),0,.009);a(L,new RoundedBoxGeometry(.07,.016,.14,2,.006),0,.009,.27)
+  const q=new T.Group(),s=(m,o,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const u=new T.Mesh(o,m);u.position.set(x,y,z);u.rotation.set(rx,ry,rz);u.castShadow=true;q.add(u);return u};q.scale.setScalar(1.56);q.position.y=.018;g.add(q);g.userData.fette=[];const chicco=new T.SphereGeometry(.0066,8,6).scale(1,.62,.7)
+  if(!vuoto)for(let i=0;i<8;i++){const n=q.children.length,t=i*Math.PI/4,P=(u,v)=>[u*Math.cos(t)+v*Math.sin(t),-u*Math.sin(t)+v*Math.cos(t)];fetta(s,M,0,0,0,t);for(const [u,v] of [[.004,-.055],[-.012,-.074],[.02,-.08],[-.026,-.104],[.008,-.108],[.033,-.107]]){const [x,z]=P(u,v);s(F,chicco,x,.012,z,0,u*90,0)}g.userData.fette.push(q.children.slice(n))}
+ }
+ else if(tipo==='padella'){
+  // padella di ghisa con i fagioli al sugo (arredobud.js)
+  const A=M.bud??=materialiBud(),dentro=new T.Group();g.add(dentro);g.userData.fagioli=dentro;padellata((m,o,x=0,y=0,z=0,ry=0,rx=0,rz=0)=>{const u=new T.Mesh(o,m);u.position.set(x,y,z);u.rotation.set(rx,ry,rz,'YXZ');u.castShadow=true;g.add(u);return u},A)
+ }
  else if(tipo==='vassoio'){
   // vassoio con bordo rialzato, tovaglietta stampata, panino incartato, patatine e bibita
   const rr=(w,h,r)=>{const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s},bordo=rr(.43,.31,.04);bordo.holes.push(rr(.405,.285,.03))

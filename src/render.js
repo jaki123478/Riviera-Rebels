@@ -699,7 +699,7 @@ export function engine(canvas){
    let cx=sim.x-Math.sin(a)*d,cz=sim.z+Math.cos(a)*d
    // spalla destra quando miri; la telecamera non entra mai nei muri
    cx+=Math.cos(a)*.8*aimCam;cz+=Math.sin(a)*.8*aimCam
-   {const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.min(l,Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false)-.3));agio=Math.abs(agio-free)>6?free:agio+(free-agio)*(1-Math.exp(-(dt||.016)*(free<agio?15:4.5)));const q=Math.min(l,agio);cx=sim.x+lx/l*q;cz=sim.z+lz/l*q}
+   {const lx=cx-sim.x,lz=cz-sim.z,l=Math.hypot(lx,lz)||1,free=Math.min(l,Math.max(.5,ray(sim.x,sim.z,lx/l,lz/l,l+.3,false,'foot',!!sim.act&&(avatar.style.sit>.2||!!sim.act.tavola))-.3));agio=Math.abs(agio-free)>6?free:agio+(free-agio)*(1-Math.exp(-(dt||.016)*(free<agio?15:4.5)));const q=Math.min(l,agio);cx=sim.x+lx/l*q;cz=sim.z+lz/l*q}
    const cg=cx<-880||rialzo(cx,cz)!=null?ground(cx,cz)+.45:-9
    cam.set(cx,Math.max(cg,gy+clamp(mix(1.66,1.52,stretto)+orbitY+(sim.tilt||0),.52,maxH)),cz)
    if(nuo)cam.y=Math.max(cam.y,pelo+.34)

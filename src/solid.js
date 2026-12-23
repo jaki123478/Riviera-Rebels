@@ -116,11 +116,12 @@ export function near(x,z,r,who){
  for(const o of mobili)if((!o.only||o.only===who)&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r)out.push(o)
  return out
 }
-/** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali */
-export function ray(x,z,fx,fz,max,thin=true,who='foot'){
+/** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali; seduto=true ignora il tavolo e la sedia che si stanno usando */
+export function ray(x,z,fx,fz,max,thin=true,who='foot',seduto=false){
  let best=max
  for(const o of near(x+fx*max/2,z+fz*max/2,max/2+1,who)){
   if(o.a||!thin&&o.thin)continue
+  if(seduto&&Math.max(o.hw,o.hl)<=1.7&&Math.min(o.hw,o.hl)<=.8&&Math.abs(o.x-x)<o.hw+1.1&&Math.abs(o.z-z)<o.hl+1.1)continue
   let a=0,b=best,ok=true
   for(const [p,d,c,h] of [[x,fx,o.x,o.hw],[z,fz,o.z,o.hl]]){
    if(Math.abs(d)<1e-6){if(Math.abs(p-c)>h)ok=false;continue}

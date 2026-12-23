@@ -19,7 +19,9 @@ export const TAVOLI={...TAVOLI_NUOVI,
 /** dietro al banco: dove lavora il commesso (distanza dal banco) e quanto ci mette */
 const LAVORO={...BANCHI_NUOVI,pollo:[3.25,2.6],griglia:[2.2,3.2],burger:[2.15,3.1],pizza:[2.1,3.4],bar:[2.1,2.6],gelato:[2.2,2.4],market:[.95,.7],snack:[1.9,1],hospital:[1.2,.8],cage:[1.2,.8]}
 /** quello che si vede sul banco e in mano al commesso */
-export const portata=(tipo,nome)=>TAVOLI[tipo]?.porta||(tipo==='gelato'?'cono':{caffe:'tazza',bibita:'lattina',boccale:'boccale',forchetta:'tagliere',panino:'panino'}[boccone(nome)]||'snack')
+export const portata=(tipo,nome)=>TAVOLI[tipo]?.scelta?.(nome)||TAVOLI[tipo]?.porta||(tipo==='gelato'?'cono':{caffe:'tazza',bibita:'lattina',boccale:'boccale',forchetta:'tagliere',panino:'panino'}[boccone(nome)]||'snack')
+/** si porta con due mani e si mangia seduti */
+export const GRANDE=/vassoio|piatto|tagliere|pizzone|padella/
 /** Inizia il servizio: posto = lato del cliente. durata totale in t */
 export function servi(p,shop,tipo,nome,w){
  // il banco può essere parallelo alla vetrina o messo di fianco (room.banco): posto(profondità dietro il banco, lato)
@@ -29,7 +31,7 @@ export function servi(p,shop,tipo,nome,w){
 /** Commesso al tempo S.t: {x,z,a,v,gesto,mano} in città */
 export function commesso(S){
  const p=S.p,T=S.t,P=S.verso,F=S.contro,vai=(a,b,k,vista)=>{const u=sm(k),q=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],[x,z]=at(p,...q),[ax,az]=at(p,...a),[bx,bz]=at(p,...b);return {x,z,a:Math.hypot(bx-ax,bz-az)>.15&&k<.93?verso(ax,az,bx,bz):heading(p,vista),v:k>0&&k<1?1.5*Math.min(1,Math.hypot(bx-ax,bz-az)):0,gesto:null}}
- const due=/vassoio|piatto|tagliere/.test(S.cosa),fermo=(q,vista)=>{const [x,z]=at(p,...q);return {x,z,a:heading(p,vista),v:0,gesto:null}}
+ const due=GRANDE.test(S.cosa),fermo=(q,vista)=>{const [x,z]=at(p,...q);return {x,z,a:heading(p,vista),v:0,gesto:null}}
  if(T<.55)return {...fermo(S.casa,P),gesto:{tipo:'tocca',t:T,dur:.55}}
  if(T<1.55)return vai(S.casa,S.retro,(T-.55)/1,F)
  const l=T-1.55;if(l<S.lavoro)return {...fermo(S.retro,F),gesto:{tipo:'prepara',t:l%1.25,dur:1.25}}
@@ -49,11 +51,12 @@ export function pranzo(s,p,shop,tipo,nome,w,suono){
  if(B?.giro&&w<B.giro[2])for(const q of B.giro[3])passi.push({cammina:at(p,...q),v:1.5})
  passi.push({cammina:qui,v:1.2,a:F,inizio(){s.act.servizio=S}},{dur:S.pronto,a:F,durante(){},inizio(){s.act.verso=F}})
  const beve=/caffe|bibita|boccale/.test(g),mangia=(tipo,cosa)=>({tipo,cosa,dur:/caffe|bibita|boccale/.test(tipo)?4.4:4.8,inizio(){if(!/caffe|bibita|boccale/.test(tipo))suono('eat')}})
- if(!T||beve&&T.porta!=='vassoio'){
+ const V=portata(tipo,nome)
+ if(!T||!GRANDE.test(V)||beve&&V!=='vassoio'){
   const cono=tipo==='gelato'&&!beve
   passi.push({tipo:'prende',dur:.9,meta:[.05,1.2,-.72],durante(dt,a){if(a.t>.45)S.preso=true}},cono?{tipo:'cono',dur:6.4,inizio(){suono('eat')}}:mangia(g));return passi
  }
- const V=T.porta,sedia=at(p,T.sedia[0],T.sedia[1]),tav=at(p,T.tavolo[0],T.tavolo[1]),a=heading(p,T.sedia[2]),via=T.via.map(q=>at(p,...q)),ultima=via[via.length-1],davanti=[0,T.tavolo[2]+.02,-Math.hypot(tav[0]-sedia[0],tav[1]-sedia[1])]
+ const sedia=at(p,T.sedia[0],T.sedia[1]),tav=at(p,T.tavolo[0],T.tavolo[1]),a=heading(p,T.sedia[2]),via=T.via.map(q=>at(p,...q)),ultima=via[via.length-1],davanti=[0,T.tavolo[2]+.02,-Math.hypot(tav[0]-sedia[0],tav[1]-sedia[1])]
  passi.push({tipo:'solleva',cosa:V,dur:.8,meta:[0,1.17,-.74],durante(dt,q){if(q.t>.12)S.preso=true}})
  for(const q of via)passi.push({tipo:V,cammina:q,v:1.25})
  // si siede e posa il vassoio
@@ -63,6 +66,8 @@ export function pranzo(s,p,shop,tipo,nome,w,suono){
  const via1=()=>{if(s.act?.tavola)s.act.tavola.resto-=.34}
  if(V==='vassoio')passi.push({...mangia('panino'),fai:via1},{tipo:'patatina',dur:2.6,inizio(){suono('eat')}},{tipo:'bicchiere',dur:3.4},{...mangia('panino'),fai:via1},{tipo:'patatina',dur:2.6,inizio(){suono('eat')},fai:via1})
  else if(V==='tagliere')passi.push({...mangia('forchetta'),fai:via1},{tipo:'patatina',dur:2.6,inizio(){suono('eat')}},{tipo:'boccale',dur:4.2},{...mangia('forchetta'),fai:via1},{tipo:'patatina',dur:2.6,inizio(){suono('eat')},fai:via1},{tipo:'boccale',dur:3.6})
+ else if(V==='padella')passi.push({...mangia('forchetta'),fai:via1},{...mangia('forchetta'),fai:via1},{tipo:'boccale',dur:4.2},{...mangia('forchetta'),fai:via1})
+ else if(V==='pizzone')passi.push({...mangia('trancio'),fai:via1},{tipo:'boccale',dur:4.2},{...mangia('trancio'),fai:via1},{...mangia('trancio'),fai:via1})
  else passi.push({...mangia('trancio'),fai:via1},{...mangia('trancio'),fai:via1},{...mangia('trancio'),fai:via1})
  // si alza; al fast food sparecchia
  passi.push({siede:0,alto:T.alto,dur:1,sposta:ultima,a})

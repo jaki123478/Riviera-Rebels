@@ -30,6 +30,8 @@ export const GESTI={
  asta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.29,1.12,-.37]],[1,[.29,1.12,-.37]]]},
  vassoio:{cosa:'vassoio',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  tagliere:{cosa:'tagliere',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
+ pizzone:{cosa:'pizzone',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
+ padella:{cosa:'padella',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  piatto:{cosa:'piatto',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  solleva:{cosa:null,due:1,da:.16,a:9,tiene:'dopo',via:[[0,[0,1.1,-.45]],[.16,'meta'],[.3,'meta'],[1,VASS]],guarda:1},
  posa:{cosa:null,due:1,da:0,a:.68,tiene:'prima',via:[[0,VASS],[.66,'meta'],[.76,'meta'],[1,[0,1.1,-.42]]],guarda:1},
