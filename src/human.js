@@ -629,6 +629,19 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const up=pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize(),k=T.MathUtils.clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),e=dir.clone().multiplyScalar(k).addScaledVector(up,Math.sqrt(1-k*k))
   point(a,b,V3(-e.z,e.y,e.x),1);const f=dir.multiplyScalar(d).addScaledVector(e,-l1);point(b,c,V3(-f.z,f.y,f.x),1)
  }
+ // mano o piede fino a un punto del mondo, con peso k
+ const mondo=new T.Vector3()
+ function arto(s,piede,w,pole,k){
+  if(k<=.001||!w)return;const N=piede?[s+'UpLeg',s+'Leg',s+'Foot']:[s+'Arm',s+'ForeArm',s+'Hand'];if(!B[N[0]])return;const keep=k<1?N.map(n=>B[n].quaternion.clone()):null
+  root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();mondo.set(...w).applyMatrix4(inv).add(root.position);limb(...N,[mondo.x,mondo.y,mondo.z],pole)
+  if(keep)N.forEach((n,i)=>{const q=B[n].quaternion.clone();B[n].quaternion.copy(keep[i]).slerp(q,k)})
+ }
+ /** salire e scendere da un veicolo (salita.js): altezza del bacino, piedi e mani ai punti dati */
+ function coreo(A){
+  root.updateWorldMatrix(true,true);const sc=root.scale.y,y0=root.getWorldPosition(from).y;B.Hips.getWorldPosition(tp);model.position.y+=(T.MathUtils.lerp(stand*sc,A.seat,A.giu)-(tp.y-y0))/sc
+  ;['Left','Right'].forEach((s,i)=>{const o=i?1:-1,p=A.polo?.[i];arto(s,1,A.piedi[i],p?new T.Vector3(o*p[0],p[1],p[2]):new T.Vector3(o*.22,.55,-1),1);point(s+'Foot',s+'ToeBase',V3(1,-.42+.3*(1-A.piano[i]),o*.14),1)
+   arto(s,0,A.mani[i],new T.Vector3(o*.7,-1,.3),A.km[i]);const k=A.km[i];if(k>.3)for(const f of ['Index','Middle','Ring','Pinky']){point(s+'Hand'+f+1,s+'Hand'+f+2,V3(.8,-.6,-o*.3),k*.7);point(s+'Hand'+f+2,s+'Hand'+f+3,V3(-.1,-1,-o*.3),k*.7)}})
+ }
  const sp0=w=>Math.abs(w||0)
  function pose(x,z,a,walk=0,jump=0,dt=.016){
   // il corpo sale e scende dal marciapiede
@@ -642,7 +655,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   now.draw=T.MathUtils.clamp(now.draw+(style.armed?dt:-dt)/.45,0,1)
   now.phone+=((style.phone||style.eat?1:0)-now.phone)*Math.min(1,dt*7);now.t=(now.t||0)+(style.eat?dt:0);now.ear+=((style.eat?.62+.34*Math.sin(now.t*4):style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
   // Le pose speciali continuano a usare i tempi e le miscele originali.
-  const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.sit&&!style.astride&&!style.lift&&!style.reach
+  const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
    &&!(style.rise>.01||style.swing>.01||style.fall||now.fall>.01||style.armed||now.draw||now.ready>.01||style.phone||style.eat||now.phone>.01||style.hands||now.hands>.01||style.look||now.look>.01||style.hit>.01||style.lame>.05||style.hold||now.clutch>.02||Math.abs(now.twist)>.01)
   if(L.active)restore()
   else for(let i=0;i<save.length;i++)save[i].last.copy(save[i].b.quaternion)
@@ -688,6 +701,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    // si china in avanti, mani sulle ginocchia, e si tira su
    const k=style.rise;point('Spine','Spine1',V3(.85,1,0),k*.85);point('Neck','Head',V3(-.05,1,0),k*.6);for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(.35,-1,o*.22),k);point(s+'ForeArm',s+'Hand',V3(.75,-.65,-o*.05),k)}
   }
+  if(style.auto){const A=style.auto;point('Spine','Spine1',V3(A.f*.6,1,A.r*.6),1);point('Spine1','Spine2',V3(A.f,1,A.r),1);point('Neck','Head',V3(A.f*.42+.04,1,A.r*.3),.8)}
   if(style.swing>.01){
    // la gamba passa sopra la sella, busto in avanti e mani sul manubrio
    const k=style.swing,s=style.swingLeft?'Left':'Right',o=style.swingLeft?-1:1;point(s+'UpLeg',s+'Leg',V3(-.75,-.2+.35*k,o*.75),k);point(s+'Leg',s+'Foot',V3(-.6,-.35,o*.55),k);point('Spine','Spine1',V3(.6,1,0),k*.8);point('Neck','Head',V3(.1,1,0),k*.5)
@@ -778,6 +792,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
    root.rotation.x=now.dir*Math.PI/2*now.fall;root.position.y+=.13*now.fall
   }else if(style.lift==='bench'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
+  else if(style.auto&&B.Hips)coreo(style.auto)
   else if(style.sit>0&&B.Hips){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y
    model.position.y+=T.MathUtils.lerp(stand,style.seat,style.sit)-h

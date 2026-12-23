@@ -180,13 +180,13 @@ export function interact(s){
  if(s.parked){
   const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s),q=boardable(s)
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
-  if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):null;board(s,q);s.doorAnim=d;return}
+  if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):q.ride.type?null:{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(q)};board(s,q);s.doorAnim=d;return}
   if(t&&own>3.4){steal(s,t);return}
   if(own>5.2){s.tell('AVVICINATI A UN VEICOLO FERMO');return}
   if(s.carHp<=0){s.tell('AUTO DISTRUTTA · CHIAMA IL MECCANICO DAL TELEFONO',2.6);return}
   if(s.burn>0){s.tell('STA PER ESPLODERE · ALLONTANATI!',1.6);return}
   // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
-  s.doorAnim=s.vtype==='car'?{t:0,dur:.9,in:true,fx:s.x,fz:s.z,fa:s.a}:s.vtype==='moto'?saddle(s,true):null
+  s.doorAnim=s.vtype==='car'?{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(s.parked)}:s.vtype==='moto'?saddle(s,true):null
   Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL VOLANTE')
  }else{
   if(Math.abs(s.v)>4){s.tell('FERMATI PER SCENDERE');return}
@@ -194,18 +194,21 @@ export function interact(s){
   if(s.vtype==='boat'&&!off){s.tell('ACCOSTA AL PONTILE PER SCENDERE',2);return}
   s.parked={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false}
   s.look=s.a;s.tilt=0;s.heldJump=false
-  const from=s.vtype==='moto'?saddle(s,false):null
+  const from=s.vtype==='moto'?saddle(s,false):null;let lato=-1
   if(off)Object.assign(s,off);else for(const side of [-1,1]){
-   const x=s.x+side*Math.cos(s.a)*2.1,z=s.z+side*Math.sin(s.a)*2.1
-   if(footAllowed(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),2.6)>2.5){s.x=x;s.z=z;break}
+   const x=s.x+side*Math.cos(s.a)*1.52-Math.sin(s.a)*.74,z=s.z+side*Math.sin(s.a)*1.52+Math.cos(s.a)*.74
+   if(footAllowed(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),2.2)>2.1){s.x=x;s.z=z;lato=side;break}
   }
   s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
-  s.doorAnim=from||(off?null:{t:0,dur:.9,in:false,fx:s.x,fz:s.z,fa:s.a})
+  if(from){const p=s.parked;from.lato=(s.x-p.x)*Math.cos(p.a)+(s.z-p.z)*Math.sin(p.a)>0?1:-1}
+  s.doorAnim=from||(off?null:{t:0,dur:9,in:false,fx:s.x,fz:s.z,fa:s.a,lato})
   s.tell('A PIEDI')
  }
 }
 /** salire o scendere dalla sella: la gamba scavalca, niente salti di posizione */
-const saddle=(s,up)=>({t:0,dur:up?1.05:1.15,in:up,bike:true,lock:true,fx:s.x,fz:s.z,fa:s.a})
+/** lato da cui si può aprire lo sportello: di norma la guida, il passeggero se la guida è contro un muro */
+const latoLibero=p=>{for(const l of [-1,1])if(footAllowed(p.x+l*Math.cos(p.a)*1.5-Math.sin(p.a)*.7,p.z+l*Math.sin(p.a)*1.5+Math.cos(p.a)*.7)&&ray(p.x,p.z,l*Math.cos(p.a),l*Math.sin(p.a),2.1)>2)return l;return -1}
+const saddle=(s,up)=>({t:0,dur:9,in:up,bike:true,lock:true,fx:s.x,fz:s.z,fa:s.a})
 export function walking(s,dt,i){
  const wrap=a=>mod(a+Math.PI,2*Math.PI)-Math.PI
  const side=i.side||0,forward=i.forward||((+i.gas||0)-(+i.brake||0))

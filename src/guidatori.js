@@ -45,4 +45,6 @@ export function occupant(car,kind,hw,look,side=-1){
  }
  return seat
 }
+/** sedile di guida per kind di traffico: [x, z, statura] */
+export const sedile=(kind,hw)=>{const c=CAB[kind];return c&&[c[2]||hw*.42,c[0],Math.min(.97,c[1])]}
 export const DRIVERS=STREET.filter((_,i)=>i%3===0).slice(0,5),PATROL=SQUAD.slice(0,4).map(q=>q[0])

@@ -46,6 +46,9 @@ import {chiesaIn} from './navata.js'
 import {bancaIn} from './palazzo.js'
 import {kfcIn} from './kfc.js'
 import {grigliaIn} from './roadhouse.js'
+import {entra,esce,sella,specchio as gira,giro,cammino,davanti,TEMPI} from './salita.js'
+import {sedile} from './guidatori.js'
+import {fianco as misuraFianco,sportello} from './sportello.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra} from './cantiere.js'
@@ -277,6 +280,7 @@ export function engine(canvas){
  // il controllo errori degli shader ferma il gioco ad ogni nuovo materiale
  renderer.debug.checkShaderErrors=false
  const mates={}
+ const passaggio={t:9,da:null,vista:false,cam:new T.Vector3(),aim:new T.Vector3(),a:new T.Vector3(),m:new T.Vector3()}
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  /** la scena si disegna alla scala scelta dalla qualità e da quella automatica; lo schermo resta alla risoluzione piena */
  function misura(){lastra.cfg.scala=Math.max(.5,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
@@ -574,60 +578,52 @@ export function engine(canvas){
   if(player?.glow){player.glow.set({head:player.on?1:0,tail:player.on?1:0,brake:!foot&&!show&&!!brake});const f=player.glow.at?.f;if(f&&beams[0].userData.on!==player){beams[0].userData.on=player;beams.forEach((b,i)=>{b.position.set((i?1:-1)*f[0],f[1],f[2]-.12);b.target.position.set((i?1:-1)*1.2,.95,f[2]-12)})}}else beams[0].userData.on=null
   player?.lights?.(!!settings.lights||!!sim&&sim.x<-880&&cityGlow.value>.55) // fuori città, col buio, si accendono da soli
   // posto di guida misurato sul tetto vero dell'auto: vale per chi guida, per il passeggero e per la salita e la discesa
-  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(player.kind||playerKey.split('/')[0]),.37,.22,.96)}
+  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(sim?.ride?.kind||player.kind||playerKey.split('/')[0]),...(sim?.ride&&sedile(sim.ride.kind,sim.ride.size?.hw||.9)||[.37,.22,.96]))}
   if(player?.prova>0)player.prova--
   const fit=player?.fit||{x:.37,z:.25,y:.4,k:1,tetto:1.4},basso=clamp((1.52-fit.tetto)/.36,0,1),siedi=(h,x,k=1)=>{h.root.scale.setScalar(k);h.style.seat=fit.y/k}
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
   const da=sim?.doorAnim,tr=v=>T.MathUtils.smoothstep(v,0,1);let doorOn=false,open=0
-  const still=()=>Object.assign(avatar.style,{armed:0,aim:0,phone:0,talk:0,eat:0,lift:0,fall:0})
-  if(da&&!da.done&&da.bike){
-   // moto: scavalca la sella; il corpo passa dal sellino a terra senza scatti
-   const car=sim.parked||sim,[rx,ry,rz]=player.rider||[0,.85,.2],loc=(x,z)=>V(x-car.x,0,z-car.z).applyAxisAngle(V(0,1,0),car.a)
-   if(!da.end){const p=da.in?loc(da.fx,da.fz):loc(sim.x,sim.z);da.end=[p.x,p.z];da.side=p.x<=0?-1:1}
-   da.t+=dt;const k=da.in?1-tr((da.t-.1)/.8):tr((da.t-.15)/.8),st=avatar.style,x=mix(rx,da.end[0],k),z=mix(rz,da.end[1],k),p=V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z))
-   still();doorOn=true;avatar.root.visible=true;st.astride=k<.3?1:0;st.grip=st.peg=null;st.lean=0;st.casco=1;st.wheel=false;st.seat=ry;st.sit=1-tr((k-.12)/.7);st.swing=Math.sin(Math.PI*clamp(k*1.12,0,1));st.swingLeft=da.side>0;st.reach=0
-   avatar.pose(p.x,p.z,car.a,0,0,dt)
-   if(!da.in&&da.go&&da.t>.95||da.t>=da.dur){da.done=true;da.lock=false;doorOn=false;st.astride=st.swing=st.casco=0;if(!da.in)sim.a=car.a;sim.fx?.('step')}
-  }else if(da&&!da.done){
-   const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),SX=-fit.x,SZ=fit.z,OX=-1.42,OZ=.3
-   if(!da.path){
-    // dal punto in cui sei fino allo sportello, girando dietro l'auto se arrivi dal lato passeggero
+  const still=()=>Object.assign(avatar.style,{armed:0,aim:0,phone:0,talk:0,eat:0,lift:0,fall:0,sit:0,rise:0,swing:0,reach:0,astride:0})
+  if(da&&!da.done){
+   // salita.js: strada fino al veicolo, poi mani, piedi, busto e bacino uno per uno
+   const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),st=avatar.style
+   if(!da.q){
     const p=V(da.fx-car.x,0,da.fz-car.z).applyAxisAngle(V(0,1,0),car.a)
-    da.path=[[p.x,p.z]];if(da.in){if(p.x>-.9){if(p.z<2.7)da.path.push([Math.max(p.x,1.5),2.8]);da.path.push([-1.5,2.8])}da.path.push([OX,OZ])}
-    da.len=da.path.slice(1).map((q,i)=>Math.hypot(q[0]-da.path[i][0],q[1]-da.path[i][1]));da.walk=da.len.reduce((a,b)=>a+b,0)/2.9
-    da.dur=da.in?da.walk+2:2.75;da.lock=true
+    if(da.bike){const [,ry,rz]=player.rider||[0,.85,.2],hw=.42;da.q={ry,rz,hw,hl:1.05,seat:ry,k:1,lean:player.lean||0,grip:player.grip||[.33,1.02,rz-.5],peg:player.peg||[.22,.4,rz+.12]};da.lato=da.in?(p.x>.05?1:-1):da.lato||-1;da.mossa=da.in?TEMPI.sale:TEMPI.scende}
+    else{
+     const hw=player.larga??=misuraFianco(player.root,fit.z),k=fit.k||1,vero=player.door&&!player.door.userData.fatto;da.lato=da.lato||-1
+     if(!player.door||da.lato>0){const q={hw,sz:fit.z,tetto:Math.min(2.2,fit.tetto>3?1.25:fit.tetto),cintura:fit.y+.5,dietro:player.dietro};if(!player.door)player.door=sportello(player.root,q,-1);if(da.lato>0)player.doorR||=sportello(player.root,q,1)}
+     const h=vero&&player.door.parent?player.door.getWorldPosition(V(0,0,0)).sub(player.root.position).applyAxisAngle(V(0,1,0),car.a):V(-hw+.04,0,fit.z-.84),cz=Math.abs(h.x)>.4&&h.z<fit.z-.3?h.z:fit.z-.84
+     da.q={hw,hl:sim.ride?.size?.hl||2.2,sx:-fit.x,sz:fit.z,sy:fit.y,seat:fit.y,k,basso,soglia:clamp(fit.y-.02,.3,.52),cx:-hw+.04,cz,L:clamp(fit.z+.36-cz,.95,1.3),my:clamp(fit.y+.36,.62,1.02),by:clamp(fit.y+.56,.8,1.25)}
+     da.mossa=(da.in?TEMPI.entra:TEMPI.esce)+(da.lato>0?TEMPI.scorre:0)
+    }
+    const A=da.bike?sella(0,da.q):{x:davanti(da.q)[0],z:davanti(da.q)[1]};da.via=da.in?cammino(giro([p.x,p.z],[-da.lato*A.x,A.z],da.q.hw,da.q.hl),da.fretta):{T:0};da.walk=da.via.T;da.dur=da.walk+da.mossa;da.lock=true;da.dir=da.fa??car.a;da.x0=da.fx;da.z0=da.fz
    }
-   da.t+=dt;const t=da.t-(da.in?da.walk:0),st=avatar.style;let x=OX,z=OZ,a=car.a+Math.PI/2,sit=0,walk=0,reach=0,rise=0
-   // serratura quando si apre, tonfo quando si chiude
-   if(!da.s1&&t>(da.in?-.2:.18)){da.s1=1;sim.fx?.('dooropen')}
-   if(!da.s2&&t>(da.in?1.72:2.42)){da.s2=1;sim.fx?.('doorshut')}
-   if(da.in){
-    open=tr((t+.25)/.5)*(1-tr((t-1.35)/.42));doorOn=true
-    if(t<0){
-     let d=da.t*2.9,i=0;while(i<da.len.length-1&&d>da.len[i])d-=da.len[i++]
-     const [p,q]=[da.path[i],da.path[i+1]],k=Math.min(1,d/(da.len[i]||1));x=p[0]+(q[0]-p[0])*k;z=p[1]+(q[1]-p[1])*k
-     a=car.a+Math.atan2(q[0]-p[0],p[1]-q[1]);walk=2.9
-    }else{reach=tr(t/.2)*(1-tr((t-.3)/.25));sit=tr((t-.4)/.62);const dentro=tr((t-.45-.3*basso)/.66);rise=Math.max(Math.sin(Math.PI*sit)*.8,basso*tr((t-.45)/.3)*(1-tr((dentro-.72)/.28)));x=OX+(SX-OX)*dentro;z=OZ+(SZ-OZ)*dentro;a=car.a+(basso>.2?-Math.PI/2*tr(t/.35):Math.PI/2*(1-tr(t/.5)))*(1-tr((dentro-.35)/.65))}
-    st.wheel=t>1.1
-   }else{
-    // 1 maniglia e spinta allo sportello · 2 gambe fuori girandosi sul sedile · 3 si china e si alza · 4 un passo indietro e chiude
-    open=tr((t-.18)/.5)*(1-tr((t-2.02)/.42));doorOn=true
-    // nelle auto basse si resta seduti e chini finché la testa non è fuori dal tetto, poi ci si alza
-    const turn=tr((t-.36)/.5),fuori=tr((t-.8)/.6),up=tr((t-.98-.34*basso)/.58),back=tr((t-1.52-.3*basso)/.5)
-    sit=1-up;rise=Math.max(Math.sin(Math.PI*clamp((t-.8)/(.86+.34*basso),0,1)),basso*tr((t-.36)/.34)*(1-tr((t-1.36)/.5)));st.wheel=t<.12
-    x=mix(mix(SX,SX-.2,turn),-1.28,fuori);z=mix(mix(SZ,SZ+.04,turn),.42,fuori);x=mix(x,-1.5,back);z=mix(z,1.02,back)
-    a=car.a-Math.PI/2*turn+(Math.PI/2+.42)*back;walk=t>1.55&&t<1.98?1.1:0
-    reach=t<1?tr(t/.16)*(1-tr((t-.5)/.2)):tr((t-1.9)/.16)*(1-tr((t-2.36)/.18))
-    // chi ha fretta si avvia appena è in piedi: lo sportello si chiude da solo
-    if(da.lock&&(t>=2.5||da.go&&t>1.6+.3*basso)){da.lock=false;const p=put(x,z);sim.x=p.x;sim.z=p.z;sim.a=a}
-    if(!da.lock)doorOn=false
+   da.t+=dt;const q=da.q,t=da.t-da.walk;let P=null,a=0,v=0
+   if(t<0){const c=da.via.at(da.t);P={x:c.x,z:c.z};a=car.a+c.a;v=c.v;st.auto=null}
+   else{
+    const sc=da.lato>0&&!da.bike?TEMPI.scorre:0
+    if(da.bike)P=sella(da.in?t:TEMPI.sale*(1-t/TEMPI.scende),q)
+    else if(da.in)P=entra(Math.min(t,TEMPI.entra),q);else P=esce(Math.max(0,t-sc),q)
+    if(da.lato>0)P=gira(P)
+    // dal lato del passeggero si scivola da un sedile all'altro
+    if(sc){const u=da.in?tr((t-TEMPI.entra+.25)/(sc+.2)):tr(1-t/sc);if(u>0){const m=2*q.sx*u;P.x+=m;P.piedi=P.piedi.map(([x,y,z])=>[x+m,y,z]);P.f=Math.max(P.f,.5*Math.sin(Math.PI*u));P.giu-=.12*Math.sin(Math.PI*u)}}
+    a=car.a+P.a;open=P.apri
+    if(!da.bike){if(!da.s1&&open>.06){da.s1=1;sim.fx?.('dooropen')}if(da.s1&&!da.s2&&open<.04&&t>1){da.s2=1;sim.fx?.('doorshut')}}
    }
-   st.rise=doorOn?rise:0
-   if(doorOn){const p=put(x,z);still();avatar.root.visible=true;st.astride=0;st.sit=sit;st.reach=reach;siedi(avatar,0,mix(1,fit.k,sit));avatar.pose(p.x,p.z,a,walk,0,dt)}
-   if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false}
+   da.dir+=delta(a,da.dir)*(da.fermo?1:1-Math.exp(-dt*(t<.35?11:26)));doorOn=true;const w=put(P.x,P.z),gy=ground(w.x,w.z)
+   if(!da.in&&da.lock){const libero=da.bike?t>.98:t>TEMPI.libero+(da.lato>0?TEMPI.scorre:0);if(t>=da.mossa-.06||da.go&&libero){da.lock=false;sim.x=w.x;sim.z=w.z;sim.a=da.dir}else{const k=tr((t-.55)/.95);sim.x=mix(da.x0,w.x,k);sim.z=mix(da.z0,w.z,k)}}
+   if(da.in&&da.go&&t>(da.bike?1.08:TEMPI.pronto+(da.lato>0?TEMPI.scorre:0)))da.t=Math.max(da.t,da.dur)
+   if(!da.in&&!da.lock)doorOn=false
+   if(doorOn){
+    still();avatar.root.visible=true;st.casco=da.bike&&(t>=0||da.casco)?1:0
+    if(t>=0){const mondo=p=>{const g=put(p[0],p[2]);return [g.x,gy+p[1],g.z]};st.auto={giu:P.giu,seat:q.seat+.012,f:P.f,r:P.r,piedi:P.piedi.map(mondo),mani:P.mani.map(mondo),km:P.km,piano:P.piano,polo:P.polo}}
+    avatar.root.scale.setScalar(t<0?1:mix(1,q.k,clamp(P.giu,0,1)));avatar.pose(w.x,w.z,da.dir,v,0,dt)
+   }
+   if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false;if(da.bike)sim.fx?.('step')}
   }
-  if(!doorOn)avatar.style.rise=avatar.style.swing=0
-  if(!doorOn){avatar.style.sit=0;avatar.style.reach=0;avatar.root.scale.setScalar(1)}
+  if(!doorOn){avatar.style.auto=null;avatar.style.casco=0;avatar.style.sit=0;avatar.style.reach=avatar.style.rise=avatar.style.swing=0;avatar.root.scale.setScalar(1)}
+  if(da&&!da.done&&da.lato>0&&!da.bike){if(player.doorR)player.doorR.rotation.y=1.12*open;open=0}else if(player.doorR)player.doorR.rotation.y=0
   if(player.door)player.door.rotation.y=-1.12*open
   // il pilota si vede seduto al volante quando guidi
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
@@ -753,6 +749,10 @@ export function engine(canvas){
   }
   particles(pos,dt,player.type!=='boat'&&(drift||brake&&v>23),shock>.34,show?null:sim,v)
   if(giocata.vista&&!foot){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim)}
+  // salendo e scendendo la telecamera non salta: scivola dalla vista di prima a quella nuova
+  if(sim?.doorAnim&&sim.doorAnim!==passaggio.da){passaggio.da=sim.doorAnim;if(passaggio.vista&&passaggio.cam.distanceTo(cam)<16){passaggio.a.copy(passaggio.cam);passaggio.m.copy(passaggio.aim);passaggio.t=0}}
+  passaggio.t+=dt;{const T0=sim?.doorAnim?.in?1.5:1,k=T.MathUtils.smootherstep(passaggio.t,0,T0);if(k<1&&!giocata.vista){cam=cam.clone().lerp(passaggio.a,1-k);aim=aim.clone().lerp(passaggio.m,1-k)}}
+  passaggio.cam.copy(cam);passaggio.aim.copy(aim);passaggio.vista=true
   camera.position.copy(cam);camera.lookAt(aim)
   // guarda l'orologio: gli occhi scendono sul polso
   polsoK+=((sim?.polso&&!show&&!area&&(foot||inside)?1:0)-polsoK)*Math.min(1,(dt||.016)*6);if(polsoK<.003)polsoK=0

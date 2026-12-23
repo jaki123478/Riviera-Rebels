@@ -9,7 +9,7 @@ export function tetto(root,P){
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of P){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
  root.traverse(o=>{
   if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.userData.persona||o.userData.noTetto||!o.geometry?.attributes?.position||o.material?.blending===T.AdditiveBlending)return
-  for(let q=o;q&&q!==root;q=q.parent)if(q.userData.persona)return
+  for(let q=o;q&&q!==root;q=q.parent)if(q.userData.persona||!q.visible)return
   M.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position,I=o.geometry.index,n=I?I.count:p.count
   for(let i=0;i<n;i+=3){
    for(let k=0;k<3;k++)v[k].fromBufferAttribute(p,I?I.getX(i+k):i+k).applyMatrix4(M)
