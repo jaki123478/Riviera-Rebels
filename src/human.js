@@ -365,7 +365,8 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(nuova){SC.cs=(Z?-Math.cos(a):Math.sin(a))*S.verso;SC.cl=Z?Math.sin(a):-Math.cos(a);SC.fi=(now.step||0)-.08;for(const f of SC.F)f.m=null}
   else{
    const e=(s-SC.s)*S.verso,n=l-SC.l;D=Math.hypot(e,n)
-   if(D>1e-5){const k=1-Math.exp(-dt*12);let c=SC.cs+(e/D-SC.cs)*k,q=SC.cl+(n/D-SC.cl)*k;const h=Math.hypot(c,q)||1;SC.cs=c/h;SC.cl=q/h}
+   // il verso gira per angolo: anche tornando indietro esattamente dritti i piedi cambiano direzione
+   if(D>1e-5){const v=Math.atan2(SC.cl,SC.cs),q=v+gira(Math.atan2(n,e)-v)*(1-Math.exp(-dt*12));SC.cs=Math.cos(q);SC.cl=Math.sin(q)}
   }
   SC.u=S.U;SC.da=S.da;SC.asse=S.asse;SC.s=s;SC.l=l;SC.a=a;SC.w=S.w;SC.d=SC.cs<-.25?-1:1
   // un gradino per passo finché il passo resta di lunghezza umana; quasi di traverso si cammina normalmente sul gradino
