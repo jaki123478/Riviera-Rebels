@@ -19,11 +19,11 @@ export const CABIN={
 export function cabin(car,kind){
  const sw=car.root.getObjectByName('steering_wheel');if(sw){let body=sw;while(body.parent!==car.root)body=body.parent;return fit(car,sw,body)}
  const holder=car.kind&&car.kind!=='street'||car.gt3?car.root.children[0]:car.root,g=graft(car,kind,holder);if(!g)return null
- car.eye=g.eye;const out={tick(){},pending:true};g.when.then(()=>{Object.assign(out,fit(car,g.frame.getObjectByName('steering_wheel'),g.frame,g),{pending:false,worn:null})});return out
+ car.eye=g.eye;const out={tick(){},pending:true};g.when.then(()=>{Object.assign(out,fit(car,g.frame.getObjectByName('steering_wheel'),g.frame,g,kind),{pending:false,worn:null})});return out
 }
-function fit(car,sw,body,G){
+function fit(car,sw,body,G,kind){
  const C=CABIN,hub=new T.Group(),turn=new T.Group();hub.position.set(...C.axis);hub.rotation.x=-C.tilt;hub.add(turn);body.add(hub);body.updateWorldMatrix(true,true);turn.attach(sw)
- const arms=hands(hub,turn,C.rim),dash=gauges(body,{dial:[-.3455,.8215,-.6805],r:.0515,left:[-.4715,.7925,-.6635],right:[-.2195,.7925,-.6635],w:.116,h:.0815,tilt:.171,screen:G&&[.025,.892,-.5,.2,.125]},G?G.style.g:'giallo'),door=car.door||body,was=door.rotation.y;door.rotation.y=0
+ const arms=hands(hub,turn,C.rim),dash=gauges(body,{dial:[-.3455,.8215,-.6805],r:.0515,left:[-.4715,.7925,-.6635],right:[-.2195,.7925,-.6635],w:.116,h:.0815,tilt:.171,screen:G&&[.025,.892,-.5,.2,.125]},G?G.style.g:'giallo',kind),door=car.door||body,was=door.rotation.y;door.rotation.y=0
  const by=n=>body.getObjectByName(n),chrome=by('chrome'),left=by('chrome_door')||chrome
  const glassL=G?G.parts.cromo:left,glassC=G?G.parts.cromo:chrome
  {const g=new T.Mesh(new T.CircleGeometry(.0205,40),new T.MeshStandardMaterial({map:G?G.badge:badge(),roughness:.3,metalness:.1}));g.position.set(0,0,.0105);turn.add(g)}

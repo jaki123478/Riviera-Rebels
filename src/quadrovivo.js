@@ -62,7 +62,7 @@ const CAR={din:['600',FONT],italic:['italic 700',FONT],grotesk:['600','Arial,Hel
 const font=(k,n)=>{const [p,f]=CAR[k]||CAR.din;return p+' '+Math.round(n)+'px '+f},an=(q,k)=>(q.a0+(q.a1-q.a0)*Math.max(0,Math.min(1,k)))*G
 const scuro=h=>{const v=parseInt(h.slice(1),16);return (v>>16&255)*.3+(v>>8&255)*.59+(v&255)*.11<120}
 /** un quadrante tondo: faccia, corona, zona rossa, tacche, numeri */
-function tondo(c,q,f){
+function tondo(c,q,f,D=[]){
  const {x,y,r}=q,mi=q.min||0,n=Math.max(1,Math.round((q.max-mi)/q.num)),R=q.anello==='none'?r:r*.93,g=c.createRadialGradient(x,y-r*.35,r*.1,x,y,r),nero=scuro(q.faccia)
  c.save();if(q.anello!=='none'){const k=c.createConicGradient(.6,x,y),T0=q.anello==='nero'?['#3a3c40','#0b0b0d','#2a2c30','#08080a','#3a3c40']:q.anello==='alluminio'?['#d4d7da','#8a8e93','#e6e8ea','#7c8085','#d4d7da']:['#ffffff','#6f757c','#f2f4f6','#4d5258','#ffffff'];T0.forEach((v,i)=>k.addColorStop(i/4,v));c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
  g.addColorStop(0,q.faccia);g.addColorStop(1,q.faccia);c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill()
@@ -70,25 +70,26 @@ function tondo(c,q,f){
  const P=(w,k)=>[x+Math.cos(w)*R*k,y-Math.sin(w)*R*k],tacca=(w,a,b,l,col)=>{c.strokeStyle=col;c.lineWidth=l;c.beginPath();c.moveTo(...P(w,a));c.lineTo(...P(w,b));c.stroke()}
  if(q.rosso!=null&&q.rosso<q.max){c.strokeStyle='#e0261a';c.lineWidth=R*.065;c.beginPath();c.arc(x,y,R*.925,-an(q,(q.rosso-mi)/(q.max-mi)),-an(q,1));c.stroke()}
  const N=n*(q.sub+1);for(let i=0;i<=N;i++){const v=mi+(q.max-mi)*i/N,big=i%(q.sub+1)===0,col=q.rosso!=null&&v>=q.rosso-1e-6?'#ff4a38':q.ink;tacca(an(q,i/N),.96,big?.83:.89,Math.max(1.2,R*(big?.022:.011)),col)}
- c.textAlign='center';c.textBaseline='middle';const piccolo=r<85,passo=Math.abs(q.a1-q.a0)*G/n*R*.68,cifre=String(q.max).length,corpo=Math.min(R*(piccolo?.27:.2),passo/(cifre*.52));c.font=font(f,Math.max(9,corpo))
+ c.textAlign='center';c.textBaseline='middle';const piccolo=r<85,passo=Math.abs(q.a1-q.a0)*G/n*R*.68,cifre=String(q.max).length,corpo=Math.min(R*(piccolo?.27:.2),passo*(cifre>2?2:1)/(cifre*.62));c.font=font(f,Math.max(9,corpo))
  if(q.t==='benzina'){c.font=font(f,R*.27);for(const [k,t] of [[0,'E'],[.5,'½'],[1,'F']]){c.fillStyle=q.ink;c.fillText(t,...P(an(q,k),.64))}}
  else if(q.t==='ora'){for(let i=1;i<=12;i++)if(!piccolo||i%3===0){c.fillStyle=q.ink;const w=(90-i*30)*G;c.fillText(i,...P(w,.68))}}
- else for(let i=0;i<=n;i++){if(piccolo&&n>4&&i%2)continue;const v=mi+(q.max-mi)*i/n;c.fillStyle=q.rosso!=null&&v>=q.rosso-1e-6?'#ff4a38':q.ink;c.fillText(Number.isInteger(+v.toFixed(2))?Math.round(v):v.toFixed(1),...P(an(q,i/n),piccolo?.6:.67))}
- if(q.testo){c.fillStyle=q.ink;c.font=font(f,Math.max(8,R*(piccolo?.2:.105)));c.fillText(q.testo,x,y+R*(piccolo?.5:.34),R*1.1)}
+ else for(let i=0,m=c.measureText(q.max).width,salta=piccolo&&n>4||m*1.18>passo*.98;i<=n;i++){if(salta&&i%2&&i!==n||salta&&i===n-1&&n%2)continue;const v=mi+(q.max-mi)*i/n;c.fillStyle=q.rosso!=null&&v>=q.rosso-1e-6?'#ff4a38':q.ink;c.fillText(Number.isInteger(+v.toFixed(2))?Math.round(v):v.toFixed(1),...P(an(q,i/n),piccolo?.6:.67))}
+ const ty=y+R*(piccolo?.5:.34);if(q.testo&&!D.some(d=>Math.abs(d.x-x)<d.w/2+R*.3&&Math.abs(d.y-ty)<d.h/2+R*.08)){c.fillStyle=q.ink;c.font=font(f,Math.max(8,R*(piccolo?.2:.105)));c.fillText(q.testo,x,ty,R*1.1)}
  c.restore()
 }
 const LARGO=.336,Z0=.0012
 /** ago: gruppo che gira con rotation.z = angolo */
-function ago(q){const s=new T.Shape(),k=q.r/L*LARGO,g=new T.Group(),m=new T.MeshBasicMaterial({color:q.lanc,side:T.DoubleSide});s.moveTo(-k*.18,-k*.026);s.lineTo(k*.8,-k*.008);s.lineTo(k*.8,k*.008);s.lineTo(-k*.18,k*.026);g.add(new T.Mesh(new T.ShapeGeometry(s),m))
+function ago(q,corto){const s=new T.Shape(),k=q.r/L*LARGO,g=new T.Group(),m=new T.MeshBasicMaterial({color:q.lanc,side:T.DoubleSide});if(corto){s.moveTo(k*.6,-k*.035);s.lineTo(k*.93,-k*.008);s.lineTo(k*.93,k*.008);s.lineTo(k*.6,k*.035);g.add(new T.Mesh(new T.ShapeGeometry(s),m));return g}s.moveTo(-k*.18,-k*.026);s.lineTo(k*.8,-k*.008);s.lineTo(k*.8,k*.008);s.lineTo(-k*.18,k*.026);g.add(new T.Mesh(new T.ShapeGeometry(s),m))
  const p=new T.Mesh(new T.CylinderGeometry(k*.1,k*.115,.003,28).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0x0a0a0c,roughness:.3,metalness:.4}));p.position.z=.001;g.add(p);return g}
 /** quadro completo di un'auto: {root, luci:[materiali], passo(d), disegna(d)}; d come in quadroVivo */
 export function quadroAuto(S){
  const root=new T.Group(),H=LARGO*A/L,K=1.28,cv=document.createElement('canvas');cv.width=L*K;cv.height=A*K;const c=cv.getContext('2d');c.scale(K,K)
  c.beginPath();c.roundRect(2,2,L-4,A-4,[120,120,46,46]);c.clip();c.fillStyle=S.fondo||'#0a0b0d';c.fillRect(0,0,L,A);const om=c.createLinearGradient(0,0,0,A);om.addColorStop(0,'rgba(0,0,0,.55)');om.addColorStop(.3,'rgba(0,0,0,0)');c.fillStyle=om;c.fillRect(0,0,L,A)
- for(const q of [...S.q].sort((a,b)=>a.r-b.r))tondo(c,q,S.font)
+ // prima i piccoli, poi i grandi che li coprono di lato; per ultimi quelli incastonati dentro un altro
+ const dentro=q=>S.q.some(p=>p!==q&&p.r>q.r&&Math.hypot(p.x-q.x,p.y-q.y)<p.r)?1:0;for(const q of [...S.q].sort((a,b)=>dentro(a)-dentro(b)||a.r-b.r))tondo(c,q,S.font,S.d)
  const luci=[],piatto=(t,o={})=>{const m=new T.MeshBasicMaterial({map:t,transparent:true,...o});m.userData.k=1.02;luci.push(m);return m},tx=t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
  const base=new T.Mesh(new T.PlaneGeometry(LARGO,H),piatto(tx(new T.CanvasTexture(cv))));base.userData.noAO=true;root.add(base)
- const pos=(x,y,z)=>[(x-L/2)/L*LARGO,(A/2-y)/A*H,z],aghi=S.q.map(q=>{const g=ago(q);g.position.set(...pos(q.x,q.y,Z0+.0008));root.add(g);if(q.t==='ora'){const o=ago({...q,r:q.r*.68});o.position.copy(g.position);root.add(o);return [q,g,o]}return [q,g]})
+ const pos=(x,y,z)=>[(x-L/2)/L*LARGO,(A/2-y)/A*H,z],aghi=S.q.map(q=>{const g=ago(q,S.d?.some(d=>Math.hypot(d.x-q.x,d.y-q.y)<q.r*.35));g.position.set(...pos(q.x,q.y,Z0+.0008));root.add(g);if(q.t==='ora'){const o=ago({...q,r:q.r*.68});o.position.copy(g.position);root.add(o);return [q,g,o]}return [q,g]})
  // schermi: un solo riquadro che li contiene tutti
  let vivo=null;const B=[];if(S.d?.length){let x0=1e9,x1=0,y0=1e9,y1=0;for(const d of S.d){x0=Math.min(x0,d.x-d.w/2-4);x1=Math.max(x1,d.x+d.w/2+4);y0=Math.min(y0,d.y-d.h/2-4);y1=Math.max(y1,d.y+d.h/2+4)}x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(L,x1);y1=Math.min(A,y1);B.push(x0,y0,x1,y1)
   const v=document.createElement('canvas');v.width=Math.ceil(x1-x0);v.height=Math.ceil(y1-y0);vivo=tx(new T.CanvasTexture(v));const o=new T.Mesh(new T.PlaneGeometry((x1-x0)/L*LARGO,(y1-y0)/A*H),piatto(vivo,{depthWrite:false}));o.userData.noAO=true;o.renderOrder=1;o.position.set(...pos((x0+x1)/2,(y0+y1)/2,Z0*.5));root.add(o)}
@@ -96,7 +97,7 @@ export function quadroAuto(S){
  return {root,luci,passo(d){for(const [q,g,o] of aghi){if(o){g.rotation.z=(90-d.ora%60*6)*G;o.rotation.z=(90-d.ora/2)*G}else g.rotation.z=an(q,val(q,d))}},
   disegna(d){if(!vivo)return;const g=vivo.image.getContext('2d'),[x0,y0]=B;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,vivo.image.width,vivo.image.height);g.translate(-x0,-y0);g.textAlign='center';g.textBaseline='middle'
    const testo={marcia:d.marcia,velocita:Math.round(d.v),km:Math.round(d.totale)+' km',parziale:d.km.toFixed(1),ora:due(Math.floor(d.ora/60))+':'+due(Math.floor(d.ora%60)),temperatura:d.gradi+'°C',autonomia:Math.round(d.benzina*560)+' km',giri:Math.round(d.giri*(S.giri||8)*100)*10}
-   for(const q of S.d){const {x,y,w,h}=q;if(q.fondo&&q.fondo!=='null'){g.fillStyle=q.fondo;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,Math.min(8,h*.2));g.fill()}g.fillStyle=q.ink||'#fff'
+   for(const q of S.d){let {x,y,w,h}=q;const D=q.t==='km'&&S.q.find(p=>Math.hypot(p.x-x,p.y-y)<p.r*.75);if(D)w=Math.min(w,D.r*.62);if(q.fondo&&q.fondo!=='null'){g.fillStyle=q.fondo;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,Math.min(8,h*.2));g.fill()}g.fillStyle=q.ink||'#fff'
     if(q.t==='barragiri'||q.t==='benzina'||q.t==='acqua'){const k=q.t==='barragiri'?d.giri:d[q.t],N=q.t==='barragiri'?24:8,oriz=w>=h;for(let i=0;i<N;i++){const on=(i+.4)/N<k;g.globalAlpha=on?1:.18;g.fillStyle=on&&q.t==='barragiri'&&i/N>.86?'#ff2a1e':on&&q.t==='benzina'&&k<.15?'#ff3b20':q.ink;if(oriz)g.fillRect(x-w/2+3+i*(w-6)/N,y-h*.36,(w-6)/N*.72,h*.72);else g.fillRect(x-w*.36,y+h/2-3-(i+1)*(h-6)/N,w*.72,(h-6)/N*.72)}g.globalAlpha=1}
     else if(q.t==='arcogiri'){const r=Math.min(w/2,h*.9)*.92,cy0=h<w*.7?y+h/2-4:y,a0=h<w*.7?176:225,a1=h<w*.7?4:-45,N=40;for(let i=0;i<N;i++){const on=(i+.4)/N<d.giri,p=v=>-(a0+(a1-a0)*v/N)*G;g.globalAlpha=on?1:.2;g.strokeStyle=i/N>.86?'#ff2a1e':q.ink;g.lineWidth=r*.13;g.beginPath();g.arc(x,cy0,r*.92,p(i+.1),p(i+.86));g.stroke()}g.globalAlpha=1;const n=S.giri||8;g.fillStyle=q.ink;g.font=font(S.font,r*.13);for(let i=0;i<=n;i++){const v=(a0+(a1-a0)*i/n)*G;g.fillText(i,x+Math.cos(v)*r*.74,cy0-Math.sin(v)*r*.74)}}
     else{const t=String(testo[q.t]??'');let z=h*.86;g.font=font(S.font,z);const m=g.measureText(t).width;if(m>w*.96){z*=w*.96/m;g.font=font(S.font,z)}g.fillText(t,x,y+z*.05)}}

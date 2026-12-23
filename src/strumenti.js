@@ -5,7 +5,8 @@ import {gear,clamp,mix} from './race.js'
 import {dayClock} from './light.js'
 import {season} from './season.js'
 import {navigator} from './navi.js'
-import {quadroVivo,quadrante,angolo,cornice,QUADRO} from './quadrovivo.js'
+import {quadroVivo,quadrante,angolo,cornice,QUADRO,quadroAuto,quadroFoto} from './quadrovivo.js'
+import {QUADRI} from './quadri.js'
 const A0=240*Math.PI/180,A1=-4*Math.PI/180,ang=k=>A0+(A1-A0)*k,F='"Barlow Condensed",Cond,Arial'
 // fondo (centro e bordo), inchiostro, zona rossa, lancetta, giri massimi (migliaia), quadro classico a sinistra
 export const FACES={
@@ -38,8 +39,21 @@ export const swing=ang
 export function engine(){let rev=.12;return (sim,dt,gas)=>{const v=Math.abs(sim.v),k=gear(v)[1],want=clamp(v<.6?.09+(gas?.42:0):k*.9,.09,.97)+(v<.6?Math.sin(performance.now()*.03)*.002:0);return rev+=(want-rev)*(1-Math.exp(-dt*(want>rev?9:13)))}}
 export const gearName=(sim,gas)=>sim.v<-.3?'R':Math.abs(sim.v)<.3&&!gas?'N':String(gear(Math.abs(sim.v))[0])
 const cap=(r,z)=>{const m=new T.Mesh(new T.CylinderGeometry(r*.12,r*.135,.004,32).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0x0a0a0c,roughness:.3,metalness:.4}));m.position.z=z;return m}
+/** quadro vero di quel modello (quadri.js) e navigatore nella plancia: stesse chiamate di gauges */
+function quadroModello(at,L,S){
+ const root=new T.Group();at.add(root);const Q=S.foto?quadroFoto():S.nessuno?null:quadroAuto(S),tv=texture(768,480,()=>{});tv.anisotropy=8
+ if(Q){Q.root.position.set(L.dial[0],(L.dial[1]+L.left[1])/2+.002+Math.sin(L.tilt)*.006,L.left[2]+Math.cos(L.tilt)*.006);Q.root.rotation.x=-L.tilt;root.add(Q.root)}
+ const [x,y,z,w,h]=L.screen,q=new T.Group(),m=new T.MeshBasicMaterial({map:tv});m.userData.k=1;const pic=new T.Mesh(new T.PlaneGeometry(w,h),m);pic.position.z=.0008;q.add(pic,cornice(w,h));q.position.set(x,y,z);q.rotation.set(-.16,-.27,0,'YXZ');root.add(q)
+ const luci=[m,...Q?Q.luci:[]],rpm=engine(),nav=navigator(),d={giri:.1,v:0,marcia:'N',benzina:1,acqua:.2,ora:0,gradi:20,km:0,totale:0,nitro:null};let km=0,oil=.2,next=0,step=0
+ return {root,needle:null,tick(sim,dt,o){
+  km+=Math.abs(sim.v)*dt;oil+=(clamp(.8+Math.abs(sim.v)*.002,0,1)-oil)*dt*.02
+  d.giri=rpm(sim,dt,o.gas);d.gas=o.gas;d.v=Math.abs(sim.v)*3.6;d.marcia=gearName(sim,o.gas);d.benzina=(sim.fuel??100)/100;d.acqua=oil*.62;d.ora=dayClock.t*1440;d.gradi=season.now===3?-2:season.now===1?29:15;d.km=km/1000;d.totale=o.odo+km/1000;d.nitro=sim.nitro
+  Q?.passo(d);for(const m of luci)m.color.setScalar(m.userData.k*mix(.82,1.12,o.night||0))
+  if((next-=dt)<=0){next=.04;step=(step+1)%3;if(step===1&&Q)Q.disegna(d);else{nav(tv.image.getContext('2d'),tv.image.width,tv.image.height,sim,Q?{...o,speed:false}:o);tv.needsUpdate=true}}}}
+}
 /** at: gruppo dell'auto; L = {dial:[x,y,z],r,left:[..],right:[..],w,h,tilt}; look = chiave di FACES */
-export function gauges(at,L,look='giallo'){
+export function gauges(at,L,look='giallo',modello=null){
+ if(L.screen&&QUADRI[modello])return quadroModello(at,L,QUADRI[modello])
  const f=FACES[look]||FACES.giallo,root=new T.Group();at.add(root);const lit=[],flat=(map,k=1)=>{const m=new T.MeshBasicMaterial({map,color:new T.Color(k,k,k)});m.userData.k=k;lit.push(m);return m}
  const place=(o,p,d=0)=>{o.position.set(p[0],p[1]+Math.sin(L.tilt)*d,p[2]+Math.cos(L.tilt)*d);o.rotation.x=-L.tilt;root.add(o);return o}
  const dialMap=texture(1024,1024,c=>{round(c,1024,f,f.top,['GIRI/MIN','x 1000'],{red:look==='giallo'?.88:.8});c.fillStyle='#0b0c10';c.strokeStyle='#0008';c.lineWidth=8;c.beginPath();c.roundRect(616,632,210,220,26);c.fill();c.stroke()});dialMap.anisotropy=8
