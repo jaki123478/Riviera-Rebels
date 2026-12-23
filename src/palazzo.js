@@ -21,7 +21,7 @@ export const granito=(base='#a09990')=>sopra(tex(1024,1024,(c,W,Q)=>{const r=dic
 /** intonaco chiaro del palazzo: 6 x 6 m */
 const intonaco=(a,b)=>tex(512,512,(c,W,Q)=>{const r=dice(43);c.fillStyle=a;c.fillRect(0,0,W,Q);for(let i=0;i<120;i++){const x=r()*W,y=r()*Q,R=30+r()*110,g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,b+(.03+r()*.09)+')');g.addColorStop(1,b+'0)');c.fillStyle=g;c.fillRect(x-R,y-R,2*R,2*R)}for(let i=0;i<60;i++){c.fillStyle=b+(.02+r()*.05)+')';c.fillRect(r()*W,r()*Q,2+r()*5,60+r()*200)}grit(c,W,Q,14000,.07,3)},1)
 /** sedici finestre viste da fuori: riflessi, tende, stanze accese di notte */
-const vetri=night=>tex(1024,1024,(c,W,Q)=>{const r=dice(77);for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=i*256,y=j*256,on=r()<.45,t=r()
+export const vetri=night=>tex(1024,1024,(c,W,Q)=>{const r=dice(77);for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=i*256,y=j*256,on=r()<.45,t=r()
  if(night){c.fillStyle='#000';c.fillRect(x,y,256,256);if(on){const g=c.createLinearGradient(0,y,0,y+256);g.addColorStop(0,'#ffd99a');g.addColorStop(1,'#b87a3c');c.fillStyle=g;c.fillRect(x,y,256,256)}}
  else{const g=c.createLinearGradient(x,y,x+256,y+256);g.addColorStop(0,'#8397a2');g.addColorStop(.45,'#3a474d');g.addColorStop(1,'#20282b');c.fillStyle=g;c.fillRect(x,y,256,256)}
  const tenda=night?on?'rgba(255,236,204,.5)':null:'rgba(232,226,212,'+(.35+r()*.3)+')';if(tenda&&t<.75){for(const s of [0,1])for(let k=0;k<7;k++){c.fillStyle=tenda;const w=7+r()*6;c.fillRect(s?x+256-(k+1)*11:x+k*11,y,w,256)}}

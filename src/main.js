@@ -15,6 +15,8 @@ import {luoghi,segno,legenda} from './luoghi.js'
 import {conCarta,numeroCarta,sposta,sportello,TAGLI} from './banca.js'
 import {esegui,boccone,verso} from './gesti.js'
 import {rifornisci,pompaVicina} from './rifornimento.js'
+import {pranzo} from './pasto.js'
+import {ammanetta,incarcera,custodia,consegna,tratta,libera} from './arresto.js'
 import {canRob,clerkAt,goHome,stealable} from './crime.js'
 import {boardable} from './rides.js'
 import {season,SEASONS} from './season.js'
@@ -332,14 +334,31 @@ function lasciaBancomat(){
  const n=inMano;inMano=0;desk='';sportello.mostra(n<0?['Ritira le banconote','',cr(-n),'']:['Ritira la carta','','','Arrivederci'])
  esegui(sim,[...(n<0?[{tipo:'banconote',dur:1.3,meta:[.02,1,-.52],fai:()=>sportello.mostra(['Ritira la carta','','','Arrivederci'])}]:[]),{tipo:'ritira',dur:1,meta:[.16,1.32,-.55]}],()=>sportello.mostra(null),{libero:true})
 }
+/** a piedi, fuori, con un veicolo a portata di mano: solo allora si può salire */
+const vicinoAlMezzo=()=>!sim.jail&&sim.inside<0&&(Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)<5.2||!!stealable(sim)||!!boardable(sim)||!!sim.spare&&Math.hypot(sim.x-sim.spare.x,sim.z-sim.spare.z)<5.2)
 /** quello che si compra da mangiare o da bere si paga e si consuma davvero */
-function consuma(nome,paga=true){
+function consuma(nome,paga=true,banco=''){
+ const locale=places[sim.inside],servito=paga&&banco&&banco!=='vending'&&banco!=='cart'&&locale?.room?.counter&&(!locale.room.hall||locale.room.banco)
  const g=boccone(nome),passi=[];if(!sim.parked||sim.act){sim.eating=3;sound.effect('eat');return}
  if(paga)passi.push({tipo:pagato==='carta'?'carta':'contanti',dur:1.5,meta:[.08,1.12,-.5],fai:()=>sound.effect(pagato==='carta'?'bip':'cash')})
- passi.push({tipo:g,dur:g==='caffe'||g==='bibita'?4.4:4.8,inizio:()=>{if(g!=='caffe'&&g!=='bibita')sound.effect('eat')}});esegui(sim,passi,null,{libero:true})
+ if(servito)passi.push(...pranzo(sim,locale,sim.inside,locale.type,nome,sim.z-locale.z,n=>sound.effect(n)))
+ else passi.push({tipo:g,dur:g==='caffe'||g==='bibita'?4.4:4.8,inizio:()=>{if(g!=='caffe'&&g!=='bibita')sound.effect('eat')}});esegui(sim,passi,null,{libero:true})
 }
+/** dissolvenza a nero con un titolo; fai() gira mentre lo schermo è scuro */
+function buio(titolo,sotto,fai,dura=1900){
+ let e=$('#buio');if(!e){e=document.createElement('div');e.id='buio';document.body.append(e)}
+ e.innerHTML='<h2>'+titolo+'</h2><p>'+sotto+'</p>';requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>{fai();setTimeout(()=>e.classList.remove('on'),dura)},650)
+}
+/** in cella: cauzione, refurtiva, trattativa */
+function cellaPanel(){
+ const J=sim.jail;if(!J)return panel(title('Commissariato','Cella')+stack(pick('resume','Esci','left')))
+ return panel(title('Contanti '+cr(data.credits)+' · Conto '+cr(data.bank||0),'In cella')+'<p class="info">«'+J.detto+'»</p><p class="info">Cauzione</p><p class="saldo">'+cr(J.cauzione)+'</p>'+
+  stack(pick('cauzione','Paga la cauzione','go'),J.refurtiva?pick('consegna','Consegna la refurtiva · vale '+cr(J.refurtiva),'go'):'',...(J.pazienza>0?[pick('tratta0','Tratta: «Ti do la metà, subito»','go'),pick('tratta1','Tratta: «So chi compra la roba rubata»','go'),pick('tratta2','Tratta: «Mi dispiace, non succederà più»','go')]:[]),pick('resume','Torna in branda','left')))
+}
+const fuoriDiCella=(testo,sotto='Sei libero')=>buio(sotto,testo,()=>{libera(sim);app.center?.();show('drive');save();sim.tell('SEI LIBERO · L’AUTO È QUI DAVANTI',3)},1300)
 /** menu dei banconi negli edifici: negozi, casinò, commissariato */
 function deskPanel(p){
+ if(desk==='cella')return cellaPanel()
  if(desk==='atm')return contoPanel(stall)
  if(desk==='caveau')return panel(title(cr(data.credits),'Caveau')+'<p class="info">Porta d’acciaio con apertura a tempo: la può aprire solo il cassiere.</p>'+stack(pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Lascia stare','left')))
  const head=t=>title(cr(data.credits)+' · Salute '+Math.ceil(sim.hp)+'%',t),out=pick('resume','Esci','left'),rob=t=>pick('robShop','Rapina '+t,'close')
@@ -408,6 +427,8 @@ function useSpot(q){
  case 'prete':{const v=['LA PORTA È SEMPRE APERTA, ANCHE PER CHI CORRE TROPPO','VAI PIANO, FIGLIOLO: LA RIVIERA È BELLA ANCHE LENTA','SE HAI PESI SUL CUORE, LASCIALI QUI','GRAZIE DELLA VISITA. PORTA PACE LÀ FUORI'];if(sim.stars)sim.tell('DON LUCA: QUI NIENTE ARMI. COSTITUISCITI, TI ACCOMPAGNO IO',3.4);else{sim.hp=100;bodyOf(data).energia=100;sim.tell('DON LUCA: '+v[Math.floor(Math.random()*v.length)],3.6);save()}break}
  case 'store':desk=q.desk||places[shop].type;show('store');break
  case 'atm':usaBancomat(q);break
+ case 'cella':desk='cella';show('store');break
+ case 'branda':{const h=4+sim.jail.stelle*2;sim.jail.refurtiva=0;dayClock.t=(dayClock.t+h/24)%1;fuoriDiCella('Hai scontato la pena: '+h+' ore','Pena scontata');break}
  case 'legacy':desk='';show('store');break
  case 'moto':desk='moto';Object.assign(mostra,{idx:q.n,on:false,gas:0,inq:0});giocata.vista=mostra.inquadra?.()||null;show('store');break
  default:desk=q.act;giocata.vista=place?.room?.hall&&(desk==='slot'||desk==='roulette')?giocata.inquadra?.(desk,sim.x,sim.z):null;show('store')
@@ -484,7 +505,7 @@ function action(id,dir=1){
   new Share(sim,{send:m=>window.phoneNet.send(m),me:()=>window.phoneNet.me(),nick:()=>conto.me&&window.phoneNet.lobby?.()?nick():prefs.nick&&prefs.nick!=='Pilota 07'?prefs.nick:'Pilota '+(window.phoneNet.me()+1),env:{get:()=>[Math.round(dayClock.t*1e4)/1e4,Math.round(weather.rain*100)/100,weather.want,Math.round(weather.left),season.now],set([t,rain,want,left,se]){if(Math.abs(dayClock.t-t)>.002)dayClock.t=t;weather.rain=rain;weather.want=want;weather.left=left+3;sim.sharedSeason=se}}})
   crew.open();break
  case 'invite':keys.clear();held.clear();crew.open();break
- case 'exitcar':if(sim.act){liftStop();break}interact(sim);app.center();hintUntil=sim.time+5;break
+ case 'exitcar':if(sim.act){liftStop();break}if(sim.jail){sim.tell('SEI IN CELLA · PARLA CON LA GUARDIA',1.8);break}interact(sim);app.center();hintUntil=sim.time+5;break
  case 'talkPed':{
   const ped=nearestPed(sim)
   if(ped)chat.open(ped)
@@ -547,8 +568,13 @@ function action(id,dir=1){
   item=mod(item+dir,shop===6?armList.length:shop===1?jobs.length:3);show('store','item');break
  case 'eat0':case 'eat1':case 'eat2':case 'eat3':case 'eat4':case 'eat5':{
   const r=buyFood(data,MENU[desk]?.[id[3]],sim.hp);if(!r.text)break
-  sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(!r.eat)sound.effect('cash');save();if(r.eat&&sim.parked){show('drive');consuma(r.eat);break}}
+  sim.tell(r.text,2);if(r.ok){sim.hp=r.hp;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+25);if(!r.eat)sound.effect('cash');save();if(r.eat&&sim.parked){const banco=desk;show('drive');consuma(r.eat,true,banco);break}}
   show('store',id);break}
+ case 'cauzione':{const J=sim.jail;if(!J)break;const n=J.cauzione;let ok=false;const f=()=>{ok=data.credits>=n;if(ok)data.credits-=n};if(data.credits>=n)f();else conCarta(data,f,'Cauzione',dayClock.t)
+  if(!ok){J.detto='Con quello che hai non basta. Tratta, consegna la roba o aspetta.';show('store','tratta0');break}
+  sound.effect('cash');fuoriDiCella('Cauzione pagata · -'+cr(n));break}
+ case 'consegna':if(sim.jail){if(consegna(sim.jail))fuoriDiCella('Refurtiva riconsegnata');else show('store','cauzione')}break
+ case 'tratta0':case 'tratta1':case 'tratta2':if(sim.jail){tratta(sim.jail,+id[6]);sim.lines.push({who:'Guardia',text:sim.jail.detto,t:3});show('store',sim.jail.pazienza>0?id:'cauzione')}break
  case 'taglio':taglio=mod(taglio+dir,TAGLI.length);show('store','taglio');break
  case 'versa':case 'versatutto':case 'preleva':{
   const r=sposta(data,id==='preleva'?-TAGLI[taglio]:id==='versa'?Math.min(TAGLI[taglio],data.credits):1e12,dayClock.t);sim.tell(r.text,2.2);if(r.ok){inMano+=r.n;sound.effect('cash');save();sportello.mostra(['Operazione riuscita','Saldo disponibile',cr(data.bank||0),r.text])}
@@ -677,6 +703,7 @@ function action(id,dir=1){
  case 'look-0':case 'look-1':case 'look-2':case 'look-3':prefs.look=+id[5];prefs.outfit=data.outfit=0;save();sound.effect('click');show('hero',id);break
  case 'zone':zone=mod(zone+dir,districts.length);show('map','zone');break
  case 'travel':{
+  if(sim.jail||sim.presa){sim.tell('SEI IN CELLA',1.6);show('drive');break}
   if(sim.job){sim.job=null;sim.tell('MISSIONE ANNULLATA');show('drive');break}
   failStory(sim);goHome(sim);sim.parked=null;sim.inside=-1
   const [label,x,z]=districts[zone]
@@ -1088,7 +1115,7 @@ function dashboard(){
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city?nearest(sim):-1,ped=city&&sim.inside<0?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
- const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>'+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
+ const btn=sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.parked&&!vicinoAlMezzo()?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked?'Scendi':boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':'Prendi la moto':stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba auto':'Sali')+'</button>')+(nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
@@ -1198,16 +1225,12 @@ function step(dt){
       data.credits-=bill;sim.clearWanted('ABBATTUTO · OSPEDALE -'+cr(bill))
       goHome(sim,false);sim.hp=100;sim.parked=null;sim.inside=-1;sim.v=0;sim.x=places[8].x;sim.z=places[8].z;sim.a=Math.PI;save() // davanti all'ospedale
      }
-     if(sim.arrest>4.5&&!(sim.dead>0)){
-      if(!data.armor)failStory(sim,'')
-      const fine=180*sim.stars
-      sim.clearWanted(data.armor?'PROTEZIONE TATTICA USATA · FUGA!':'FERMATO DALLA POLIZIA · -'+cr(fine))
-      if(!data.armor){
-       data.credits=Math.max(0,data.credits-fine)
-       goHome(sim,false);sim.parked=null;sim.inside=-1;sim.v=0;sim.x=places[13].x;sim.z=places[13].z;sim.a=0 // davanti al commissariato
-      }
-      data.armor=false;save()
+     if(sim.arrest>.7&&!sim.presa&&!(sim.dead>0))sim.tell(sim.parked?'TI STANNO PRENDENDO · CORRI!':'SEI BLOCCATO · RIPARTI!',.35)
+     if(sim.arrest>4.5&&!(sim.dead>0)&&!sim.presa){
+      if(data.armor){data.armor=false;sim.clearWanted('PROTEZIONE TATTICA USATA · FUGA!');save()}
+      else{failStory(sim,'');closePhone();chat.close();ammanetta(sim,()=>buio('Arrestato','Commissariato di Riva Nova',()=>{const J=incarcera(sim,data);app.center?.();save();sim.lines.push({who:'Guardia',text:J.detto,t:4})}))}
      }
+     if(sim.jail)custodia(sim)
     }
    }
    carry-=frame
@@ -1418,6 +1441,7 @@ sayIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')say
 $('#sayRace').addEventListener('click',()=>{sim.share?.challenge();sayClose()})
 function phoneOpen(){return !!document.getElementById('phone')?.classList.contains('on')}
 function openPhone(){
+ if(sim?.jail||sim?.presa){sim.tell('TELEFONO SEQUESTRATO',1.6);return}
  let ph=document.getElementById('phone')
  if(!ph){
   ph=document.createElement('div');ph.id='phone'

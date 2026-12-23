@@ -547,13 +547,28 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   }
  }
  // gesti quotidiani (gesti.js): la mano destra segue il percorso, l'oggetto sta tra le dita, la testa accompagna
- let presa=null;const GQ=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],GB=['RightArm','RightForeArm','RightHand'],bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
+ let presa=null;const MQ=[],GQ=[0,0,0,0,0,0].map(()=>new T.Quaternion()),GB=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
  function gesto(){
   const g=style.gesto;if(!g){if(presa)presa.visible=false;return}
+  if(g.tipo==='manette'){
+   // mani dietro la schiena, testa bassa
+   if(presa)presa.visible=false;const k=T.MathUtils.smoothstep(g.t,.1,.7),N=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'];N.forEach((n,i)=>B[n]&&(MQ[i]??=new T.Quaternion()).copy(B[n].quaternion))
+   for(const [s,l] of [[1,'Right'],[-1,'Left']])limb(l+'Arm',l+'ForeArm',l+'Hand',[s*.045+root.position.x,.97+root.position.y,.2+root.position.z],new T.Vector3(s*.7,-.25,.8))
+   if(k<1)N.forEach((n,i)=>{if(B[n]){const q=B[n].quaternion.clone();B[n].quaternion.copy(MQ[i]).slerp(q,k)}});point('Neck','Head',V3(.05,1,-.42),k*.8);return
+  }
   root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();if(B.Head){B.Head.getWorldPosition(tp).applyMatrix4(inv);bocca[0]=tp.x+.035;bocca[1]=tp.y+.005;bocca[2]=tp.z-.2}
-  const m=mano(g,bocca),{p,G}=m,k=m.bocca;GB.forEach((n,i)=>B[n]&&GQ[i].copy(B[n].quaternion))
+  const m=mano(g,bocca,style.sit*.33),{p,G}=m,k=m.bocca;GB.forEach((n,i)=>B[n]&&GQ[i].copy(B[n].quaternion))
+  if(G.due){
+   // vassoio o piatto: una mano per lato, dita sotto il bordo
+   for(const [s,l] of [[1,'Right'],[-1,'Left']]){limb(l+'Arm',l+'ForeArm',l+'Hand',[p[0]+s*.215+root.position.x,p[1]-.03+root.position.y,p[2]+.075+root.position.z],new T.Vector3(s*.8,-.75,.4));point(l+'Hand',l+'HandMiddle1',V3(1,.02,-s*.42),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=l+'Hand'+f;point(h+1,h+2,V3(.8,-.05,-s*.7),1);point(h+2,h+3,V3(.6,.1,-s*.8),1)}}
+   if(m.peso<1)GB.forEach((n,i)=>{if(B[n])B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))})
+   if(G.guarda)point('Neck','Head',V3(.42,1,0),m.peso*.7)
+   if(presa&&(presa.tipo!==m.vista||presa.vuoto!==!!g.vuoto)){front.remove(presa);presa=null}
+   if(m.vista&&!presa){presa=cosa(m.vista,g.vuoto);presa.tipo=m.vista;presa.vuoto=!!g.vuoto;front.add(presa)}
+   if(presa){presa.visible=true;presa.position.set(p[0],p[1],p[2]);presa.rotation.set(0,0,0)}return
+  }
   limb('RightArm','RightForeArm','RightHand',[p[0]+root.position.x,p[1]+root.position.y,p[2]+root.position.z],POLO)
-  const tiene=G.cosa==='tazza'||G.cosa==='lattina'||G.cosa==='snack'||G.cosa==='panino'
+  const oggetto=g.cosa||G.cosa,tiene=!!oggetto&&!/carta|soldi|pistola/.test(oggetto)
   point('RightHand','RightHandMiddle1',tiene?V3(.62-.35*k,.12+.35*k,-.75):G.cosa==='pistola'?V3(1,-.22,-.12):V3(1,-.05,-.3),1)
   for(const f of ['Index','Middle','Ring','Pinky']){const h='RightHand'+f;point(h+1,h+2,tiene?V3(.35-.4*k,0,-1):G.cosa==='pistola'?V3(.3,-.9,-.35):V3(.85,-.25,-.55),1);point(h+2,h+3,tiene?V3(-.5,0,-.75):G.cosa==='pistola'?V3(-.8,-.5,-.3):V3(.55,-.4,-.8),1)}
   if(m.peso<1)GB.forEach((n,i)=>{if(B[n]){B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))}})
@@ -561,7 +576,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(presa&&presa.tipo!==m.vista){front.remove(presa);presa=null}
   if(m.vista&&!presa){presa=cosa(m.vista);presa.tipo=m.vista;front.add(presa)}
   if(presa){presa.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHand.getWorldPosition(at).applyMatrix4(inv);(B.RightHandMiddle1||B.RightHand).getWorldPosition(mid).applyMatrix4(inv)
-   if(tiene){presa.position.copy(at).lerp(mid,1.05);presa.position.x-=.045;presa.position.y+=.01;presa.rotation.set(G.beve?.15+1.15*k:.5*k,0,0)}
+   if(tiene){presa.position.copy(at).lerp(mid,1.05);presa.position.x-=.045;presa.position.y+=.01;presa.rotation.set(G.cannuccia?.12*k:G.beve?.15+1.15*k:.5*k,0,0)}
    else if(m.vista==='pistola'){presa.position.copy(at).lerp(mid,1);presa.position.y-=.004;presa.rotation.set(-.18,0,0)}
    else{fw.copy(mid).sub(at).normalize();presa.position.copy(mid).addScaledVector(fw,.085);presa.position.y-=.008;presa.rotation.set(0,0,-.25)}}
  }
@@ -661,7 +676,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    // fermi in piedi rilassati, non in guardia come il soldato
    const k=w.Idle*.75*now.ready;for(const s of ['Left','Right']){const o=(s==='Left'?-1:1)*(.07+.1*now.ready*(.4+.6*now.aim));point(s+'UpLeg',s+'Leg',V3(.03,-1,o),k);point(s+'Leg',s+'Foot',V3(-.03,-1,0),k);point(s+'Foot',s+'ToeBase',V3(1,-.45,o*3),k)}
   }
-  if(style.sit>0)for(const s of ['Left','Right']){const o=s==='Left'?-.12:.12;point(s+'UpLeg',s+'Leg',V3(1,.16,o),style.sit);point(s+'Leg',s+'Foot',style.tuck?V3(1,-.12,0):V3(.75,-.66,0),style.sit);if(style.tuck)point(s+'Foot',s+'ToeBase',V3(.55,.85,0),style.sit);if(style.wheel){point(s+'Arm',s+'ForeArm',V3(.7,-.75,-o),style.sit);point(s+'ForeArm',s+'Hand',V3(1,.3,-o*1.4),style.sit)}}
+  if(style.sit>0)for(const s of ['Left','Right']){const o=s==='Left'?-.12:.12;point(s+'UpLeg',s+'Leg',V3(1,.16,o),style.sit);point(s+'Leg',s+'Foot',style.tuck?V3(1,-.12,0):style.sedia?V3(.12,-1,o*.3):V3(.75,-.66,0),style.sit);if(style.tuck)point(s+'Foot',s+'ToeBase',V3(.55,.85,0),style.sit);else if(style.sedia)point(s+'Foot',s+'ToeBase',V3(1,-.4,o),style.sit);if(style.wheel){point(s+'Arm',s+'ForeArm',V3(.7,-.75,-o),style.sit);point(s+'ForeArm',s+'Hand',V3(1,.3,-o*1.4),style.sit)}}
   // superbike: busto steso sul serbatoio, testa su
   if(style.sit>0&&style.astride&&style.lean){point('Spine','Spine1',V3(style.lean,1,0),1);point('Neck','Head',V3(.34,1,0),1)}
   if(style.sit>0&&style.astride)for(const s of ['Left','Right']){
@@ -767,7 +782,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y
    model.position.y+=T.MathUtils.lerp(stand,style.seat,style.sit)-h
    // mentre ci si alza o ci si siede i piedi restano appoggiati a terra, mai sotto l'asfalto
-   if(!style.astride&&(style.sit<1||style.rise>.01)&&B.LeftFoot){root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();for(const s of ['Left','Right']){B[s+'Foot'].getWorldPosition(tp).applyMatrix4(inv);if(tp.y<.1){limb(s+'UpLeg',s+'Leg',s+'Foot',[tp.x,.1,tp.z],new T.Vector3((s==='Left'?-1:1)*.25,.6,-1));point(s+'Foot',s+'ToeBase',V3(1,-.42,(s==='Left'?-1:1)*.12),1)}}}
+   if(!style.astride&&(style.sit<1||style.rise>.01)&&B.LeftFoot){root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();for(const s of ['Left','Right']){B[s+'Foot'].getWorldPosition(tp).applyMatrix4(inv);if(tp.y<.1){limb(s+'UpLeg',s+'Leg',s+'Foot',[tp.x+root.position.x,.1+root.position.y,tp.z+root.position.z],new T.Vector3((s==='Left'?-1:1)*.25,.6,-1));point(s+'Foot',s+'ToeBase',V3(1,-.42,(s==='Left'?-1:1)*.12),1)}}}
    // in moto: mani sulle manopole e piedi sulle pedane, misurati sul modello
    if(style.astride)for(const s of ['Left','Right']){const o=s==='Left'?-1:1
     if(style.grip){const g=style.grips?.[o<0?0:1],[x,y,z]=g||[o*style.grip[0],style.grip[1],style.grip[2]];limb(s+'Arm',s+'ForeArm',s+'Hand',[x,y,z],new T.Vector3(o*.75,-.7,.25));point(s+'Hand',s+'HandMiddle1',V3(.8,-.6,-o*.12),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=s+'Hand'+f;point(h+1,h+2,V3(.35,-1,0),1);point(h+2,h+3,V3(-.9,-.5,0),1)}}

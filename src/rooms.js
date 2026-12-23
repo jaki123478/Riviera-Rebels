@@ -9,6 +9,7 @@ import {CASINO,STANZA as SANREMO} from './casino.js'
 import {RIVIERA,STANZA as MOTOSALA,MOTO_ESPOSTE} from './motosalone.js'
 import {CHIESA,SANNICOLA} from './chiesa.js'
 import {BANCA,SALA,GIREVOLE} from './banca.js'
+import {KFC,SALAK} from './pollo.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
@@ -67,8 +68,8 @@ export const ROOMS=[
  {name:'Commissariato',type:'police',sign:'COMMISSARIATO',hue:'#6fa8ff',road:-3,dir:1,z:-190.8,floor:'laminate_floor_02',wall:0xc9d2dc,counter:[4.6,-3.6,4],
   items:[{m:'metal_office_desk',d:6.2,w:4.2,f:'P'},{m:'classic_laptop',d:6.3,w:4.2,f:'P',y:.8,k:.6},{m:'metal_office_desk',d:9.4,w:4.2,f:'P'},{m:'classic_laptop',d:9.5,w:4.2,f:'P',y:.8,k:.6},{m:'metal_office_desk',d:6.2,w:7.6,f:'P'},{m:'classic_laptop',d:6.3,w:7.6,f:'P',y:.8,k:.6},...row('drawer_cabinet','P',11.6,[3,4.3,5.6,6.9]),...row('schoolchair_01','F',.9,[5,5.8,6.6,7.4]),
    ...[-7.4,-3.9].flatMap(w=>[{m:'bars',bars:1,d:8.4,w,f:'P'},{bench:1,box:[2.2,.42,.6],d:11.5,w,f:'P',c:0x8a8f94}]),{m:'block',box:[.14,4.1,3.6],d:10.2,w:-5.65,f:'P',c:0xaeb6bd},{m:'block',box:[.14,4.1,3.6],d:10.2,w:-2.1,f:'P',c:0xaeb6bd},{m:'wall_clock',d:11.93,w:.6,f:'P',y:2.7,k:1.5},{m:'security_camera_01',d:.5,w:-8.6,f:'F',y:3.5},{m:'korean_fire_extinguisher_01',d:11.4,w:1.6,f:'P'}],
-  people:[[7.2,4.2,'P','police_male_03',0],[10.4,4.2,'P','police_female_01',0],[10.6,-7.4,'P','male_adult_14',0],[2.4,3.2,'-','police_male_06',0]],clerk:'police_male_01',
-  spots:[{d:3.4,w:-3.6,act:'surrender',label:'Parla con l’agente'}]},
+  people:[[7.2,4.2,'P','police_male_03',0],[10.4,4.2,'P','police_female_01',0],[10.6,-7.4,'P','male_adult_14',0],[2.4,3.2,'-','police_male_06',0],[7.3,-3.4,'F','police_male_07',0]],clerk:'police_male_01',
+  spots:[{d:3.4,w:-3.6,act:'surrender',label:'Parla con l’agente'},{d:9.2,w:-3.9,act:'cella',cella:1,label:'Parla con la guardia'},{d:10.9,w:-3.9,act:'branda',cella:1,label:'Dormi e sconta la pena'}]},
 
  {name:'Palestra Ferro',type:'gym',sign:'PALESTRA FERRO',hue:'#ff6b5e',road:-2,dir:1,z:190.8,floor:'rubber_tiles',wall:0xb9bcc0,counter:[3,6.4,2.8],
   items:[...col('tapis','-',TAPIS,-8.2),{m:'panca',d:9.6,w:-6.6,f:'P'},{m:'panca',d:9.6,w:-3.2,f:'P'},{m:'manubri',d:11,w:.6,f:'P'},...row('sacco','P',7.6,[3.6,5.6,7.6],{y:1.3}),...row('chain','P',7.6,[3.6,5.6,7.6]),{mirror:[7,2.2],d:11.9,w:-5,f:'P',y:1.5},{mirror:[4,2.2],d:4,w:-9.24,f:'+',y:1.5},{m:'distributore',d:11.3,w:8.4,f:'P'},{m:'wall_clock',d:11.93,w:3.4,f:'P',y:2.7,k:1.5},{m:'plastic_crate_02',d:.8,w:-4.4,f:'P'},{rack:1,d:4.2,w:-1.2,f:'P'}],
@@ -123,7 +124,7 @@ ROOMS.push(
  {name:'Burger Riviera',type:'burger',sign:'BURGER RIVIERA',hue:'#ffcf4a',road:-4,dir:-1,z:57.2,floor:'interior_tiles',wall:0xf3ead6,counter:[8.4,0,8],
   items:[{menu:'burger',d:11.93,w:-2.6,f:'P',y:3},{menu:'burger',d:11.93,w:2.6,f:'P',y:3},{steel:[5,.92,.75],d:11.5,w:-1.6,f:'P'},{fry:1,d:11.5,w:-3,f:'P',y:.92},{fry:1,d:11.5,w:-1.8,f:'P',y:.92},{burgers:3,d:11.4,w:0,f:'P',y:.92},{m:'frigo',d:11.5,w:3.8,f:'P'},...[-2.6,2.6].map(w=>({m:'cashregister_01',d:8.4,w,f:'F',y:1.14,k:.8})),{burgers:2,tray:1,d:8.35,w:-.9,f:'P',y:1.14},{burgers:1,tray:1,d:8.35,w:.7,f:'P',y:1.14},{m:'distributore',d:10,w:-8.7,f:'+'},{m:'distributore',d:11.2,w:-8.7,f:'+'},
    ...[[2.6,-6.4],[5.4,-6.4],[2.6,6.4],[5.4,6.4]].flatMap(([d,w])=>[{m:'table',box:[1.5,.76,.8],d,w,f:'P',c:0xd8cdb8},{m:'schoolchair_01',d:d-.85,w,f:'F'},{m:'schoolchair_01',d:d+.85,w,f:'P'}]),{burgers:1,tray:1,d:2.6,w:-6.4,f:'P',y:.76},{burgers:2,tray:1,d:5.4,w:6.4,f:'P',y:.76},...lamps(2.6,[-6.4,6.4]),...lamps(5.4,[-6.4,6.4]),{poster:'DOPPIO RIVIERA',sub:'manzo, cheddar, cipolla croccante',d:4,w:-9.23,f:'+',y:2.2,s:[3.4,1.6]}],
-  people:[[1.75,-6.4,'F','female_adult_02',1],[6.25,6.4,'P','male_adult_06',1],[6.9,2.6,'F','female_adult_05',0]],clerk:'female_adult_14',
+  people:[[1.75,-6.4,'F','female_adult_02',1],[6.25,6.4,'P','male_adult_06',1],[5.5,3.4,'F','female_adult_05',0]],clerk:'female_adult_14',
   spots:[...[-2.6,0,2.6].map(w=>({d:7.2,w,act:'store',label:'Ordina alla cassa'}))]},
 
  {name:'Gelateria Azzurra',type:'gelato',sign:'GELATERIA AZZURRA',hue:'#9fe0ff',road:0,dir:-1,z:-190.8,floor:'floor_tiles_06',wall:0xe2f0f2,counter:[8.4,3.2,3],
@@ -191,6 +192,8 @@ ROOMS.push({name:'Riviera Moto',type:'moto',sign:'RIVIERA MOTO',hue:'#ff4a3c',ro
   {d:23.2,w:-3.5,act:'legacy',label:'Parla con la consulente · tutte le moto'}]})
 // San Nicola al Mare: chiesa in centro (grafica in navata.js)
 ROOMS.push({name:'San Nicola al Mare',type:'chiesa',sign:'SAN NICOLA',hue:'#e8c46a',road:CHIESA.road,dir:CHIESA.dir,...SANNICOLA,hall:1,items:[]})
+// KFC all'angolo del palazzo d'epoca (grafica in kfc.js e salakfc.js)
+ROOMS.push({name:'KFC',type:'pollo',sign:'KFC',hue:'#ff5648',road:KFC.road,dir:KFC.dir,...SALAK,hall:1,items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
@@ -206,7 +209,8 @@ export const at=(p,d,w)=>[p.sx+p.dir*((p.room?.face||FACE)+d),p.z+w]
 /** angolo del personaggio (a=0 guarda verso -z) per un verso locale */
 export const heading=(p,f)=>f==='+'?Math.PI:f==='-'?0:(f==='F')===(p.dir>0)?Math.PI/2:-Math.PI/2
 /** posizione e verso del commesso */
-export function clerkSpot(p){const [d,w]=p.room.counter||[11,0],[x,z]=at(p,d+1,w);return {x,z,a:heading(p,'P')}}
+export function clerkSpot(p){const q=p.room.cassiere;if(q){const [x,z]=at(p,q[0],q[1]);return {x,z,a:heading(p,q[2])}}
+ const [d,w]=p.room.counter||[11,0],[x,z]=at(p,d+1,w);return {x,z,a:heading(p,'P')}}
 /** ostacoli per chi va a piedi: muri, vetrina con porta aperta larga 2,8 m, banco e arredi {x,z,hw,hl,low} */
 export function roomSolids(p){
  const o=[],add=(d,w,sd,sw,low)=>{const [x,z]=at(p,d,w);o.push({x,z,hw:sd/2,hl:sw/2,low})}
@@ -223,7 +227,7 @@ export function roomSolids(p){
 /** punto d'azione a portata di mano dentro una stanza, o null */
 export function spotNear(p,s){
  let best=null,bd=1.55
- for(const q of p?.room?.spots||[]){const [x,z]=at(p,q.d,q.w),d=Math.hypot(x-s.x,z-s.z);if(d<bd){bd=d;best=q}}
+ for(const q of p?.room?.spots||[]){if(!q.cella!==!s.jail)continue;const [x,z]=at(p,q.d,q.w),d=Math.hypot(x-s.x,z-s.z);if(d<bd){bd=d;best=q}}
  return best
 }
 
@@ -234,6 +238,7 @@ export const MENU={
  cafe:[['Espresso',10,8],['Cappuccino e cornetto',30,25],['Panino caldo',45,35,1],['Pizzetta',35,28,1],['Bibita energetica',40,25,1],['Snack da viaggio',20,14,1]],
  bar:[['Caffè',10,8],['Cornetto',18,15,1],['Cappuccino e cornetto',30,25],['Tramezzino',35,28,1],['Spritz',45,20],['Torta di carote',40,30]],
  burger:[['Hamburger',55,45,1],['Doppio Riviera',90,75,1],['Patatine',30,20,1],['Menu completo',130,100],['Bibita grande',20,12,1]],
+ pollo:[['Bucket da 8 pezzi',190,100],['Croccante',85,70,1],['Doppio Croccante',110,90,1],['Tenders 5 pezzi',75,55,1],['Alette piccanti',70,50,1],['Menu completo',140,100],['Patatine',30,20,1],['Bibita grande',20,12,1]],
  gelato:[['Cono due gusti',25,18],['Coppa grande',45,32],['Granita al limone',30,20],['Torta fragole e cioccolato',50,40],['Caffè affogato',30,18]],
  snack:[['Patatine in busta',15,12,1],['Barretta',25,15,1],['Biscotti',20,14,1],['Cornetto',18,15,1],['Banana',12,12,1],['Gomme da masticare',6,2,1]],
  vending:[['Bibita fresca',20,12,1],['Acqua',10,8,1],['Merendina',18,14,1],['Bibita energetica',40,25,1]],

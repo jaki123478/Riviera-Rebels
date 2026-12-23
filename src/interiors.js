@@ -7,7 +7,7 @@ import {glb} from './draco.js'
 import {resident} from './human.js'
 import {paramenti} from './vesti.js'
 import {places} from './town.js'
-import {DEPTH,HALF,at,heading} from './rooms.js'
+import {DEPTH,HALF,at,heading,clerkSpot} from './rooms.js'
 import {shopCar} from './shopcar.js'
 import {prop} from './props.js'
 import {jewel} from './gioielleria.js'
@@ -37,6 +37,8 @@ const DIM=.6,std=(color,roughness=.6,metalness=0,o)=>{const m=new T.MeshStandard
 const glow=color=>new T.MeshBasicMaterial({color})
 const H=4.2,Y=.28 // soffitto e pavimento
 
+/** cosa mangia e beve chi è seduto, per tipo di locale */
+const CIBO={pollo:['panino','bicchiere'],griglia:['panino','bicchiere'],burger:['panino','bicchiere'],pizza:['trancio','bibita'],gelato:['cono','caffe'],bar:['snack','caffe']}
 /** Costruisce tutte le stanze dentro group. clerks riceve i commessi, come per gli altri negozi */
 export function buildRooms(group,clerks,renderer){
  const sala=indoorEnv(renderer)
@@ -141,8 +143,8 @@ export function buildRooms(group,clerks,renderer){
    if(names[n]==='sacco')spin.push({o,L,x})
   }))).catch(e=>console.warn('arredi',p.name,e))
   const clerk=resident(R.clerk||'female_adult_01')
-  if(R.counter){const [x,z]=at(p,R.counter[0]+1,R.counter[1]);g.add(clerk.root);clerks.push({clerk,x,z,yaw:heading(p,'P'),shop:idx})}
-  for(const [d,w,f,kind,sit,veste] of R.people||[]){const h=resident(kind);if(veste==='prete')paramenti(h.root);const [x,z]=at(p,d,w);h.style.sit=sit?1:0;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
+  if(R.counter){const {x,z,a}=clerkSpot(p);g.add(clerk.root);clerks.push({clerk,x,z,yaw:a,shop:idx})}
+  for(const [d,w,f,kind,sit,veste] of R.people||[]){const h=resident(kind);if(veste==='prete')paramenti(h.root);const [x,z]=at(p,d,w);h.style.sit=sit>0&&sit<=1?1:0;h.style.sedia=1;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';g.add(h.root);people.push({h,x,z,a:heading(p,f),sit})}
   indoorAll(g,sala,R.luxe?.62:.9,R.luxe?.16:.4)
   rooms.push({g,near,p,idx,people,spin,swing:0})
  }
@@ -154,7 +156,7 @@ export function buildRooms(group,clerks,renderer){
    if(d<bd){bd=d;best=r.p}
    if(!r.g.visible||d>60)continue
    const panic=sim.heist?.shop===r.idx||sim.inside===r.idx&&sim.armed>0&&r.p.type!=='police'
-   r.people.forEach((q,i)=>{q.h.root.visible=!eye||Math.hypot(q.x-eye.x,q.z-eye.z)>1.4;q.h.style.hands=panic?1:0;q.h.style.talk=!panic&&(r.p.room.dark||(time+i*3.1)%11<4)?1:0;q.h.style.armed=r.p.type==='police'&&sim.inside===r.idx&&sim.stars>1&&/police/.test(r.p.room.people[i][3])?1:0;q.h.style.aim=q.h.style.armed;q.h.pose(q.x,q.z,q.h.style.aim?Math.atan2(sim.x-q.x,q.z-sim.z):q.a,0,0,dt)})
+   r.people.forEach((q,i)=>{q.h.root.visible=!eye||Math.hypot(q.x-eye.x,q.z-eye.z)>1.4;q.h.style.hands=panic?1:0;q.h.style.talk=!panic&&(r.p.room.dark||(time+i*3.1)%11<4)?1:0;q.h.style.armed=r.p.type==='police'&&sim.inside===r.idx&&sim.stars>1&&/police/.test(r.p.room.people[i][3])?1:0;q.h.style.aim=q.h.style.armed;if(q.sit===2)q.h.style.gesto=panic?null:{tipo:'prepara',t:(time+i*.9)%1.25,dur:1.25};else if(q.sit>0&&CIBO[r.p.type]){const c=(time*.9+i*6.3+r.idx)%17,[g,b]=CIBO[r.p.type];q.h.style.gesto=panic?null:c<4.8?{tipo:g,t:c,dur:4.8}:c>9&&c<13.4?{tipo:b,t:c-9,dur:4.4}:null;if(q.h.style.gesto)q.h.style.talk=0}q.h.pose(q.x,q.z,q.h.style.aim?Math.atan2(sim.x-q.x,q.z-sim.z):q.a,0,0,dt)})
    // i sacchi oscillano quando li colpisci
    if(sim.bagHit>0){r.swing=1;sim.bagHit=0}
    if(r.spin.length&&r.swing>.01){r.swing*=Math.exp(-dt*1.3)

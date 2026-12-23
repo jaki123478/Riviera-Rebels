@@ -149,7 +149,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  ok('palestra: serie, errori e stanchezza',a.reps===REPS&&n.reps===0&&p1>8&&p2===p1&&tired>4&&tired<12&&last>85&&last<=100,[p1.toFixed(1),tired,last.toFixed(0)]);const e=effects(data);ok('fisico: effetti',e.tough<.75&&e.fit===1&&e.power>.2&&effects({fit:5}).fit>1.1,JSON.stringify(e))}
 // attici ospiti: si raggiungono a piedi letto, divano, bancone e attrezzi
 {const bad=[];for(const name of ['Attico Vela','Attico Miramonti','Palestra Ferro','Attico Belvedere']){const p=places.find(p=>p.name===name),seen=new Set(),q=[at(p,-.6,0)],key=(x,z)=>Math.round(x*4)+','+Math.round(z*4);seen.add(key(...q[0]));while(q.length){const [x,z]=q.pop();for(const [a,b] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const X=x+a,Z=z+b,k=key(X,Z);if(seen.has(k)||X<p.x0-1||X>p.x1+1||Z<p.z0-1||Z>p.z1+1||near(X,Z,.3,'foot').length)continue;seen.add(k);q.push([X,Z])}}
- for(const s of p.room.spots){const [x,z]=at(p,s.d,s.w);let okk=false;for(let a=-1.25;a<=1.25;a+=.25)for(let b=-1.25;b<=1.25;b+=.25)if(Math.hypot(a,b)<1.3&&seen.has(key(x+a,z+b)))okk=true;if(!okk)bad.push(name+': '+s.label)}const g=GIVERS.find(g=>g.room===name);if(g&&![...Array(121)].some((_,i)=>seen.has(key(g.at[0]+(i%11-5)*.25,g.at[1]+(Math.floor(i/11)-5)*.25))))bad.push(name+' padrone')}ok('interni raggiungibili',!bad.length,bad)
+ for(const s of p.room.spots){if(s.cella)continue;const [x,z]=at(p,s.d,s.w);let okk=false;for(let a=-1.25;a<=1.25;a+=.25)for(let b=-1.25;b<=1.25;b+=.25)if(Math.hypot(a,b)<1.3&&seen.has(key(x+a,z+b)))okk=true;if(!okk)bad.push(name+': '+s.label)}const g=GIVERS.find(g=>g.room===name);if(g&&![...Array(121)].some((_,i)=>seen.has(key(g.at[0]+(i%11-5)*.25,g.at[1]+(Math.floor(i/11)-5)*.25))))bad.push(name+' padrone')}ok('interni raggiungibili',!bad.length,bad)
  const V=places.find(p=>p.name==='Attico Vela');ok('attico chiuso agli estranei',!welcome({},{},V.name)&&welcome({work:{elena:1}},{},V.name)&&welcome({},{},'Casa tua'))}
 // chi ha la borsa scappa davvero, e si arrende se punti l'arma
 {const d=mk();d.traffic=[];d.parked={x:5,z:48,a:0};d.x=12.8;d.z=-60;const o={x:12.8,z:-70,a:0,walk:0,down:0,hp:2,fire:0,reload:1,prey:true};d.actors=[o];for(let i=0;i<120*4;i++)d.updateActors(1/120);const far=Math.hypot(o.x-d.x,o.z-d.z);d.x=o.x;d.z=o.z+8;d.armed=3;d.updateActors(1/120);ok('scippo: scappa e si arrende',far>18&&o.hands,far.toFixed(1))}
@@ -163,7 +163,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 {const walk=mk();walk.traffic=[];let miss=[],stuck=[],n=0;const free=(x,z)=>!near(x,z,.36,'foot').length
  for(const p of places.filter(p=>p.room)){
   const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4),hit=new Set();while(q.length){const [x,z]=q.pop(),k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>(p.room.hall?46:11)||Math.abs(x-(p.x0+p.x1)/2)>(p.room.hall?46:11)||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])}
-  for(const s of p.room.spots){n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
+  for(const s of p.room.spots){if(s.cella)continue;n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
   // si entra camminando davvero dalla porta e si resta dentro
   walk.x=at(p,-2,0)[0];walk.z=p.z+(p.room.porta||0);walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})
   if(places[walk.inside]!==p)stuck.push(p.name)

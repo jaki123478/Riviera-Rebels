@@ -1,7 +1,7 @@
 // Piccoli gesti di tutti i giorni: carta al lettore, banconote, caffè, bibita, snack, pistola della benzina. Qui i tempi e i percorsi della mano; niente grafica.
 const sm=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)},mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
 /** punti del corpo nel sistema di chi guarda avanti: [destra, alto, indietro]; BOCCA la misura human.js sulla testa vera */
-const TASCA=[.24,.93,.05],PETTO=[.12,1.2,-.32],LETTORE=[.08,1.18,-.5],BOCCA='bocca'
+const TASCA=[.24,.93,.05],PETTO=[.12,1.2,-.32],LETTORE=[.08,1.18,-.5],VASS=[0,1.08,-.4],PIATTO=[.1,1.15,-.5],BOCCA='bocca'
 /** percorsi: [istante 0..1, punto], cosa = oggetto in mano, da/a = quando si vede */
 export const GESTI={
  carta:{cosa:'carta',da:.16,a:.95,via:[[0,TASCA],[.16,TASCA],[.36,PETTO],[.52,'meta'],[.8,'meta'],[.9,PETTO],[1,TASCA]],guarda:1},
@@ -15,13 +15,26 @@ export const GESTI={
  bibita:{cosa:'lattina',da:0,a:.97,beve:1,via:[[0,[.1,1.05,-.42]],[.12,PETTO],[.22,BOCCA],[.42,BOCCA],[.52,PETTO],[.62,PETTO],[.7,BOCCA],[.84,BOCCA],[.93,PETTO],[1,[.2,1,-.25]]]},
  snack:{cosa:'snack',da:0,a:.93,via:[[0,[.1,1.05,-.42]],[.1,PETTO],[.18,BOCCA],[.25,BOCCA],[.33,PETTO],[.45,PETTO],[.52,BOCCA],[.59,BOCCA],[.67,PETTO],[.77,PETTO],[.83,BOCCA],[.9,BOCCA],[1,PETTO]]},
  panino:{cosa:'panino',da:0,a:.93,via:[[0,[.1,1.05,-.42]],[.1,PETTO],[.18,BOCCA],[.25,BOCCA],[.33,PETTO],[.45,PETTO],[.52,BOCCA],[.59,BOCCA],[.67,PETTO],[.77,PETTO],[.83,BOCCA],[.9,BOCCA],[1,PETTO]]},
+ // al banco e a tavola: due = si porta con tutte e due le mani; tiene = la presa continua nel passo prima o dopo
+ tocca:{cosa:null,via:[[0,PETTO],[.45,[.12,1.2,-.5]],[.7,[.05,1.18,-.5]],[1,PETTO]],guarda:1},
+ prepara:{cosa:null,pieno:1,via:[[0,[.16,1.08,-.42]],[.25,[.05,1.05,-.5]],[.5,[.22,1.07,-.46]],[.75,[0,1.11,-.5]],[1,[.16,1.08,-.42]]],guarda:1},
+ porta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.14,1.14,-.4]],[1,[.14,1.14,-.4]]]},
+ posa1:{cosa:null,da:0,a:.62,tiene:'prima',via:[[0,[.14,1.14,-.4]],[.6,'meta'],[1,PETTO]],guarda:1},
+ vassoio:{cosa:'vassoio',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
+ piatto:{cosa:'piatto',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
+ solleva:{cosa:null,due:1,da:.16,a:9,tiene:'dopo',via:[[0,[0,1.1,-.45]],[.16,'meta'],[.3,'meta'],[1,VASS]],guarda:1},
+ posa:{cosa:null,due:1,da:0,a:.68,tiene:'prima',via:[[0,VASS],[.66,'meta'],[.76,'meta'],[1,[0,1.1,-.42]]],guarda:1},
+ cono:{cosa:'cono',da:0,a:.96,via:[[0,PETTO],[.1,BOCCA],[.17,BOCCA],[.25,PETTO],[.35,PETTO],[.42,BOCCA],[.5,BOCCA],[.58,PETTO],[.68,PETTO],[.75,BOCCA],[.84,BOCCA],[.94,PETTO],[1,PETTO]]},
+ trancio:{cosa:'trancio',da:.1,a:.92,via:[[0,PIATTO],[.1,PIATTO],[.22,PETTO],[.3,BOCCA],[.38,BOCCA],[.46,PETTO],[.56,PETTO],[.63,BOCCA],[.71,BOCCA],[.79,PETTO],[.85,BOCCA],[.92,BOCCA],[1,PETTO]]},
+ patatina:{cosa:'patatina',da:.14,a:.86,via:[[0,PIATTO],[.14,PIATTO],[.32,BOCCA],[.42,BOCCA],[.56,PIATTO],[.64,PIATTO],[.8,BOCCA],[.88,BOCCA],[1,PETTO]]},
+ bicchiere:{cosa:'bicchiere',beve:1,cannuccia:1,da:.12,a:.88,via:[[0,PIATTO],[.12,PIATTO],[.32,BOCCA],[.66,BOCCA],[.88,PIATTO],[1,PETTO]]},
  pistola:{cosa:'pistola',da:0,a:9,fermo:1,via:[[0,'meta'],[1,'meta']]}
 }
 /** dove sta la mano al tempo t: {p:[x,y,z], bocca:0..1 vicinanza alla bocca, peso, vista} */
-export function mano(g,bocca){
- const G=GESTI[g.tipo],k=G.fermo?0:Math.min(1,g.t/g.dur),V=G.via,punto=q=>q==='meta'?g.meta||LETTORE:q===BOCCA?bocca:q
+export function mano(g,bocca,giu=0){
+ const G=GESTI[g.tipo],k=G.fermo?0:Math.min(1,g.t/g.dur),V=G.via,punto=q=>q==='meta'?g.meta||LETTORE:q===BOCCA?bocca:giu?[q[0],q[1]-giu,q[2]]:q
  let i=0;while(i<V.length-2&&k>V[i+1][0])i++;const [a,p]=V[i],[b,q]=V[i+1],f=sm((k-a)/(b-a||1))
- return {p:mix(punto(p),punto(q),f),bocca:(p===BOCCA?1-f:0)+(q===BOCCA?f:0),peso:G.fermo?1:sm(Math.min(g.t/.22,(g.dur-g.t)/.25)),vista:G.cosa&&k>=G.da&&k<=G.a?G.cosa:null,G}
+ return {p:mix(punto(p),punto(q),f),bocca:(p===BOCCA?1-f:0)+(q===BOCCA?f:0),peso:G.fermo||G.pieno?1:sm(Math.min(G.tiene==='prima'?1:g.t/.22,G.tiene==='dopo'?1:(g.dur-g.t)/.25)),vista:(g.cosa||G.cosa)&&k>=G.da&&k<=G.a?g.cosa||G.cosa:null,G}
 }
 /** cosa si prende in mano per ogni cosa del menu */
 export const boccone=n=>/caff|espresso|cappucc|affogato/i.test(n)?'caffe':/acqua|bibita|spritz|limonata|cocktail|analcolic|granita/i.test(n)?'bibita':/panin|hamburg|riviera|hot dog|tramezz|menu|pizz|margher|trancio|diavola|cornett/i.test(n)?'panino':'snack'
@@ -35,11 +48,15 @@ export function esegui(s,passi,dopo,extra={}){
  const act={kind:'gesto',x:s.x,z:s.z,a:s.look??s.a,t:0,v:0,gesto:null,...extra};let i=-1,q=null,da=null
  const avanti=()=>{q=passi[++i];act.t=0;act.v=0;if(!q){if(s.act===act)s.act=null;s.walk=0;dopo?.();return false}
   if(q.a!=null)act.verso=q.a;if(q.cammina){da=[act.x,act.z];const [x,z]=q.cammina;q.dur=Math.max(.05,Math.hypot(x-act.x,z-act.z)/(q.v||2));act.verso=Math.hypot(x-act.x,z-act.z)>.08?verso(act.x,act.z,x,z):act.verso}
-  act.gesto=q.tipo?{tipo:q.tipo,t:0,dur:q.dur,meta:q.meta}:null;q.inizio?.();return true}
+  act.gesto=q.tipo?{tipo:q.tipo,cosa:q.cosa,vuoto:q.vuoto,t:0,dur:q.dur,meta:q.meta}:null;if(q.sposta)da=[act.x,act.z];if(q.alto)act.alto=q.alto;q.inizio?.();return true}
  act.passo=dt=>{
   if(i<0&&!avanti())return
   act.t+=dt;if(act.verso!=null){const d=Math.atan2(Math.sin(act.verso-act.a),Math.cos(act.verso-act.a));act.a+=d*Math.min(1,dt*9)}
   if(act.gesto)act.gesto.t=act.t
+  if(act.servizio)act.servizio.t+=dt
+  // sedersi e alzarsi: un passo di lato mentre il bacino scende o sale
+  if(q.sposta){const k=sm(act.t/(q.dur*.72)-(q.siede?0:.4));act.x=da[0]+(q.sposta[0]-da[0])*k;act.z=da[1]+(q.sposta[1]-da[1])*k;act.v=k>.02&&k<.9?.8:0}
+  if(q.siede!=null){const k=act.t/q.dur;act.siede=q.siede?sm((k-.32)/.68):1-sm(k/.68)}
   if(q.cammina){const k=Math.min(1,act.t/q.dur);act.x=da[0]+(q.cammina[0]-da[0])*k;act.z=da[1]+(q.cammina[1]-da[1])*k;act.v=q.dur>.12?(q.v||2):0}
   s.x=act.x;s.z=act.z;s.a=act.a;q.durante?.(dt,act)
   if(q.fine?q.fine(act):act.t>=q.dur){q.fai?.();avanti()}

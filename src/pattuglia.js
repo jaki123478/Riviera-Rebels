@@ -112,7 +112,9 @@ export function crew(s,o,dt){
   if(o.down<=0){if(s.sees(o.x,o.z)&&dist(s,o.x,o.z)<120)o.down=1;else{o.active=false;o.lost=true;if(s.officers.every(q=>q.car!==o.car||q.lost))c.empty=true}}
   return false
  }
- if(!c.active){o.active=false;o.lost=false;return false}
+ if(!c.active&&!(s.presa?.o===o)){o.active=false;o.lost=false;return false}
+ // ti hanno preso: uno ti tiene da dietro, gli altri aspettano
+ if(s.presa){if(s.presa.o===o){const b=s.act?.a??s.a;o.x=s.x-Math.sin(b)*.58;o.z=s.z+Math.cos(b)*.58;o.a=b;o.active=true}o.walk=0;o.fire=0;return false}
  if(!o.active){
   if(o.lost||c.leave||c.empty||!s.stars)return false
   if(Math.abs(c.v)<.8&&(c.broken?dc<70:dc<(block?95:27)&&(block||you<4.5)&&(block||spots(s,c)))){
@@ -133,9 +135,14 @@ export function crew(s,o,dt){
  }
  turn(Math.atan2(dx,-dz))
  // avanza al coperto fino a distanza di tiro; con una stella ti raggiunge per arrestarti
- const near=s.stars===1&&s.parked?2.2:13+o.id%4*1.6,want=block&&!s.parked?0:d>near+1?(d>24?4.4:2.6)*(1-.6*(o.lame||0))*(o.hitT>.3?.15:1):0
+ const presa=!(s.armed>0)&&s.stars<5&&(s.parked?true:you<3),near=presa?s.parked?.15:1.1:13+o.id%4*1.6,want=block&&!s.parked&&!presa?0:d>near+1?(presa?d>5?5.7:4.4:d>24?4.4:2.6)*(1-.6*(o.lame||0))*(o.hitT>.3?.15:1):0
+ // gli scappi davanti: prova a placcarti
+ if(presa&&s.parked&&!s.jail){o.placca=Math.min(.6,(o.placca??0)+(d<1.7&&s.walk>2.2?dt:-dt*.2));if(o.placca>.5&&!(s.tumble>0)&&s.inside<0){o.placca=-3.5;if(Math.random()<.55){s.tumble=1.5;s.roll={x:dx/d*2.6,z:dz/d*2.6};s.arrest+=1.4;s.fx('crash');s.tell('PLACCATO! RIALZATI E SCAPPA',1.6)}}}
  o.walk=mix(o.walk,want,1-Math.exp(-dt*5));if(o.walk<.08)o.walk=0
- o.x+=dx/d*o.walk*dt;o.z+=dz/d*o.walk*dt;s.keepOut(o)
+ o.x+=dx/d*o.walk*dt;o.z+=dz/d*o.walk*dt
+ // ti afferra a un braccio di distanza, senza entrarti addosso
+ if(s.parked&&!s.presa){const q=Math.hypot(s.x-o.x,s.z-o.z)||.01,m=.62;if(q<m){const k=(m-q)/q;o.x-=(s.x-o.x)*k;o.z-=(s.z-o.z)*k;o.walk=Math.min(o.walk,s.walk||0)}for(const b of s.officers)if(b!==o&&b.active&&!(b.down>0)){const u=o.x-b.x,v=o.z-b.z,l=Math.hypot(u,v)||.01;if(l<.7){o.x+=u/l*(.7-l)*.5;o.z+=v/l*(.7-l)*.5}}}
+ s.keepOut(o)
  return true
 }
 /** Finita la caccia le volanti si allontanano nel traffico invece di sparire */

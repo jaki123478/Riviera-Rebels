@@ -102,7 +102,7 @@ export class Drive{
    const dx=this.x-o.x,dz=this.z-o.z,d=Math.hypot(dx,dz)||1
    o.fire=Math.max(0,o.fire-dt)
    o.reload-=dt
-   if(o.reload<=0&&this.stars>1&&d<42&&this.hp>0&&ray(o.x,o.z,dx/d,dz/d,d,false)>d-.8){
+   if(o.reload<=0&&this.stars>1&&!this.presa&&!(!(this.armed>0)&&this.stars<4&&(this.parked?d<26:Math.abs(this.v)<3))&&d<42&&this.hp>0&&ray(o.x,o.z,dx/d,dz/d,d,false)>d-.8){
     o.reload=.75+Math.random()*.9;o.fire=.07;this.fx('copshot')
     // Precisione realistica: cala con distanza e velocità del bersaglio
     const speed=this.parked?this.walk||0:Math.abs(this.v)
@@ -502,7 +502,7 @@ export class Drive{
    for(const h of this.helis)if(h.active){h.y+=dt*7;h.x+=Math.sin(h.a+2.4)*dt*15;h.z-=Math.cos(h.a+2.4)*dt*15;if(h.y>75)h.active=false}
    return
   }
-  const wantedUnits=clamp(this.stars===1?1:this.stars===2?2:this.stars<=4?3:this.stars===5?4:this.stars===6?5:6,1,6)
+  const wantedUnits=clamp(this.stars===1?1:this.stars===2?3:this.stars<=4?4:this.stars===5?5:6,1,6)
   const wantedHelis=this.stars>=6?2:this.stars>=3?1:0
   let minD=999,seen=false
   const sheltered=this.parked&&insideShop(this.x,this.z)>=0
@@ -573,8 +573,9 @@ export class Drive{
     return
    }
   }
-  const trapped=(minD<10.5||this.officers.some(o=>o.active&&!o.down&&Math.hypot(o.x-this.x,o.z-this.z)<3.6))&&(this.parked?this.walk<1.6:Math.abs(this.v)<2.8)
-  this.arrest=trapped?this.arrest+dt:Math.max(0,this.arrest-dt*2)
+  // ti prende solo un agente che ti arriva addosso: le volanti da sole ti bloccano ma non ti arrestano
+  const presi=this.officers.some(o=>o.active&&!(o.down>0)&&Math.hypot(o.x-this.x,o.z-this.z)<(this.parked?1.9:3)),fermo=this.parked?this.walk<1.6||this.tumble>0:Math.abs(this.v)<2.8
+  this.arrest=fermo&&(presi||minD<10.5)?Math.max(this.arrest,Math.min(presi?99:2.2,this.arrest+dt*(presi?1.7:.8))):Math.max(0,this.arrest-dt*2)
  }
  /** Una volante contro muri, pali e altre volanti: rimbalza, sbanda e si riprende */
  patrolHit(c,dt){
@@ -650,6 +651,7 @@ export class Drive{
  step(dt,input){
   this.time+=dt;this.ttl-=dt;this.lock=Math.max(0,this.lock-dt);this.shock=Math.max(0,this.shock-dt)
   this.crimeWait=Math.max(0,(this.crimeWait||0)-dt);this.punch=Math.max(0,(this.punch||0)-dt)
+  if(this.jail)this.stars=0
   if(this.tumble>0){
    // a terra dopo la caduta: scivoli e poi ti rialzi
    this.tumble-=dt;input={};const k=Math.exp(-dt*2.6);this.roll.x*=k;this.roll.z*=k;this.x+=this.roll.x*dt;this.z+=this.roll.z*dt;this.keepOut(this)
@@ -664,7 +666,7 @@ export class Drive{
   if(!this.parked||this.phone)this.armed=0
   else{
    this.armed=Math.max(0,this.armed-dt)
-   if(this.stars&&this.inside<0&&!this.doorAnim?.lock&&this.cops.some(c=>c.active&&Math.hypot(c.x-this.x,c.z-this.z)<45)){if(this.armed<=0)this.draw();this.armed=Math.max(this.armed,2)}
+   if(this.stars>3&&this.inside<0&&!this.doorAnim?.lock&&this.cops.some(c=>c.active&&Math.hypot(c.x-this.x,c.z-this.z)<45)){if(this.armed<=0)this.draw();this.armed=Math.max(this.armed,2)}
   }
   // la telefonata si interrompe se chi chiama viene fermato o se te ne sei già andato lontano
   if(this.report){const p=this.peds[this.report.by];if(p&&(p.down>0||p.hands>0||Math.hypot(p.x-this.x,p.z-this.z)>(this.report.add>1?170:75))){this.report=null;this.tell('NESSUNO HA CHIAMATO LA POLIZIA',1.8)}}
