@@ -274,8 +274,8 @@ export function buyFood(data,m,hp){
  if(full&&bag.length>=BAG)return {ok:false,text:'ZAINO PIENO'}
  if(data.credits<price)return {ok:false,text:'FONDI INSUFFICIENTI'}
  data.credits-=price
- if(full){bag.push([name,heal]);return {ok:true,hp,text:name.toUpperCase()+' NELLO ZAINO · '+bag.length+'/'+BAG}}
- return {ok:true,hp:Math.min(100,hp+heal),eat:name,text:name.toUpperCase()+' · SALUTE +'+heal}
+ if(full){bag.push([name,heal]);return {ok:true,hp,text:name.toUpperCase()+' · -'+price+' CR · NELLO ZAINO '+bag.length+'/'+BAG}}
+ return {ok:true,hp:Math.min(100,hp+heal),eat:name,text:name.toUpperCase()+' · -'+price+' CR · SALUTE +'+heal}
 }
 /** Mangia la cosa numero i dello zaino */
 export function eatFood(data,i,hp){
