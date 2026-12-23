@@ -1,60 +1,61 @@
 {
   "dipinti": [
     {
-      "titolo": "Marina al tramonto",
-      "autore": "Giovanni Artista",
+      "anno": 1870,
+      "autore": "Giovanni Merli",
+      "nota": "Marina al tramonto, con colori caldi e un cielo dominato dal sole che sorge su un mare agi",
+
+      "tecnica": "Olio su tela",
+      "titolo": "Tramonto sul Mar Ligure"
+    },
+    {
       "anno": 1890,
-      "tecnica": "Olio su tela",
-      "nota": "Cristalli di luce sul mare, atmosfera magica"
+      "autore": "Luigi Rossi",
+      "nota": "Porto con barche, un'opera che cattura la vita quotidiana di una città marinara, con le bó",
+      "tecnica": "Acquerello su carta",
+      "titolo": "Porto di Genova al tramonto"
     },
     {
-      "titolo": "Porto con barche",
-      "autore": "Luigi Pittore",
-      "anno": 1875,
-      "tecnica": "Acquerello",
-      "nota": "Barche in legno, cielo azzurro"
-    },
-    {
-      "titolo": "Piazza sotto la pioggia",
-      "autore": "Maria Scultore",
-      "anno": 1985,
-      "tecnica": "Acquarello",
-      "nota": "Sfumature di colore, atmosfera romantica"
-    },
-    {
-      "titolo": "Ritratto di donna",
-      "autore": "Elena Disegnatrice",
       "anno": 1920,
+      "autore": "Maria Rossi",
+      "nota": "Piazza sotto la pioggia, un'opera che cattura l'atmosfera magica e romantica di una piazza",
+      "tecnica": "Acquerello su carta",
+      "titolo": "Piazza Vecchia sotto la pioggia"
+    },
+    {
+      "anno": 1950,
+      "autore": "Giacomo Belli",
+      "nota": "Ritratto di donna, un'opera che cattura l'eleganza e la delicatezza della bellezza femmin",
       "tecnica": "Olio su tela",
-      "nota": "Espressione profonda, abito classico"
+      "titolo": "Ritratto di Elena"
     },
     {
-      "titolo": "Natura morta con limoni",
-      "autore": "Federico Pittore",
-      "anno": 1930,
-      "tecnica": "Acquerello",
-      "nota": "Limoni gialli, dettagli accurati"
-    },
-    {
-      "titolo": "Colline toscane",
-      "autore": "Alessandro Scultore",
-      "anno": 1998,
+      "anno": 1960,
+      "autore": "Anna Belli",
+      "nota": "Natura morta con limoni, un'opera che cattura la luce e la profondità della natura",
       "tecnica": "Olio su tela",
-      "nota": "Vista panoramica, atmosfera serena"
+      "titolo": "Natura Morta con Limoni"
     },
     {
-      "titolo": "Astratto blu e oro",
-      "autore": "Anna Disegnatrice",
       "anno": 1970,
-      "tecnica": "Acquerello",
-      "nota": "Contrasti di colore, dinamismo"
+      "autore": "Luigi Belli",
+      "nota": "Colline toscane, un'opera che cattura la bellezza delle colline toscane e il loro paesag",
+      "tecnica": "Acquerello su carta",
+      "titolo": "Colline Toscanee"
     },
     {
-      "titolo": "Veduta notturna della città",
-      "autore": "Luigi Pittore",
-      "anno": 1905,
+      "anno": 1980,
+      "autore": "Giovanna Belli",
+      "nota": "Astratto blu e oro, un'opera che cattura l'essenza della creatività con colori vivaci e",
       "tecnica": "Olio su tela",
-      "nota": "Luminosità delle luci, atmosfera misteriosa"
+      "titolo": "Astratto Blu e Oro"
+    },
+    {
+      "anno": 1998,
+      "autore": "Giacomo Merli",
+      "nota": "Veduta notturna della città, un'opera che cattura l'atmosfera vibrante e dinamica di una",
+      "tecnica": "Acquerello su carta",
+      "titolo": "Veduta Notturna di Genova"
     }
   ]
 }

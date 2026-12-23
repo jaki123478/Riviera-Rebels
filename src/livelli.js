@@ -6,6 +6,8 @@ const EDIFICI=[],GRADINATE=[],TERRA=.28
 export const gradinata=r=>{GRADINATE.push(r)}
 /** registra un edificio: {x0,x1,z0,z1,piani:[[x0,x1,z0,z1,y]],rampe:[[x0,x1,z0,z1,yA,yB,asse]],soglia: una quota o una lista} in metri di città; la rampa sale da yA (x0 o z0) a yB (x1 o z1) */
 export function edificio(e){EDIFICI.push({soglia:1.7,...e});return e}
+/** l'edificio a piani che copre un punto */
+export const trovaEdificio=(x,z)=>trova(x,z)
 const trova=(x,z)=>EDIFICI.find(e=>x>e.x0&&x<e.x1&&z>e.z0&&z<e.z1)
 /** la superficie più alta raggiungibile da quota y (un gradino di mezzo metro al massimo) */
 export function superficie(e,x,z,y){
