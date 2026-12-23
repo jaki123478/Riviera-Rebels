@@ -1,5 +1,6 @@
-// cassonetto · codice scritto da Qwen (qwen2.5-coder) in locale su misure di Claude, una parte alla volta; 1 parti mancanti
+// cassonetto · codice scritto da Qwen (qwen2.5-coder) in locale su misure di Claude, una parte alla volta
 export function cassonetto(K){const {b,r,c,s,asta,tubo,anello,tornito,PI,sin,cos}=K,{round}=Math,sfera=s
+ {for(const y of [0,1,2,3,4,5,6,7])r('verde',1.08+y*0.024,0.125,0.84+y*0.025,0.035,0,0.2525+y*0.12,0)}
  {for(const x of [-0.48, -0.24, 0, 0.24, 0.48]) asta('verde', 0.018, [x, 0.22, 0.418], [x, 1.14, 0.506]);}
  {for(const x of [-0.48, -0.24, 0, 0.24, 0.48]) asta('verde', 0.018, [x, 0.22, -0.418], [x, 1.14, -0.506]);}
  {r('verde',1.3,0.075,1.05,0.025,0,1.165,0)}
