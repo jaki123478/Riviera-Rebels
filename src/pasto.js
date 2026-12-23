@@ -2,6 +2,7 @@
 // Qui tempi e percorsi, niente grafica (la mette servizio.js).
 import {at,heading} from './rooms.js'
 import {boccone,verso} from './gesti.js'
+import {TAVOLI_NUOVI,BANCHI_NUOVI} from './luoghinuovi.js'
 const sm=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)}
 /** verso opposto */
 const GIRO={P:'F',F:'P','+':'-','-':'+'}
@@ -9,14 +10,14 @@ const GIRO={P:'F',F:'P','+':'-','-':'+'}
  * Un tavolo per te in ogni locale: via = strada dal banco [profondità, lato], sedia [d,w,verso], tavolo [d,w,altezza],
  * cestino [d,w,verso] e strada per arrivarci; porta = cosa si porta in mano
  */
-export const TAVOLI={
+export const TAVOLI={...TAVOLI_NUOVI,
  burger:{porta:'vassoio',via:[[7.2,-5.2],[6.35,-5.5]],sedia:[6.2,-6.4,'P'],alto:.46,tavolo:[5.55,-6.4,.765],cestino:[7.4,-7.75,'-'],fuori:[[7.3,-6.4]]},
  pollo:{porta:'vassoio',via:[[11.2,5.3],[14.7,4.7],[15.95,4.32]],sedia:[16.02,3.71,'F'],alto:.47,tavolo:[16.6,3.71,.755],cestino:[14.8,-1,'+'],fuori:[[15.2,4.3],[16.1,1.1],[16.1,-1]]},
  griglia:{porta:'tagliere',via:[[5.2,-1.75],[2.5,-2.1]],sedia:[1.75,-1.66,'-'],alto:.5,tavolo:[1.75,-2.28,.752]},
  pizza:{porta:'piatto',via:[[7.4,1.6],[6.9,2.2]],sedia:[6.2,2.86,'+'],alto:.49,tavolo:[6.2,3.5,.775]}
 }
 /** dietro al banco: dove lavora il commesso (distanza dal banco) e quanto ci mette */
-const LAVORO={pollo:[3.25,2.6],griglia:[2.2,3.2],burger:[2.15,3.1],pizza:[2.1,3.4],bar:[2.1,2.6],gelato:[2.2,2.4],market:[.95,.7],snack:[1.9,1],hospital:[1.2,.8],cage:[1.2,.8]}
+const LAVORO={...BANCHI_NUOVI,pollo:[3.25,2.6],griglia:[2.2,3.2],burger:[2.15,3.1],pizza:[2.1,3.4],bar:[2.1,2.6],gelato:[2.2,2.4],market:[.95,.7],snack:[1.9,1],hospital:[1.2,.8],cage:[1.2,.8]}
 /** quello che si vede sul banco e in mano al commesso */
 export const portata=(tipo,nome)=>TAVOLI[tipo]?.porta||(tipo==='gelato'?'cono':{caffe:'tazza',bibita:'lattina',boccale:'boccale',forchetta:'tagliere',panino:'panino'}[boccone(nome)]||'snack')
 /** Inizia il servizio: posto = lato del cliente. durata totale in t */

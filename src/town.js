@@ -74,11 +74,16 @@ export const stands=[
  // sportelli automatici: quello sulla facciata della banca e uno per ogni Eni Café
  ...[[BANCA,BANCOMAT[2][0],BANCOMAT[2][1]+.1,'Bancomat Banca Nazionale'],...PLAZAS.map(p=>[p,31,CAFE.z+.1,'Bancomat Eni'])].map(([p,X,Z,name])=>{const [x,z]=place(p,X,Z);return {kind:'atm',name,x,z,a:p.dir>0?-Math.PI/2:Math.PI/2}})
 ]
-/** punto d'azione davanti al giocatore: dentro una stanza o a un chiosco per strada; altrimenti null */
+// punti d'azione all'aperto dei locali: tavolini, lettini, panchine, bordo piscina (room.aperto). `casa` = numero del locale
+const aperti=places.flatMap((p,i)=>{const L=p.room?.aperto?.map(q=>({...q,casa:i}));return L?.length?[{p:{...p,room:{...p.room,spots:L}},x:p.sx+p.dir*62,z:p.z}]:[]})
+/** il punto d'azione all'aperto più vicino, o null */
+export const spotAperto=s=>{for(const o of aperti)if(Math.abs(s.x-o.x)<75&&Math.abs(s.z-o.z)<75){const q=spotNear(o.p,s);if(q)return q}return null}
+/** punto d'azione davanti al giocatore: dentro una stanza, all'aperto o a un chiosco per strada; altrimenti null */
 export const spotHere=s=>{
  if(!s.parked)return null
  if(s.inside>=0)return spotNear(places[s.inside],s)
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
+ {const b=spotAperto(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }

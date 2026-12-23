@@ -44,7 +44,7 @@ export function mano(g,bocca,giu=0){
  return {p:mix(punto(p),punto(q),f),bocca:(p===BOCCA?1-f:0)+(q===BOCCA?f:0),peso:G.fermo||G.pieno?1:sm(Math.min(G.tiene==='prima'?1:g.t/.22,G.tiene==='dopo'?1:(g.dur-g.t)/.25)),vista:(g.cosa||G.cosa)&&k>=G.da&&k<=G.a?g.cosa||G.cosa:null,G}
 }
 /** cosa si prende in mano per ogni cosa del menu */
-export const boccone=n=>/birra/i.test(n)?'boccale':/bistecc|costin|tagliata/i.test(n)?'forchetta':/caff|espresso|cappucc|affogato/i.test(n)?'caffe':/acqua|bibita|spritz|limonata|cocktail|analcolic|granita/i.test(n)?'bibita':/panin|hamburg|riviera|hot dog|tramezz|menu|pizz|margher|trancio|diavola|cornett/i.test(n)?'panino':'snack'
+export const boccone=n=>/birra|\b(ipa|stout|ale|pilsner)\b/i.test(n)?'boccale':/bistecc|costin|tagliata/i.test(n)?'forchetta':/caff|espresso|cappucc|affogato/i.test(n)?'caffe':/acqua|bibita|spritz|limonata|cocktail|analcolic|granita/i.test(n)?'bibita':/panin|hamburg|riviera|hot dog|tramezz|menu|pizz|margher|trancio|diavola|cornett/i.test(n)?'panino':'snack'
 /** verso in cui guarda chi va da a verso b */
 export const verso=(ax,az,bx,bz)=>Math.atan2(bx-ax,az-bz)
 /**

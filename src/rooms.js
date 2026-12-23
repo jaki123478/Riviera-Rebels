@@ -17,6 +17,7 @@ import {OSPEDALE,SALAO} from './ospedale.js'
 import {CASA,STANZA as APPARTAMENTO} from './casa.js'
 import {SCALO,STANZA as TERMINAL} from './aeroporto.js'
 import {piede} from './livelli.js'
+import {STANZE,MENU_NUOVI} from './luoghinuovi.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
@@ -209,6 +210,8 @@ ROOMS.push({name:'Aeroporto Riva Nova',type:'scalo',sign:'RIVA NOVA',hue:'#8fd0f
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
+// i luoghi nuovi sempre in fondo: i salvataggi ricordano il numero del locale
+ROOMS.push(...STANZE)
 for(const r of ROOMS)for(const i of r.items)if(i.m==='chain'){delete i.m;i.chain=1}
 
 /** Posto in città di una stanza: il rettangolo interno, il punto dove si ferma l'auto e il banco */
@@ -244,7 +247,7 @@ export function spotNear(p,s){
 }
 
 /** Cose da mangiare e bere: nome, prezzo, salute e, se si può mettere nello zaino, 1 */
-export const MENU={
+export const MENU={...MENU_NUOVI,
  market:[['Panino',60,35,1],['Barretta',25,15,1],['Frutta fresca',30,20,1],['Acqua',10,8,1],['Kit pronto soccorso',180,100,1]],
  pizza:[['Margherita',70,60],['Diavola e bibita',110,100],['Trancio da asporto',40,30,1],['Tiramisù',45,30],['Caffè',15,10]],
  cafe:[['Espresso',10,8],['Cappuccino e cornetto',30,25],['Panino caldo',45,35,1],['Pizzetta',35,28,1],['Bibita energetica',40,25,1],['Snack da viaggio',20,14,1]],

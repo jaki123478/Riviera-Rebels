@@ -11,6 +11,7 @@ import {crea,passo,inGiro} from './giro.js'
 /** come tiene le mani chi spinge o si appoggia a qualcosa */
 const TIENE={carrello:'spinge',deambulatore:'deambula',flebo:'asta'}
 import {places} from './town.js'
+import {CIBO_NUOVO} from './luoghinuovi.js'
 import {DEPTH,HALF,at,heading,clerkSpot} from './rooms.js'
 import {shopCar} from './shopcar.js'
 import {prop} from './props.js'
@@ -43,7 +44,7 @@ const glow=color=>new T.MeshBasicMaterial({color})
 const H=4.2,Y=.28 // soffitto e pavimento
 
 /** cosa mangia e beve chi è seduto, per tipo di locale */
-const CIBO={pollo:['panino','bicchiere'],griglia:['forchetta','boccale'],burger:['panino','bicchiere'],pizza:['trancio','bibita'],gelato:['cono','caffe'],bar:['snack','caffe']}
+const CIBO={...CIBO_NUOVO,pollo:['panino','bicchiere'],griglia:['forchetta','boccale'],burger:['panino','bicchiere'],pizza:['trancio','bibita'],gelato:['cono','caffe'],bar:['snack','caffe']}
 /** Costruisce tutte le stanze dentro group. clerks riceve i commessi, come per gli altri negozi */
 export function buildRooms(group,clerks,renderer){
  const sala=indoorEnv(renderer)

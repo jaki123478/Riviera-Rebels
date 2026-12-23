@@ -429,8 +429,8 @@ function lavora(){
 function useSpot(q){
  const pay=n=>{let ok=false;const f=()=>{ok=data.credits>=n;if(ok)data.credits-=n};contoLibero()?conCarta(data,f,places[sim.inside]?.name,dayClock.t):f();if(!ok)sim.tell('SERVONO '+cr(n));return ok}
  if(q.act==='pompa'){faiBenzina(q.g);return}
- reparto=q.reparto||reparto;fai=q.fai||0;shop=sim.inside;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
- const place=places[sim.inside]
+ reparto=q.reparto||reparto;fai=q.fai||0;shop=sim.inside>=0?sim.inside:q.casa??-1;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
+ const place=places[shop]
  if(place?.type==='tuning'&&q.act==='store'){lavora();return}
  // l'attico si usa solo dopo averlo comprato
  if(place?.type==='loft'&&!data.shops.includes(shop)){desk='deed';show('store');return}

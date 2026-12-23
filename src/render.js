@@ -48,6 +48,7 @@ import {chiesaIn} from './navata.js'
 import {bancaIn} from './palazzo.js'
 import {kfcIn} from './kfc.js'
 import {grigliaIn} from './roadhouse.js'
+import {nuoviIn} from './nuovi.js'
 import {entra,esce,sella,specchio as gira,giro,cammino,davanti,TEMPI} from './salita.js'
 import {sedile} from './guidatori.js'
 import {fianco as misuraFianco,sportello} from './sportello.js'
@@ -360,7 +361,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer),ospedale=ospedaleIn(scenery,fuelGroup,renderer),casa=residenzaIn(scenery,fuelGroup,renderer),speed=speedworksIn(scenery,fuelGroup,renderer),scalo=scaloIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{scalo(s,t,d,camera);pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera);ospedale(s,t,d,camera);casa(s,t,d,camera);speed(s,t,d)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer),ospedale=ospedaleIn(scenery,fuelGroup,renderer),casa=residenzaIn(scenery,fuelGroup,renderer),speed=speedworksIn(scenery,fuelGroup,renderer),scalo=scaloIn(scenery,fuelGroup,renderer),nuovi=nuoviIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{scalo(s,t,d,camera);pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera);ospedale(s,t,d,camera);casa(s,t,d,camera);nuovi(s,t,d,camera);speed(s,t,d)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -852,9 +853,9 @@ export function engine(canvas){
   const quiVicino=o=>o.parent.visible&&Math.hypot(o.parent.position.x-cam.x,o.parent.position.z-cam.z)<75,lucido=hall&&cfgReflect&&specchio.floors.some(quiVicino);specchio.on.value=lucido?1:0
   if(lucido){
    for(const f of specchio.floors)f.visible=false
-   const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible);for(const o of via)o.visible=false
+   const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno')||Math.hypot(o.position.x-cam.x,o.position.z-cam.z)>95)].filter(o=>o.visible);for(const o of via)o.visible=false
    const fy=(specchio.floors.find(f=>f.parent.visible&&f.userData.dentro)?.userData.quota??.28)+.004
-   reflected.copy(camera);reflected.position.y=2*fy-cam.y;reflected.lookAt(aim.x,2*fy-aim.y,aim.z);sopra(reflected,fy+.006)
+   reflected.copy(camera);reflected.far=85;reflected.updateProjectionMatrix();reflected.position.y=2*fy-cam.y;reflected.lookAt(aim.x,2*fy-aim.y,aim.z);sopra(reflected,fy+.006)
    const cielo=scene.background;if(!cielo&&scene.fog)scene.background=scene.fog.color
    specchio.on.value=0;renderer.setRenderTarget(buffer);renderer.shadowMap.autoUpdate=false;renderer.render(scene,reflected);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
    for(const f of specchio.floors)f.visible=true
@@ -862,7 +863,9 @@ export function engine(canvas){
    scene.background=cielo
    specchio.map.value=buffer.texture;specchio.on.value=1
   }
-  specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
+  // da dentro una sala i palazzi degli isolati lontani sono coperti dai muri: non si disegnano
+  const coperti=hall&&cam.y<12?scenery.children.filter(o=>o.visible&&/-(esterno|campo|terra|fini)$/.test(o.name)&&Math.hypot(o.position.x-cam.x,o.position.z-cam.z)>330):[];for(const o of coperti)o.visible=false
+  specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();for(const o of coperti)o.visible=true;renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
  pilotIn.root.userData.persona=avatar.root.userData.persona=1
