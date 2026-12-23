@@ -38,7 +38,7 @@ let count=0
 export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind].size,spec:RIDES[kind].spec,type:RIDES[kind].type,fleet:true})
 /** veicolo da un nome arrivato dalla rete, o null se non esiste */
 export const fromLook=(kind,look)=>RIDES[kind]?rideFor(kind,String(look).slice(0,40)):null
-const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
+const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1206,154.4,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
  ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2],['classico',43,JETTY.z+JETTY.hw+1.38,Math.PI/2],['gommone',42.5,JETTY.z-JETTY.hw-1.45,Math.PI/2],
  // moto vere parcheggiate in città: si possono prendere
  ['r3',10.9,180,0],['cb750',-134.9,205,Math.PI],['fatboy',-258.9,-20,Math.PI],['monster',-382.8,180,Math.PI],['africa',-10.9,-182,Math.PI],['hdfxt',-134.9,-300,Math.PI],['gsxr',10.9,-68,0],['xdiavel',-258.9,305,Math.PI],['supersport',-506.9,60,Math.PI],['roadking',-10.9,305,Math.PI]]
@@ -54,15 +54,20 @@ export function boardable(s){
 }
 /** quello che stai usando torna fermo dov'è, e il veicolo di prima resta in giro */
 export function leaveBehind(s){
- if(s.spare?.ride?.fleet)s.fleet.push({ride:s.spare.ride,x:s.spare.x,z:s.spare.z,a:s.spare.a,hp:s.spare.hp,fuel:s.spare.fuel})
- s.spare={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres,fuel:s.fuel??100,bent:s.bent};s.tyres=100;s.bent=0;s.ownSpec??=s.spec
+ const q=s.spare,ora={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres,fuel:s.fuel??100,bent:s.bent}
+ const lascia=o=>s.fleet.push({ride:o.ride,x:o.x,z:o.z,a:o.a,hp:o.hp,fuel:o.fuel})
+ // la tua auto non si perde mai: se è già in giro, resta in strada quella rubata
+ if(q&&!q.ride&&s.ride){s.fleet=s.fleet.filter(o=>o.ride.fleet||Math.hypot(o.x-s.x,o.z-s.z)<300);lascia(ora)}
+ else{if(q?.ride?.fleet)lascia(q);s.spare=ora}
+ s.tyres=100;s.bent=0;s.ownSpec??=s.spec
 }
 export function board(s,q){
  leaveBehind(s);s.fleet=s.fleet.filter(o=>o!==q)
  s.ride=q.ride;s.spec=q.ride.spec;s.carHp=q.hp??100;s.fuel=q.fuel??55+Math.abs(Math.round(q.x*7+q.z*3))%45;s.burn=0;s.doorAnim=null
  Object.assign(s,{x:q.x,z:q.z,a:q.a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
- s.tell(RIDES[q.ride.kind].name.toUpperCase(),1.6)
- if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO')
+ s.tell((q.ride.name||RIDES[q.ride.kind]?.name||'Al volante').toUpperCase(),q.ride.famosa?2.6:1.6)
+ // la prima volta è un furto; dopo è il mezzo con cui giri
+ if(!q.ride.preso){q.ride.preso=true;if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO');else if(q.ride.famosa){s.antifurto=9;s.accuse(1,'FURTO D\'AUTO')}}
 }
 /** punto dove mettere i piedi scendendo da una moto o da una barca; null se sei in mezzo al mare */
 export function stepOff(s,walkable){

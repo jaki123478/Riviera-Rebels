@@ -3,7 +3,7 @@
 import {key,pad} from './tasti.js'
 import {trafficPos} from './free.js'
 import {pushOut} from './crash.js'
-import {fromLook} from './rides.js'
+import {veicolo as fromLook} from './bottino.js'
 const D=124,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100
 const near=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d}
 const clean=(s,n)=>String(s??'').replace(/[\u0000-\u001f<>&]/g,'').trim().slice(0,n)
@@ -167,7 +167,7 @@ export class Share{
   if(m.t==='took'){s.fleet=s.fleet.filter(q=>q.ride.look!==m.i);this.fleet.delete(m.i);return true}
   if(m.t==='left'||m.t==='fleet'){
    if(m.t==='fleet'){if(m.to!==this.me())return true;s.fleet=[]}
-   for(const r of rows(m.l,40,5)){const ride=fromLook(r[0],r[1]);if(!ride||s.ride?.look===r[1])continue;s.fleet=s.fleet.filter(q=>q.ride.look!==r[1]);s.fleet.push({ride,x:num(r[2]),z:num(r[3]),a:num(r[4]),hp:100})}
+   for(const r of rows(m.l,64,5)){const ride=fromLook(r[0],r[1]);if(!ride||s.ride?.look===r[1])continue;s.fleet=s.fleet.filter(q=>q.ride.look!==r[1]);s.fleet.push({ride,x:num(r[2]),z:num(r[3]),a:num(r[4]),hp:100})}
    this.fleet=new Map(s.fleet.map(q=>[q.ride.look,q]));return true
   }
   if(m.t==='race'){if(!this.race&&COURSES[m.c]){this.invite={id:m.i,n,c:m.c,t:12,nick:this.guest(n).nick}}return true}

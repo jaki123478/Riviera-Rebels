@@ -37,7 +37,7 @@ const E=(d,t)=>.5*1450*(d.v**2+d.vx**2)+.5*t.m*((t.free?.vx||0)**2+(t.free?.vz||
 // guida a caso con polizia
 {const d=new Drive(()=>{});let r=1;const R=()=>(r=r*16807%2147483647)/2147483647;let st=0,crash=0;d.fx=n=>{if(n==='crash')crash++};for(let i=0;i<120*240;i++){if(i%60===0)st=R()*2-1;if(i===2000)d.escalate(4,'x',true);d.carHp=1e9;d.step(1/120,{gas:1,steer:st*.6});if(!isFinite(d.x+d.z+d.v+d.a)||into({x:d.x,z:d.z,a:d.a,...PLAYER})>.12){ok('guida a caso',false,i);break}}ok('guida a caso 4 min',isFinite(d.x),'urti '+crash+' v '+d.v.toFixed(1)+' auto coinvolte '+d.traffic.filter(t=>t.free).length)}
 // pedone
-{const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;d.x=3;d.z=12;d.v=15;let y=0,dn=0;for(let i=0;i<200;i++){d.step(1/120,{steer:0});y=Math.max(y,p.y||0);dn=Math.max(dn,p.down||0)}ok('pedone investito',dn>3&&y>.2&&!!d.report,'alto '+y.toFixed(2)+' stelle '+d.stars)
+{const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;d.x=3;d.z=12;d.v=15;let y=0,dn=0;for(let i=0;i<200;i++){d.step(1/120,{steer:0});y=Math.max(y,p.y||0);dn=Math.max(dn,p.down||0)}const una=!d.report;d.insiste(2,45,'INVESTIMENTO PEDONI');ok('un incidente non è un reato, due sì',una&&!!d.report);ok('pedone investito',dn>3&&y>.2,'alto '+y.toFixed(2)+' stelle '+d.stars)
  for(let i=0;i<120*9;i++)d.step(1/120,{steer:0,brake:1});ok('si rialza',!p.down&&!p.y)}
 // contro gli oggetti fissi: palma, lampione, semaforo, negozio, palazzo, pompa, ringhiera, a 140 km/h
 for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Math.PI,42],['semaforo',-12.42,34,0,13],['negozio',-12.5,40,0,20.2],['pompa',-43.4,-272,0,-291.6],['ringhiera',3,30,Math.PI/2,14.74]]){
@@ -127,6 +127,9 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
     if(st.race){const p=st.race[q.n||0];d.x=p[0];d.z=p[1]}
     if(st.back){d.parked??={x:5,z:48,a:0};d.x=g.at[0];d.z=g.at[1]}
     if(st.do){d.parked??={x:5,z:48,a:0};d.inside=places.findIndex(p=>p.name===st.room);d.did={act:st.do,kind:st.move,reps:10}}else d.inside=-1
+    if(st.auto&&q.made){const f=d.fleet.find(o=>o.ride.look===q.look);if(f){d.ride=f.ride;d.parked=null;d.x=f.x;d.z=f.z}}
+    if(st.segui&&q.car){d.x=q.car.x+30;d.z=q.car.z;d.parked=null}
+    if(st.fuga&&q.car){d.parked=null;d.x=q.car.x+20;d.z=q.car.z;if(q.eta){q.colpi=3;if(q.car.fermo)d.ride={look:3,preda:true,kind:'dodge',size:{hw:.87,hl:2.1,m:1050}}}}
     if(st.want&&q.car){d.ride={look:3,kind:FLEET[q.car.kind][0],size:{hw:.87,hl:2.1,m:1050}};d.parked=null}
     if(st.take&&q.items?.[0]){d.parked??={x:5,z:48,a:0};d.x=q.items[0].x;d.z=q.items[0].z}
     if(st.snatch&&q.mark){d.parked??={x:5,z:48,a:0};d.armed=6;d.x=q.mark.x+1;d.z=q.mark.z;d.updateActors(1/120)}

@@ -124,7 +124,8 @@ export function stealable(s){
  }
  return best
 }
-import {leaveBehind,startFleet} from './rides.js'
+import {leaveBehind} from './rides.js'
+import {parcheggio} from './bottino.js'
 const rideOf=t=>{const [kind,w,l,m]=FLEET[t.kind],sport=/porsche|mustang|m3e30|e36|dodge|audir8/.test(kind)
  return {kind,look:t.id,size:{hw:w/2,hl:l/2,m},spec:{accel:sport?1.1:clamp(1250/m,.6,.95),max:sport?66:kind==='sprinter'?44:52,turn:sport?1.05:.92}}}
 const enter=(s,x,z,a)=>{
@@ -139,8 +140,8 @@ export function steal(s,t){
  const p=s.peds.reduce((b,q)=>q.down||q.id===s.talk?b:!b||Math.hypot(q.x-s.x,q.z-s.z)>Math.hypot(b.x-s.x,b.z-s.z)?q:b,null)
  if(p)Object.assign(p,{x:sx-Math.cos(a)*1.4,z:sz-Math.sin(a)*1.4,axis:Math.abs(Math.sin(a))>.7?1:0,placed:true,down:2.2,kx:-Math.cos(a)*2.2,kz:-Math.sin(a)*2.2,up:1.2,y:.05,hands:0,robbed:false,goal:null})
  if(p&&!p.rural){const c=p.axis?z:x,mid=Math.round(c/124)*124;p.base=mid+(c>mid?12.8:-12.8)}
- s.ride=rideOf(t);s.spec=s.ride.spec
- t.free=null;t.throttle=1;t.gone=25
+ s.ride=rideOf(t);s.spec=s.ride.spec;if(t.fugge||t.fermo)s.ride.preda=true
+ t.free=null;t.throttle=1;t.gone=25;if(t.fugge||t.fermo){t.v=t.passo;t.fugge=t.fermo=false}
  enter(s,x,z,a);s.tell('AUTO RUBATA',1.6);s.accuse(1,'FURTO D\'AUTO')
 }
 /** Risale sull'auto lasciata in giro e abbandona quella attuale */
@@ -155,5 +156,5 @@ export function goHome(s,keepLoot=true){
  if(s.spare&&!s.spare.ride&&s.ride)s.fuel=s.spare.fuel??s.fuel
  s.carHp=s.tyres=100;s.burn=s.bent=0
  if(s.ride&&s.ownSpec)s.spec=s.ownSpec
- s.ride=s.spare=s.heist=s.talk=null;s.fleet=startFleet();s.tumble=0;if(!keepLoot)s.dirty=0
+ s.ride=s.spare=s.heist=s.talk=null;s.fleet=parcheggio();s.tumble=0;if(!keepLoot)s.dirty=0
 }

@@ -1,7 +1,8 @@
 // Ammaccature vere: nel punto dell'urto la lamiera rientra e si spiega. Ogni auto colpita riceve una sua copia della carrozzeria.
 import * as T from 'three'
 const M=new T.Matrix4(),I=new T.Matrix4(),N3=new T.Matrix3(),P=new T.Vector3(),Q=new T.Vector3()
-const crease=(x,y,z)=>.72+.28*Math.sin(x*17+z*9)*Math.sin(y*21+x*5)*Math.sin(z*19-y*7)+.18*Math.sin(x*41+y*37+z*33)
+// pieghe larghe e poche increspature: la lamiera si affossa, non diventa uno specchio rotto
+const crease=(x,y,z)=>.86+.15*Math.sin(x*9+z*5)*Math.sin(y*11+x*3)+.045*Math.sin(x*22+y*17+z*15)
 /** root: veicolo; d={x,z,nx,nz,k}: punto e verso dell'urto nelle coordinate del veicolo, k = violenza (m/s) */
 export function dent(root,d,top=1.5){
  const depth=Math.min(.46,.03+d.k*.0155),R=.55+Math.min(.85,d.k*.036),list=[]
@@ -18,7 +19,7 @@ export function dent(root,d,top=1.5){
    // mai oltre mezzo metro dalla forma originale
    Q.fromBufferAttribute(s,i).applyMatrix4(M);if(Math.hypot(P.x-Q.x,P.z-Q.z)>.5)continue
    any=true
-   if(n){const e=.02,gx=(f(P.x+e,P.y,P.z)-a)/e,gy=(f(P.x,P.y+e,P.z)-a)/e,gz=(f(P.x,P.y,P.z+e)-a)/e;Q.fromBufferAttribute(n,i).applyMatrix3(N3).normalize();const w=Q.x*d.nx+Q.z*d.nz;Q.x-=gx*w;Q.y-=gy*w;Q.z-=gz*w;Q.applyMatrix3(nb).normalize();n.setXYZ(i,Q.x,Q.y,Q.z)}
+   if(n){const e=.02,gx=(f(P.x+e,P.y,P.z)-a)/e,gy=(f(P.x,P.y+e,P.z)-a)/e,gz=(f(P.x,P.y,P.z+e)-a)/e;Q.fromBufferAttribute(n,i).applyMatrix3(N3).normalize();const w=(Q.x*d.nx+Q.z*d.nz)*Math.min(1,.75/(Math.hypot(gx,gy,gz)||1));Q.x-=gx*w;Q.y-=gy*w;Q.z-=gz*w;Q.applyMatrix3(nb).normalize();n.setXYZ(i,Q.x,Q.y,Q.z)}
    P.x+=d.nx*a;P.z+=d.nz*a;P.y-=a*.12;P.applyMatrix4(back);p.setXYZ(i,P.x,P.y,P.z)
   }
   if(any){p.needsUpdate=true;if(n)n.needsUpdate=true}

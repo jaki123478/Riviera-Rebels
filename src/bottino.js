@@ -1,0 +1,57 @@
+// Auto famose parcheggiate in giro per la mappa: dove sono, quanto valgono e come diventano un mezzo da guidare.
+// Solo dati e logica: il modello 3D lo mette render.js. Moto e barche ferme sono in rides.js.
+import {models} from './town.js'
+import {startFleet,fromLook} from './rides.js'
+const D=124,PI=Math.PI
+/** nome vero, mezza larghezza, mezza lunghezza (m), massa (kg) */
+const SCHEDE={
+ miata:['Mazda MX-5',.84,1.98,1000],p930:['Porsche 911 Turbo',.89,2.15,1300],m3gtr:['BMW M3 GTR',.94,2.27,1350],sc300:['Lexus SC 300',.9,2.43,1600],
+ delta:['Lancia Delta HF Integrale',.88,1.95,1250],r34:['Nissan Skyline GT-R',.9,2.3,1560],rx7:['Mazda RX-7',.88,2.15,1280],nsx:['Honda NSX',.91,2.21,1370],
+ testarossa:['Ferrari Testarossa',.99,2.25,1510],s14:['Nissan Silvia',.87,2.25,1250],urus:['Lamborghini Urus',1.01,2.55,2200],xj220:['Jaguar XJ220',1,2.46,1470],
+ gallardo:['Lamborghini Gallardo',.95,2.15,1430],gtr:['Nissan GT-R',.95,2.33,1750],sian:['Lamborghini Sián',1.02,2.49,1600],gt500:['Ford Mustang Shelby GT500',.96,2.4,1900],
+ gt3rs:['Porsche 911 GT3 RS',.95,2.28,1450],fastback:['Ford Mustang Fastback',.92,2.32,1450],aventador:['Lamborghini Aventador',1.01,2.39,1600],agera:['Koenigsegg Agera',1,2.15,1400],
+ laferrari:['Ferrari LaFerrari',1,2.35,1450],huayra:['Pagani Huayra',1.02,2.3,1350],jesko:['Koenigsegg Jesko',1.01,2.3,1420],f812:['Ferrari 812 Superfast',.98,2.33,1630],
+ pista:['Ferrari 488 Pista',.99,2.3,1385],chiron:['Bugatti Chiron',1.02,2.27,1995],p1:['McLaren P1',.97,2.29,1450]
+}
+// queste tre hanno la livrea disegnata sul modello: niente vernice
+const LIVREA=new Set(['agera','m3gtr','fastback'])
+const nota=k=>models.find(m=>m.kind===k&&!m.type)
+/** un'auto famosa da guidare: colore = vernice (0xrrggbb), id la distingue da un'altra uguale */
+export function famosa(kind,colore,id){
+ const m=nota(kind),q=SCHEDE[kind];if(!m||!q)return null
+ return {kind,look:kind+'@'+(colore|0).toString(16)+'#'+id,name:q[0],famosa:true,colore:LIVREA.has(kind)?null:colore|0,fleet:true,size:{hw:q[1],hl:q[2],m:q[3]},spec:{accel:m.accel,max:m.max,turn:m.turn}}
+}
+/** qualsiasi veicolo che può stare fermo in giro, dal tipo e dalla sigla (anche arrivata dalla rete); null se non esiste */
+export function veicolo(kind,look=''){
+ const s=String(look).slice(0,40),q=/(?:^|\/)[a-z0-9]+@([0-9a-f]{1,6})#(.+)$/.exec(s)
+ return SCHEDE[kind]?famosa(kind,q?parseInt(q[1],16):0xb01016,q?q[2]:s||'x'):fromLook(kind,s)
+}
+/** quanto paga Rocco un veicolo rubato e consegnato a Garage 73 */
+export function valore(s){
+ const r=s.ride;if(!r||r.type==='boat')return 0
+ const m=models.find(m=>m.kind===r.kind),base=m?m.price*.14:240+(r.size?.m||1000)*.22
+ return Math.round(base*(.35+.65*(s.carHp??100)/100)/10)*10
+}
+// [modello, colore, x, z, direzione]: sul lato giusto della strada, davanti a posti dove una così ci sta
+const POSTI=[
+ ['f812',0xb80f16,-10.9,462,PI],['pista',0xf2c100,10.9,392,0],['huayra',0x9aa3ad,10.9,-292,0],['testarossa',0xc4121a,10.9,-126,0],
+ ['chiron',0x12326e,-6*D-10.9,206,PI],['gallardo',0xff8a00,-3*D-10.9,-28,PI],['laferrari',0xc20d14,-2*D-10.9,148,PI],['p1',0xff7a10,-D-10.9,-338,PI],
+ ['urus',0x1b1d21,-2*D-10.9,456,PI],['gt500',0x1f49a8,-3*D-10.9,92,PI],['gt3rs',0x2f8f4e,-4*D-10.9,-158,PI],['delta',0xb3161b,-4*D-10.9,214,PI],
+ ['r34',0x2a5fd0,-2*D-10.9,-92,PI],['nsx',0xc9ccd1,-D-10.9,320,PI],['p930',0x30343a,-1262,156.6,PI/2],['miata',0x1e6b52,10.9,300,0]
+]
+/** tutto quello che è fermo in città quando si comincia: moto, barche e auto famose */
+export const parcheggio=()=>[...startFleet(),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100}))]
+/** antifurto: suona per qualche secondo dopo che hai portato via un'auto famosa */
+export function antifurto(s,dt){
+ if(!(s.antifurto>0))return
+ const k=Math.ceil(s.antifurto/1.55);s.antifurto-=dt;if(Math.ceil(s.antifurto/1.55)!==k&&s.antifurto>0)s.fx('alarm')
+}
+/** il veicolo consegnato resta a chi lo voleva: al suo posto ritrovi la tua auto */
+export function rendi(s){
+ const p=s.parked||s,mia=s.spare&&!s.spare.ride?s.spare:null,{x,z,a}=p
+ s.ride=null;if(s.ownSpec)s.spec=s.ownSpec
+ Object.assign(s,{x,z,a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,doorAnim:null,burn:0,carHp:Math.max(40,mia?.hp??100),tyres:mia?.tyres??100,fuel:Math.max(20,mia?.fuel??80),bent:0,spare:null})
+}
+export const RICETTA=[-3*D-5,43]
+/** sei fermo davanti a Garage 73 con un mezzo rubato: Rocco lo compra */
+export const daVendere=s=>!s.parked&&s.ride&&!s.story&&Math.abs(s.v)<4&&Math.hypot(s.x-RICETTA[0],s.z-RICETTA[1])<11?valore(s):0

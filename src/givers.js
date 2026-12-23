@@ -1,10 +1,13 @@
 // Chi ti dà lavoro in giro per la città: ognuno ha la sua lettera sulla mappa, il suo mestiere e quattro missioni. Solo dati e logica.
 // Chi ha `room` ti riceve nel suo attico: dopo la prima missione la casa resta aperta per te.
 // Passi in più rispetto alla storia: want = ruba quel modello d'auto, take = prendi degli oggetti a piedi, snatch = togli la borsa a chi scappa, back = torna da chi ti ha mandato,
+// auto = riprendi un veicolo parcheggiato in un posto preciso ([modello,x,z,direzione,colore], stelle = polizia subito), fuga = ferma chi scappa, segui = pedina per sec secondi,
 // do = fai una cosa in quel posto (train con move e ripetizioni minime, relax, toast, sleep).
 import {FLEET} from './crash.js'
 import {ROOMS,placeOf,at} from './rooms.js'
 const D=124
+/** davanti a Monaco Prestige Motors: qui Aurelio riprende le auto recuperate */
+const DEPOSITO=[-5,286]
 /** punto dentro la casa di chi ti ospita */
 const home=(name,d,w)=>at(placeOf(ROOMS.find(r=>r.name===name),D),d,w)
 export const GIVERS=[
@@ -14,7 +17,7 @@ export const GIVERS=[
    {title:'Una Porsche per Rocco',reward:2200,intro:[['Rocco','Ehi, tu! Sì, tu. Mi dicono che sai aprire una portiera senza chiavi.'],['Rocco','Mi serve una Porsche. Ne gira qualcuna in città: te la segno sulla mappa.']],
     steps:[{want:['porsche'],text:'Ruba una Porsche'},{lose:true,text:'Semina la polizia'},{bring:[-D-4,-330],hp:50,text:'Consegna la Porsche intera, vicino alla banca'}],end:[['Rocco','Senti come canta. Ottimo lavoro.']]},
    {title:'Muscoli americani',reward:2600,intro:[['Rocco','Il prossimo è un nostalgico: vuole una Mustang.'],['Rocco','Se me la porti ammaccata non la paga. Occhio agli angoli.']],
-    steps:[{want:['mustang','dodge'],text:'Ruba un\'auto americana'},{lose:true,text:'Semina la polizia'},{bring:[-3*D-5,43],hp:65,text:'Portala al Garage 73 senza sfasciarla'}],end:[['Rocco','Nemmeno un graffio. Quasi.']]},
+    steps:[{fuga:['mustang','dodge'],vel:22,text:'Ferma l\'auto americana'},{lose:true,text:'Semina la polizia'},{bring:[-3*D-5,43],hp:65,text:'Portala al Garage 73 senza sfasciarla'}],end:[['Rocco','Nemmeno un graffio. Quasi.']]},
    {title:'Contro l\'orologio',reward:3000,intro:[['Rocco','Una BMW, e in fretta: la bisarca parte tra poco.'],['Tu','E se la perdo?'],['Rocco','Allora parte senza di te. E senza i soldi.']],
     steps:[{want:['m3e30','e36'],text:'Ruba una BMW'},{race:[[-2*D+4,-D+30],[-4*D+4,-2*D+40]],sec:140,car:true,text:'Raggiungi la bisarca in tempo'},{lose:true,text:'Semina la polizia'}],end:[['Rocco','Caricata e partita. Sei un orologio svizzero.']]},
    {title:'Il pezzo raro',reward:4500,intro:[['Rocco','Ultimo della lista: un\'Audi R8. Il padrone è uno che chiama subito la polizia, e la polizia risponde.'],['Rocco','Tre stelle, minimo. Ma guarda quanto paga.']],
@@ -30,6 +33,25 @@ export const GIVERS=[
     steps:[{go:[-4*D+4,150],r:45,text:'Raggiungi le casse'},{foes:2,at:[-4*D+12.8,150],say:[['Guardiano','Ehi! Quella roba è nostra!']],text:'Togli di mezzo i guardiani'},{take:[[-4*D+12.8,146],[-4*D+12.8,154],[-4*D-12.8,150]],alarm:1,text:'Prendi le casse'},{lose:true,text:'Semina la polizia'},{back:true,text:'Porta le casse a Lina'}],end:[['Lina','Tre su tre. Un telefono tienilo tu.']]},
    {title:'La collezione',reward:4200,intro:[['Lina','Moda Levante ha in cassa l\'incasso della collezione nuova.'],['Lina','Io distraggo la commessa. Scherzo: la commessa è tutta tua.']],
     steps:[{rob:10,text:'Rapina Moda Levante'},{lose:true,text:'Semina la polizia'},{back:true,text:'Torna da Lina'}],end:[['Lina','Con questi mi compro il negozio.']]}]},
+ {id:'aurelio',name:'Aurelio',letter:'A',color:'#d9b35a',skin:'male_adult_04',at:[-12.8,268],role:'Recupero auto di lusso',
+  call:'Aurelio, recupero crediti su quattro ruote. Chi non paga le rate incontra me. Anzi, incontra te. Passa da Monaco Prestige.',
+  jobs:[
+   {title:'La Ferrari del notaio',reward:2600,intro:[['Aurelio','Buongiorno. Io recupero auto che nessuno ha finito di pagare.'],['Aurelio','Un notaio ha smesso di pagare la sua Ferrari. È davanti al Casinò Sanremo. Il notaio è dentro, a perdere il resto.']],
+    steps:[{auto:['pista',-10.9,480,Math.PI,0x12327e],text:'Riprendi la Ferrari 488 Pista'},{lose:true,text:'Semina la polizia'},{bring:DEPOSITO,hp:55,text:'Riporta la Ferrari ad Aurelio'}],end:[['Aurelio','Ferrari rientrata. Il notaio è ancora al tavolo verde.']]},
+   {title:'Toro scatenato',reward:3600,intro:[['Aurelio','Una Lamborghini Aventador, tre rate pagate su sessanta.'],['Aurelio','La tengono davanti al Club Aurora con due buttafuori accanto. Gente che non legge le raccomandate.']],
+    steps:[{go:[-6*D-4,120],r:42,text:'Vai al Club Aurora'},{foes:2,at:[-6*D-12.8,142],say:[['Buttafuori','Quella macchina non si tocca!']],text:'Togli di mezzo i buttafuori'},{auto:['aventador',-6*D-10.9,152,Math.PI,0xf0b400],text:'Prendi la Lamborghini Aventador'},{lose:true,text:'Semina la polizia'},{bring:DEPOSITO,hp:50,text:'Riporta la Lamborghini'}],end:[['Aurelio','Che voce. Quasi mi dispiace rivenderla.']]},
+   {title:'Chi scappa, paga',reward:3800,intro:[['Aurelio','Questo debitore non parcheggia mai. Vive in macchina, così nessuno gliela porta via.'],['Aurelio','Appena ti vede scappa. Tu fallo fermare.']],
+    steps:[{fuga:['porsche','audir8'],text:'Ferma il debitore in fuga'},{lose:true,text:'Semina la polizia'},{bring:DEPOSITO,hp:20,text:'Porta l\'auto ad Aurelio'}],end:[['Aurelio','Un po\' ammaccata. Lo metto sul conto suo, non sul tuo.']]},
+   {title:'La Delta del nonno',reward:4200,intro:[['Aurelio','Lancia Delta Integrale, quella delle corse. È del nonno di un mio cliente: gliel\'hanno rubata.'],['Aurelio','Sta a Borgo Pineta. Il nonno compie novant\'anni oggi, quindi corri.']],
+    steps:[{auto:['delta',-1226,154.6,Math.PI/2,0xf2f2ee],text:'Prendi la Lancia Delta a Borgo Pineta'},{race:[[-1000,4],[-7*D,4],[-5*D,4],[-3*D,4]],sec:85,r:16,car:true,text:'Torna in città prima della torta'},{bring:DEPOSITO,hp:50,text:'Riporta la Delta'}],end:[['Aurelio','Ha pianto. Poi ha chiesto le chiavi. A novant\'anni.']]},
+   {title:'Rosso Ducati',reward:4600,intro:[['Aurelio','Oggi due ruote. Una Panigale, lasciata sul lungomare da uno che crede di essere furbo.'],['Tu','E non lo è?'],['Aurelio','Ha messo un localizzatore. Appena la muovi arriva la polizia.']],
+    steps:[{auto:['panigale',10.9,-330,0,0],stelle:2,text:'Prendi la Ducati Panigale'},{lose:true,text:'Semina la polizia in moto'},{bring:DEPOSITO,hp:35,text:'Riporta la Ducati'}],end:[['Aurelio','In piedi, tu e lei. Ottimo.']]},
+   {title:'Pedinamento',reward:5800,intro:[['Aurelio','C\'è una Porsche da corsa sparita da un mese. So chi l\'ha presa, non so dove la nasconde.'],['Aurelio','Gira in Mercedes. Seguilo, non troppo vicino: prima o poi parla al telefono.']],
+    steps:[{segui:['mercedes_e','classeg'],sec:45,text:'Segui la Mercedes senza farti vedere'},{go:[-5*D-4,-70],r:42,say:[['Aurelio','L\'ho sentito al telefono: è a Borgo Alto, vicino all\'Eni Ponente. Vai!']],text:'Raggiungi il nascondiglio'},{foes:3,at:[-5*D-12.8,-84],say:[['Guardiano','Chi vi ha detto di questo posto?!']],text:'Elimina i guardiani'},{auto:['gt3rs',-5*D-10.9,-90,Math.PI,0xe8531c],text:'Prendi la Porsche GT3 RS'},{lose:true,text:'Semina la polizia'},{bring:DEPOSITO,hp:50,text:'Riporta la Porsche'}],end:[['Aurelio','Un mese che la cercavo. A te sono bastati dieci minuti.']]},
+   {title:'Cavalli americani',reward:6800,intro:[['Aurelio','Mustang Shelby, più di settecento cavalli. Il proprietario è un ex pilota e ha amici in questura.'],['Aurelio','Quindi: tre stelle, subito. Portamela lo stesso.']],
+    steps:[{auto:['gt500',-D-10.9,-200,Math.PI,0x1b2a6b],stelle:3,text:'Prendi la Mustang Shelby GT500'},{lose:true,text:'Semina la polizia'},{bring:DEPOSITO,hp:40,text:'Riporta la Mustang'}],end:[['Aurelio','Gli amici in questura hanno già smesso di rispondergli.']]},
+   {title:'L\'ultima rata',reward:15000,intro:[['Aurelio','L\'ultima della lista. Bugatti Chiron. Vale più di questo quartiere.'],['Aurelio','La stanno per caricare su un aereo, all\'aeroporto. Se decolla, addio.'],['Tu','Quanta gente c\'è?'],['Aurelio','Tutta quella che si è potuto permettere.']],
+    steps:[{go:[-3*D+4,600],r:44,text:'Corri all\'aeroporto'},{foes:4,at:[-3*D-12.8,632],boss:true,say:[['Guardiano','Nessuno tocca la Bugatti!']],text:'Elimina la scorta'},{auto:['chiron',-3*D+6,640,0,0x0c0d10],stelle:4,text:'Prendi la Bugatti Chiron'},{lose:true,text:'Semina la polizia'},{bring:DEPOSITO,hp:55,text:'Riporta la Bugatti ad Aurelio'}],end:[['Aurelio','Lista chiusa. Vent\'anni di mestiere, e la più bella me l\'hai portata tu.']]}]},
  {id:'dario',name:'Dario',letter:'D',color:'#3aa0ff',skin:'delivery_male_01',at:[-111.2,-100],role:'Contrabbando',
   call:'Dario, corriere. Ho più pacchi che gambe e certi pacchi non hanno la bolla. Mi trovi ai Corrieri, verso l\'interno.',
   jobs:[
@@ -49,7 +71,7 @@ export const GIVERS=[
    {title:'Tre centraline',reward:2900,intro:[['Sofia','Tre scatole grigie controllano le telecamere della zona. Le voglio qui.'],['Sofia','Appena ne stacchi una, qualcuno se ne accorge.']],
     steps:[{take:[[-3*D+12.8,-60],[-3*D-12.8,-130],[-2*D-12.8,-170]],alarm:2,text:'Stacca le centraline'},{lose:true,text:'Semina la polizia'},{back:true,text:'Porta le centraline a Sofia'}],end:[['Sofia','Adesso sono io che guardo loro.']]},
    {title:'Auto blindata',reward:3800,intro:[['Sofia','Un imprenditore registra tutto quello che dice in macchina. Una Mercedes.'],['Sofia','Non mi serve lui. Mi serve la macchina.']],
-    steps:[{want:['mercedes_e','classeg'],text:'Ruba la Mercedes'},{lose:true,text:'Semina la polizia'},{bring:[-2*D+4,-104],hp:50,text:'Porta la Mercedes da Sofia'}],end:[['Sofia','Trecento ore di registrazioni. Non dormirò per un mese.']]},
+    steps:[{segui:['mercedes_e','classeg'],sec:35,say:[['Sofia','Prima seguilo. Voglio sapere con chi parla.']],text:'Segui la Mercedes senza farti vedere'},{want:['mercedes_e','classeg'],say:[['Sofia','Basta così. Adesso prendila.']],text:'Ruba la Mercedes'},{lose:true,text:'Semina la polizia'},{bring:[-2*D+4,-104],hp:50,text:'Porta la Mercedes da Sofia'}],end:[['Sofia','Trecento ore di registrazioni. Non dormirò per un mese.']]},
    {title:'L\'ultimo dossier',reward:5600,intro:[['Sofia','L\'uomo che ha il dossier su di me è arrivato in città. Con la scorta.'],['Tu','Un dossier su di te?'],['Sofia','Anche i segreti hanno un segreto.']],
     steps:[{go:[-5*D+4,-150],r:45,text:'Raggiungi l\'uomo del dossier'},{foes:3,at:[-5*D+12.8,-150],say:[['Scorta','Fermo lì! Mani dove le vedo!']],text:'Elimina la scorta'},{snatch:[-5*D+12.8,-120],skin:'business_male_05',text:'Prendi il dossier'},{lose:true,text:'Semina la polizia'},{back:true,text:'Porta il dossier a Sofia'}],end:[['Sofia','Bruciato. Adesso siamo pari.']]}]},
  {id:'greco',name:'Il Greco',letter:'G',color:'#35c46a',skin:'business_male_06',at:[-483.2,-100],role:'Colpi grossi',
@@ -98,8 +120,8 @@ export const GIVERS=[
     steps:[{foes:4,at:[-5*D+12.8,215],say:[['Picchiatore','Fuori tutti! Si cambia inquilino!']],text:'Difendi l\'attico'},{foes:3,at:[-5*D+12.8,165],text:'Ferma la seconda ondata'},{lose:true,text:'Semina la polizia'},{do:'sleep',room:'Attico Miramonti',text:'Dormi all\'attico, sei al sicuro'}],end:[['Tommaso','Ho cambiato la serratura. E questa è la tua chiave.']]}]}
 ]
 export const giver=id=>GIVERS.find(g=>g.id===id)
-/** Rocco e Lina sono già in giro; gli altri compaiono quando ti telefonano */
-export const known=(data,id)=>id==='rocco'||id==='lina'||id==='max'||!!data.met?.includes(id)
+/** Rocco, Aurelio e Lina sono già in giro; gli altri compaiono quando ti telefonano */
+export const known=(data,id)=>id==='rocco'||id==='aurelio'||id==='lina'||id==='max'||!!data.met?.includes(id)
 export const meet=(data,id)=>{if(!known(data,id))(data.met??=[]).push(id)}
 /** Sei il benvenuto in questa casa? Sì dopo la prima missione, o mentre lavori per chi ci abita */
 export const welcome=(data,s,name)=>{const g=GIVERS.find(g=>g.room===name);return !g||(data.work?.[g.id]||0)>0||s.story?.m.giver===g.id}

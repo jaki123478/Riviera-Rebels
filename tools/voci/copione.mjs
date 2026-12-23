@@ -15,7 +15,7 @@ function add(who,text,urla){if(!text||!who)return;const put=(w,s)=>out.set(w+'|'
 // tutte le storie possibili: chi hai risparmiato, come hai chiuso con Ferri
 const DATA=[];for(const ending of ['perdono','vendetta'])for(const finale of ['giustizia','vendetta'])for(const work of [{},Object.fromEntries(GIVERS.map(g=>[g.id,9]))])DATA.push({ending,finale,work,met:GIVERS.map(g=>g.id),credits:1e6,bank:0})
 const talk=(l,urla)=>{for(const d of DATA)for(const [w,t] of (typeof l==='function'?l(d):l)||[])add(w,t,urla)}
-const mission=m=>{talk(m.intro);talk(m.end);for(const s of m.steps||[]){talk(s.say,!!s.foes);talk(s.yes);talk(s.no);if(s.snatch)add(s.who||'Uomo con la borsa','Ehi! Che vuoi?! Aiuto!',true)}}
+const mission=m=>{talk(m.intro);talk(m.end);for(const s of m.steps||[]){talk(s.say,!!s.foes);talk(s.yes);talk(s.no);if(s.snatch)add(s.who||'Uomo con la borsa','Ehi! Che vuoi?! Aiuto!',true);if(s.fuga)add(s.who||'Uomo al volante','Chi ti manda?! Non mi prendi!',true)}}
 STORY.forEach(mission);for(const g of GIVERS)g.jobs.forEach(mission)
 try{for(const d of DATA)for(let i=0;i<40;i++){const m=contract?.({...d,contracts:i,story:99,done:99+i});if(m)mission(m)}}catch(e){console.log('contratti:',e.message)}
 add('Tu','Dovevi scegliere meglio, Nico.');add('Nico','…Grazie. Non mi rivedrai più, te lo giuro.')

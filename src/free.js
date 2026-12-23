@@ -8,7 +8,8 @@ import {MATERIALI,travolgi,volano} from './urti.js'
 import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
 import {roads,along,roadAt,open,shore,hill,inCountry,VILLAGE} from './hills.js'
 import {route} from './gps.js'
-import {startFleet,sail} from './rides.js'
+import {sail} from './rides.js'
+import {parcheggio,antifurto} from './bottino.js'
 import {varo,naviga,scafi} from './mare.js'
 import {tick as roadblock} from './blocks.js'
 import {arrive,spots,drive as patrolDrive,crew,dismiss} from './pattuglia.js'
@@ -74,7 +75,7 @@ export class Drive{
   // armi possedute (condivise col salvataggio), salute dell'auto, incendio, esplosioni e personaggi della storia
   this.arms=freshArms();this.reloading=0;this.carHp=100;this.burn=0;this.booms=[];this.hotCar=null;this.actors=[];this.lines=[];this.task=''
   // moto parcheggiate e barche al pontile; tumble = secondi a terra dopo una caduta in moto
-  this.fleet=startFleet();this.golfo=varo();this.tumble=0
+  this.fleet=parcheggio();this.golfo=varo();this.tumble=0
   // ammaccature da disegnare (render.js le consuma) e usura delle gomme: 0 = a terra
   this.dents=[];this.tyres=100
  }
@@ -336,8 +337,13 @@ export class Drive{
   this.v*=1-75/((this.body.m||1450)+75);this.fx('corpo');this.shock=Math.max(this.shock,clamp(v/60,.08,.34));this.wear(v*.32)
   if(this.vtype!=='boat')this.bump('me',{x:this.x,z:this.z,a:this.a,...this.body},{px:p.x,pz:p.z,nx:fx,nz:fz},-1,3+v*.17)
   if(this.vtype==='moto'&&v>7.5)this.throwOff(v,vx,vz)
-  if(!civil)this.escalate(dead?2:1,dead?'AGENTE UCCISO':'AGENTE INVESTITO',true);else if(dead)this.accuse(2,'OMICIDIO STRADALE');else if(v>8)this.accuse(1,'INVESTIMENTO PEDONE')
+  if(!civil)this.escalate(dead?2:1,dead?'AGENTE UCCISO':'AGENTE INVESTITO',true);else if(dead)this.accuse(2,'OMICIDIO STRADALE');else if(v>8)this.insiste(2,45,'INVESTIMENTO PEDONI')
   return true
+ }
+ /** Una volta è un incidente: diventa un reato solo se succede n volte in sec secondi */
+ insiste(n,sec,reason){
+  const l=(this.gesti??={})[reason]=(this.gesti[reason]||[]).filter(t=>this.time-t<sec&&t<=this.time);l.push(this.time)
+  if(l.length>=n){this.gesti[reason]=[];this.accuse(1,reason)}
  }
  tell(m,d=1.6){this.notice=m;this.ttl=d}
  escalate(add=1,reason='RICERCATO',force=false){
@@ -355,6 +361,7 @@ export class Drive{
   if(msg)this.tell(msg,2.4)
  }
  reset(){
+  this.ripeti=this.consegnata=null;this.antifurto=0
   this.a=this.v=this.vx=0;this.x=5;this.z=48;this.shock=0;this.boost=false;this.drift=false
   this.tell('LUNGOMARE')
  }
@@ -740,7 +747,7 @@ export class Drive{
   if(this.parked)seen.push({x:this.x,z:this.z,hl:.5,hw:.5})
   if(this.spare)seen.push({x:this.spare.x,z:this.spare.z,...this.spareBody})
   if(this.share)for(const o of this.share.movers())seen.push(o)
-  for(const q of this.fleet)if(q.ride.type==='moto')seen.push({x:q.x,z:q.z,...q.ride.size})
+  for(const q of this.fleet)if(q.ride.type!=='boat')seen.push({x:q.x,z:q.z,...q.ride.size})
   for(const t of this.traffic){
    const dir=t.sign,len=(t.loop||t.path).len
    if(t.net&&this.share?.follow(t,dt))continue
@@ -761,13 +768,13 @@ export class Drive{
      // un'auto fuori controllo travolge chi trova
      if(Math.hypot(t.free.vx,t.free.vz)>2)for(const p of this.peds)if(!(p.down>0)&&Math.abs(p.x-t.x)+Math.abs(p.z-t.z)<5)this.strike(p,t,t.free.vx,t.free.vz,false)
      t.free.rest=still?(t.free.rest||0)+dt:0
-     if(t.free.rest>3.5){
+     if(t.free.rest>(t.fugge?.8:3.5)){
       const s=where(t)+dir*7,lane=trafficPos({...t,s})
       if(!seen.some(o=>o!==t&&Math.hypot(o.x-lane.x,o.z-lane.z)<6)){t.s=s;t.free.from={x:t.x,z:t.z,a:t.a};t.free.k=0;t.free.vx=t.free.vz=t.free.w=0}
       else t.free.rest=1.5
      }
     }else{
-     t.free.k+=dt/2.6
+     t.free.k+=dt/(t.fugge?1.4:2.6)
      if(t.free.k>=1){t.free=null;Object.assign(t,trafficPos(t))}else comeBack(t,t.free.k,trafficPos(t))
     }
     continue
@@ -781,7 +788,8 @@ export class Drive{
     if(active&&d<7){const q=place(t.loop,t.s+dir*(t.hl+4.5),dir,t.off),sn=Math.sin(t.a),cs=Math.cos(t.a);for(const o of seen)if(o!==t&&Math.hypot(o.x-q.x,o.z-q.z)<t.hw+Math.max(o.hw,o.hl*.62)+.45&&(o.x-t.x)*sn-(o.z-t.z)*cs>t.hl){next=0;hard=true;stuck=(o.throttle==null||!!o.free)&&!(o.sp>.3);break}}
    }
    // chi guida è stato colpito o il motore è andato: si ferma. Gomma a terra: va piano. Sotto tiro: scappa col rosso
-   if(t.panic>0&&!t.flat&&!stuck)next=Math.max(next,1.2)
+   if((t.panic>0||t.fugge)&&!t.flat&&!stuck)next=Math.max(red?0:next,t.fugge?Math.min(1,bendSpeed(t)*1.25/t.v+(t.loop?Math.max(0,toBend(t.loop,t.s,dir)-4)*.05:1)):1.2)
+   if(t.fermo){next=0;hard=true}
    if(t.flat)next=Math.min(next,.32)
    if(t.ko){next=0;hard=!t.burnt}
    let still=stuck,calm=2.5
@@ -828,7 +836,7 @@ export class Drive{
   }
   else this.inside=-1
   this.updatePeds(dt,input.horn)
-  heist(this,dt)
+  heist(this,dt);antifurto(this,dt)
   if(this.spare&&!this.ride&&Math.hypot(this.spare.x-this.x,this.spare.z-this.z)>260)this.spare=null
   naviga(this,dt);this.updatePolice(dt)
   this.updateOfficers(dt);this.updateActors(dt);this.updateCar(dt)

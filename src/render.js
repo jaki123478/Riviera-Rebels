@@ -317,7 +317,7 @@ export function engine(canvas){
  // auto rubate: stesso modello e colore che avevano nel traffico
  const rides=new Map(),look=(kind,id,k,own)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length],own)
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):Object.assign(look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind),true),{kind:'street',seat:null,door:null}))
+  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):r.famosa?shopCar(r.kind,r.colore):Object.assign(look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind),true),{kind:'street',seat:null,door:null}))
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
@@ -327,7 +327,7 @@ export function engine(canvas){
  function fleetCars(s){
   for(const c of fleetSeen)if(c!==player)c.root.visible=false
   fleetSeen=[];if(!s?.fleet)return
-  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>190)continue;const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
+  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>(q.ride.famosa?125:190))continue;const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
  }
  // l'auto lasciata in giro resta dov'è
  let spareRoot=null
@@ -595,7 +595,7 @@ export function engine(canvas){
   if(player?.glow){player.glow.set({head:player.on?1:0,tail:player.on?1:0,brake:!foot&&!show&&!!brake});const f=player.glow.at?.f;if(f&&beams[0].userData.on!==player){beams[0].userData.on=player;beams.forEach((b,i)=>{b.position.set((i?1:-1)*f[0],f[1],f[2]-.12);b.target.position.set((i?1:-1)*1.2,.95,f[2]-12)})}}else beams[0].userData.on=null
   player?.lights?.(!!settings.lights||!!sim&&sim.x<-880&&cityGlow.value>.55) // fuori città, col buio, si accendono da soli
   // posto di guida misurato sul tetto vero dell'auto: vale per chi guida, per il passeggero e per la salita e la discesa
-  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(sim?.ride?.kind||player.kind||playerKey.split('/')[0]),...(sim?.ride&&sedile(sim.ride.kind,sim.ride.size?.hw||.9)||[.37,.22,.96]))}
+  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(sim?.ride?.kind||player.kind||playerKey.split('/')[0]),...(sim?.ride&&!sim.ride.famosa&&sedile(sim.ride.kind,sim.ride.size?.hw||.9)||[.37,.22,.96]))}
   if(player?.prova>0)player.prova--
   const fit=player?.fit||{x:.37,z:.25,y:.4,k:1,tetto:1.4},basso=clamp((1.52-fit.tetto)/.36,0,1),siedi=(h,x,k=1)=>{h.root.scale.setScalar(k);h.style.seat=fit.y/k}
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
@@ -708,7 +708,7 @@ export function engine(canvas){
     if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
     if(o.ride!==ride){
      if(o.car){network.add(o.actor.root);network.remove(o.car)}
-     o.ride=ride;o.mesh=null;const two=k=>(o.mesh=rideMesh(k)).root;o.paint=peer.paint;const mine=models[peer.model];o.car=g?.ride?g.ride.fleet?two(g.ride.kind):brandCar(g.ride.kind,/audir8|evoque|dodge/.test(g.ride.kind)?null:street[g.ride.id*7%street.length]).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     o.ride=ride;o.mesh=null;const two=k=>(o.mesh=rideMesh(k)).root;o.paint=peer.paint;const mine=models[peer.model];o.car=g?.ride?g.ride.famosa?shopCar(g.ride.kind,g.ride.colore).root:g.ride.fleet?two(g.ride.kind):brandCar(g.ride.kind,/audir8|evoque|dodge/.test(g.ride.kind)?null:street[g.ride.id*7%street.length]).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
     }
     o.car.visible=true;if(o.mesh){settle(o.mesh,peer.X,peer.Z,peer.A,!!peer.foot);if(!peer.foot)o.mesh.drive?.(peer.v,peer.turn,false,false,false,dt)}else seat(o.car,peer.X,peer.Z,peer.A)
     // chi guida una moto o una barca si vede in sella
