@@ -3,7 +3,7 @@ native/bin/
 native/obj/
 *.log
 # build generati (si rifanno con: node build.mjs)
-Midnight Rebels.html
+/Midnight Rebels.html
 Avvia Launcher Epic.html
 *.exe
 *.lnk

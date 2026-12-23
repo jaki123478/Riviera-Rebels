@@ -4,15 +4,21 @@ Gioco 3D a mondo aperto ambientato in una riviera italiana inventata. Gira nel b
 
 ## Giocare
 
-Serve [Node.js](https://nodejs.org) 22 o più recente per creare il file del gioco.
+**[Scarica Midnight Rebels.html](https://github.com/jaki123478/Riviera-Rebels/raw/main/gioco/Midnight%20Rebels.html)** (152 MB): è il gioco completo in un solo file. Salvalo sul computer e aprilo in Chrome o Edge.
+
+Funziona anche in Firefox, ma lì il primo avvio è più lungo e il gioco è meno fluido.
+Il primo clic o tasto accende l'audio. Se il PC fatica: Opzioni → Grafica → Leggera.
+
+## Creare il gioco dal codice
+
+Serve [Node.js](https://nodejs.org) 22 o più recente.
 
 ```
 npm install
 node build.mjs
 ```
 
-Poi apri `Midnight Rebels.html` in Chrome o Edge. Funziona anche in Firefox, ma lì il primo avvio è più lungo e il gioco è meno fluido.
-Il primo clic o tasto accende l'audio. Se il PC fatica: Opzioni → Grafica → Leggera.
+Il risultato è `Midnight Rebels.html` nella cartella principale. La copia in `gioco/` è conservata con Git LFS.
 
 ## Comandi principali
 
