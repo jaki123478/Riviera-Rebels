@@ -13,6 +13,7 @@ import {cestini} from './cestini.js'
 import {chiosco_gelati} from './chiosco_gelati.js'
 import {colonnina_ricarica} from './colonnina_ricarica.js'
 import {dissuasori_catena} from './dissuasori_catena.js'
+import {distributore_giornali} from './distributore_giornali.js'
 import {doccia_spiaggia} from './doccia_spiaggia.js'
 import {edicola} from './edicola.js'
 import {fermata_bus} from './fermata_bus.js'
@@ -34,4 +35,4 @@ import {tavolo_picnic} from './tavolo_picnic.js'
 import {telescopio} from './telescopio.js'
 import {torretta_bagnino} from './torretta_bagnino.js'
 import {vetrinetta_menu} from './vetrinetta_menu.js'
-export const DISEGNI={altalena,bancarella_libri,bici,bitta,boa,cabina_telefono,campana_vetro,canoa,cassetta_posta,cassonetto,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,doccia_spiaggia,edicola,fermata_bus,fontana_liberty,fontanella,gazebo_fiori,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,pedalo,rastrelliera_bici,salvagente,scivolo,scooter_noleggio,tavolo_picnic,telescopio,torretta_bagnino,vetrinetta_menu}
+export const DISEGNI={altalena,bancarella_libri,bici,bitta,boa,cabina_telefono,campana_vetro,canoa,cassetta_posta,cassonetto,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,distributore_giornali,doccia_spiaggia,edicola,fermata_bus,fontana_liberty,fontanella,gazebo_fiori,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,pedalo,rastrelliera_bici,salvagente,scivolo,scooter_noleggio,tavolo_picnic,telescopio,torretta_bagnino,vetrinetta_menu}

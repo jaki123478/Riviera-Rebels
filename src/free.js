@@ -138,7 +138,7 @@ export class Drive{
  }
  /** Il giocatore spara dove mira: il primo clic impugna l'arma, i successivi fanno fuoco */
  fire(){
-  if(!this.parked||this.gunCool>0||this.reloading>0||this.hp<=0||this.doorAnim?.lock||this.phone)return false
+  if(!this.parked||this.gunCool>0||this.reloading>0||this.hp<=0||this.doorAnim?.lock||this.phone||this.act||this.nuoto||this.scavalca||this.jail)return false
   const g=this.arms.gun,w=ARMS[g]
   if(this.armed<=0){this.draw();this.hot=2;this.tell('ARMA IN PUGNO · SPARA DI NUOVO PER FARE FUOCO',1.6);return false}
   if(!(this.arms.mag[g]>0)){this.reload();return false}
@@ -680,7 +680,7 @@ export class Drive{
   if(!this.parked||this.phone)this.armed=0
   else{
    this.armed=Math.max(0,this.armed-dt)
-   if(this.stars>3&&this.inside<0&&!this.doorAnim?.lock&&this.cops.some(c=>c.active&&Math.hypot(c.x-this.x,c.z-this.z)<45)){if(this.armed<=0)this.draw();this.armed=Math.max(this.armed,2)}
+   if(this.stars>3&&this.inside<0&&!this.act&&!this.nuoto&&!this.scavalca&&!this.doorAnim?.lock&&this.cops.some(c=>c.active&&Math.hypot(c.x-this.x,c.z-this.z)<45)){if(this.armed<=0)this.draw();this.armed=Math.max(this.armed,2)}
   }
   // la telefonata si interrompe se chi chiama viene fermato o se te ne sei già andato lontano
   if(this.report){const p=this.peds[this.report.by];if(p&&(p.down>0||p.hands>0||Math.hypot(p.x-this.x,p.z-this.z)>(this.report.add>1?170:75))){this.report=null;this.tell('NESSUNO HA CHIAMATO LA POLIZIA',1.8)}}

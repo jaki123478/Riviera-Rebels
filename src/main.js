@@ -621,7 +621,7 @@ function action(id,dir=1){
   break
  }
  case 'hitPed':{
-  if(!sim?.parked)break
+  if(!sim?.parked||sim.act?.kind==='gesto'||sim.nuoto||sim.scavalca)break
   sim.punch=.45
   if(spotHere(sim)?.act==='punch'){
    // al sacco: ogni 20 colpi si migliora
@@ -979,7 +979,7 @@ canvas.onpointerdown=e=>{
  if(screen!=='drive'&&screen!=='garage'&&screen!=='store')return
  // a piedi il mouse comanda la visuale direttamente, come nei giochi d'azione: Esc lo libera
  if(e.pointerType==='mouse'&&screen==='drive'&&sim?.parked&&!run&&document.pointerLockElement!==canvas){try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
- drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
+ drag=[e.clientX,e.clientY];if(document.pointerLockElement!==canvas)try{canvas.setPointerCapture(e.pointerId)}catch{}
 }
 canvas.onpointermove=e=>{
  if(!drag||document.pointerLockElement===canvas)return

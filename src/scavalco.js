@@ -36,6 +36,7 @@ export function davanti(s){
  let nota=note.get(id);if(!nota||nota.h<LIMITI.min&&nota.volte<6&&s.time-nota.t>1)note.set(id,nota={...(misura.fn(cx,cz,m.nx,m.nz,.3,sp,y)||{h:0,sopra:99}),t:s.time,volte:(nota?.volte||0)+1})
  const {h,sopra}=nota
  if(h<LIMITI.min||h>LIMITI.max||sopra-h<1.15||sopra<4.6)return null
+ m.o.basso=true // la visuale passa sopra: chi è appena sceso non se la trova addosso
  return {cx,cz,nx:m.nx,nz:m.nz,sp,h,y0:y,y1,d0:c,d1:t-c,x1,z1}
 }
 /** comincia a scavalcare; falso se davanti non c'è niente */
