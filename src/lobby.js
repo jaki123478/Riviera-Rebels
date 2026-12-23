@@ -1,5 +1,5 @@
 // Finestra "Online": lobby aperte, creazione, giocatori nella lobby, voce, gare e conto del giocatore.
-import {key} from './tasti.js'
+import {key as tasto} from './tasti.js'
 import {conto} from './conto.js'
 import {lastServer,address} from './online.js'
 import {KINDS,roomCode,showTel} from '../server/src/row.js'
@@ -46,7 +46,7 @@ export function lobby(root,o){
   const v=o.voip,s=o.sim(),q=s.share
   return [add('div',{className:'me'},add('b',{textContent:l.nome}),add('span',{textContent:(TIPO[l.tipo]||'').split(' · ')[0]+' · codice '+l.code}),btn('Copia codice',async()=>{try{await navigator.clipboard.writeText(l.code);say('Codice copiato.')}catch{say('Codice: '+l.code)}})),
    add('div',{className:'line'},add('span',{textContent:'Voce'}),add('div',{className:'seg'},VOICE.map(m=>btn(VOICE_LABEL[m],run(async()=>{await o.voice(m);return v.error}),v.mode===m?'on':'')))),
-   add('p',{textContent:v.on?(l.tipo==='ritrovo'?'Vi sentite tutti, ovunque siate.':'Ti sente chi è entro 45 metri; in gara, tutta la griglia.')+(v.mode==='premi'?' Tieni premuto '+key(10,'B')+' per parlare.':''):'Con la voce accesa l’audio viaggia diretto tra i giocatori, che possono vedere il tuo indirizzo IP. Accendila solo se ti va bene.'}),
+   add('p',{textContent:v.on?(l.tipo==='ritrovo'?'Vi sentite tutti, ovunque siate.':'Ti sente chi è entro 45 metri; in gara, tutta la griglia.')+(v.mode==='premi'?' Tieni premuto '+tasto(10,'B')+' per parlare.':''):'Con la voce accesa l’audio viaggia diretto tra i giocatori, che possono vedere il tuo indirizzo IP. Accendila solo se ti va bene.'}),
    add('div',{className:'lobbies'},q.players.length?q.players.map(p=>add('div',{className:'lob'},add('div',{},add('b',{textContent:p.nick||q.guest(p.n).nick}),add('small',{textContent:Math.round(Math.hypot(p.px-s.x,p.pz-s.z))+' m'+(p.mic===2?' · parla':p.mic?' · voce accesa':'')})),btn('Chiedi il numero',()=>{o.ask(p.n);say('Richiesta inviata a '+(p.nick||q.guest(p.n).nick)+'.')}),v.on&&btn(v.muted.has(p.n)?'Riattiva':'Silenzia',()=>{v.muted.has(p.n)?v.muted.delete(p.n):v.muted.add(p.n);draw(true)}))):add('p',{textContent:'Per ora ci sei solo tu. Dai il codice agli amici.'})),
    q.players.length>0&&!q.race&&add('div',{className:'line'},add('span',{textContent:'Gara'}),add('div',{className:'seg'},COURSES.map((c,i)=>btn(c.name,()=>o.challenge(i))))),
    add('div',{className:'row'},btn('Esci dalla lobby',()=>{o.leave();page='home';connect()}))]
