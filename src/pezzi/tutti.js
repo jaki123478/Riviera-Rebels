@@ -8,6 +8,7 @@ import {colonnina_ricarica} from './colonnina_ricarica.js'
 import {dissuasori_catena} from './dissuasori_catena.js'
 import {edicola} from './edicola.js'
 import {fermata_bus} from './fermata_bus.js'
+import {gazebo_fiori} from './gazebo_fiori.js'
 import {idrante} from './idrante.js'
 import {monopattino} from './monopattino.js'
 import {orologio_strada} from './orologio_strada.js'
@@ -17,4 +18,4 @@ import {parchimetro} from './parchimetro.js'
 import {rastrelliera_bici} from './rastrelliera_bici.js'
 import {telescopio} from './telescopio.js'
 import {vetrinetta_menu} from './vetrinetta_menu.js'
-export const DISEGNI={bici,cabina_telefono,cassetta_posta,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,rastrelliera_bici,telescopio,vetrinetta_menu}
+export const DISEGNI={bici,cabina_telefono,cassetta_posta,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,gazebo_fiori,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,rastrelliera_bici,telescopio,vetrinetta_menu}

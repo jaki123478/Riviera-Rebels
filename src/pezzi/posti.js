@@ -1,2 +1,2 @@
 // Posti degli oggetti aggiunti dal turno degli aiutanti: nome:[posto lungo z, bordo strada, ogni quanti, scarto, ingombro x, ingombro z]. Lo scrive attrezzi/turno.mjs
-export const POSTI={vetrinetta_menu:[22,0,5,3,0.21,0.39]}
+export const POSTI={vetrinetta_menu:[22,0,5,3,0.21,0.39],gazebo_fiori:[25,0,7,4,0.63,1.29]}
