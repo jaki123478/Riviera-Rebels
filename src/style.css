@@ -341,3 +341,7 @@ body.cabina:not([data-input=touch]) #map{left:auto;right:3.3vw}
 .tuning .barra i{height:6px;border-radius:3px;background:linear-gradient(90deg,#f3f5f7 var(--a),var(--c) var(--a) var(--b),#ffffff26 var(--b))}
 .tuning .choice{min-height:0}
 @media(max-height:760px){.tuning .barre{gap:4px;padding:8px 12px;margin:6px 0 8px}.tuning .barra{font-size:12px}}
+#volo{position:absolute;right:26px;bottom:26px;display:flex;gap:22px;align-items:end;padding:12px 22px;border-radius:12px;background:#0b0e1ac0;color:#fff;font:600 13px Base,sans-serif}#volo[hidden]{display:none}#volo small{display:block;opacity:.75}#volo b{font:italic 800 32px Cond,sans-serif}#volo i{font-style:normal;margin-left:4px;opacity:.75}#volo .gas{width:110px;padding-bottom:9px}#volo s{display:block;height:8px;margin-top:9px;border-radius:4px;background:#ffffff26;overflow:hidden}#volo u{display:block;height:100%;background:#ffd23e}#volo strong{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;padding:5px 14px;border-radius:8px;background:#ff3b2f;font:italic 800 20px Cond,sans-serif}#volo strong.ok{background:#2fbf71}
+#nuvole{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 40%,#fff,#dfe8ee 70%,#cbd7df)}
+.invola #hint{bottom:128px}
+.aereo #map,.aereo #hint{display:none}

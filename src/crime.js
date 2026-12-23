@@ -80,7 +80,7 @@ export function clerkAt(i){
  return {x:back-p.dir*.68,z:i?p.z:p.z+3.4,a:p.dir>0?-Math.PI/2:Math.PI/2}
 }
 // bottino, secondi per riempire il borsone, stelle
-const TILL={bank:[4200,20,3],gear:[1300,11,2],property:[900,9,2],job:[700,8,2],market:[850,9,2],super:[2100,13,2],osp:[1300,12,2],watches:[6400,14,3],cafe:[950,8,2],fashion:[1100,10,2],pizza:[650,8,2],burger:[700,8,2],pollo:[900,8,2],griglia:[1200,9,2],fitness:[900,8,2],gelato:[420,7,2],snack:[600,7,2],casino:[5200,24,3]}
+const TILL={bank:[4200,20,3],gear:[1300,11,2],property:[900,9,2],job:[700,8,2],market:[850,9,2],super:[2100,13,2],osp:[1300,12,2],scalo:[1700,13,3],watches:[6400,14,3],cafe:[950,8,2],fashion:[1100,10,2],pizza:[650,8,2],burger:[700,8,2],pollo:[900,8,2],griglia:[1200,9,2],fitness:[900,8,2],gelato:[420,7,2],snack:[600,7,2],casino:[5200,24,3]}
 export const canRob=i=>!!TILL[places[i]?.type]
 /** Rapina in corso: punta il commesso, tienilo sotto tiro mentre riempie il borsone, poi scappa */
 export function heist(s,dt){

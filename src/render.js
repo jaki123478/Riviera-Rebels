@@ -57,6 +57,7 @@ import {mercatoIn} from './rivamarket.js'
 import {ospedaleIn} from './sannicola.js'
 import {residenzaIn} from './residenza.js'
 import {speedworksIn} from './speedworks.js'
+import {scaloIn} from './piazzale.js'
 import {vesti} from './vestito.js'
 import {montaggio} from './elabora.js'
 import {palestra} from './esercizi.js'
@@ -355,7 +356,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer),ospedale=ospedaleIn(scenery,fuelGroup,renderer),casa=residenzaIn(scenery,fuelGroup,renderer),speed=speedworksIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera);ospedale(s,t,d,camera);casa(s,t,d,camera);speed(s,t,d)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer),mercato=mercatoIn(scenery,fuelGroup,renderer),ospedale=ospedaleIn(scenery,fuelGroup,renderer),casa=residenzaIn(scenery,fuelGroup,renderer),speed=speedworksIn(scenery,fuelGroup,renderer),scalo=scaloIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{scalo(s,t,d,camera);pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera);mercato(s,t,d,camera);ospedale(s,t,d,camera);casa(s,t,d,camera);speed(s,t,d)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -500,7 +501,7 @@ export function engine(canvas){
   if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);h.root.userData.persona=1;o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
   lit=null
   if(business.visible){
-   fuelTick?.(sim,time,dt);lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)
+   giocata.giro=orbit;giocata.su=orbitY;fuelTick?.(sim,time,dt);lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)
    turntables.forEach(t=>{t.rotation.y=time*.55})
    clerks.forEach(c=>{
     c.clerk.root.visible=Math.abs(c.x-sim.x)+Math.abs(c.z-sim.z)<90
@@ -581,7 +582,7 @@ export function engine(canvas){
   {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,ground(b.x,b.z)+2.5,b.z)}}
   if(room)shopLight.position.set((room.x0+room.x1)/2,big?room.room.lampada||7.4:3.5,room.z+1.2)
   // casa su più piani: la luce segue il piano dove si è
-  if(room?.room?.luci){shopLight.intensity=room.room.forza+3*cityGlow.value;const [X,Z,h]=room.room.luci[sim?.inside>=0?piede.lv:0],[lx,lz]=at(room,room.room.fronte-Z,-X);shopLight.position.set(lx,h,lz)}
+  if(room?.room?.luci){shopLight.intensity=room.room.forza+3*cityGlow.value;const [X,Z,h]=room.room.luci[sim?.inside>=0?piede.lv:0],[lx,lz]=at(room,room.room.fronte-Z,room.dir*X);shopLight.position.set(lx,h,lz)}
   const target=business.visible&&navpoint(sim)
   beacon.visible=!!target&&!(sim.goal&&sim.parked&&target.dist<30)
   if(target){beacon.position.set(target.x,ground(target.x,target.z)+3,target.z);beacon.lookAt(cam)}
@@ -767,7 +768,7 @@ export function engine(canvas){
   if(sim?.doorAnim&&sim.doorAnim!==passaggio.da){passaggio.da=sim.doorAnim;if(passaggio.vista&&passaggio.cam.distanceTo(cam)<16){passaggio.a.copy(passaggio.cam);passaggio.m.copy(passaggio.aim);passaggio.t=0}}
   passaggio.t+=dt;{const T0=sim?.doorAnim?.in?1.5:1,k=T.MathUtils.smootherstep(passaggio.t,0,T0);if(k<1&&!giocata.vista){cam=cam.clone().lerp(passaggio.a,1-k);aim=aim.clone().lerp(passaggio.m,1-k)}}
   passaggio.cam.copy(cam);passaggio.aim.copy(aim);passaggio.vista=true
-  camera.position.copy(cam);camera.lookAt(aim)
+  camera.up.set(0,1,0);if(giocata.vista?.su)camera.up.applyQuaternion(giocata.vista.su.quaternion);camera.position.copy(cam);camera.lookAt(aim)
   // guarda l'orologio: gli occhi scendono sul polso
   polsoK+=((sim?.polso&&!show&&!area&&(foot||inside)?1:0)-polsoK)*Math.min(1,(dt||.016)*6);if(polsoK<.003)polsoK=0
   if(player.cabin?.arms)player.cabin.arms.look=foot?0:polsoK

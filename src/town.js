@@ -1,5 +1,6 @@
 import {stops} from './free.js'
 import {open,VIEW,VILLAGE} from './hills.js'
+import {suScalo} from './aeroporto.js'
 import {ray} from './solid.js'
 import {FUORI} from './fitness.js'
 import {stealable,steal,swapBack} from './crime.js'
@@ -102,7 +103,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
+ return onJetty(x,z)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
 }
 
 export const jobs=[

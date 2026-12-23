@@ -12,6 +12,7 @@ import {jetty} from './rideshop.js'
 import {JETTY} from './rides.js'
 import {EXITS,GAP} from './hills.js'
 import {plazaAt,GATES,LAMPS,place} from './distributori.js'
+import {SCALO,VIA} from './aeroporto.js'
 import {felled,park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
 const black=0x25272a,cream=0xffe6bc
@@ -163,9 +164,10 @@ export function city(group,renderer){
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
  {let z=N-18;for(const e of [...EXITS,null]){const q=e==null?S+18:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
  // parapetti anche sugli altri tre lati: la città finisce contro qualcosa di vero
- for(const z of [N-15,S+15]){b.box(XL/2,1,z,-XL+30,.16,.28,iron);for(let x=XL-15;x<=15;x+=3)b.box(x,.66,z,.2,.9,.2,stone)}
+ for(const [z,a,c] of [[N-15,XL-15,15],[S+15,XL-15,VIA.x-VIA.w-.6],[S+15,VIA.x+VIA.w+.6,15]]){b.box((a+c)/2,1,z,c-a,.16,.28,iron);for(let x=a;x<=c;x+=3)b.box(x,.66,z,.2,.9,.2,stone)}for(const s of [-1,1])b.box(VIA.x+s*(VIA.w+.6),.75,S+15,.6,1.5,.6,stone)
  for(let z=N-15;z<=S+15;z+=3)if(!gate(z))b.box(XL-15,.66,z,.2,.9,.2,stone)
- for(const z of [N-15,S+15])b.box(XL/2,-1.4,z,-XL+26,3.23,6,0x7d7670)
+ for(const [z,a,c] of [[N-15,XL-13,13],[S+15,XL-13,VIA.x-VIA.w],[S+15,VIA.x+VIA.w,13]])b.box((a+c)/2,-1.4,z,c-a,3.23,6,0x7d7670)
+ for(const [X,Z,s,y=.3] of SCALO.palms){const [a,c]=place(SCALO,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
  const turned=[]
  for(let z=N-13;z<S+16;z+=6){
    b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)

@@ -25,7 +25,7 @@ export function audio(prefs){
   const ceiling=connect(ctx.createDynamicsCompressor(),ctx.destination)
   ceiling.threshold.value=-11;ceiling.ratio.value=8;ceiling.knee.value=6;ceiling.attack.value=.003;ceiling.release.value=.2
   master=gain(ceiling,0);volume=gain(master,0)
-  music=gain(volume,.68);lead=gain(music,.3);fx=gain(master,.54);api.sacra=sacra(ctx,fx)
+  music=gain(volume,.68);lead=gain(music,.3);fx=gain(master,.54);api.sacra=sacra(ctx,fx);api.uscita=fx
   motor=gain(fx,0)
   // Dual-stage exhaust formant & lowpass filter for organic multi-cylinder engine timbre
   formant=low(motor,'peaking',230,1.4);formant.gain.value=5.5

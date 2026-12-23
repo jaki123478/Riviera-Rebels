@@ -14,6 +14,7 @@ import {fitnessSolids} from './fitness.js'
 import {mercatoSolids} from './mercato.js'
 import {ospedaleSolids} from './ospedale.js'
 import {casaSolids} from './casa.js'
+import {SCALO,VIA,QUOTA,suScalo,scaloSolids,campoSolids} from './aeroporto.js'
 import {piede,livello} from './livelli.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
@@ -39,6 +40,8 @@ export function carve(u,v,h){
  return o
 }
 const anchored=[]
+/** cose grandi che si muovono e contro cui si sbatte (aerei che rullano): stessa forma degli ostacoli, le aggiorna chi le muove */
+export const mobili=[]
 /** lampioni abbattuti: chiave → {x,z,dx,dz,t}; quelli caduti non fermano più nessuno */
 export const felled=new Map()
 /** barche a vela all'ancora [x,z,grandezza]: chi naviga ci sbatte */
@@ -67,7 +70,10 @@ function list(){
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored)
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
- for(const z of [N-17.74,S+17.74])o.push(as('ringhiera',box(XL/2,z,-XL/2+24,3)))
+ o.push(as('ringhiera',box(XL/2,N-17.74,-XL/2+24,3)))
+ // a sud la ringhiera si apre sulla strada dell'aeroporto
+ for(const [a,b] of [[XL-24,VIA.x-VIA.w],[VIA.x+VIA.w,24]])o.push(as('ringhiera',box((a+b)/2,S+17.74,(b-a)/2,3)))
+ scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});campoSolids(box,(mat,b)=>o.push(as(mat,b)))
  for(const [i,p] of places.entries()){
   if(p.room){for(const q of roomSolids(p)){const b=box(q.x,q.z,q.hw,q.hl,'foot');b.thin=!!q.low;o.push(b)}continue}
   const mx=(p.x0+p.x1)/2,w=(p.x1-p.x0)/2,front=p.dir>0?p.x0:p.x1,back=p.dir>0?p.x1:p.x0
@@ -96,6 +102,7 @@ export function near(x,z,r,who){
  const out=[]
  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
   for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&(o.lv==null||o.lv===piede.lv)&&!(o.lamp&&felled.has(o.lamp))&&!(o.prop&&spinti.has(o.prop))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
+ for(const o of mobili)if((!o.only||o.only===who)&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r)out.push(o)
  return out
 }
 /** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali */
@@ -116,6 +123,11 @@ const grass=(x,z)=>parks.has((Math.floor(x/D)*D+D/2)+','+(Math.floor(z/D)*D+D/2)
 /** altezza del suolo: strada 0, marciapiede, parco; il cordolo è una piccola rampa */
 export function ground(x,z){
  if(x<XL-11.8&&(x<XL-18||EXITS.some(e=>Math.abs(z-e)<GAP)))return hill(x,z)
+ if(z>S+11.8&&suScalo(x,z)){
+  const q=livello(x,z);if(q!=null)return q
+  // la strada d'accesso è bassa come le altre, con il suo cordolo; in fondo sale sul piazzale
+  return Math.min(1,Math.max((Math.abs(x-VIA.x)-VIA.w)/.4,(z-VIA.z1)/4,0))*QUOTA
+ }
  if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215
  {const q=rialzo(x,z)??livello(x,z);if(q!=null)return q}
  const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28

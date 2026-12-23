@@ -148,9 +148,9 @@ export function buildRooms(group,clerks,renderer){
   }))).catch(e=>console.warn('arredi',p.name,e))
   const clerk=resident(R.clerk||'female_adult_01')
   if(R.counter){const {x,z,a}=clerkSpot(p);g.add(clerk.root);clerks.push({clerk,x,z,yaw:a,shop:idx})}
-  for(const [d,w,f,kind,sit,veste,mac] of R.people||[]){const h=resident(kind);if(veste==='prete')paramenti(h.root);const [x,z]=at(p,d,w);h.style.sit=sit>0&&sit<=1?1:0;h.style.sedia=1;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';if(sit===3){h.style.lift='letto';h.style.seat=.8}g.add(h.root);people.push({h,x,z,a:heading(p,f),sit,mac})}
+  for(const [d,w,f,kind,sit,veste,mac,su] of R.people||[]){const h=resident(kind);if(su)h.style.suolo=su+.28;if(veste==='prete')paramenti(h.root);const [x,z]=at(p,d,w);h.style.sit=sit>0&&sit<=1?1:0;h.style.sedia=1;h.style.seat=sit>0&&sit<1?sit:.5;h.style.gun='nove';if(sit===3){h.style.lift='letto';h.style.seat=.8}g.add(h.root);people.push({h,x,z,a:heading(p,f),sit,mac})}
   // chi gira per il locale: clienti col carrello, pazienti nel corridoio
-  const giri=(R.giri||[]).map((q,n)=>{const h=resident(q.m),s=crea(q.p.map(([d,w,t,f])=>[...at(p,d,w),t,f?heading(p,f):undefined]),q.v,q.da||0,q.cosa);s.h=h;s.gesto=q.gesto;h.style.curvo={deambulatore:.9,flebo:.45}[q.cosa]||0;g.add(h.root);return s});if(giri.length)inGiro[p.type]=giri
+  const giri=(R.giri||[]).map((q,n)=>{const h=resident(q.m),s=crea(q.p.map(([d,w,t,f])=>[...at(p,d,w),t,f?heading(p,f):undefined]),q.v,q.da||0,q.cosa);s.h=h;s.gesto=q.gesto;if(q.y)h.style.suolo=q.y+.28;h.style.curvo={deambulatore:.9,flebo:.45}[q.cosa]||0;g.add(h.root);return s});if(giri.length)inGiro[p.type]=giri
   indoorAll(g,sala,R.luxe?.62:.9,R.luxe?.16:.4)
   rooms.push({g,near,p,idx,people,giri,spin,swing:0})
  }

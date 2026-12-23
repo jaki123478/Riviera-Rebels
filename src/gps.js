@@ -1,5 +1,6 @@
 // Navigatore: percorso più corto sulla griglia di strade e, fuori città, sulle strade di campagna.
 import {countryRoute,inCountry,EXITS} from './hills.js'
+import {VIA} from './aeroporto.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D
 const near=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v/D)*D))
 /** punti da seguire da (x,z) a (tx,tz), compresi partenza e arrivo */
@@ -25,7 +26,15 @@ function bends(p){
  })
  return o
 }
+/** fuori dalla città verso sud c'è solo la strada dell'aeroporto: ci si arriva e se ne esce da lì */
 function streets(x,z,tx,tz){
+ const io=z>S+8,la=tz>S+8
+ if(io&&la)return [[x,z],[tx,tz]]
+ if(la)return [...citta(x,z,VIA.x,S-2).slice(0,-1),[VIA.x,S],[VIA.x,tz],[tx,tz]].filter((p,i,l)=>!i||Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>1)
+ if(io)return [[x,z],[VIA.x,z],...citta(VIA.x,S-2,tx,tz)].filter((p,i,l)=>!i||Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>1)
+ return citta(x,z,tx,tz)
+}
+function citta(x,z,tx,tz){
  const ax=near(x,XL,0),az=near(z,N,S),bx=near(tx,XL,0),bz=near(tz,N,S)
  const av=Math.abs(x-ax)<=Math.abs(z-az),bv=Math.abs(tx-bx)<=Math.abs(tz-bz)
  let mid

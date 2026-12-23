@@ -142,4 +142,15 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Manifesti del salone (`assets/hf/manifesti.jpg`): immagine generata con Higgsfield.
 - Marchi e nomi delle moto appartengono ai rispettivi proprietari.
 
+## Aeroporto
+- Aerei ed elicottero (`src/assets/aerei/`): modelli CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) da Sketchfab, modificati con tools/aerei_convert.py: scala vera, meno poligoni, elica, rotori e carrello separati.
+- `b733.glb`: "Boeing737" di manilov.ap, https://sketchfab.com/3d-models/259de41be0c7410e86b7e79be33d6b3a
+- `b738.glb`: "Southwest-airlines-boeing-737 (1)" di Shawn 684 M, https://sketchfab.com/3d-models/58981b80c0c849d7afc8f5e45c7da0eb
+- `b787.glb`: "Boeing 787" di brun.donizet, https://sketchfab.com/3d-models/af459757048a46c7a7b654c00e56f6d3
+- `a330.glb`: "A330-941neo" di || Æ ||✓ᵛᵉʳᶦᶠᶦᵉᵈ||, https://sketchfab.com/3d-models/87d5b4104c50481a86fdfbb08241c408
+- `piper.glb`: "Piper Pa 28 "Cadet"" di helijah, https://sketchfab.com/3d-models/ba310f1e1ba349c7a54ab9db92e48970
+- `learjet.glb`: "Learjet-55" di aarohan.das, https://sketchfab.com/3d-models/ee63b26a22bd496d9b6fbb53fb43908d
+- `eli.glb`: "Helicopter N200214" di Nyilonelycompany, https://sketchfab.com/3d-models/a56884ce9ec24d62943150b17a902cf4
+- Marchi, livree e nomi degli aerei appartengono ai rispettivi proprietari; "Riviera Airways" è inventata. I suoni di motori e rotori sono sintetizzati dal gioco.
+
 - Superfici di marmo, granito, cemento, noce, travertino, terrazzo e parquet, manifesti "Mutuo Casa" e "Nessuna scusa": immagini generate per il gioco con ChatGPT.

@@ -72,7 +72,7 @@ export function yard(){
  const L={},lights=[],E=new T.Euler(),Q=new T.Quaternion(),one=new T.Vector3(1,1,1)
  const Y={
   lit:(m,day,night)=>{lights.push([m,day,night]);return m},
-  put(zone,m,g,x=0,y=0,z=0,ry=0,rx=0,rz=0){const q=g.index?g.toNonIndexed():g.clone();for(const n of Object.keys(q.attributes))if(!['position','normal','uv'].includes(n))q.deleteAttribute(n);q.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),one));((L[zone]??={})[m.uuid]??={m,g:[]}).g.push(q)},
+  put(zone,m,g,x=0,y=0,z=0,ry=0,rx=0,rz=0){const q=g.index?g.toNonIndexed():g.clone();for(const n of Object.keys(q.attributes))if(!['position','normal','uv'].includes(n))q.deleteAttribute(n);if(!q.attributes.uv)q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));if(!q.attributes.normal)q.computeVertexNormals();q.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),Q.setFromEuler(E.set(rx,ry,rz,'YXZ')),one));((L[zone]??={})[m.uuid]??={m,g:[]}).g.push(q)},
   /** scritta o disegno in rilievo: spessore vero fatto di sagome sovrapposte, faccia accesa */
   relief(zone,face,side,w,h,x,y,z,ry=0,thick=.1,n=7){const s=Math.sin(ry),c=Math.cos(ry);for(let i=0;i<n;i++){const k=thick*i/(n-1);Y.put(zone,i===n-1?face:side,pl(w,h),x+s*k,y,z+c*k,ry)}},
   close(){const out=[];for(const zone in L)for(const {m,g} of Object.values(L[zone])){const o=new T.Mesh(mergeGeometries(g),m),glow=lights.some(l=>l[0]===m);o.castShadow=!m.transparent&&!glow;o.receiveShadow=!glow;out.push([zone,o])}return out},

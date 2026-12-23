@@ -15,6 +15,7 @@ import {FITNESS,SALAF} from './fitness.js'
 import {MERCATO,SALAM} from './mercato.js'
 import {OSPEDALE,SALAO} from './ospedale.js'
 import {CASA,STANZA as APPARTAMENTO} from './casa.js'
+import {SCALO,STANZA as TERMINAL} from './aeroporto.js'
 import {piede} from './livelli.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
@@ -203,6 +204,8 @@ ROOMS.push({name:'Speedworks Performance',type:'tuning',sosta:8,sign:'SPEEDWORKS
   items:[{m:'security_camera_01',d:.7,w:15.4,f:'F',y:5.6,k:1.6},{m:'classic_laptop',d:21,w:-11.9,f:'F',y:1.05,k:.6},{m:'cardboard_box_01',d:26.6,w:8.4,f:'P',y:.34},{m:'cardboard_box_01',d:26.7,w:9.3,f:'+',y:.34},{m:'cardboard_box_01',d:1.2,w:-11.2,f:'P',y:.34},{m:'cardboard_box_01',d:5.4,w:-14.8,f:'P'},{m:'cardboard_box_01',d:6.1,w:-14.7,f:'+'},{m:'metal_stool_01',d:25.6,w:7.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P'},{m:'plastic_crate_02',d:23,w:-14.6,f:'P',y:.25},{m:'wall_clock',d:27.75,w:-3.4,f:'P',y:3.9,k:1.6}],
   people:[[17.6,-4.2,'+','construction_male_01',0],[9.6,-4.6,'-','gardener_male_01',0]],
   spots:[{d:19.6,w:-11.4,act:'store',label:'Parla con il meccanico'},{d:7.6,w:6.4,act:'store',label:'Elabora l’auto'},{d:7.6,w:12.4,act:'store',label:'Elabora l’auto'}]})
+// aeroporto: aerostazione su due livelli (misure in aeroporto.js, grafica in salascalo.js)
+ROOMS.push({name:'Aeroporto Riva Nova',type:'scalo',sign:'RIVA NOVA',hue:'#8fd0ff',road:SCALO.road,dir:SCALO.dir,...TERMINAL,hall:1,items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
@@ -245,6 +248,7 @@ export const MENU={
  market:[['Panino',60,35,1],['Barretta',25,15,1],['Frutta fresca',30,20,1],['Acqua',10,8,1],['Kit pronto soccorso',180,100,1]],
  pizza:[['Margherita',70,60],['Diavola e bibita',110,100],['Trancio da asporto',40,30,1],['Tiramisù',45,30],['Caffè',15,10]],
  cafe:[['Espresso',10,8],['Cappuccino e cornetto',30,25],['Panino caldo',45,35,1],['Pizzetta',35,28,1],['Bibita energetica',40,25,1],['Snack da viaggio',20,14,1]],
+ dutyfree:[['Cioccolato svizzero',45,30,1],['Torrone della Riviera',35,24,1],['Biscotti da viaggio',25,18,1],['Acqua',10,8,1],['Kit da viaggio con cerotti',160,90,1]],
  bar:[['Caffè',10,8],['Cornetto',18,15,1],['Cappuccino e cornetto',30,25],['Tramezzino',35,28,1],['Spritz',45,20],['Torta di carote',40,30]],
  burger:[['Hamburger',55,45,1],['Doppio Riviera',90,75,1],['Patatine',30,20,1],['Menu completo',130,100],['Bibita grande',20,12,1]],
  pollo:[['Bucket da 8 pezzi',190,100],['Croccante',85,70,1],['Doppio Croccante',110,90,1],['Tenders 5 pezzi',75,55,1],['Alette piccanti',70,50,1],['Menu completo',140,100],['Patatine',30,20,1],['Bibita grande',20,12,1]],

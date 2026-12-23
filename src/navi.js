@@ -4,6 +4,7 @@ import {route,length,turn} from './gps.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D,F='"Barlow Condensed",Cond,Arial'
 // strade di città a pezzi corti: si disegnano solo quelle vicine
 const grid=[];for(let a=XL;a<=0;a+=D)for(let z=N;z<S;z+=D/2)grid.push([a,z,a,z+D/2]);for(let b=N;b<=S;b+=D)for(let x=XL;x<0;x+=D/2)grid.push([x,b,x+D/2,b])
+for(let z=S;z<860;z+=60)grid.push([-3*D,z,-3*D,z+60])
 const wild=[];for(const r of roads){const P=r.p.filter((_,i)=>i%5===0);for(let i=1;i<P.length;i++)wild.push([P[i-1][0],P[i-1][1],P[i][0],P[i][1]]);if(r.loop&&P.length>2)wild.push([P.at(-1)[0],P.at(-1)[1],P[0][0],P[0][1]])}
 /** crea il navigatore: draw(contesto, larghezza, altezza, sim, meta) */
 export function navigator(){
