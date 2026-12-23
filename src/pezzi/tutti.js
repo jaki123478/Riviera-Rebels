@@ -34,6 +34,7 @@ import {fontana_liberty} from './fontana_liberty.js'
 import {fontanella} from './fontanella.js'
 import {gazebo_fiori} from './gazebo_fiori.js'
 import {idrante} from './idrante.js'
+import {lanterna_ristorante} from './lanterna_ristorante.js'
 import {lavagna_menu} from './lavagna_menu.js'
 import {lustrascarpe} from './lustrascarpe.js'
 import {menu_leggio} from './menu_leggio.js'
@@ -61,4 +62,4 @@ import {totem_turistico} from './totem_turistico.js'
 import {vaso_limoni} from './vaso_limoni.js'
 import {vaso_ulivo} from './vaso_ulivo.js'
 import {vetrinetta_menu} from './vetrinetta_menu.js'
-export const DISEGNI={altalena,bacheca_manifesti,bancarella_libri,bici,bilancia_antica,bitta,boa,cabina_foto,cabina_telefono,campana_vetro,canoa,carretto_granite,carretto_popcorn,casetta_libri,cassetta_posta,cassonetto,cavalletto_pittore,cavallo_dondolo,cestini,chiosco_gelati,colonnina_ricarica,colonnina_sos,defibrillatore,dissuasori_catena,distributore_giornali,doccia_spiaggia,edicola,espositore_cartoline,espositore_ceramiche,fermata_bus,fioriera_lunga,fontana_liberty,fontanella,gazebo_fiori,idrante,lavagna_menu,lustrascarpe,menu_leggio,monopattino,ombrellone_tavolo,orologio_strada,panchina,pannello_mappa,parchimetro,pedalo,pergola_attesa,pianoforte_strada,porta_ombrelli,quadro_elettrico,rastrelliera_bici,salvagente,scivolo,scooter_noleggio,stendino_abiti,tavolo_picnic,tavolo_scacchi,telescopio,torretta_bagnino,totem_turistico,vaso_limoni,vaso_ulivo,vetrinetta_menu}
+export const DISEGNI={altalena,bacheca_manifesti,bancarella_libri,bici,bilancia_antica,bitta,boa,cabina_foto,cabina_telefono,campana_vetro,canoa,carretto_granite,carretto_popcorn,casetta_libri,cassetta_posta,cassonetto,cavalletto_pittore,cavallo_dondolo,cestini,chiosco_gelati,colonnina_ricarica,colonnina_sos,defibrillatore,dissuasori_catena,distributore_giornali,doccia_spiaggia,edicola,espositore_cartoline,espositore_ceramiche,fermata_bus,fioriera_lunga,fontana_liberty,fontanella,gazebo_fiori,idrante,lanterna_ristorante,lavagna_menu,lustrascarpe,menu_leggio,monopattino,ombrellone_tavolo,orologio_strada,panchina,pannello_mappa,parchimetro,pedalo,pergola_attesa,pianoforte_strada,porta_ombrelli,quadro_elettrico,rastrelliera_bici,salvagente,scivolo,scooter_noleggio,stendino_abiti,tavolo_picnic,tavolo_scacchi,telescopio,torretta_bagnino,totem_turistico,vaso_limoni,vaso_ulivo,vetrinetta_menu}
