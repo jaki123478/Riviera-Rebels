@@ -4,6 +4,7 @@ import {nomeDi} from './strada.js'
 import {FLEET} from './crash.js'
 import {engine} from './render.js'
 import {skinUrl} from './pilot.js'
+import {ROTONDE} from './incroci.js'
 import {roads,along,roadAt,inCountry,LAKE,EXITS,ROTATORIE,contorno,sulPonte,WEST,TOP,BOTTOM,VILLAGE} from './hills.js'
 import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
@@ -1147,8 +1148,8 @@ function map(el,track,driver){
   for(let bx=b0;bx<b1;bx+=D)for(let bz=k0;bz<k1;bz+=D){
    const isPark=PARCHI.some(q=>q[0]===bx+D/2&&q[1]===bz+D/2)
    c.fillStyle=isPark?'#1c3d38':'#1b1e34'
-   c.fillRect(bx+15,bz+15,D-30,D-30)
-   c.strokeStyle='#2f3554';c.lineWidth=1.5;c.strokeRect(bx+17,bz+17,D-34,D-34)
+   c.beginPath();c.roundRect(bx+12,bz+12,D-24,D-24,7);c.fill()
+   c.strokeStyle='#2f3554';c.lineWidth=1.5;c.beginPath();c.roundRect(bx+17,bz+17,D-34,D-34,4);c.stroke()
   }
   // Explorable shop interior footprints on minimap
   for(const p of places){
@@ -1164,6 +1165,7 @@ function map(el,track,driver){
    for(let j=k0;j<=v1;j+=D){c.moveTo(u0,j);c.lineTo(u1,j)}}
   path('#2c3042',30);path('#9da3b4',21)
   c.setLineDash([6,8]);path('#f7eee2',1.6);c.setLineDash([])
+  isole(c,x,z,G)
 
   // Active GPS street route line to target
   const nav=navpoint(driver)
@@ -1245,17 +1247,19 @@ const scalo=(c,bordo)=>{
 }
 /** scala e origine della mappa grande: ci stanno campagna, città e aeroporto */
 const CARTA={k:.352,x:790,z:283}
+/** rotatorie di città sulle mappe; solo quelle entro G metri da (x,z) */
+function isole(c,x=0,z=0,G=1e9){for(const o of ROTONDE)if(Math.abs(o.x-x)<G&&Math.abs(o.z-z)<G){c.beginPath();c.arc(o.x,o.z,18,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,7.5,0,7);c.fillStyle='#3f7a4c';c.fill()}}
 function atlas(){
  const c=$('#atlas').getContext('2d')
  c.setTransform(1,0,0,1,0,0);c.fillStyle='#192e44';c.fillRect(0,0,990,660)
  c.translate(CARTA.x,CARTA.z);c.scale(CARTA.k,CARTA.k);scalo(c,'#2c3042')
- spiaggia(c);c.fillStyle='#101324';c.fillRect(XL-38,N-36,-XL+60,S-N+54);c.fillRect(22,-395,15,1000)
+ spiaggia(c);c.fillStyle='#101324';c.beginPath();c.roundRect(XL-26,N-26,-XL+52,S-N+52,34);c.fill()
  rough(c,15,'#2c3042')
- c.strokeStyle='#e49a88';c.lineWidth=4;c.strokeRect(XL-23,N-23,-XL+46,S-N+46)
- c.strokeStyle='#595870';c.lineWidth=23;c.beginPath()
- for(let i=XL;i<=0;i+=D){c.moveTo(i,N);c.lineTo(i,S)}
- for(let i=N;i<=S;i+=D){c.moveTo(XL,i);c.lineTo(0,i)}
- c.stroke()
+ c.strokeStyle='#e49a88';c.lineWidth=4;c.beginPath();c.roundRect(XL-20,N-20,-XL+40,S-N+40,28);c.stroke()
+ c.strokeStyle='#595870';c.lineWidth=23;c.beginPath();c.roundRect(XL,N,-XL,S-N,14)
+ for(let i=XL+D;i<0;i+=D){c.moveTo(i,N);c.lineTo(i,S)}
+ for(let i=N+D;i<S;i+=D){c.moveTo(XL,i);c.lineTo(0,i)}
+ c.stroke();isole(c)
  stops.forEach(([x,z],i)=>{
   c.beginPath();c.arc(x,z,15,0,Math.PI*2);c.fillStyle=sim.collected.has(i)?'#423e54':'#ffb74c';c.fill()
  })

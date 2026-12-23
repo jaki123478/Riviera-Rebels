@@ -24,7 +24,9 @@ import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
 import {portoSolids} from './porto.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
+import {paliCartelli} from './cartelli.js'
 import {countrySolids,hill,sulPonte,PORTA,EXITS,GAP} from './hills.js'
+import {dentro,oltre,quarto,SPIGOLI,SPIGOLO,ROTONDE} from './incroci.js'
 import {PESI,spinti} from './urti.js'
 const parks=new Map(),CELL=16
 let grid=null
@@ -66,7 +68,7 @@ function list(){
    for(const s of [-1,1]){
     for(let n=0;n<4;n++){const a=24+n*25;pole(axis?x+a:x+13.8*s,axis?z+13.8*s:z+a,.24)}
     {const a=axis?x+42:x+12.6*s,c=axis?z+12.6*s:z+42;if(!taken(a,c))o.push({...box(a,c,.13,.13),mat:'palo',lamp:Math.round(a*10)+','+Math.round(c*10)})}
-    pole(axis?x+(s>0?D-13:13):x+12.42*s,axis?z+12.42*s:z+(s>0?13:D-13),.12)
+    pole(axis?x+(s>0?D-15.3:15.3):x+13.1*s,axis?z+13.1*s:z+(s>0?15.3:D-15.3),.12)
    }
   }
  }
@@ -80,9 +82,13 @@ function list(){
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored)
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
+ for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})
  for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
  // a nord il parapetto si apre dove parte il ponte
  for(const [a,b] of [[XL-24,PORTA.x-PORTA.w],[PORTA.x+PORTA.w,24]])o.push(as('ringhiera',box((a+b)/2,N-17.74,(b-a)/2,3)))
+ // spigoli tondi della città e pietre in mezzo alle rotatorie
+ for(const [x,z,a0] of SPIGOLI)for(const q of quarto(x,z,a0,SPIGOLO.parapetto-.26,3,1,5))o.push(as('ringhiera',{...box(q.x,q.z,q.hw,q.hl),...q}))
+ for(const q of ROTONDE)for(const a of [0,Math.PI/4])o.push(as('muro',{...box(q.x,q.z,3.1,3.1),a,ex:4.4,ez:4.4}))
  // a sud la ringhiera si apre sulla strada dell'aeroporto
  for(const [a,b] of [[XL-24,VIA.x-VIA.w],[VIA.x+VIA.w,24]])o.push(as('ringhiera',box((a+b)/2,S+17.74,(b-a)/2,3)))
  scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});campoSolids(box,(mat,b)=>o.push(as(mat,b)))
@@ -146,10 +152,10 @@ export function ground(x,z){
  if(z<N-11.8){const p=sulPonte(x,z);if(p)return p.y}
  if(x>17.6&&guado(x,z))return fondale(x,z)
  if(x>17.6&&suBaia(x,z))return livello(x,z)??quotaBaia(x,z)
- if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215
+ {const f=oltre(x,z)+.2;if(f>0)return Math.min(1,f/.4)*.215}
  {const q=rialzo(x,z)??livello(x,z);if(q!=null)return q}
  const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28
- const e=Math.min(Math.abs(x-Math.round(x/D)*D),Math.abs(z-Math.round(z/D)*D))
- if(e<11.8)return 0
+ const e=12+dentro(x,z)
+ if(e<11.8){for(const o of ROTONDE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.r)return Math.min(1,(o.r-d)/.35)*.14}return 0}
  return Math.min(1,(e-11.8)/.4)*.23+(e>12.5?.035:0)+(h&&e>16?Math.min(1,(e-16)/.3)*.105:0)
 }

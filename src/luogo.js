@@ -11,6 +11,8 @@ import {Y,H,qui,scatole} from './locali.js'
 export const minuti=M=>{for(const m of Object.values(M).flat())if(m?.isMaterial)m.userData.fine=1;return M}
 /** pavimento a rettangoli [x0,x1,z0,z1], trama ogni per metri (per[2]=1 la gira) */
 export function piano(R,y,per=[2,2]){const P=[],N=[],U=[];for(const [x0,x1,z0,z1] of R)for(const [x,z] of [[x0,z1],[x1,z1],[x1,z0],[x0,z1],[x1,z0],[x0,z0]]){P.push(x,y,z);N.push(0,1,0);U.push(per[2]?z/per[0]:x/per[0],per[2]?x/per[1]:z/per[1])}return geo(P,N,U)}
+/** quarto di disco a terra: centro (x,z), raggio r, da a0 per 90°; stessa trama di piano */
+export function angolo(x,z,r,a0,y,per=2,n=6){const P=[],N=[],U=[],v=(a,k)=>{const X=x+Math.cos(a)*r*k,Z=z+Math.sin(a)*r*k;P.push(X,y,Z);N.push(0,1,0);U.push(X/per,Z/per)};for(let i=0;i<n;i++){v(a0,0);v(a0+H*(i+1)/n,1);v(a0+H*i/n,1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));return g}
 /** materiale steso su un altro piano senza sfarfallio: n = quanto sta sopra */
 export const steso=n=>({polygonOffset:true,polygonOffsetFactor:-n,polygonOffsetUnits:-2*n})
 /**

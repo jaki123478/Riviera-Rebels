@@ -11,6 +11,11 @@ import {botteghe,dividi} from './botteghe.js'
 import {tetti,PALME} from './tetti.js'
 import {HALF} from './rooms.js'
 import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
+import {ANGOLO,ROTONDE,SPIGOLO,tonda,strisce,semaforo,cedente} from './incroci.js'
+import {lastra,spicchio,asfalto,spigoli} from './bordi.js'
+import {rotonde} from './rotonde.js'
+import {scogliera} from './scogliera.js'
+import {segnali as posaSegnali} from './segnali.js'
 import {affissioni} from './affissioni.js'
 import {insegne} from './insegne.js'
 import {palms,strewn} from './palms.js'
@@ -74,27 +79,26 @@ function asphalt(group,vertices,uv){
  mesh.receiveShadow=true;group.add(mesh)
 }
 export function city(group,renderer){
- const boats=[],poles=[];let j0=0
+ const boats=[],poles=[],segnali=[];let j0=0
  const r=seeded(1327),b=new Batch(),f=new Shell(),muri=new Shell(),negozi=[],centri=[],angoli=[],giardini=[],pave=new Batch(),led=new Batch(),trees=[],lights=[new Batch(),new Batch()]
- const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
- const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
- road.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*(i%2?(S-N+26):(-XL+26))/10)
+ const mark=(x,z,w,d,c=0xffebce,y=.024)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
+ const road=new T.Mesh(asfalto(),roadMaterial())
  road.position.set(XL/2,0,(S+N)/2);road.rotation.x=-Math.PI/2;road.receiveShadow=true;group.add(road)
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
    if(x<0&&z<S){
      const u=x+D/2,v=z+D/2,gap=D-24
-     b.box(u,.114,v,gap,.23,gap,0xa5a29b)
+     lastra(b,u,v,gap/2,ANGOLO,-.001,.229,0xa5a29b)
      const fuel=plazaAt(u,v)
      if(fuel){ // stazione di servizio: solo il marciapiede attorno, con i passi carrabili sul davanti
-      const h=(gap-.7)/2,k=44.4,w=(X0,X1,Z0,Z1)=>{const [a,c]=place(fuel,(X0+X1)/2,(Z0+Z1)/2);pave.box(a,.24,c,Z1-Z0,.05,X1-X0,0xb9b1a6)};w(-h,h,-h,-k);w(-h,-k,-k,k);w(k,h,-k,k);let X=-h;for(const [a,c] of [...(fuel.gates||GATES),[h,h]]){w(X,a,k,h);X=c}
+      const h=(gap-.7)/2,k=44.4,w=(X0,X1,Z0,Z1)=>{const [a,c]=place(fuel,(X0+X1)/2,(Z0+Z1)/2);pave.box(a,.24,c,Z1-Z0,.05,X1-X0,0xb9b1a6)};const o=h-ANGOLO+.35;w(-o,o,-h,-k);w(-h,-k,-k,k);w(k,h,-k,k);let X=-o;for(const [a,c] of [...(fuel.gates||GATES),[o,o]]){w(X,a,k,h);X=c}for(const [i,[p,q]] of [[1,1],[-1,1],[-1,-1],[1,-1]].entries())spicchio(pave,u+p*o,v+q*o,h-o,i*Math.PI/2,.265,0xb9b1a6)
       for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z),[e,g]=place(fuel,X,Z+(Z>0?-1:1));const p={x:a,z:c,dx:e-a,dz:g-c};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
       for(const [X,Z,s,y=.3] of fuel.palms||[]){const [a,c]=place(fuel,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
       if(fuel.kind==='isolato'){ // sagome lontane dei sei palazzi
        const s=fuel.dir,B=(X,Z,w,d,y,h,st)=>sagomaPalazzo(f,b,u-s*Z,v+s*X,d,w,y,h,st,(fuel.k*7+st*3)%13),G=(x0,x1,z0,z1)=>b.box(u-s*(z0+z1)/2,2.5,v+s*(x0+x1)/2,z1-z0,4.4,x1-x0,0x8f8574)
        DISEGNI[fuel.n].palazzi.forEach(([st,h,X,Z,W,P,g],i)=>{const w=(g%2?P:W)-1.5,d=(g%2?W:P)-1.5;B(X,Z,w,d,4.9,h-5.9,st);if(i)G(X-w/2,X+w/2,Z-d/2,Z+d/2);else{G(X-w/2,PORTONE-3.7,Z-d/2,Z+d/2);G(PORTONE+3.7,X+w/2,Z-d/2,Z+d/2);G(PORTONE-3.7,PORTONE+3.7,Z-d/2,DIETRO-11.4)}})
       }
-      r();continue}
-     pave.box(u,.24,v,gap-.7,.05,gap-.7,0xb9b1a6)
+      r()}else{
+     lastra(pave,u,v,gap/2-.35,ANGOLO-.35,.215,.265,0xb9b1a6)
      r();const park=PARCHI.some(([a,c])=>a===u&&c===v)
      if(park){
        // giardino pubblico di Astra (villa.js); sotto resta un prato semplice per chi guarda da lontano; i 64 numeri a caso tengono uguale il resto della città
@@ -123,17 +127,19 @@ export function city(group,renderer){
        const ia=Math.round((u-XL)/D),ib=Math.round((v-N)/D);if((ia*7+ib*5+ia*ib)%5<2){const [e,q]=[[1,1],[-1,1],[1,-1],[-1,-1]][(ia+ib*3)%4];angoli.push([u+e*42.2,5,v+q*42.2,Math.atan2(e,q)])}
        // giardino pensile di Astra (tetti.js); i 24 numeri a caso tengono uguale il resto della città
        giardini.push([u,v]);for(const [x,z,s] of PALME)trees.push([u+x,5.2,v+z,s+(x*7+z*3+u)%11*.012,u+x*3.1+z]);for(let i=0;i<24;i++)r()
-     }
+     }}
    }
 
    for(let axis=0;axis<2;axis++){
      if(axis?x===0:z===S)continue
      const line=(u,v,w,d,c)=>axis?mark(x+v,z+u,d,w,c):mark(x+u,z+v,w,d,c)
+     // le righe cominciano dopo le strisce, più indietro davanti alle rotatorie
+     const fine=[tonda(x,z)?23:17.4,axis?tonda(x+D,z)?23:17.4:tonda(x,z+D)?23:17.4]
      for(const s of [-1,1]){
-       line(s*.181,D/2,.137,D-31,0xe9e4d6)
-       line(s*11.54,D/2,.146,D-28)
-       for(let n=0;n<10;n++)line(s*5.94,19+n*9.5,.161,4.55)
-       for(let n=-9;n<=9;n++)line(n*1.204,s>0?13.5:D-13.5,.61,2.4)
+       line(s*.181,(fine[0]+D-fine[1])/2,.137,D-fine[0]-fine[1],0xe9e4d6)
+       line(s*11.54,D/2,.146,D-36)
+       for(let n=0;n<10;n++){const q=19+n*9.5;if(q-2.3>=fine[0]-.8&&q+2.3<=D-fine[1]+.8)line(s*5.94,q,.161,4.55)}
+       const st=s>0?strisce(x,z):D-(axis?strisce(x+D,z):strisce(x,z+D));for(let n=-11;n<=11;n++)line(n*1.204,st,.61,2.4)
        for(let n=0;n<4;n++){
          const a=24+n*25
          const t=[axis?x+a:x+13.8*s,.21,axis?z+13.8*s:z+a,.8+r()*.54,r()*6]
@@ -141,7 +147,10 @@ export function city(group,renderer){
        }
        if(taken(axis?x+42:x+12.6*s,axis?z+12.6*s:z+42));
        else{const p=axis?{x:x+42,z:z+12.6*s,dx:0,dz:-s}:{x:x+12.6*s,z:z+42,dx:-s,dz:0};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
-       const t=axis?x+(s>0?D-13:13):x+12.42*s,u=axis?z+12.42*s:z+(s>0?13:D-13)
+       const t=axis?x+(s>0?D-15.3:15.3):x+13.1*s,u=axis?z+13.1*s:z+(s>0?15.3:D-15.3)
+       // incrocio a cui serve questo palo: semaforo dove c'è, altrimenti il cartello della precedenza
+       const ix=axis&&s>0?x+D:x,iz=!axis&&s<0?z+D:z,chi=cedente(ix,iz)
+       if(!semaforo(ix,iz)){segnali.push({x:t,z:u,a:axis?(s>0?Math.PI/2:-Math.PI/2):s>0?0:Math.PI,tipi:chi===2?['precedenza','rotatoria']:chi===axis?['precedenza']:chi<0?[]:['diritto']});continue}
        b.box(t,3.55,u,.17,7.1,.17,black)
        b.box(t-(axis?0:s*4),7,u-(axis?s*4:0),axis?.17:8.2,.17,axis?8.2:.17,black)
        const lx=t-(axis?0:s*7.6),lz=u-(axis?s*7.6:0)
@@ -152,25 +161,27 @@ export function city(group,renderer){
  }
  // lungomare: muro in pietra, balaustra di colonnine tornite tra pilastri, corrimano in travertino
  const stone=0xd8cdb9,iron=0x3a3f42,wall=new Batch()
- wall.box(15,-1.62,(S+N)/2,6,3.67,S-N+36,0xb5ab9b)
- pave.box(14.9,.225,(S+N)/2,5.9,.03,S-N+36,0xc2b8a6)
+ // agli spigoli la città gira in tondo (bordi.js): i tratti dritti si fermano dove comincia la curva
+ const NC=N+SPIGOLO.dentro,SC=S-SPIGOLO.dentro,turned=[]
+ wall.box(15,-1.62,(SC+NC)/2,6,3.67,SC-NC,0xb5ab9b)
+ pave.box(14.9,.225,(SC+NC)/2,5.9,.03,SC-NC,0xc2b8a6);spigoli(b,pave,turned,{stone,iron,terra:0x7d7670})
  // la balaustra si apre davanti al pontile delle barche
- for(const [z0,z1] of [...tagliati(N-18,JETTY.z-3),[JETTY.z+3,S+18]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
+ for(const [z0,z1] of [...tagliati(NC,JETTY.z-3),[JETTY.z+3,SC]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
  jetty(b,iron)
  // lato ovest: muretto interrotto dalle tre strade che escono dalla città
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
- {let z=N-18;for(const e of [...EXITS,null]){const q=e==null?S+18:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
+ {let z=NC;for(const e of [...EXITS,null]){const q=e==null?SC:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
  // parapetti anche sugli altri tre lati: la città finisce contro qualcosa di vero
- for(const [z,a,c] of [[N-15,XL-15,PORTA.x-PORTA.w],[N-15,PORTA.x+PORTA.w,15],[S+15,XL-15,VIA.x-VIA.w-.6],[S+15,VIA.x+VIA.w+.6,15]]){b.box((a+c)/2,1,z,c-a,.16,.28,iron);for(let x=a;x<=c;x+=3)b.box(x,.66,z,.2,.9,.2,stone)}for(const s of [-1,1]){b.box(VIA.x+s*(VIA.w+.6),.75,S+15,.6,1.5,.6,stone);b.box(PORTA.x+s*PORTA.w,.75,N-15,.6,1.5,.6,stone)}
- for(let z=N-15;z<=S+15;z+=3)if(!gate(z))b.box(XL-15,.66,z,.2,.9,.2,stone)
- for(const [z,a,c] of [[N-15,XL-13,PORTA.x-PORTA.w+.6],[N-15,PORTA.x+PORTA.w-.6,13],[S+15,XL-13,VIA.x-VIA.w],[S+15,VIA.x+VIA.w,13]])b.box((a+c)/2,-1.4,z,c-a,3.23,6,0x7d7670)
+ for(const [z,a,c] of [[N-15,XL+8,PORTA.x-PORTA.w],[N-15,PORTA.x+PORTA.w,-8],[S+15,XL+8,VIA.x-VIA.w-.6],[S+15,VIA.x+VIA.w+.6,-8]]){b.box((a+c)/2,1,z,c-a,.16,.28,iron);for(let x=a;x<=c;x+=3)b.box(x,.66,z,.2,.9,.2,stone)}for(const s of [-1,1]){b.box(VIA.x+s*(VIA.w+.6),.75,S+15,.6,1.5,.6,stone);b.box(PORTA.x+s*PORTA.w,.75,N-15,.6,1.5,.6,stone)}
+ for(let z=NC;z<=SC;z+=3)if(!gate(z))b.box(XL-15,.66,z,.2,.9,.2,stone)
+ for(const [z,a,c] of [[N-15,XL+8,PORTA.x-PORTA.w+.6],[N-15,PORTA.x+PORTA.w-.6,-8],[S+15,XL+8,VIA.x-VIA.w],[S+15,VIA.x+VIA.w,-8]])b.box((a+c)/2,-1.4,z,c-a,3.23,6,0x7d7670)
  for(const [X,Z,s,y=.3] of SCALO.palms){const [a,c]=place(SCALO,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
- const turned=[]
  // davanti alla baia si apre sulle passerelle e sul ristorante
  const varco=(z,m)=>VARCHI.some(([p,q])=>z>p+m&&z<q-m)
  for(let z=N-13;z<S+16;z+=6){
-   if(!varco(z,1)){b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)}
-   if(Math.abs(z+3-JETTY.z)>1&&!varco(z+3,0))for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
+   const retta=z>NC+1&&z<SC-1
+   if(retta&&!varco(z,1)){b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)}
+   if(retta&&z+6<SC+1&&Math.abs(z+3-JETTY.z)>1&&!varco(z+3,0))for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
    if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&!(z<-380))boats.push(q)}
  }
  for(const q of YACHT)boats.push(q)
@@ -193,11 +204,13 @@ export function city(group,renderer){
    beam.position.y=19;coin.add(beam)
    coin.userData.y=ground(x,z);coin.position.set(x,2,z);group.add(coin);coins.push(coin)
  }
- group.userData.land=country(group,renderer)
+ scogliera(group)
+ rotonde(group,ROTONDE,false,()=>[0,Math.PI/2,Math.PI,Math.PI*1.5])
+ group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
  const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow);group.add(group.userData.boats=fleet(boats,true))
  return (time,collected)=>{
-   fall()
+   fall();notte()
    bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})

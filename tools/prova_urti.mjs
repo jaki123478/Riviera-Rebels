@@ -85,7 +85,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  const t={credits:3000,arms:freshArms()};ok('armeria',buyArm(t,'mp5')&&t.credits===600&&!buyArm(t,'ak'))}
 // navigatore: sempre su strada e mai più lungo del doppio della distanza a griglia
 {let w=0,r=5;const R=()=>(r=r*16807%2147483647)/2147483647;for(let k=0;k<3000;k++){const p=(v)=>v?[-124*Math.floor(R()*8)+3,-744+R()*1364]:[-868*R(),124*Math.floor(R()*12)-744+3],a=p(R()>.5),b=p(R()>.5),q=route(...a,...b);
-  for(let i=1;i<q.length;i++)if(Math.abs(q[i][0]-q[i-1][0])>4&&Math.abs(q[i][1]-q[i-1][1])>4)w++;if(length(q)>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+260)w++}ok('percorsi gps',!w,w)
+  for(let i=1;i<q.length;i++)if(!q[i].isola&&!q[i-1].isola&&Math.abs(q[i][0]-q[i-1][0])>4&&Math.abs(q[i][1]-q[i-1][1])>4)w++;if(length(q)>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+260)w++}ok('percorsi gps',!w,w)
  ok('svolta',turn(route(0,48,-124,-60))?.side==='sinistra'&&turn(route(-124,48,0,-60))?.side==='destra')}
 // auto: danni, incendio, esplosione
 {const d=mk();d.traffic=[];d.carHp=13;d.wear(10);ok('auto in fiamme',d.burn>0);for(let i=0;i<120*8;i++)d.step(1/120,{});ok('esplode e ti butta fuori',!!d.parked&&d.carHp===0&&d.hp<100);interact(d);ok('non riparte',!!d.parked)}

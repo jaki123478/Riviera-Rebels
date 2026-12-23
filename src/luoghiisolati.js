@@ -1,6 +1,6 @@
 // Montaggio grafico degli isolati comuni: ogni disegno si costruisce una volta sola e poi si ripete in città con le stesse forme in memoria. Misure in isolati.js.
 import * as T from 'three'
-import {luogo,qui,piano,H} from './luogo.js'
+import {luogo,qui,piano,angolo,H} from './luogo.js'
 import {pietre,scritte} from './palazzi.js'
 import {foto} from './superfici.js'
 import {std,bx,cy,pl,pavers} from './cantiere.js'
@@ -40,7 +40,9 @@ function isolato(K,n){
  // terrazza sul tetto e cortile
  const [,h,cx,cz]=D.palazzi[0];for(const x of [-9,9])K.arreda(K.e,O.panca,OM,cx+x,h,cz+7.4);for(const x of [-13,13])K.arreda(K.e,O.vaso_fiori,OM,cx+x,h,cz+7.4)
  const cotto=std(0xffffff,.9,0,{map:pavers()});K.e(cotto,piano([[cx-21.4,cx+21.4,cz-9.4,cz+9.4]],h+.012,[2.4,2.4]))
- const lastra=std(0xb3ab9c,.94,0);K.t(lastra,piano([[-50,50,44.2,50],[-50,50,-50,-44.2],[-50,-44.2,-44.2,44.2],[44.2,50,-44.2,44.2],[-26,26,-24,24]],.004,[3,3]))
+ const lastra=std(0xb3ab9c,.94,0);K.t(lastra,piano([[-44,44,44,50],[-44,44,-50,-44],[-50,-44,-44,44],[44,50,-44,44],[-26,26,-24,24]],.004,[3,3]))
+ // gli angoli dell'isolato sono tondi come il cordolo
+ for(const [i,[p,q]] of [[1,1],[-1,1],[-1,-1],[1,-1]].entries())K.t(lastra,angolo(p*44,q*44,6,i*Math.PI/2,.004,3))
 }
 const FATTI=DISEGNI.map((_,n)=>luogo({kind:'isolato'+n,u:0,z:0,dir:1},K=>isolato(K,n),{fuori:1}))
 /** mette in scena tutti gli isolati: stesse forme, posti diversi; si vedono solo quelli vicini */

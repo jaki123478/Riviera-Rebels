@@ -3,6 +3,7 @@
 import {contact} from './crash.js'
 import {ground} from './solid.js'
 import {gateway} from './distributori.js'
+import {ANGOLO,SPIGOLI,SPIGOLO,quarto,suMarciapiede} from './incroci.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D,MEZZO=50,FASCIA=3
 /** luce da terra in metri, dalle schede dei veicoli veri. Chi manca: sportiva se bassa di carrozzeria, vedi luce() */
 export const LUCE={
@@ -16,12 +17,18 @@ export const SOGLIE={BASSA:.14,ALTA:.18}
 /** luce da terra di quello che si guida: moto alte, auto senza scheda come le due di partenza (sportive) */
 export const luce=(kind,tipo)=>tipo==='moto'?.19:LUCE[kind]??.12
 export const classe=(kind,tipo)=>{const h=luce(kind,tipo);return h<=SOGLIE.BASSA?'bassa':h<SOGLIE.ALTA?'media':'alta'}
-const lastra=(x,z,hw,hl)=>({x,z,hw,hl,a:0,m:1e9,vx:0,vz:0,w:0,mat:'cordolo'})
+const lastra=(x,z,hw,hl,a=0)=>({x,z,hw,hl,a,m:1e9,vx:0,vz:0,w:0,mat:'cordolo'})
+/** gli angoli tondi: spicchi di scatole tangenti al cordolo */
+const curva=(L,...q)=>{for(const p of quarto(...q))L.push(lastra(p.x,p.z,p.hw,p.hl,p.a))}
 /** i marciapiedi che il veicolo b può toccare: gli isolati e la fascia che gira attorno alla città */
 function vicini(b){
  const r=Math.hypot(b.hl,b.hw),L=[]
- for(const u of new Set([-r,r].map(q=>Math.floor((b.x+q)/D)*D+D/2)))for(const v of new Set([-r,r].map(q=>Math.floor((b.z+q)/D)*D+D/2)))if(u>XL&&u<0&&v>N&&v<S)L.push(lastra(u,v,MEZZO,MEZZO))
- const X=XL/2,Z=(N+S)/2,A=-XL/2+18,B=(S-N)/2+18
+ for(const u of new Set([-r,r].map(q=>Math.floor((b.x+q)/D)*D+D/2)))for(const v of new Set([-r,r].map(q=>Math.floor((b.z+q)/D)*D+D/2)))if(u>XL&&u<0&&v>N&&v<S){
+  const k=MEZZO-ANGOLO,sx=b.x>u?1:-1,sz=b.z>v?1:-1;L.push(lastra(u,v,MEZZO,k),lastra(u,v,k,MEZZO))
+  if(Math.abs(b.x-u)>k-r&&Math.abs(b.z-v)>k-r)curva(L,u+sx*k,v+sz*k,sx>0?sz>0?0:-Math.PI/2:sz>0?Math.PI/2:Math.PI,ANGOLO,2.5,-1)
+ }
+ const X=XL/2,Z=(N+S)/2,A=-XL/2-SPIGOLO.dentro,B=(S-N)/2-SPIGOLO.dentro
+ for(const [x,z,a0] of SPIGOLI)if(Math.hypot(b.x-x,b.z-z)<40&&(b.x-x)*(x<XL/2?-1:1)>-r&&(b.z-z)*(z<Z?-1:1)>-r)curva(L,x,z,a0,SPIGOLO.cordolo,FASCIA,1,6)
  if(b.x>12-r&&b.x<18+r)L.push(lastra(12+FASCIA,Z,FASCIA,B));if(b.x<XL-12+r&&b.x>XL-18-r)L.push(lastra(XL-12-FASCIA,Z,FASCIA,B))
  if(b.z>S+12-r&&b.z<S+18+r)L.push(lastra(X,S+12+FASCIA,A,FASCIA));if(b.z<N-12+r&&b.z>N-18-r)L.push(lastra(X,N-12-FASCIA,A,FASCIA))
  return L
@@ -44,7 +51,7 @@ export function cordolo(s,b,kind,tipo){
  if(fu==null||q.kind!==kind||Math.hypot(b.x-q.x,b.z-q.z)>3)q.su=!!t
  Object.assign(q,{kind,x:b.x,z:b.z})
  if(!t){q.su=q.dentro=false;return null}
- const dentro=Math.abs(b.x-t.o.x)<t.o.hw&&Math.abs(b.z-t.o.z)<t.o.hl
+ const dentro=suMarciapiede(b.x,b.z)
  if(q.su){
   // scende: la pancia delle basse gratta sullo spigolo
   if(q.dentro&&!dentro&&!t.libero){const v=Math.hypot(b.vx,b.vz);if(v>2){s.fx?.('cordolo');s.shock=Math.max(s.shock||0,Math.min(.16,.03+v*.006));if(c==='bassa'){s.fx?.('sfrega');s.wear?.(3+Math.min(9,v*.45))}}}

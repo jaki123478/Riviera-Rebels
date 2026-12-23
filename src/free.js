@@ -23,7 +23,8 @@ import {wheelie} from './guida.js'
 import {tick as aimTick,ready,spread,kick} from './mira.js'
 import {LOTS,HALFP,local,gateway} from './distributori.js'
 import {suScalo} from './aeroporto.js'
-import {circuits,place,nearest,toBend,bendSpeed,light} from './traffico.js'
+import {circuits,place,nearest,toBend,bendSpeed,light,cede,rallenta} from './traffico.js'
+import {scansa,scarto,semaforo} from './incroci.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D],[-1290,-20],[-1600,-260],[-1230,150],[-1560,82],[-1200,-610],[-1935,160]]
 export function allowed(x,z){
@@ -41,8 +42,6 @@ export function trafficPos(t){
  for(const o of giri()){let d=t.s-o.s;d-=Math.round(d/t.path.len)*t.path.len;if(Math.abs(d)<20){const k=scansa(t.off,10.6,d,20);off=k[0];g=k[1]*t.sign}}
  return {x:p.x+Math.cos(a)*off,z:p.z+Math.sin(a)*off,a:a+g}
 }
-/** spostamento laterale morbido attorno a un'isola: [distanza dall'asse, giro del muso]; d = quanto manca al centro, R = raggio da tenere, L = da dove si comincia */
-export function scansa(off,R,d,L){if(off>=R)return [off,0];const u=Math.PI*d/(2*L),c=Math.cos(u);return [off+(R-off)*c*c,Math.atan(-(R-off)*Math.sin(2*u)*Math.PI/(2*L))]}
 /** a che distanza lungo la Provinciale stanno le rotatorie */
 let GIRI=null
 const giri=()=>GIRI??=ROTATORIE.map(o=>{const r=roads[0];let b=0,m=1e9;for(let s=0;s<r.len;s+=1){const p=along(r,s),d=Math.hypot(p.x-o.x,p.z-o.z);if(d<m){m=d;b=s}}return {s:b}})
@@ -457,8 +456,9 @@ export class Drive{
    }
    // Camminata con una logica: ogni passante ha una meta sul marciapiede (negozio, incrocio, fermata),
    // ci va con passo suo, si ferma un po' (vetrine, telefono, attesa alle strisce) e poi sceglie la meta successiva
-   const lo=p.lo??(p.axis?XL:N)+12.8,hi=p.hi??(p.axis?0:S)-12.8,pos=p.axis?p.x:p.z
-   const corner=q=>{const m=Math.round(q/D)*D;return clamp(m+(q>m?12.8:-12.8),lo,hi)}
+   const pos=p.axis?p.x:p.z,lat=Math.round((p.axis?p.z:p.x)/D)*D,angolo=m=>p.rural?12.8:12.8+scarto(p.axis,lat,m)
+   const lo=p.lo??(p.axis?XL:N)+angolo(p.axis?XL:N),hi=p.hi??(p.axis?0:S)-angolo(p.axis?0:S)
+   const corner=q=>{const m=Math.round(q/D)*D,g=angolo(m);return clamp(m+(q>m?g:-g),lo,hi)}
    if(p.goal==null){p.goal=clamp(pos+(Math.random()<.5?-1:1)*(20+Math.random()*60),lo,hi);p.pause=0;p.turn=false;p.pace=p.speed*(.8+Math.random()*.4)}
    if(p.scared>0){p.goal=clamp(pos+p.dir*30,lo,hi);p.pause=0;p.turn=false}
    let spd=0
@@ -468,7 +468,7 @@ export class Drive{
     if(Math.abs(left)<.5){
      if(!p.rural&&(p.turn||edge)){
       // all'angolo svolta sull'altro marciapiede e continua a camminare: nessuno arriva in fondo e sparisce
-      p.axis=p.axis?0:1;p.base=pos;const q=p.axis?p.x:p.z,l=(p.axis?XL:N)+12.8,h=(p.axis?0:S)-12.8
+      const m=Math.round(pos/D)*D;p.axis=p.axis?0:1;p.base=m+(pos>m?12.8:-12.8);const q=p.axis?p.x:p.z,l=(p.axis?XL:N)+14.2,h=(p.axis?0:S)-14.2
       p.goal=clamp(q+(q<=l+1?1:q>=h-1?-1:Math.random()<.5?-1:1)*(25+Math.random()*60),l,h);p.turn=false;continue
      }
      // arrivato: pausa naturale davanti a una vetrina o al telefono, poi una nuova meta
@@ -477,8 +477,9 @@ export class Drive{
     }else{
      p.dir=Math.sign(left)
      spd=(p.scared>0?4.8:p.pace)*(1-.68*(p.lame||0))*(p.bleed>0?.6:1)*(p.hitT>.4?.3:1)*Math.min(1,Math.abs(left)/1.2+.3)*(this.rain>.3&&!p.ombrello&&!p.scared?1.7:1)
-     // sul bordo del marciapiede aspetta che le auto abbiano il rosso
-     if(!p.rural&&!p.scared&&this.cycle!==p.axis){const m=Math.round((pos+p.dir*6)/D)*D,k=(m-pos)*p.dir;if(k>10.9&&k<12.6)spd=0}
+     // sul bordo del marciapiede aspetta che le auto abbiano il rosso; dove non c'è il semaforo guarda che non ne arrivi una
+     if(!p.rural&&!p.scared){const m=Math.round((pos+p.dir*6)/D)*D,k=(m-pos)*p.dir,g=angolo(m)>15?12.9:13.8
+      if(k>g-1.7&&k<g&&(semaforo(p.axis?m:p.x,p.axis?p.z:m)?this.cycle!==p.axis:this.traffic.some(t=>{const dx=p.x-t.x,dz=p.z-t.z,f=dx*Math.sin(t.a)-dz*Math.cos(t.a),v=t.v*t.throttle;return v>2&&f>0&&f<Math.max(7,v*1.7)&&Math.abs(dx*Math.cos(t.a)+dz*Math.sin(t.a))<11})))spd=0}
     }
    }
    // il passo cresce e cala come quello di una persona, e parte solo dopo essersi girato
@@ -506,7 +507,7 @@ export class Drive{
  // Il passante gira attorno a pali, negozi sporgenti e auto parcheggiata, poi torna sul suo marciapiede
  dodge(p,pos,dt){
   const ax=p.axis,mid=Math.round((ax?p.z:p.x)/D)*D,side=Math.sign((p.base??0)-mid)||1
-  let want=p.base??(ax?p.z:p.x)
+  let want=(p.base??(ax?p.z:p.x))+(p.rural?0:side*scarto(ax,mid,pos))
   const list=solids(p.x,p.z,5,'car');if(this.spare)list.push({x:this.spare.x,z:this.spare.z,hw:2.3,hl:2.3});if(this.parked){list.push({x:this.parked.x,z:this.parked.z,hw:2.3,hl:2.3});if(Math.abs(this.x-p.x)+Math.abs(this.z-p.z)<6)list.push({x:this.x,z:this.z,hw:.2,hl:.2})}
   for(const o of this.peds)if(o!==p&&o.id<p.id&&Math.abs(o.x-p.x)+Math.abs(o.z-p.z)<4&&!o.down)list.push({x:o.x,z:o.z,hw:.15,hl:.15})
   for(const o of list){
@@ -797,10 +798,10 @@ export class Drive{
     continue
    }
    // semaforo rosso, curva in arrivo, chi c'è davanti: vince il limite più basso
-   let next=t.loop?light(t,cycle):1,hard=false,stuck=false
+   let next=t.loop?Math.min(light(t,cycle),active?cede(t,seen,dt):1):1,hard=false,stuck=false
    const red=next<1
    if(t.loop){
-    const d=toBend(t.loop,t.s,dir),vc=bendSpeed(t);next=Math.min(next,Math.sqrt(vc*vc+5.6*d)/t.v)
+    const d=toBend(t.loop,t.s,dir),vc=bendSpeed(t);next=Math.min(next,Math.sqrt(vc*vc+5.6*d)/t.v,rallenta(t))
     // mentre svolta guarda dove sta per passare e dà la precedenza
     if(active&&d<7){const q=place(t.loop,t.s+dir*(t.hl+4.5),dir,t.off),sn=Math.sin(t.a),cs=Math.cos(t.a);for(const o of seen)if(o!==t&&Math.hypot(o.x-q.x,o.z-q.z)<t.hw+Math.max(o.hw,o.hl*.62)+.45&&(o.x-t.x)*sn-(o.z-t.z)*cs>t.hl){next=0;hard=true;stuck=(o.throttle==null||!!o.free)&&!(o.sp>.3);break}}
    }

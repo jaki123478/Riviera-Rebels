@@ -159,18 +159,6 @@ function borgo(group){
  for(const [g,m,y] of [[new T.CylinderGeometry(.05,.08,3.5,10),iron,1.75],[new T.CylinderGeometry(.13,.17,.5,10),iron,.25],[new T.CylinderGeometry(.2,.13,.42,6),bulb,3.7],[new T.ConeGeometry(.27,.2,6),iron,4.02]]){
   const i=new T.InstancedMesh(g,m,spots.length);i.castShadow=m===iron;spots.forEach(([x,b,z],k)=>{d.position.set(x,b+y,z);d.updateMatrix();i.setMatrixAt(k,d.matrix)});i.computeBoundingSphere();group.add(i)
  }
- // cartelli: a = direzione di marcia di chi legge
- const sign=(txt,x,z,a,color)=>{
-  const tex=texture(1024,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,1024,256);c.fillStyle=color;c.fillRect(12,12,1000,232);c.fillStyle='#fff';c.font='700 118px Base, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,512,134,940)})
-  const g=new T.Group();g.position.set(x,hill(x,z),z);g.rotation.y=-a
-  const f=new T.Mesh(new T.PlaneGeometry(3.4,.85),std({map:tex,roughness:.5}));f.position.set(0,2.35,.04);g.add(f)
-  const back=new T.Mesh(new T.BoxGeometry(3.44,.89,.05),iron);back.position.y=2.35;g.add(back)
-  for(const s of [-1.2,1.2]){const p=new T.Mesh(new T.CylinderGeometry(.045,.045,2.8,8),iron);p.position.set(s,1.4,0);p.castShadow=true;g.add(p)}
-  group.add(g)
- }
- const W=-Math.PI/2,blue='#1f4f9c',grey='#2a2f36'
- sign('PASSO DEL FALCO ↑',-932,-9.6,W,blue);sign('← BORGO PINETA',-952,-9.6,W,blue);sign('LAGO SMERALDO →',-932,362,W,blue)
- sign('BORGO PINETA',-1119,140.2,W,grey);sign('BORGO PINETA',-1344,159,-W,grey);sign('BELVEDERE',-1586,-229,W+.6,'#6b4426');sign('RIVA NOVA →',-1009.8,34,0,blue)
  glb.load(model('painted_wooden_bench'),q=>{
   for(const [x,z,a] of [[-1642,-226,-1.57],[-1642,-240,-1.57],[-1632,-219.5,Math.PI],[-1622,-219.5,Math.PI],[-1212,140.6,Math.PI],[-1190,140.6,Math.PI],[-1260,159.4,0],[-1165,159.4,0]]){const o=q.scene.clone();o.position.set(x,hill(x,z)+.05,z);o.rotation.y=a;o.scale.setScalar(1.35);o.traverse(m=>{m.castShadow=m.receiveShadow=true});group.add(o)}
  })

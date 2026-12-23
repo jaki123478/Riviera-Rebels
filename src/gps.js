@@ -1,6 +1,7 @@
 // Navigatore: percorso più corto sulla griglia di strade e, fuori città, sulle strade di campagna.
 import {countryRoute,inCountry,EXITS,PORTA} from './hills.js'
 import {VIA} from './aeroporto.js'
+import {aggira} from './incroci.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D
 const near=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v/D)*D))
 /** varchi tra città e campagna: [x e z sulla strada di campagna, incrocio in città]; l'ultimo è il ponte sul golfo */
@@ -49,7 +50,7 @@ function citta(x,z,tx,tz){
  else if(bv)mid=[[x,az],[bx,az],[bx,tz]]
  else if(az===bz)mid=[[x,az],[tx,bz]]
  else{let r=XL;for(let q=XL;q<=0;q+=D)if(Math.abs(x-q)+Math.abs(tx-q)<Math.abs(x-r)+Math.abs(tx-r))r=q;mid=[[x,az],[r,az],[r,bz],[tx,bz]]}
- return [[x,z],...mid,[tx,tz]].filter((p,i,l)=>!i||Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>1)
+ return aggira([[x,z],...mid,[tx,tz]].filter((p,i,l)=>!i||Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>1))
 }
 export const length=r=>r.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-r[i][0],p[1]-r[i][1]),0)
 /** prossima svolta: {dist, side: 'destra'|'sinistra'} oppure null se si va dritti */
@@ -57,7 +58,8 @@ export function turn(r){
  let d=0
  for(let i=1;i<r.length-1;i++){
   const ux=r[i][0]-r[i-1][0],uz=r[i][1]-r[i-1][1],vx=r[i+1][0]-r[i][0],vz=r[i+1][1]-r[i][1],l=Math.hypot(ux,uz)
-  d+=l;if(l<14&&i===1||Math.hypot(vx,vz)<14)continue
+  d+=l;if(r[i].giro&&r[i].giro!=='dritto')return {dist:d,side:r[i].giro}
+  if(r[i].isola||l<14&&i===1||Math.hypot(vx,vz)<14)continue
   const c=ux*vz-uz*vx;if(Math.abs(c)>l*Math.hypot(vx,vz)*.5)return {dist:d,side:c>0?'destra':'sinistra'}
  }
  return null

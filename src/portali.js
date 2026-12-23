@@ -126,9 +126,9 @@ export function portale(luce=16,libero=6.1){
   // Proiettori su bracci sporgenti dal lato dei cartelli.
   for(const s of [-1,1]){
     const x=s*L*.35;
-    trave(V(x,y1,z),V(x,y1+.32,1.11),.065,scuro);
-    box(x,y1+.29,1.11,.48,.15,.29,ferro);
-    box(x,y1+.209,1.11,.41,.018,.235,0xf2eed9);
+    trave(V(x,y0,z),V(x,y0-.02,1.11),.065,scuro);
+    box(x,y0-.02,1.11,.48,.13,.29,ferro);
+    box(x,y0+.05,1.11,.41,.018,.235,0xf2eed9);
   }
   return fine();
 }

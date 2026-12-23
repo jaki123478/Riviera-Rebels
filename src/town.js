@@ -5,6 +5,7 @@ import {suScalo} from './aeroporto.js'
 import {suBaia,guado} from './baia.js'
 import {esciDallAcqua,dallaBarca} from './nuoto.js'
 import {ray,ground} from './solid.js'
+import {oltre} from './incroci.js'
 import {scala,piede} from './livelli.js'
 import {FUORI} from './fitness.js'
 import {stealable,steal,swapBack} from './crime.js'
@@ -113,7 +114,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
+ return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:oltre(x,z)<=2.5)
 }
 
 export const jobs=[
