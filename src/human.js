@@ -568,7 +568,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const m=mano(g,bocca,style.sit*.33),{p,G}=m,k=m.bocca;GB.forEach((n,i)=>B[n]&&GQ[i].copy(B[n].quaternion))
   if(G.due){
    // vassoio o piatto: una mano per lato, dita sotto il bordo
-   for(const [s,l] of [[1,'Right'],[-1,'Left']]){limb(l+'Arm',l+'ForeArm',l+'Hand',[p[0]+s*.215+root.position.x,p[1]-.03+root.position.y,p[2]+.075+root.position.z],new T.Vector3(s*.8,-.75,.4));point(l+'Hand',l+'HandMiddle1',G.giu?V3(1,-.12,-s*.06):V3(1,.02,-s*.42),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=l+'Hand'+f;point(h+1,h+2,G.giu?V3(.45,-1,0):V3(.8,-.05,-s*.7),1);point(h+2,h+3,G.giu?V3(-.8,-.5,0):V3(.6,.1,-s*.8),1)}}
+   for(const [s,l] of [[1,'Right'],[-1,'Left']]){limb(l+'Arm',l+'ForeArm',l+'Hand',[p[0]+s*(G.largo||.215)+root.position.x,p[1]-.03+root.position.y,p[2]+.075+root.position.z],new T.Vector3(s*.8,-.75,.4));point(l+'Hand',l+'HandMiddle1',G.giu?V3(1,-.12,-s*.06):V3(1,.02,-s*.42),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=l+'Hand'+f;point(h+1,h+2,G.giu?V3(.45,-1,0):V3(.8,-.05,-s*.7),1);point(h+2,h+3,G.giu?V3(-.8,-.5,0):V3(.6,.1,-s*.8),1)}}
    if(m.peso<1)GB.forEach((n,i)=>{if(B[n])B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))})
    if(G.guarda)point('Neck','Head',V3(.42,1,0),m.peso*.7)
    if(presa&&(presa.tipo!==m.vista||presa.vuoto!==!!g.vuoto)){front.remove(presa);presa=null}
@@ -783,6 +783,11 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
     for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.1,-1,o*.3),1);point(s+'Leg',s+'Foot',V3(-1,-.12,0),1);point(s+'Foot',s+'ToeBase',V3(-.2,-1,o*.1),1)
      point(s+'Arm',s+'ForeArm',V3(-.25+1.25*k,-.45*(1-k)-.05,o*(1-.6*k)),1);point(s+'ForeArm',s+'Hand',V3(1,-.02,o*(.16-.06*k)),1)}
     point('Neck','Head',V3(.12,1,0),1)
+   }else if(L==='letto'){
+    // sdraiato a letto: gambe distese, braccia lungo i fianchi, testa sul cuscino
+    root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.05,-1,o*.09),1);point(s+'Leg',s+'Foot',V3(-.05,-1,o*.03),1);point(s+'Foot',s+'ToeBase',V3(.75,-.6,o*.3),1);point(s+'Arm',s+'ForeArm',V3(-.03,-1,o*.24),1);point(s+'ForeArm',s+'Hand',V3(.16,-1,-o*.02),1)}
+    point('Spine','Spine1',V3(.02,1,0),1);point('Spine1','Spine2',V3(.06,1,0),1);point('Neck','Head',V3(.34,1,0),1)
    }else if(L==='crunch'){
     // addominali: schiena a terra, ginocchia piegate, mani alla testa, le spalle si staccano dal tappetino
     root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
@@ -800,12 +805,14 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    if(L==='curl'||L==='spinte'){for(const [n,p] of [['l',at],['r',mid]]){if(!iron[n])root.add(iron[n]=dumbbell());iron[n].visible=true;iron[n].position.copy(p)}}
    else if(L==='bench'||L==='squat'){if(!iron.b)root.add(iron.b=barbell());iron.b.visible=true;iron.b.position.copy(at).add(mid).multiplyScalar(.5);if(L==='squat')iron.b.position.z=Math.max(iron.b.position.z,.02)}
   }
+  // chi cammina a fatica: schiena un po' curva, sguardo a terra
+  if(style.curvo){point('Spine','Spine1',V3(.3,1,0),style.curvo);point('Spine1','Spine2',V3(.42,1,0),style.curvo);point('Neck','Head',V3(.4,1,0),style.curvo)}
   hold();gesto();cestino();rider()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
    root.rotation.x=now.dir*Math.PI/2*now.fall;root.position.y+=.13*now.fall
-  }else if(style.lift==='bench'||style.lift==='spinte'||style.lift==='crunch'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
+  }else if(style.lift==='bench'||style.lift==='spinte'||style.lift==='crunch'||style.lift==='letto'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
   else if(style.auto&&B.Hips)coreo(style.auto)
   else if(style.sit>0&&B.Hips){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y

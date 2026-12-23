@@ -13,6 +13,7 @@ import {KFC,SALAK} from './pollo.js'
 import {GRIGLIA,SALAG,LISTINO} from './griglia.js'
 import {FITNESS,SALAF} from './fitness.js'
 import {MERCATO,SALAM} from './mercato.js'
+import {OSPEDALE,SALAO} from './ospedale.js'
 import {piede} from './livelli.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
@@ -204,6 +205,8 @@ ROOMS.push({name:'Roadhouse',type:'griglia',sign:'ROADHOUSE',hue:'#ff8a4a',road:
 ROOMS.push({name:'Fitness Center',type:'fitness',sign:'FITNESS CENTER',hue:'#ffb27a',road:FITNESS.road,dir:FITNESS.dir,...SALAF,hall:1,items:[]})
 // RIVA MARKET, supermercato con parcheggio (grafica in rivamarket.js e salamercato.js)
 ROOMS.push({name:'Supermercato Riva',type:'super',sign:'RIVA MARKET',hue:'#9fdc7a',road:MERCATO.road,dir:MERCATO.dir,...SALAM,hall:1,items:[]})
+// Ospedale San Nicola: pronto soccorso, degenza, ambulatorio (grafica in sannicola.js e salaospedale.js)
+ROOMS.push({name:'Ospedale San Nicola',type:'osp',sign:'OSPEDALE SAN NICOLA',hue:'#7fd8ff',road:OSPEDALE.road,dir:OSPEDALE.dir,...SALAO,hall:1,items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica

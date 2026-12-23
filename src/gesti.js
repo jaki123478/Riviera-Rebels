@@ -21,6 +21,9 @@ export const GESTI={
  porta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.14,1.14,-.4]],[1,[.14,1.14,-.4]]]},
  posa1:{cosa:null,da:0,a:.62,tiene:'prima',via:[[0,[.14,1.14,-.4]],[.6,'meta'],[1,PETTO]],guarda:1},
  spinge:{cosa:null,due:1,giu:1,da:0,a:9,fermo:1,via:[[0,[0,1.03,-.47]],[1,[0,1.03,-.47]]]},
+ // deambulatore: una mano per manopola, a palmo in giù; asta: la destra tiene il palo della flebo
+ deambula:{cosa:null,due:1,giu:1,largo:.273,da:0,a:9,fermo:1,via:[[0,[0,.93,-.37]],[1,[0,.93,-.37]]]},
+ asta:{cosa:null,da:0,a:9,fermo:1,via:[[0,[.29,1.12,-.37]],[1,[.29,1.12,-.37]]]},
  vassoio:{cosa:'vassoio',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  tagliere:{cosa:'tagliere',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  piatto:{cosa:'piatto',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
