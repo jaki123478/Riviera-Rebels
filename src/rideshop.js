@@ -2,11 +2,13 @@
 import * as T from 'three'
 import {glb} from './draco.js'
 import {RIDES,JETTY} from './rides.js'
+import {scafo} from './flotta.js'
 import {SEA,swellAt} from './water.js'
 import {glowMap} from './geo.js'
+import {nave} from './mare.js'
 import {letter} from './livery.js'
 import {vehicleFinish} from './pbr.js'
-import eli from './assets/rides/eli.glb'
+import eli from './assets/aerei/eli.glb'
 import transenne from './assets/rides/transenne.glb'
 import nc from './assets/rides/nc.glb'
 import classica from './assets/rides/classica.glb'
@@ -32,18 +34,24 @@ import acqua from './assets/rides/acqua.glb'
 const URL={nc,classica,vespa,mt09,m1000,motoscafo,acqua,xdiavel,roadking,hdfxt,fatboy,cb750,supersport,gsxr,panigale,r3,desmo,monster,africa,h2r},protos={},WHEEL={nc:.3,classica:.327,vespa:.222,mt09:.305,m1000:.305}
 const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true
  if(k==='motoscafo')o.material.side=T.DoubleSide});vehicleFinish(g.scene,k);return g.scene})
+/** vernice dell'elicottero: azzurro della Polizia sopra, fascia e pancia bianche, pattini neri */
+function divisa(){
+ const m=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.3,metalness:.1,clearcoat:1,clearcoatRoughness:.12})
+ m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vL;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position;');s.fragmentShader='varying vec3 vL;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float l=1.02+smoothstep(.6,4.,vL.z)*.78;vec3 az=vec3(.012,.105,.38),bi=vec3(.86,.88,.9);float a=smoothstep(l-.006,l+.006,vL.y);vec3 q=mix(bi,az,a);if(vL.z>4.6&&vL.y>2.75)q=bi;if(vL.y<.44)q=vec3(.03);diffuseColor.rgb=q;}')}
+ return m
+}
 /** elicottero della polizia: rotori veri che girano, faro che ti segue e scritta sulle fiancate */
 export function policeHeli(){
- const root=new T.Group(),disc=new T.Mesh(new T.CircleGeometry(6,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9ab0d0,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));let rotor=null,tail=null
- glb.loadAsync(eli).then(g=>{const m=g.scene;m.rotation.y=Math.PI;m.traverse(o=>{if(o.isMesh){o.castShadow=true;if(o.material.name==='vetro'){o.material.transparent=true;o.material.opacity=.6;o.material.depthWrite=false}}});m.updateMatrixWorld(true)
-  letter(m,[[1.4,1.62,1.5,0,Math.PI/2,0,3.4,.52,2.2,0],[-1.4,1.62,1.5,0,-Math.PI/2,0,2.6,.5,2,0]]);vehicleFinish(m,'eli');rotor=m.getObjectByName('rotor');tail=m.getObjectByName('coda');disc.position.set(-rotor.position.x,rotor.position.y,-rotor.position.z);root.add(m,disc)}).catch(e=>console.warn('elicottero',e))
- const strobe=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xff2233,blending:T.AdditiveBlending,depthWrite:false}));strobe.position.set(0,.5,0);root.add(strobe)
+ const root=new T.Group(),disc=new T.Mesh(new T.CircleGeometry(5.3,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9ab0d0,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));let rotor=null,tail=null
+ glb.loadAsync(eli).then(g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh){o.castShadow=true;if(o.material.name==='vetro'){o.material=new T.MeshPhysicalMaterial({name:'vetro',color:0x0c1218,roughness:.05,metalness:.2,transparent:true,opacity:.72,depthWrite:false,envMapIntensity:1.6})}else o.material=o.name==='corpo'||o.parent.name==='corpo'?divisa():new T.MeshStandardMaterial({color:0x1b1e22,roughness:.5,metalness:.4})}});m.updateMatrixWorld(true)
+  letter(m,[[.9,1.4,-.55,0,Math.PI/2,0,2.7,.4,1.7,0],[-.9,1.4,-.55,0,-Math.PI/2,0,2.7,.4,1.7,0]]);rotor=m.getObjectByName('rotor');tail=m.getObjectByName('coda');disc.position.copy(rotor.position);root.add(m,disc)}).catch(e=>console.warn('elicottero',e))
+ const strobe=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xff2233,blending:T.AdditiveBlending,depthWrite:false}));strobe.position.set(0,.5,-1.4);root.add(strobe)
  const cone=new T.Mesh(new T.ConeGeometry(1,1,28,1,true).translate(0,-.5,0),new T.MeshBasicMaterial({color:0xd8f0ff,transparent:true,opacity:.04,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));cone.userData.noAO=true;const lamp=new T.Group();lamp.add(cone);root.add(lamp)
  const to=new T.Vector3(),down=new T.Vector3(0,-1,0)
  return {root,update(t,x,y,z,yaw,tx,ty,tz,night){
   root.position.set(x,y,z);root.rotation.set(-.07,yaw,Math.sin(t*1.3)*.05,'YXZ');if(rotor){rotor.rotation.y=t*34;tail.rotation.x=t*47}
   strobe.material.color.setHex(Math.sin(t*14)>0?0xff1e32:0x2288ff);strobe.scale.setScalar(Math.sin(t*14)>.6||Math.sin(t*14)<-.6?1.6:.3)
-  lamp.position.set(0,.6,-3);cone.visible=night>.3;if(cone.visible){root.updateMatrixWorld(true);to.set(tx,ty,tz);root.worldToLocal(to).sub(lamp.position);const l=to.length();lamp.quaternion.setFromUnitVectors(down,to.divideScalar(l));cone.scale.set(l*.17,l,l*.17)}
+  lamp.position.set(0,.5,-2.6);cone.visible=night>.3;if(cone.visible){root.updateMatrixWorld(true);to.set(tx,ty,tz);root.worldToLocal(to).sub(lamp.position);const l=to.length();lamp.quaternion.setFromUnitVectors(down,to.divideScalar(l));cone.scale.set(l*.17,l,l*.17)}
  }}
 }
 /** transenne e strisce chiodate dei posti di blocco */
@@ -88,12 +96,13 @@ export function rideMesh(kind){
   rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;const p=vera?.ferma();bank.rotation.set(0,0,down?1.33:p??(kind==='vespa'?.06:.13))}else{bank.rotation.set(0,0,0);lean=rise=0}},
   /** in mostra sul cavalletto: motore acceso o spento, gas a vuoto e manubrio */
   mostra(dt,on,gas,turn){if(vera)bank.rotation.set(0,0,vera.ferma(dt,on,gas,turn));else bank.rotation.set(0,0,kind==='vespa'?.06:.13)}}
+ if(kind==='classico'||kind==='gommone'){const m=scafo(kind),t=m.getObjectByName('timone'),d=car.drive;bank.add(m);if(t)car.drive=(v,turn,...o)=>{d(v,turn,...o);t.rotation.z=-turn*1.1};car.ready=Promise.resolve();return car}
  car.ready=load(kind).then(p=>{const m=p.clone(true);if(kind==='mt09')stems(bank);if(MOTO[kind]){bank.add(m);vera=pezzi(kind,bank,m,car);vera.ferma();return}for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
  return car
 }
 /** mette una barca sull'acqua: segue le onde vere e si inclina con loro */
 export function float(car,x,z,a,t){
- const l=RIDES[car.kind].size.hl*.7,w=RIDES[car.kind].size.hw,s=Math.sin(a),c=Math.cos(a),h=(f,r)=>swellAt(x+s*f+c*r,z-c*f+s*r,t)
+ const R=nave(car.kind).size,l=R.hl*.7,w=R.hw,s=Math.sin(a),c=Math.cos(a),h=(f,r)=>swellAt(x+s*f+c*r,z-c*f+s*r,t)
  const f=h(l,0),b=h(-l,0),y=SEA+(f+b)/2-car.sink
  car.root.position.set(x,y,z);car.root.rotation.set(Math.atan2(f-b,2*l),-a,Math.atan2(h(0,w)-h(0,-w),2*w)*.7,'YXZ');return y
 }
@@ -131,5 +140,5 @@ export function jetty(b,iron){
  for(let x=L.x0-.2,i=0;x<L.x1;x+=.24,i++)b.box(x+.12,y-.03,L.z,.215,.06,L.hw*2,wood[(i*7+i%3)%4])
  for(const s of [-1,0,1])b.box((L.x0+L.x1)/2,y-.19,L.z+s*(L.hw-.2),L.x1-L.x0,.24,.16,0x5d4a35)
  for(let x=L.x0+3.2;x<=L.x1;x+=4.4)for(const s of [-1,1]){b.box(x,-1.6,L.z+s*(L.hw+.02),.26,5,.26,0x54432f);b.box(x,.92,L.z+s*(L.hw+.02),.3,.06,.3,0x3b3f42)}
- for(const x of [26,33])for(const s of [-1,1]){b.box(x,y+.13,L.z+s*(L.hw-.22),.12,.26,.12,iron);b.box(x,y+.27,L.z+s*(L.hw-.22),.36,.07,.1,iron)}
+ for(const x of [26,33,40,47])for(const s of [-1,1]){b.box(x,y+.13,L.z+s*(L.hw-.22),.12,.26,.12,iron);b.box(x,y+.27,L.z+s*(L.hw-.22),.36,.07,.1,iron)}
 }

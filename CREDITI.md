@@ -103,7 +103,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "vespa_HP" di fox_amelie — https://sketchfab.com/3d-models/5431bb42de5743088c849ba080e7ac33
   - "Small Yacht" di Miguelangelo Rosario — https://sketchfab.com/3d-models/09a9fc4a0061464fba1bc3ba76848869
   - "Jetski" di cm21 — https://sketchfab.com/3d-models/d011473f3ea64da28bdc194013480610
-  - "Helicopter" di irs1182 — https://sketchfab.com/3d-models/91366449ce6842f784748a914e29d641
   - "Traffic Barricades" di Caboose3d — https://sketchfab.com/3d-models/f11a890c0edc4381a1942b1f368bf7fa
 - Modello CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) modificato con tools/ride_strada.py (Yamaha MT-09; ruote, freni e motore anche per la BMW M 1000 RR, la cui carena e' modellata nello script)
   - "Three Cylinder Naked Street Bike" di Jamie Hamel-Smith — https://sketchfab.com/3d-models/0897a975845647919728095d117a6255
@@ -154,3 +153,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Marchi, livree e nomi degli aerei appartengono ai rispettivi proprietari; "Riviera Airways" è inventata. I suoni di motori e rotori sono sintetizzati dal gioco.
 
 - Superfici di marmo, granito, cemento, noce, travertino, terrazzo e parquet, manifesti "Mutuo Casa" e "Nessuna scusa": immagini generate per il gioco con ChatGPT.
+
+## Vetrine, mare e gesti
+- Vetrine dei negozi (`src/fronti.js`, `src/botteghe.js`), barche (`src/natanti.js`) e gesti delle persone (`src/movimenti.js`): modelli e movimenti scritti in codice per il gioco con l'aiuto di ChatGPT, poi rifiniti a mano. Manifesti e cartelloni (`src/affissioni.js`): immagini generate con ChatGPT, marche inventate.
+- L'elicottero della polizia usa lo stesso modello dell'elicottero dell'aeroporto, con livrea disegnata dal gioco.

@@ -1,5 +1,6 @@
 // Partner: il protagonista che non hai scelto. Non compare mai da solo: sta nella rubrica e arriva solo se lo chiami.
 import {near,ray} from './solid.js'
+import {siede} from './rides.js'
 import {places} from './town.js'
 import {at as inRoom} from './rooms.js'
 import {CONTACTS} from './callers.js'
@@ -23,7 +24,7 @@ export function sendHome(s){const m=s.mate;if(!m)return;if(m.riding&&!s.parked){
 export function partnerStep(s,dt){
  const m=s.mate;if(!m)return
  m.fire=Math.max(0,m.fire-dt);m.reload-=dt;m.walk=0;m.armed=false
- const seat=s.vtype!=='boat'||s.ride?.kind==='motoscafo'
+ const seat=s.vtype!=='boat'||siede(s.ride?.kind)
  if(!s.parked){
   if(m.riding){m.x=s.x;m.z=s.z;m.a=s.a;return}
   const d=Math.hypot(m.x-s.x,m.z-s.z)

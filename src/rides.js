@@ -2,7 +2,7 @@
 import {clamp,mix} from './race.js'
 import {ray} from './solid.js'
 /** pontile in legno sul lungomare: da qui si sale sulle barche */
-export const JETTY={x0:15,x1:36,z:122,hw:1.7}
+export const JETTY={x0:15,x1:50,z:122,hw:1.7}
 export const onJetty=(x,z)=>x>14.2&&x<JETTY.x1-.3&&Math.abs(z-JETTY.z)<JETTY.hw-.25
 /** dove può andare una barca: tutto il golfo davanti alla città */
 export const GULF={x0:22.4,x1:420,z0:-395,z1:740}
@@ -26,16 +26,20 @@ export const RIDES={
  monster:{name:'Ducati Monster 1100',type:'moto',size:{hw:.4,hl:1.04,m:280},spec:{accel:1.5,max:66,turn:1.22},lean:.2,rider:[0,.82,.28],eye:[0,1.46,.2],grip:[.34,.985,-.36],peg:[.21,.38,.28]},
  africa:{name:'Honda Africa Twin',type:'moto',size:{hw:.5,hl:1.16,m:360},spec:{accel:1.42,max:62,turn:1.12},rider:[0,.91,.24],eye:[0,1.58,.18],grip:[.35,1.19,-.24],peg:[.25,.42,.14]},
  h2r:{name:'Kawasaki Ninja H2R',type:'moto',size:{hw:.4,hl:1.04,m:290},spec:{accel:1.92,max:108,turn:1.12},lean:.6,rider:[0,.87,.27],eye:[0,1.36,.12],grip:[.32,.815,-.475],peg:[.21,.44,.25]},
- motoscafo:{name:'Motoscafo Marea',type:'boat',size:{hw:1.13,hl:4.9,m:3200},spec:{accel:1,max:31,turn:.8},rider:[.42,1.42,1.25],eye:[.42,2.1,1.05],sink:.52},
+ motoscafo:{name:'Motoscafo Marea',type:'boat',size:{hw:1.13,hl:4.9,m:3200},spec:{accel:1,max:31,turn:.8},rider:[.42,1.42,1.25],amico:[-.42,1.42,1.25],eye:[.42,2.1,1.05],sink:.52},
+ classico:{name:'Dolcevita 26',type:'boat',size:{hw:1.12,hl:3.75,m:1900},spec:{accel:.92,max:26,turn:.95},rider:[-.43,1.16,.2],amico:[.43,1.16,.2],eye:[-.43,1.93,.02],sink:.36},
+ gommone:{name:'Gommone Libeccio',type:'boat',size:{hw:1.22,hl:2.5,m:700},spec:{accel:1.3,max:29,turn:1.25},rider:[.18,.87,.78],amico:[-.42,.87,.95],eye:[.18,1.66,.55],sink:.26},
  acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3}
 }
+/** barche in cui ci si siede al volante, con un posto accanto */
+export const siede=k=>!!RIDES[k]?.amico
 let count=0
 /** un veicolo da guidare di quel tipo; id lo distingue dagli altri uguali */
 export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind].size,spec:RIDES[kind].spec,type:RIDES[kind].type,fleet:true})
 /** veicolo da un nome arrivato dalla rete, o null se non esiste */
 export const fromLook=(kind,look)=>RIDES[kind]?rideFor(kind,String(look).slice(0,40)):null
 const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,84,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
- ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2],
+ ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2],['classico',43,JETTY.z+JETTY.hw+1.38,Math.PI/2],['gommone',42.5,JETTY.z-JETTY.hw-1.45,Math.PI/2],
  // moto vere parcheggiate in città: si possono prendere
  ['r3',10.9,180,0],['cb750',-134.9,205,Math.PI],['fatboy',-258.9,-20,Math.PI],['monster',-382.8,180,Math.PI],['africa',-10.9,-182,Math.PI],['hdfxt',-134.9,-300,Math.PI],['gsxr',10.9,-68,0],['xdiavel',-258.9,305,Math.PI],['supersport',-506.9,60,Math.PI],['roadking',-10.9,305,Math.PI]]
 /** moto parcheggiate in giro e barche ormeggiate */

@@ -6,6 +6,7 @@ import {glb as loader} from './draco.js'
 import {bought} from './mani.js'
 import {pistol,phone,bag,bite,BARREL,barbell,dumbbell,wine,cosa} from './handheld.js'
 import {mano} from './gesti.js'
+import {GESTI as MOSSE} from './movimenti.js'
 import {ground} from './solid.js'
 import {gait} from './passo.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
@@ -748,6 +749,10 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
     point(s+'Arm',s+'ForeArm',V3(.1*k,-.75+.55*e*m,o*(.35+.6*e)),e);point(s+'ForeArm',s+'Hand',V3(.12*k,-.35+.8*e*m,o*(.7-.3*e*m)),e)}
    point('Neck','Head',V3(0,1,.35*e),e)
   }
+  // chi è fermo e libero fa i suoi gesti: ogni mossa finisce prima di passare alla successiva
+  {const l=style.mosse,io=l&&sp<.05&&(free||now.talk>.02)&&!style.talk&&!style.sit&&!style.gesto;now.libero=(now.libero||0)+((io?1:0)-(now.libero||0))*Math.min(1,dt*4)
+   if(now.libero>.02&&l){now.mt=(now.mt||0)+dt;let g=MOSSE[l[(now.mi||0)%l.length]];if(now.mt>(g.dur||7)){now.mt=0;now.mi=(now.mi||0)+1;g=MOSSE[l[now.mi%l.length]]}
+    const k=now.libero*(g.dur?1:Math.min(1,(7-now.mt)));g.f(now.mt,style.seme||.3,(b,c,d,w)=>{if(B[b]&&B[c])point(b,c,V3(d[0],d[1],d[2]),w*k)})}else now.mt=0}
   now.hands+=((style.hands?1:0)-now.hands)*Math.min(1,dt*9);now.talk+=((style.talk?1:0)-now.talk)*Math.min(1,dt*5)
   if(now.talk>.02){
    // parla gesticolando con la destra

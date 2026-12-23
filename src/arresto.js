@@ -13,6 +13,7 @@ export const questura=()=>places.findIndex(p=>p.type==='police')
 export const cauzione=(stelle,volte=0)=>tondo(BASE[Math.max(0,Math.min(7,stelle))]*(1+Math.min(volte,6)*.12))
 /** Ti hanno preso: mani dietro la schiena e manette. dopo() viene chiamata quando ti portano via. */
 export function ammanetta(s,dopo){
+ if(!s.parked&&s.vtype==='boat'){s.v=0;s.presa={o:null,stelle:Math.max(1,s.stars),refurtiva:Math.round(s.dirty||0)};s.armed=0;s.tell('FERMATO IN MARE DAI CARABINIERI',2.6);dopo();return}
  const vivi=s.officers.filter(o=>o.active&&!(o.down>0)).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))
  if(!s.parked){s.v=0;s.parked={x:s.x,z:s.z,a:s.a,v:0,turn:0,vx:0,boost:false,drift:false};s.look=s.a;s.x-=Math.cos(s.a)*2.1;s.z-=Math.sin(s.a)*2.1;s.doorAnim=null}
  s.presa={o:vivi[0]||null,stelle:Math.max(1,s.stars),refurtiva:Math.round(s.dirty||0)};s.armed=0;s.tumble=0;s.tell('SEI IN ARRESTO',2.6)

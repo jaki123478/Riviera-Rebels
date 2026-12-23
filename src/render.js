@@ -30,7 +30,8 @@ import {posto} from './posto.js'
 import {rideMesh,float,wake,policeHeli,barriers} from './rideshop.js'
 import {dent,mend} from './dents.js'
 import {headPool} from './fascio.js'
-import {RIDES as VEHICLES} from './rides.js'
+import {RIDES as VEHICLES,siede} from './rides.js'
+import {flotta} from './flotta.js'
 import {finish} from './finish.js'
 import {ARMS} from './arms.js'
 import {occupant,DRIVERS,PATROL} from './guidatori.js'
@@ -63,6 +64,7 @@ import {montaggio} from './elabora.js'
 import {palestra} from './esercizi.js'
 import {tetto,sottoscala,piede} from './livelli.js'
 import {pellicola} from './pellicola.js'
+import {scegli} from './movimenti.js'
 import {flusso,spezza,regola,risparmia,sorveglia} from './flusso.js'
 import {OUTFITS,at} from './rooms.js'
 import {smooth} from './lan.js'
@@ -319,7 +321,7 @@ export function engine(canvas){
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
- const wakes=wake(scene),clock0=()=>waterTime.value
+ const golfo=flotta(scene,k=>STREET[k*5%STREET.length]),wakes=wake(scene),clock0=()=>waterTime.value
  const settle=(c,x,z,a,down)=>{if(c.type==='boat')float(c,x,z,a,clock0());else seat(c.root,x,z,a);c.rest?.(down)}
  let fleetSeen=[]
  function fleetCars(s){
@@ -419,7 +421,7 @@ export function engine(canvas){
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
   const inizio=performance.now()
-  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);spareCar(!area&&sim?.traffic?sim:null,settings)
+  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);golfo(!area&&sim?.golfo?sim:null,dt||.016,clock0(),camera.position);spareCar(!area&&sim?.traffic?sim:null,settings)
   const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
   const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
   const driver=show?parade:sim
@@ -471,7 +473,7 @@ export function engine(canvas){
    pull+=((area||fixed?0:clamp((sim.ax||0)*.045,-.42,.5))-pull)*Math.min(1,dt*4)
    const a=lastCamera+orbit+(back?Math.PI:0)
    const hood=camMode===2&&!back
-   const far=player.kind==='motoscafo'?1.65:player.type==='boat'?.85:player.type?.68:1
+   const far=player.kind==='motoscafo'?1.65:player.kind==='classico'?1.3:player.type==='boat'?.85:player.type?.68:1
    const dist=hood?-1.26:((camMode===1?10:8.37)+pull)*far
    const h=hood?1.22:(camMode===1?4.18:2.22)*(far>1?1.5:1)+(sailing?.6:0)
    const shake=fixed?0:shock*.12
@@ -522,6 +524,7 @@ export function engine(canvas){
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
      w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0
      w.style.phone=p.down>0||p.hands>0?0:p.film>0?1:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
+     w.style.mosse=p.mosse??=scegli(((p.look*.618+i*.377)%1),'strada');w.style.seme=(p.look*.37+i*.113)%1
      w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
    }
@@ -555,6 +558,7 @@ export function engine(canvas){
      const list=cast[o.skin]??=[];let m=list.find(m=>!castUsed.includes(m));if(!m){m=human(null,1,o.skin);business.add(m.root);list.push(m)}
      castUsed.push(m);m.root.visible=true;harm(m.style,o);m.style.gun=o.gun||'nove';m.style.fall=o.down>0?1:0;m.style.hands=o.hands&&!(o.down>0)?1:0
      m.style.sit=o.sit?1:0;m.style.seat=.47;m.style.eat=o.glass?2:0;const gunner=o.foe||o.armed;m.style.armed=gunner?1:0;m.style.aim=gunner&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
+     m.style.mosse=o.mosse??=scegli((i*.377+.2)%1,'strada');m.style.seme=(i*.31+.15)%1
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
      if(o.letter&&o.contact&&!sim.story){const s=letterOf(o.letter,o.color);s.visible=true;s.position.set(o.x,ground(o.x,o.z)+2.3+Math.sin(time*2.4)*.05,o.z)}
      if(o.bag){const y=ground(o.x,o.z),fall=o.down>0||o.hands;brief.visible=true;brief.position.set(o.x+Math.cos(o.a)*(fall?.6:.3),y+(fall?.18:.66),o.z+Math.sin(o.a)*(fall?.6:.3));brief.rotation.y=-o.a}
@@ -641,15 +645,15 @@ export function engine(canvas){
   // il pilota si vede seduto al volante quando guidi
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
   pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!!player.fit||!!player.rider)
-  pilotIn.style.astride=player.rider&&player.kind!=='motoscafo'?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&player.kind!=='acqua'?1:0;pilotIn.style.tuta=pilotIn.style.astride&&/^(m1000|panigale|gsxr|r3|desmo|h2r|supersport)$/.test(player.kind)?1:0;pilotIn.style.grip=player.grip;pilotIn.style.grips=player.grips||null;pilotIn.style.peg=player.peg;
+  pilotIn.style.astride=player.rider&&!siede(player.kind)?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&player.kind!=='acqua'?1:0;pilotIn.style.tuta=pilotIn.style.astride&&/^(m1000|panigale|gsxr|r3|desmo|h2r|supersport)$/.test(player.kind)?1:0;pilotIn.style.grip=player.grip;pilotIn.style.grips=player.grips||null;pilotIn.style.peg=player.peg;
   if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.tuck=0;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
   else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;siedi(pilotIn,0,fit.k);pilotIn.pose(-fit.x,fit.z,0,0,0,dt)}
   // il partner seduto accanto a te, o dietro in moto
   {const m=sim?.mate,on=!!m?.riding&&pilotIn.root.visible;let k=on?m.skin:null
    for(const n in mates)mates[n].root.visible=n===k
-   if(on){const h=mates[k]??=human(null,1,k),st=h.style;h.root.userData.persona=1;if(h.root.parent!==nest)nest.add(h.root);h.root.visible=true;st.sit=1;st.casco=player.rider&&player.kind!=='motoscafo'&&player.kind!=='acqua'?1:0
-    if(player.rider&&player.kind!=='motoscafo'){const [x,y,z]=player.rider;st.astride=1;st.lean=(player.lean||0)*.7+.12;st.seat=y+.07;st.grip=[.17,y+.2,z-.02];st.peg=[.2,y-.4,z+.3];h.pose(x,z+.36,0,0,0,dt)}
-    else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);h.pose(player.rider?-player.rider[0]:fit.x,player.rider?player.rider[2]:fit.z,0,0,0,dt)}}}
+   if(on){const h=mates[k]??=human(null,1,k),st=h.style;h.root.userData.persona=1;if(h.root.parent!==nest)nest.add(h.root);h.root.visible=true;st.sit=1;st.casco=player.rider&&!siede(player.kind)&&player.kind!=='acqua'?1:0
+    if(player.rider&&!siede(player.kind)){const [x,y,z]=player.rider;st.astride=1;st.lean=(player.lean||0)*.7+.12;st.seat=y+.07;st.grip=[.17,y+.2,z-.02];st.peg=[.2,y-.4,z+.3];h.pose(x,z+.36,0,0,0,dt)}
+    else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);{const q=VEHICLES[player.kind]?.amico;h.pose(player.rider?q[0]:fit.x,player.rider?q[2]:fit.z,0,0,0,dt)}}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
   const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
@@ -711,7 +715,7 @@ export function engine(canvas){
     const open=o.mesh?.rider
     o.actor.root.visible=!!peer.foot||!!open;Object.assign(o.actor.style,{sit:0,astride:0,casco:0,armed:g?.gun&&peer.foot?1:0,aim:g?.gun&&peer.foot?1:0,gun:g?.gun||'beretta',fall:g?.dead?1:0})
     const home=!peer.foot&&open?o.mesh.bank||o.car:network;if(o.actor.root.parent!==home)home.add(o.actor.root)
-    if(!peer.foot&&open){const st=o.actor.style;st.sit=1;st.astride=o.mesh.kind==='motoscafo'?0:1;st.casco=st.astride&&o.mesh.kind!=='acqua'?1:0;st.lean=o.mesh.lean||0;st.grip=o.mesh.grip;st.peg=o.mesh.peg;st.wheel=!st.astride;st.seat=open[1];o.actor.pose(open[0],open[2],0,0,0,dt)}else o.actor.style.wheel=false
+    if(!peer.foot&&open){const st=o.actor.style;st.sit=1;st.astride=siede(o.mesh.kind)?0:1;st.casco=st.astride&&o.mesh.kind!=='acqua'?1:0;st.lean=o.mesh.lean||0;st.grip=o.mesh.grip;st.peg=o.mesh.peg;st.wheel=!st.astride;st.seat=open[1];o.actor.pose(open[0],open[2],0,0,0,dt)}else o.actor.style.wheel=false
     if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,peer.jump,dt,false)
    }
    while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}

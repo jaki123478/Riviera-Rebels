@@ -8,12 +8,12 @@ const SEAT=.4
 /** auto → [avanti/indietro del sedile, statura, larghezza del sedile rispetto al centro]; negli altri casi si usano i valori medi */
 const CAB={cinquecento:[.12,.88,.3],sprinter:[-1.35,1,.5],classeg:[.02,1,.4],audiq7:[.02,1,.42],porsche:[.12,.95,.37],audir8:[-.12,.93,.4],pol_giulietta:[.08,1,.38]}
 const looks={}
-function freeze(kind){
+function freeze(kind,intero,guida=true){
  const h=human(null,1,kind);let mesh=null,tries=0
  return ()=>{
   if(mesh)return mesh
   let ok=false;h.root.traverse(o=>{if(o.isSkinnedMesh)ok=true});if(!ok||tries++%6)return null
-  Object.assign(h.style,{sit:1,wheel:true,seat:SEAT});for(let i=0;i<12;i++)h.pose(0,0,0,0,0,.1)
+  Object.assign(h.style,{sit:1,wheel:guida,seat:SEAT});for(let i=0;i<12;i++)h.pose(0,0,0,0,0,.1)
   h.root.updateMatrixWorld(true)
   mesh=new T.Group();const inv=h.root.matrixWorld.clone().invert(),p=new T.Vector3(),n=new T.Vector3(),q=new T.Vector3()
   h.root.traverse(o=>{
@@ -25,13 +25,18 @@ function freeze(kind){
     o.applyBoneTransform(i,p);o.applyBoneTransform(i,n);p.applyMatrix4(M);n.applyMatrix4(M).sub(p).normalize();p.toArray(pos,i*3);n.toArray(nor,i*3)
    }
    const I=g.index,src=I?I.array:Array.from({length:c},(_,i)=>i),keep=[]
-   for(let i=0;i<src.length;i+=3)if(Math.max(pos[src[i]*3+1],pos[src[i+1]*3+1],pos[src[i+2]*3+1])>SEAT+.13)keep.push(src[i],src[i+1],src[i+2])
+   for(let i=0;i<src.length;i+=3)if(intero||Math.max(pos[src[i]*3+1],pos[src[i+1]*3+1],pos[src[i+2]*3+1])>SEAT+.13)keep.push(src[i],src[i+1],src[i+2])
    if(!keep.length)return
    const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));for(const k of ['uv','uv1'])if(g.attributes[k])G.setAttribute(k,g.attributes[k]);G.setIndex(keep)
    const m=new T.Mesh(G,o.material);m.frustumCulled=true;m.userData.noDent=true;mesh.add(m)
   })
   return mesh
  }
+}
+/** persona intera seduta, per le barche: il gruppo si riempie da solo appena il modello è pronto */
+export function marinaio(look,guida=true){
+ const g=new T.Group(),get=looks[look+'+'+guida]??=freeze(look,true,guida);let fatto=false;g.userData.persona=1
+ g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
 }
 /** Posto a sedere dentro un'auto: side −1 guida, 1 passeggero. Restituisce un gruppo che si riempie da solo appena i modelli sono pronti */
 export function occupant(car,kind,hw,look,side=-1){

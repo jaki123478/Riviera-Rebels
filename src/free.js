@@ -9,6 +9,7 @@ import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.j
 import {roads,along,roadAt,open,shore,hill,inCountry,VILLAGE} from './hills.js'
 import {route} from './gps.js'
 import {startFleet,sail} from './rides.js'
+import {varo,naviga,scafi} from './mare.js'
 import {tick as roadblock} from './blocks.js'
 import {arrive,spots,drive as patrolDrive,crew,dismiss} from './pattuglia.js'
 import {wheels} from './guida.js'
@@ -73,7 +74,7 @@ export class Drive{
   // armi possedute (condivise col salvataggio), salute dell'auto, incendio, esplosioni e personaggi della storia
   this.arms=freshArms();this.reloading=0;this.carHp=100;this.burn=0;this.booms=[];this.hotCar=null;this.actors=[];this.lines=[];this.task=''
   // moto parcheggiate e barche al pontile; tumble = secondi a terra dopo una caduta in moto
-  this.fleet=startFleet();this.tumble=0
+  this.fleet=startFleet();this.golfo=varo();this.tumble=0
   // ammaccature da disegnare (render.js le consuma) e usura delle gomme: 0 = a terra
   this.dents=[];this.tyres=100
  }
@@ -292,6 +293,7 @@ export class Drive{
    const list=solids(b.x,b.z,Math.hypot(b.hl,b.hw),'car')
    if(this.spare)list.push({x:this.spare.x,z:this.spare.z,a:this.spare.a,...this.spareBody,...(this.spare.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:this.spare})
    for(const q of this.fleet)if(Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<14)list.push({x:q.x,z:q.z,a:q.a,...q.ride.size,...(q.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:q})
+   if(b.x>15)list.push(...scafi(this,b))
    for(const o of list){
     const c=contact(b,o);if(!c)continue
     const push=b.vx*c.nx+b.vz*c.nz
@@ -563,6 +565,7 @@ export class Drive{
    }
   }
 
+  for(const q of this.golfo)if(q.vede){seen=true;minD=Math.min(minD,Math.hypot(q.x-this.x,q.z-this.z))}
   this.sirenDist=minD
   this.spotted=seen
   if(seen&&!this.parked)this.hotCar=this.plate
@@ -576,7 +579,7 @@ export class Drive{
    }
   }
   // ti prende solo un agente che ti arriva addosso: le volanti da sole ti bloccano ma non ti arrestano
-  const presi=this.officers.some(o=>o.active&&!(o.down>0)&&Math.hypot(o.x-this.x,o.z-this.z)<(this.parked?1.9:3)),fermo=this.parked?this.walk<1.6||this.tumble>0:Math.abs(this.v)<2.8
+  const presi=this.golfo.some(q=>q.presa)||this.officers.some(o=>o.active&&!(o.down>0)&&Math.hypot(o.x-this.x,o.z-this.z)<(this.parked?1.9:3)),fermo=this.parked?this.walk<1.6||this.tumble>0:Math.abs(this.v)<2.8
   this.arrest=fermo&&(presi||minD<10.5)?Math.max(this.arrest,Math.min(presi?99:2.2,this.arrest+dt*(presi?1.7:.8))):Math.max(0,this.arrest-dt*2)
  }
  /** Una volante contro muri, pali e altre volanti: rimbalza, sbanda e si riprende */
@@ -827,7 +830,7 @@ export class Drive{
   this.updatePeds(dt,input.horn)
   heist(this,dt)
   if(this.spare&&!this.ride&&Math.hypot(this.spare.x-this.x,this.spare.z-this.z)>260)this.spare=null
-  this.updatePolice(dt)
+  naviga(this,dt);this.updatePolice(dt)
   this.updateOfficers(dt);this.updateActors(dt);this.updateCar(dt)
   this.gunCool=Math.max(0,this.gunCool-dt);this.hurt=Math.max(0,this.hurt-dt)
   if(!this.stars&&this.hp<100&&this.hp>0&&!this.actors.some(o=>o.foe&&!(o.down>0)))this.hp=Math.min(Math.max(50,this.hp),this.hp+dt*4)

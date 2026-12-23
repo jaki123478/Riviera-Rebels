@@ -40,6 +40,8 @@ function build(){
  return mergeGeometries(parts.map(g=>g.index?g.toNonIndexed():g))
 }
 let shape
+/** una barca a vela sola, per chi naviga */
+export const vela=()=>{const m=new T.Mesh(shape??=build(),new T.MeshStandardMaterial({vertexColors:true,roughness:.42,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;return m}
 /** spots: [x,z,grandezza]; restituisce la mesh con userData.float(tempo) */
 export function fleet(spots,solid=false){
  if(solid)moor(spots)
