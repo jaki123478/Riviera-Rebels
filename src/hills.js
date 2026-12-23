@@ -16,14 +16,21 @@ export const LAKE={x:-1480,z:275,r:122,y:7.2}
 export const FLATS=[[-1230,150,125,44,8],[-1622,-238,24,22,80],[-988,-60,14,16,5]]
 export const VILLAGE={x0:-1335,x1:-1125,z:150,y:8}
 export const VIEW={x:-1624,z:-236}
+/** rotatorie dove le uscite della città incontrano la Provinciale: centro, quota, raggio dell'asfalto e dell'isola */
+export const ROTATORIE=[...EXITS.map((z,i)=>({x:-1000,z,y:i===1?5:6,R:18,r:6.4})),{x:-985,z:240,y:5.2,R:18,r:6.4}]
 const P=[
- {name:'Provinciale',loop:true,at:[[-1000,-372,6],[-1050,-500,14],[-1200,-610,26],[-1400,-640,40],[-1600,-590,50],[-1790,-620,52],[-1920,-520,46],[-1945,-340,36],[-1865,-190,28],[-1915,-20,22],[-1935,160,16],[-1880,330,12],[-1760,470,10],[-1580,522,9.5],[-1400,505,9],[-1230,525,8.5],[-1080,480,7],[-1000,372,6],[-985,240,5.2],[-1000,120,5],[-1000,0,5],[-1000,-120,5],[-985,-250,5.5]]},
- {name:'Uscita Nord',at:[[-880,-372,0],[-940,-372,2.5],[-1000,-372,6]]},
- {name:'Uscita Centro',at:[[-880,0,0],[-940,0,2.2],[-1000,0,5]]},
- {name:'Uscita Sud',at:[[-880,372,0],[-940,372,2.5],[-1000,372,6]]},
- {name:'Passo del Falco',at:[[-1000,0,5],[-1110,-10,12],[-1215,-75,22],[-1290,-20,31],[-1385,-80,41],[-1335,-185,51],[-1420,-265,61],[-1520,-195,71],[-1600,-260,80],[-1700,-320,73],[-1690,-440,61],[-1600,-590,50]]},
- {name:'Via del Lago',at:[[-985,240,5.2],[-1060,170,7],[-1130,150,8],[-1230,150,8],[-1330,150,8],[-1420,95,9.5],[-1560,82,12],[-1730,130,14],[-1935,160,16]]}
+ {name:'Provinciale',loop:true,at:[[-1000,-372,6],[-1006,-394,6.2],[-1050,-500,14],[-1200,-610,26],[-1400,-640,40],[-1600,-590,50],[-1790,-620,52],[-1920,-520,46],[-1945,-340,36],[-1865,-190,28],[-1915,-20,22],[-1935,160,16],[-1880,330,12],[-1760,470,10],[-1580,522,9.5],[-1400,505,9],[-1230,525,8.5],[-1080,480,7],[-1009,392,6],[-1000,372,6],[-997,350,6],[-986,262,5.25],[-985,240,5.2],[-987,218,5.2],[-1004,120,5],[-1001,24,5],[-1000,0,5],[-999,-24,5],[-1006,-130,5],[-984,-250,5.5],[-998,-350,6]]},
+ {name:'Uscita Nord',at:[[-880,-372,0],[-902,-372.4,.6],[-930,-381,2.6],[-958,-382,4.7],[-980,-374,5.95],[-1000,-372,6]]},
+ {name:'Uscita Centro',at:[[-880,0,0],[-902,.4,.5],[-930,9,2.2],[-958,10,3.9],[-980,2,4.95],[-1000,0,5]]},
+ {name:'Uscita Sud',at:[[-880,372,0],[-902,371.6,.6],[-930,363,2.6],[-958,362,4.7],[-980,370,5.95],[-1000,372,6]]},
+ {name:'Passo del Falco',at:[[-1000,0,5],[-1022,-1,5.05],[-1110,-10,12],[-1215,-75,22],[-1290,-20,31],[-1385,-80,41],[-1335,-185,51],[-1420,-265,61],[-1520,-195,71],[-1600,-260,80],[-1700,-320,73],[-1690,-440,61],[-1600,-590,50]]},
+ {name:'Via del Lago',at:[[-985,240,5.2],[-1003,226,5.3],[-1060,170,7],[-1130,150,8],[-1230,150,8],[-1330,150,8],[-1420,95,9.5],[-1560,82,12],[-1730,130,14],[-1935,160,16]]},
+ // ponte: tra quali punti la strada è sospesa sui piloni (lì il terreno non si adatta)
+ {name:'Ponte del Lago',ponte:[1,8],at:[[-1420,95,9.5],[-1424,124,9.9],[-1438,170,11.4],[-1460,222,12.9],[-1470,278,13.4],[-1457,335,12.9],[-1432,385,11.7],[-1412,430,10.5],[-1403,462,9.7],[-1400,505,9]]},
+ {name:'Ponte del Golfo',ponte:[1,10],mare:true,at:[[-248,-756,0],[-248,-770,.35],[-251,-792,1.7],[-268,-834,4.5],[-318,-880,7.6],[-410,-908,10.6],[-530,-902,12.4],[-650,-884,12.8],[-770,-880,12.6],[-862,-860,12.4],[-930,-806,12.8],[-972,-736,13.6],[-1000,-650,14.2],[-1022,-570,14.2],[-1049,-497,14]]}
 ]
+/** dove il Ponte del Golfo lascia la città: asse x e mezza larghezza del varco nel parapetto nord */
+export const PORTA={x:-2*D,w:8.4}
 /** strade campionate ogni ~6 m: {name,loop,p:[[x,z,y]…],len,step} */
 export const roads=P.map(r=>{
  const n=r.at.length,g=i=>r.loop?r.at[(i+n)%n]:r.at[Math.min(n-1,Math.max(0,i))],fine=[]
@@ -36,8 +43,22 @@ export const roads=P.map(r=>{
  const acc=[0];for(let i=1;i<fine.length;i++)acc.push(acc[i-1]+Math.hypot(fine[i][0]-fine[i-1][0],fine[i][1]-fine[i-1][1]))
  const len=acc.at(-1),m=Math.round(len/6),step=len/m,p=[];let j=0
  for(let i=0;i<=m;i++){const s=i*step;while(j<acc.length-2&&acc[j+1]<s)j++;const t=Math.min(1,(s-acc[j])/(acc[j+1]-acc[j]||1));p.push(fine[j].map((v,q)=>mix(v,fine[j+1][q],t)))}
- return {name:r.name,loop:!!r.loop,p,len,step}
+ // tratto sospeso: distanze d'inizio e di fine
+ const vicino=q=>{let b=0,m=1e9;p.forEach((v,i)=>{const d=Math.hypot(v[0]-q[0],v[1]-q[1]);if(d<m){m=d;b=i}});return b*step}
+ return {name:r.name,loop:!!r.loop,p,len,step,mare:!!r.mare,ponte:r.ponte?r.ponte.map(i=>vicino(r.at[i])):null}
 })
+/** mezza larghezza dell'impalcato e della parte dove si passa */
+export const IMPALCATO=7.75
+export const sospeso=(ri,s)=>{const q=roads[ri].ponte;return !!q&&s>q[0]&&s<q[1]}
+/** chi sta sotto l'impalcato (nuota o è in barca): per lui il ponte non è terreno */
+export const sotto={v:false}
+const AREE=[];roads.forEach((r,ri)=>{if(!r.ponte)return;const X=r.p.map(p=>p[0]),Z=r.p.map(p=>p[1]);AREE.push([ri,Math.min(...X)-9,Math.max(...X)+9,Math.min(...Z)-9,Math.max(...Z)+9])})
+/** strada sospesa sotto i piedi in (x,z): {y,d,road,s} o null. Vale anche per i tratti sul mare, fuori dalla campagna */
+export function sulPonte(x,z){
+ if(sotto.v)return null
+ for(const [ri,a,b,c,d] of AREE)if(x>a&&x<b&&z>c&&z<d){const r=roadAt(x,z);if(r&&r.road===ri&&r.d<IMPALCATO&&(sospeso(ri,r.s)||roads[ri].mare&&x>EDGE))return r}
+ return null
+}
 /** punto della strada r alla distanza s: {x,z,y,a} con a = direzione di marcia */
 export function along(r,s){
  s=r.loop?((s%r.len)+r.len)%r.len:Math.min(r.len,Math.max(0,s))
@@ -61,7 +82,16 @@ const noise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z);let u=x-i,v=z-j;u=u*u*
 export const fbm=(x,z)=>noise(x,z)*.53+noise(x*2.1+7,z*2.1)*.27+noise(x*4.3,z*4.3+3)*.13+noise(x*9,z*9)*.07
 
 // quote di riferimento: strade ogni 30 m, bordo città, cime
-const anchors=[];for(const r of roads)for(let i=0;i<r.p.length;i+=5)anchors.push(r.p[i])
+const anchors=[];roads.forEach((r,ri)=>{for(let i=0;i<r.p.length;i+=5)if(!sospeso(ri,i*r.step))anchors.push(r.p[i])})
+/**
+ * Confine della campagna: distanza dal bordo, positiva dentro. Non è un rettangolo: angoli larghi a ovest, costa a insenature e
+ * punte, e verso la città il profilo rientra fino ai suoi angoli.
+ */
+export function confine(x,z){
+ const R=340,T0=TOP+30*smooth(-1010,EDGE,x),B0=BOTTOM-30*smooth(-1010,EDGE,x),cx=WEST+R,cz=Math.min(B0-R,Math.max(T0+R,z)),fx=Math.min(x-cx,0),fz=z-cz
+ const base=R-Math.hypot(fx,fz),k=smooth(EDGE+5,EDGE-150,x)
+ return base+k*(26*Math.sin(x*.0088+3.3)+13*Math.sin(x*.0225+z*.013+1)+30*Math.sin(z*.0102+2.2)*smooth(-1500,-1900,x)+6*Math.sin(z*.037-x*.02+2)+2)
+}
 for(let z=N-100;z<=S+100;z+=40)anchors.push([EDGE,z,.1])
 const peaks=[[-1500,-420,118,120],[-1790,-420,96,90],[-1180,-300,52,110],[-1780,-60,66,85],[-1140,330,30,70],[-1700,300,34,75],[-1250,-470,46,80]]
 function raw(x,z){
@@ -71,12 +101,12 @@ function raw(x,z){
  let h=a/b+(fbm(x*.0085+40,z*.0085+9)-.42)*free*(14+46*far)
  for(const [px,pz,ph,pr] of peaks){const k=Math.exp(-((x-px)**2+(z-pz)**2)/(pr*pr));h=mix(h,ph*(.8+.45*fbm(x*.02,z*.02)),k*free)}
  // montagne tutto intorno, così la zona finisce contro pendii veri
- const out=Math.min(x-WEST,z-TOP,BOTTOM-z),rim=smooth(85,-25,out)
+ const out=confine(x,z),rim=smooth(85,-25,out)
  h+=rim*(30+62*fbm(x*.012,z*.012))*smooth(EDGE-10,EDGE-190,x)
  return h
 }
 // griglia del terreno: la stessa usata dalla grafica, così le ruote toccano davvero quello che si vede
-export const CELL=6,GX=-2226,GZ=N-130,NX=Math.round((EDGE-GX)/CELL)+1,NZ=Math.round((S-N+260)/CELL)+1
+export const CELL=6,GX=-2262,GZ=N-130,NX=Math.round((EDGE-GX)/CELL)+1,NZ=Math.round((S-N+260)/CELL)+1
 let grid=null
 export function heights(){
  if(grid)return grid
@@ -85,13 +115,15 @@ export function heights(){
   const x=Math.min(EDGE,GX+i*CELL),z=GZ+j*CELL;let h=raw(x,z)
   for(const [fx,fz,hw,hl,y] of FLATS){const d=Math.hypot(Math.max(0,Math.abs(x-fx)-hw),Math.max(0,Math.abs(z-fz)-hl));h=mix(y-.06,h,smooth(0,34,d))}
   const lr=Math.hypot(x-LAKE.x,z-LAKE.z)+10*(fbm(x*.03,z*.03)-.5);h=mix(LAKE.y+(lr-LAKE.r)*(lr<LAKE.r?.09:.05),h,smooth(LAKE.r+12,LAKE.r+70,lr))
-  let d0=1e9,a=0,b=0,y0=0,r0=0;each(x,z,(d,y,q)=>{if(d<d0){d0=d;y0=y;r0=q}const w=1/(Math.max(d-7,0)**2+.4)**2;a+=y*w;b+=w})
+  let d0=1e9,a=0,b=0,y0=0,r0=0;each(x,z,(d,y,q,k,t)=>{if(sospeso(q,(k+t)*roads[q].step))return;if(d<d0){d0=d;y0=y;r0=q}const w=1/(Math.max(d-7,0)**2+.4)**2;a+=y*w;b+=w})
   // sul passo, dal lato a valle il pendio cade sotto la strada
   if(r0===4&&d0<48&&h<y0+.6&&!FLATS.some(f=>Math.hypot(x-f[0],z-f[1])<45))h-=7*smooth(9,20,d0)*(1-smooth(36,48,d0))
   if(b)h=mix(a/b-.32,h,smooth(10,r0===4?26:46,d0))
   h=mix(.1,h,smooth(EDGE,EDGE-34,x));if(d0<11&&x>EDGE-34)h=Math.min(h,a/b-.32)
   // oltre i confini il monte scende fino al mare
-  const out=Math.max(WEST-x,TOP-z,z-BOTTOM);h=mix(h,-7,smooth(45,128,out))
+  // rotatorie: un disco in piano sotto l'asfalto
+  for(const o of ROTATORIE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.R+26)h=mix(o.y-.32,h,smooth(o.R+3,o.R+26,d))}
+  const out=-confine(x,z);h=mix(h,-7,smooth(30,104,out+14*(fbm(x*.02+3,z*.02)-.5)))
   grid[j*NX+i]=h
  }
  return grid
@@ -103,7 +135,10 @@ function terrain(x,z){
 }
 /** altezza del suolo in campagna */
 export function hill(x,z){
- const r=roadAt(x,z);if(r&&r.d<HALFROAD+.2)return r.y
+ for(const o of ROTATORIE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.R)return o.y+Math.min(1,Math.max(0,(o.r-d)/.35))*.14}
+ const p=sulPonte(x,z);if(p)return p.y
+ let r=roadAt(x,z);if(r&&sospeso(r.road,r.s))r=null
+ if(r&&r.d<HALFROAD+.2)return r.y
  const t=x>EDGE?.215:terrain(x,z)
  return r&&r.d<HALFROAD+2.2?mix(r.y,t,(r.d-HALFROAD-.2)/2):t
 }
@@ -111,7 +146,14 @@ export const inCountry=x=>x<XL-12
 /** punto percorribile fuori città (varchi compresi) */
 export function open(x,z,m=0){
  if(x>EDGE)return EXITS.some(e=>Math.abs(z-e)<GAP-2)
- return x>WEST+m&&z>TOP+m&&z<BOTTOM-m&&Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+m
+ return !!sulPonte(x,z)||confine(x,z)>m&&Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+m||roadAt(x,z)?.d<HALFROAD+3&&x<EDGE
+}
+/** contorno della campagna [x,z] in senso orario da nord-est a sud-est, scostato di k metri verso l'esterno: mappe, sbarramenti e scogli */
+export function contorno(k=0,passo=12){
+ const o=[],C=[-1480,(TOP+BOTTOM)/2];let last=null
+ for(let a=0;a<=900;a++){const t=-.32-a/900*(2*Math.PI-.64),dx=Math.cos(t),dz=Math.sin(t);let lo=100,hi=1100;for(let i=0;i<18;i++){const m=(lo+hi)/2;if(confine(C[0]+dx*m,C[1]+dz*m)>-k)lo=m;else hi=m}
+  const p=[C[0]+dx*lo,C[1]+dz*lo];if(p[0]>EDGE)continue;if(!last||Math.hypot(p[0]-last[0],p[1]-last[1])>=passo){o.push(p);last=p}}
+ return o
 }
 /** riporta a riva chi finisce nel lago; true se lo ha spostato */
 export function shore(o,m=1){const dx=o.x-LAKE.x,dz=o.z-LAKE.z,d=Math.hypot(dx,dz)||1;if(d>=LAKE.r-6+m)return false;const k=(LAKE.r-6+m)/d;o.x=LAKE.x+dx*k;o.z=LAKE.z+dz*k;return true}
@@ -130,9 +172,9 @@ for(const p of LOTS)for(const [X,Z,k,s,y=.38] of p.plants||[]){const [x,z]=place
 for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plants.push({x,z,y:.38,s,a:++i*2.4,k})};for(const X of [-38,-27,-9,9,22,33])q(X,-41.4,i%3?1:0,.62+i%4*.09);for(let X=-41;X<42;X+=4.6)q(X,-42.6,4,.62);q(-40.6,24,1,.5);for(const Z of [21,25,29])q(-37.6,Z,4,.42);q(42.2,40,4,.6);q(42.2,29,4,.5);q(42.2,35,3,.42)}
 {
  const r=seeded(5150),add=(x,z,k,s)=>plants.push({x,z,y:hill(x,z)-(k>4?.25*s:.12),s,a:r()*6.28,k})
- for(let x=WEST-20;x<EDGE-9;x+=10.5)for(let z=TOP-40;z<BOTTOM+40;z+=10.5){
+ for(let x=WEST-20;x<EDGE-9;x+=10.5)for(let z=TOP-60;z<BOTTOM+60;z+=10.5){
   const u=x+(r()-.5)*9,v=z+(r()-.5)*9,q=r(),k=r(),big=r(),road=roadAt(u,v)
-  if(road&&road.d<10.5||Math.hypot(u-LAKE.x,v-LAKE.z)<LAKE.r+4||inVillage(u,v)||u>EDGE-8||FLATS.some(([fx,fz,hw,hl])=>Math.abs(u-fx)<hw+3&&Math.abs(v-fz)<hl+3))continue
+  if(confine(u,v)<-38||ROTATORIE.some(o=>Math.hypot(u-o.x,v-o.z)<o.R+3)||road&&road.d<10.5||Math.hypot(u-LAKE.x,v-LAKE.z)<LAKE.r+4||inVillage(u,v)||u>EDGE-8||FLATS.some(([fx,fz,hw,hl])=>Math.abs(u-fx)<hw+3&&Math.abs(v-fz)<hl+3))continue
   const h=terrain(u,v),grade=Math.hypot(terrain(u+3,v)-terrain(u-3,v),terrain(u,v+3)-terrain(u,v-3))/6
   const wood=smooth(.4,.58,fbm(u*.011+3,v*.011+80))
   if(q<wood*.62&&grade<.95)add(u,v,h>30+20*(k-.5)?(k<.9?0:2):k<.5?1:k<.8?2:0,.72+big*.55)
@@ -145,10 +187,14 @@ for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plan
 /** guardrail [x,z,direzione,quota] ogni 6 m dove a lato della strada c'è il vuoto */
 export const rails=[]
 for(const [ri,r] of roads.entries())for(let i=0;i<r.p.length-1;i++)for(const e of [-1,1]){
+ if(sospeso(ri,(i+.5)*r.step))continue
  const c=along(r,(i+.5)*r.step),X=k=>c.x+Math.cos(c.a)*k*e,Z=k=>c.z+Math.sin(c.a)*k*e
  if(c.y-hill(X(17),Z(17))<2.2)continue
- let clear=true;each(X(7.3),Z(7.3),(d,y,q)=>{if(q!==ri&&d<10)clear=false});if(clear&&!(Math.abs(X(7.3)-FLATS[1][0])<30&&Math.abs(Z(7.3)-FLATS[1][1])<28))rails.push([X(7.3),Z(7.3),c.a,c.y,Math.atan((along(r,(i+1)*r.step-1e-4).y-along(r,i*r.step).y)/r.step),e])
+ let clear=true;each(X(7.3),Z(7.3),(d,y,q)=>{if(q!==ri&&d<10)clear=false});if(ROTATORIE.some(o=>Math.hypot(c.x-o.x,c.z-o.z)<o.R+9))clear=false;if(clear&&!(Math.abs(X(7.3)-FLATS[1][0])<30&&Math.abs(Z(7.3)-FLATS[1][1])<28))rails.push([X(7.3),Z(7.3),c.a,c.y,Math.atan((along(r,(i+1)*r.step-1e-4).y-along(r,i*r.step).y)/r.step),e])
 }
+/** sponde dei ponti [x,z,direzione,mezza lunghezza]: il cordolo con la ringhiera, dai due lati */
+export const sponde=[]
+for(const [ri,r] of roads.entries())if(r.ponte){const [a,b]=r.ponte,n=Math.round((b-a)/5),l=(b-a)/n;for(let i=0;i<n;i++)for(const e of [-1,1]){const c=along(r,a+(i+.5)*l);sponde.push([c.x+Math.cos(c.a)*7.45*e,c.z+Math.sin(c.a)*7.45*e,c.a,l/2+.25])}}
 /** ostacoli solidi della campagna, nel formato di solid.js */
 export function countrySolids(box){
  const o=[]
@@ -158,7 +204,11 @@ export function countrySolids(box){
  for(const [x,z,a] of rails)o.push({...box(x,z,.12,3.1),a,thin:true,mat:'guardrail'})
  for(const [x,z,w,l] of parapet)o.push({...box(x,z,w,l),thin:true,mat:'ringhiera'})
  // confini, muretto della città interrotto ai varchi
- o.push(box(WEST-3,(TOP+BOTTOM)/2,3,(BOTTOM-TOP)/2+9),box((WEST+EDGE)/2,TOP-3,(EDGE-WEST)/2+6,3),box((WEST+EDGE)/2,BOTTOM+3,(EDGE-WEST)/2+6,3))
+ // il bordo segue la costa con pannelli girati; dove passa una strada resta aperto
+ {const L=contorno(3.5,13);L.unshift([EDGE+4,L[0][1]]);L.push([EDGE+4,L.at(-1)[1]]);for(let i=1;i<L.length;i++){const [a,b]=L[i-1],[c,d]=L[i],x=(a+c)/2,z=(b+d)/2,l=Math.hypot(c-a,d-b);if(roadAt(x,z)?.d<l/2+HALFROAD+2)continue;o.push({...box(x,z,3,l/2+1.2),a:Math.atan2(c-a,b-d),mat:'albero'})}}
+ for(const q of sponde)o.push({...box(q[0],q[1],.22,q[3]),a:q[2],thin:true,mat:'guardrail'})
+ // isole delle rotatorie: si sbatte solo sulle pietre al centro
+ for(const q of ROTATORIE)for(const a of [0,Math.PI/4])o.push({...box(q.x,q.z,3.1,3.1),a,mat:'muro'})
  let z=N-24;for(const e of [...EXITS,null]){const q=e==null?S+24:e-GAP;o.push(box(XL-15.2,(z+q)/2,.35,(q-z)/2));z=e+GAP}
  return o
 }
@@ -166,13 +216,25 @@ export function countrySolids(box){
 export const parapet=[[-1646.5,-236,.25,20],[-1624,-215.7,22.5,.25]]
 
 // ---- navigatore: grafo delle strade di campagna ----
-const nodes=[],links=[],exitNode={},first=[]
+const nodes=[],links=[],first=[]
 roads.forEach((r,ri)=>{first[ri]=nodes.length;const m=r.loop?r.p.length-1:r.p.length;for(let i=0;i<m;i++){nodes.push(r.p[i]);links.push([])}
  for(let i=0;i<r.p.length-1;i++){const a=first[ri]+i,b=first[ri]+(i+1)%m;links[a].push(b);links[b].push(a)}})
-roads.forEach((r,ri)=>{if(!ri)return;for(const i of [0,r.p.length-1]){const p=r.p[i];if(p[0]>EDGE){exitNode[p[1]]=first[ri]+i;continue}
- let b=-1,bd=30;for(let k=0;k<nodes.length;k++){if(k>=first[ri]&&k<first[ri]+r.p.length)continue;const d=Math.hypot(nodes[k][0]-p[0],nodes[k][1]-p[1]);if(d<bd){bd=d;b=k}}
- if(b>=0){links[first[ri]+i].push(b);links[b].push(first[ri]+i)}}})
-const nodeAt=(x,z)=>{let b=0,bd=1e9;for(let k=0;k<nodes.length;k++){const d=(nodes[k][0]-x)**2+(nodes[k][1]-z)**2;if(d<bd){bd=d;b=k}}return b}
+roads.forEach((r,ri)=>{if(!ri)return;for(const i of [0,r.p.length-1]){const p=r.p[i];if(p[0]>EDGE)continue
+ // ogni capo si aggancia al punto più vicino di ciascuna strada che passa di lì
+ roads.forEach((o,oi)=>{if(oi===ri)return;let b=-1,bd=30;const e=first[oi+1]??nodes.length;for(let k=first[oi];k<e;k++){const d=Math.hypot(nodes[k][0]-p[0],nodes[k][1]-p[1]);if(d<bd){bd=d;b=k}}
+ if(b>=0){links[first[ri]+i].push(b);links[b].push(first[ri]+i)}})}})
+// rotatorie: al posto dei punti al centro c'è un anello a senso unico (l'isola resta a sinistra). links[a] contiene b se da b si va verso a
+const tolti=new Set()
+for(const o of ROTATORIE){
+ const base=nodes.length,n=12,r=10.6,A=p=>Math.atan2(o.z-p[1],p[0]-o.x),dist=p=>Math.hypot(p[0]-o.x,p[1]-o.z),via=[];nodes.forEach((p,k)=>{if(!tolti.has(k)&&dist(p)<r+2)via.push(k)})
+ const bracci=new Set();for(const k of via)for(const q of links[k])if(dist(nodes[q])>=r+2)bracci.add(q)
+ for(const k of via){tolti.add(k);for(const q of links[k])links[q]=links[q].filter(v=>v!==k);links[k]=[]}
+ for(let i=0;i<n;i++){const t=i/n*Math.PI*2;nodes.push([o.x+Math.cos(t)*r,o.z-Math.sin(t)*r,o.y]);links.push([])}
+ for(let i=0;i<n;i++)links[base+(i+1)%n].push(base+i)
+ const giro=(p,d)=>base+((Math.round(A(p)/(Math.PI*2)*n+d)%n)+n)%n
+ for(const q of bracci){links[giro(nodes[q],.7)].push(q);links[q].push(giro(nodes[q],-.7))}
+}
+const nodeAt=(x,z)=>{let b=0,bd=1e9;for(let k=0;k<nodes.length;k++){if(tolti.has(k))continue;const d=(nodes[k][0]-x)**2+(nodes[k][1]-z)**2;if(d<bd){bd=d;b=k}}return b}
 const trees=new Map()
 function spread(from){
  if(trees.has(from))return trees.get(from)

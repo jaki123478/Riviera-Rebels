@@ -1,17 +1,21 @@
 // Navigatore: percorso più corto sulla griglia di strade e, fuori città, sulle strade di campagna.
-import {countryRoute,inCountry,EXITS} from './hills.js'
+import {countryRoute,inCountry,EXITS,PORTA} from './hills.js'
 import {VIA} from './aeroporto.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D
 const near=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v/D)*D))
+/** varchi tra città e campagna: [x e z sulla strada di campagna, incrocio in città]; l'ultimo è il ponte sul golfo */
+const VARCHI=[...EXITS.map(e=>[-880,e,XL,e]),[PORTA.x,N-12,PORTA.x,N]]
+/** fuori dalla griglia della città: campagna o ponte sul mare */
+const fuori=(x,z)=>inCountry(x)||z<N-13&&x<0
 /** punti da seguire da (x,z) a (tx,tz), compresi partenza e arrivo */
 export function route(x,z,tx,tz){
- const a=inCountry(x),b=inCountry(tx)
+ const a=fuori(x,z),b=fuori(tx,tz)
  if(!a&&!b)return streets(x,z,tx,tz)
  if(a&&b)return [[x,z],...bends(countryRoute(x,z,tx,tz).pts),[tx,tz]]
  // si passa dal varco che rende il giro più corto
  let best=null
- for(const e of EXITS){
-  const c=a?countryRoute(x,z,-880,e):countryRoute(-880,e,tx,tz),s=a?streets(XL,e,tx,tz):streets(x,z,XL,e),l=c.len+length(s)
+ for(const [ex,ez,cx,cz] of VARCHI){
+  const c=a?countryRoute(x,z,ex,ez):countryRoute(ex,ez,tx,tz),s=a?streets(cx,cz,tx,tz):streets(x,z,cx,cz),l=c.len+length(s)
   if(!best||l<best.l)best={l,c,s}
  }
  return a?[[x,z],...bends(best.c.pts),...best.s]:[...best.s,...bends(best.c.pts),[tx,tz]]

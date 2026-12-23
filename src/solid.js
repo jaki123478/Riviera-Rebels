@@ -24,7 +24,7 @@ import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
 import {portoSolids} from './porto.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
-import {countrySolids,hill,EXITS,GAP} from './hills.js'
+import {countrySolids,hill,sulPonte,PORTA,EXITS,GAP} from './hills.js'
 import {PESI,spinti} from './urti.js'
 const parks=new Map(),CELL=16
 let grid=null
@@ -81,7 +81,8 @@ function list(){
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
- o.push(as('ringhiera',box(XL/2,N-17.74,-XL/2+24,3)))
+ // a nord il parapetto si apre dove parte il ponte
+ for(const [a,b] of [[XL-24,PORTA.x-PORTA.w],[PORTA.x+PORTA.w,24]])o.push(as('ringhiera',box((a+b)/2,N-17.74,(b-a)/2,3)))
  // a sud la ringhiera si apre sulla strada dell'aeroporto
  for(const [a,b] of [[XL-24,VIA.x-VIA.w],[VIA.x+VIA.w,24]])o.push(as('ringhiera',box((a+b)/2,S+17.74,(b-a)/2,3)))
  scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});campoSolids(box,(mat,b)=>o.push(as(mat,b)))
@@ -142,6 +143,7 @@ export function ground(x,z){
   // la strada d'accesso è bassa come le altre, con il suo cordolo; in fondo sale sul piazzale
   return Math.min(1,Math.max((Math.abs(x-VIA.x)-VIA.w)/.4,(z-VIA.z1)/4,0))*QUOTA
  }
+ if(z<N-11.8){const p=sulPonte(x,z);if(p)return p.y}
  if(x>17.6&&guado(x,z))return fondale(x,z)
  if(x>17.6&&suBaia(x,z))return livello(x,z)??quotaBaia(x,z)
  if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215

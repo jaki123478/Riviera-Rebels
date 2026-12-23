@@ -7,7 +7,9 @@ import {glb} from './draco.js'
 import {woods,grass} from './woods.js'
 import {photo,std,model,clock} from './landkit.js'
 import {lakeWater} from './water.js'
-import {heights,hill,roads,along,rails,houses,parapet,fbm,CHURCH,LAKE,VILLAGE,FLATS,CELL,GX,GZ,NX,NZ,EDGE,HALFROAD} from './hills.js'
+import {heights,hill,roads,along,rails,houses,parapet,fbm,CHURCH,LAKE,VILLAGE,FLATS,CELL,GX,GZ,NX,NZ,EDGE,HALFROAD,ROTATORIE,sospeso} from './hills.js'
+import {rotonde} from './rotonde.js'
+import {ponti} from './ponti.js'
 
 // ---- superfici con texture a misura reale ----
 class Skin{
@@ -72,8 +74,8 @@ function tarmac(group){
   const at=(s,k,y=0)=>{const c=along(r,s);return [c.x+Math.cos(c.a)*k,c.y+lift+y,c.z+Math.sin(c.a)*k]}
   const other=s=>{const [x,,z]=at(s,0);return roads.some((o,oi)=>oi!==ri&&o.p.some(p=>Math.abs(p[0]-x)<11&&Math.abs(p[1]-z)<11))}
   for(let i=0;i<n-1;i++){
-   const s=i*st,e=(i+1)*st-1e-4
-   for(const k of [-1,1]){
+   const s=i*st,e=(i+1)*st-1e-4,q0=at(s,0);if(ROTATORIE.some(o=>Math.hypot(q0[0]-o.x,q0[2]-o.z)<o.R+.5))continue
+   if(!sospeso(ri,s+.5)&&!(r.mare&&s<14))for(const k of [-1,1]){
     const [ax,,az]=at(s,8.3*k),[bx,,bz]=at(e,8.3*k),A=[ax,hill(ax,az)+.02,az],B=[bx,hill(bx,bz)+.02,bz]
     if(k<0)edge.quad(A,at(s,-HALFROAD),at(e,-HALFROAD),B,3);else edge.quad(at(s,HALFROAD),A,B,at(e,HALFROAD),3)
    }
@@ -178,7 +180,9 @@ function borgo(group){
 /** Aggiunge la campagna alla scena; restituisce l'aggiornamento per fotogramma (telecamera, tempo) */
 export function country(group,renderer){
  const all=new T.Group();group.add(all);land(all);tarmac(all)
- const water=lakeWater(),b=borgo(all),c=woods(all,renderer),e=grass(all)
+ // rotatorie: i bracci sono le strade che entrano nel disco
+ rotonde(all,ROTATORIE,true,o=>roads.flatMap(r=>{const A=[];for(let i=1;i<r.p.length;i++){const d=p=>Math.hypot(p[0]-o.x,p[1]-o.z)-o.R;if(d(r.p[i-1])*d(r.p[i])<0){const q=d(r.p[i])>0?r.p[i]:r.p[i-1];A.push(Math.atan2(q[0]-o.x,o.z-q[1]))}}return A}))
+ const pl=ponti(all),water=lakeWater(),b=borgo(all),c=woods(all,renderer),e=grass(all)
  all.add(water);group.userData.lake=water
- return (cam,t)=>{b();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
+ return (cam,t)=>{b();pl();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
 }

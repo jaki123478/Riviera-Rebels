@@ -4,7 +4,7 @@ import {nomeDi} from './strada.js'
 import {FLEET} from './crash.js'
 import {engine} from './render.js'
 import {skinUrl} from './pilot.js'
-import {roads,along,roadAt,inCountry,LAKE,EXITS,WEST,TOP,BOTTOM,VILLAGE} from './hills.js'
+import {roads,along,roadAt,inCountry,LAKE,EXITS,ROTATORIE,contorno,sulPonte,WEST,TOP,BOTTOM,VILLAGE} from './hills.js'
 import {Drive,stops,XL,N,S,D} from './free.js'
 import {tracks,paints,names,Race,clamp,clock,gear,mod,pointsFor} from './race.js'
 import {audio,stations} from './audio.js'
@@ -1227,13 +1227,13 @@ function map(el,track,driver){
 
 districts.push(...places.map(p=>[p.name,p.x,p.z]),['Borgo Pineta',-1215,150],['Passo del Falco',-1590,-252],['Lago Smeraldo',-1560,82],['Provinciale Nord',-1400,-640])
 /** strade, lago e colline fuori città su una mappa */
-let ways
+let ways,costa
 const rough=(c,w,edge)=>{
- if(!ways){ways=new Path2D();for(const r of roads)r.p.forEach((p,i)=>i?ways.lineTo(p[0],p[1]):ways.moveTo(p[0],p[1]))}
- c.fillStyle='#22402f';c.fillRect(WEST,TOP,XL-18-WEST,BOTTOM-TOP)
+ if(!ways){costa=new Path2D();for(const [i,[x,z]] of contorno(52,20).entries())i?costa.lineTo(x,z):(costa.moveTo(XL-18,z),costa.lineTo(x,z));costa.lineTo(XL-18,BOTTOM);costa.closePath();ways=new Path2D();for(const r of roads)r.p.forEach((p,i)=>i?ways.lineTo(p[0],p[1]):ways.moveTo(p[0],p[1]))}
+ c.fillStyle='#22402f';c.fill(costa)
  c.fillStyle='#2f6d8c';c.beginPath();c.arc(LAKE.x,LAKE.z,LAKE.r,0,7);c.fill()
  c.fillStyle='#4a4038';c.fillRect(VILLAGE.x0,VILLAGE.z-26,VILLAGE.x1-VILLAGE.x0,52)
- c.save();c.lineJoin=c.lineCap='round';c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);c.restore()
+ c.save();c.lineJoin=c.lineCap='round';c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);for(const o of ROTATORIE){c.beginPath();c.arc(o.x,o.z,o.R+4,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,o.r+2,0,7);c.fillStyle='#3f7a4c';c.fill()}c.restore()
 }
 /** aeroporto sulle mappe: piattaforma, strada d'accesso, pista, raccordi, aerostazione */
 const scalo=(c,bordo)=>{
@@ -1319,7 +1319,7 @@ function dashboard(){
  const fuel=(sim.fuel??100)/100,fb=$('#fuel');fb.hidden=!!run;fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
  {const e=$('#tyre'),k=(sim.tyres??100)/100;e.hidden=!!run||sim.vtype==='boat';e.classList.toggle('low',k<.3);e.querySelector('i').style.transform='scaleX('+k+')';const d=$('#body'),h=(sim.carHp??100)/100,n=sim.vtype==='boat'?'BARCA':sim.vtype==='moto'?'MOTO':'AUTO';if(d.firstChild.textContent!==n)d.firstChild.textContent=n;d.hidden=!!run;d.classList.toggle('low',h<.35);d.querySelector('i').style.transform='scaleX('+h+')'}
  const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
- $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:suScalo(sim.x,sim.z)?'Aeroporto Riva Nova':inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.x>14&&suBaia(sim.x,sim.z)?'Baia Bouganville':sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
+ $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:suScalo(sim.x,sim.z)?'Aeroporto Riva Nova':inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':sulPonte(sim.x,sim.z)?.road===7?'Ponte del Golfo':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.z<-756&&sulPonte(sim.x,sim.z)?'Ponte del Golfo':sim.x>14&&suBaia(sim.x,sim.z)?'Baia Bouganville':sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
  sim.zone=$('#district').textContent.split(' · ')[0]
  const hint=$('#hint')
  hint.hidden=sim.time>hintUntil

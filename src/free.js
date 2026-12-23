@@ -8,7 +8,7 @@ import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
 import {MATERIALI,travolgi,volano} from './urti.js'
 import {FLEET,modello,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
-import {roads,along,roadAt,open,shore,hill,inCountry,VILLAGE} from './hills.js'
+import {roads,along,roadAt,open,shore,hill,inCountry,sulPonte,ROTATORIE,VILLAGE} from './hills.js'
 import {route} from './gps.js'
 import {sail} from './rides.js'
 import {parcheggio,antifurto} from './bottino.js'
@@ -28,6 +28,7 @@ export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D],[-1290,-20],[-1600,-260],[-1230,150],[-1560,82],[-1200,-610],[-1935,160]]
 export function allowed(x,z){
  if(x<XL-11)return open(x,z,1)
+ if(z<N-10&&sulPonte(x,z))return true
  if(z>S+6&&suScalo(x,z,.6))return true
  if(gateway(x,z)||LOTS.some(p=>{const [X,Z]=local(p,x,z);return Math.abs(X)<HALFP&&Math.abs(Z)<HALFP}))return true
  return x>=XL-11&&x<=11&&z>=N-11&&z<=S+11&&
@@ -35,8 +36,16 @@ export function allowed(x,z){
 }
 export function trafficPos(t){
  if(t.loop)return place(t.loop,t.s,t.sign,t.off)
- const p=along(t.path,t.s),a=p.a+(t.sign>0?0:Math.PI);return {x:p.x+Math.cos(a)*t.off,z:p.z+Math.sin(a)*t.off,a}
+ const p=along(t.path,t.s),a=p.a+(t.sign>0?0:Math.PI);let off=t.off,g=0
+ // nelle rotatorie la corsia si allarga attorno all'isola
+ for(const o of giri()){let d=t.s-o.s;d-=Math.round(d/t.path.len)*t.path.len;if(Math.abs(d)<20){const k=scansa(t.off,10.6,d,20);off=k[0];g=k[1]*t.sign}}
+ return {x:p.x+Math.cos(a)*off,z:p.z+Math.sin(a)*off,a:a+g}
 }
+/** spostamento laterale morbido attorno a un'isola: [distanza dall'asse, giro del muso]; d = quanto manca al centro, R = raggio da tenere, L = da dove si comincia */
+export function scansa(off,R,d,L){if(off>=R)return [off,0];const u=Math.PI*d/(2*L),c=Math.cos(u);return [off+(R-off)*c*c,Math.atan(-(R-off)*Math.sin(2*u)*Math.PI/(2*L))]}
+/** a che distanza lungo la Provinciale stanno le rotatorie */
+let GIRI=null
+const giri=()=>GIRI??=ROTATORIE.map(o=>{const r=roads[0];let b=0,m=1e9;for(let s=0;s<r.len;s+=1){const p=along(r,s),d=Math.hypot(p.x-o.x,p.z-o.z);if(d<m){m=d;b=s}}return {s:b}})
 /** posizione lungo la corsia di un'auto del traffico che si trova in (x,z) */
 const where=(t,x=t.x,z=t.z)=>{if(t.loop)return nearest(t.loop,x,z);const r=roadAt(x,z);return r&&roads[r.road]===t.path?r.s:t.s}
 export class Drive{

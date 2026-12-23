@@ -2,7 +2,7 @@
 import {AG,PISTA,QUOTA,VOLI,SCALO,FR,imbarco,suScalo} from './aeroporto.js'
 import {AEREI,TRACCE,CICLO,orologio,manca,volo as dove} from './orari.js'
 import {ground,near} from './solid.js'
-import {inCountry} from './hills.js'
+import {inCountry,sulPonte} from './hills.js'
 import {piede} from './livelli.js'
 import {place} from './distributori.js'
 const PI=Math.PI,G=9.81,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),verso=(v,t,k,dt)=>v+(t-v)*(1-Math.exp(-k*dt)),giro=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -19,7 +19,7 @@ export const volo={m:null,vista:0,mappa:null,cmd:{},viaggio:null,stallo:0,serve:
 /** superficie sotto (x,z): terra, strada o mare (−1,55) */
 export function suolo(x,z){
  if(suScalo(x,z)||x>-890&&x<14.6&&z>-764&&z<640)return ground(x,z)
- if(inCountry(x)&&x>-2230&&z>-880&&z<760)return Math.max(-1.55,ground(x,z))
+ if(inCountry(x)&&x>-2262&&z>-880&&z<760||sulPonte(x,z))return Math.max(-1.55,ground(x,z))
  return -1.55
 }
 /** cima di quello che c'è in (x,z): palazzi, alberi, gru (dalla mappa delle altezze disegnata alla prima salita) */

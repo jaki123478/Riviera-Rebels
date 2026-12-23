@@ -1,6 +1,6 @@
 import {scassina} from './scasso.js'
 import {stops} from './free.js'
-import {open,VIEW,VILLAGE,LAKE} from './hills.js'
+import {open,sulPonte,VIEW,VILLAGE,LAKE} from './hills.js'
 import {suScalo} from './aeroporto.js'
 import {suBaia,guado} from './baia.js'
 import {esciDallAcqua,dallaBarca} from './nuoto.js'
@@ -113,7 +113,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
+ return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
 }
 
 export const jobs=[

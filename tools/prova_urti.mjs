@@ -15,7 +15,7 @@ import {contact,PLAYER} from '../src/crash.js'
 import {spinti} from '../src/urti.js'
 import {street} from '../src/street.js'
 import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
-import {roads,along,roadAt,rails,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
+import {roads,along,roadAt,rails,confine,ROTATORIE,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
 import {piede,segui,superficie,trovaEdificio} from '../src/livelli.js'
 const rampaSopra=(x,z)=>{const e=trovaEdificio(x,z);return !!e&&superficie(e,x,z,9)>.32}
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
@@ -198,9 +198,9 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  move(a,1e12);move(a,-50);ok('banca dal telefono',a.credits===50&&a.bank===50+e.pay);ok('mete del taxi',RIDES.every(n=>{const p=places.find(p=>p.name===n);return p&&!near(...at(p,-3.4,0),.36,'foot').length}))}
 // ---- campagna fuori città ----
 {const sampl=(r,g=9)=>Array.from({length:Math.floor(r.len/g)},(_,i)=>along(r,i*g)),ROADS=roads.map(r=>sampl(r))
- const hit=ROADS.flat().filter(p=>near(p.x,p.z,3,'car').some(o=>contact({x:p.x,z:p.z,a:p.a,...{hw:PLAYER.hw,hl:PLAYER.hl}},o)));ok('strade di campagna libere',!hit.length,hit.length+' '+JSON.stringify(hit[0]||''))
+ const isola=(x,z,m=0)=>ROTATORIE.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+m),hit=ROADS.flat().filter(p=>!isola(p.x,p.z)&&near(p.x,p.z,3,'car').some(o=>contact({x:p.x,z:p.z,a:p.a,...{hw:PLAYER.hw,hl:PLAYER.hl}},o)));ok('strade di campagna libere',!hit.length,hit.length+' '+JSON.stringify(hit[0]||''))
  // ogni luogo si raggiunge col navigatore da due punti della città, su strada
- let off=0,mx=0;for(const [x,z] of [[-1230,150],[-1600,-250],[-1560,82],[-1200,-610],[-1000,-60]])for(const [a,b] of [[5,48],[-372,-620],[-744,372]])for(const q of [route(a,b,x,z),route(x,z,a,b)]){mx=Math.max(mx,length(q));for(const p of q.slice(1,-1))if(p[0]<-890&&!(roadAt(p[0],p[1])?.d<6))off++}
+ let off=0,mx=0;for(const [x,z] of [[-1230,150],[-1600,-250],[-1560,82],[-1200,-610],[-1000,-60]])for(const [a,b] of [[5,48],[-372,-620],[-744,372]])for(const q of [route(a,b,x,z),route(x,z,a,b)]){mx=Math.max(mx,length(q));for(const p of q.slice(1,-1))if(p[0]<-890&&!(roadAt(p[0],p[1])?.d<6)&&!isola(p[0],p[1],6))off++}
  ok('navigatore fuori città',!off&&mx<5000&&mx>800,off+' punti fuori strada, max '+mx.toFixed(0)+' m')
  // pilota automatico: segue il navigatore dalla città al belvedere, al borgo e ritorno, senza uscire di strada
  const drive=(from,to,T=240)=>{const d=mk();d.traffic=[];Object.assign(d,from);d.v=0;d.hp=100;let t=0,crash=0;const fx=d.fx;d.fx=k=>{if(k==='crash')crash++}
@@ -210,7 +210,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  // limiti: lago, fine del mondo, guardrail, muretto tra i varchi
  const push=(x,z,a,v=35)=>{const d=mk();d.traffic=[];Object.assign(d,{x,z,a,v});d.fx=()=>{};for(let i=0;i<600;i++){d.hp=100;d.step(1/120,{gas:true})}return d}
  let bad=[];for(let a=0;a<6.28;a+=.4){const d=push(LAKE.x+Math.sin(a+Math.PI)*170,LAKE.z-Math.cos(a+Math.PI)*170,a);if(Math.hypot(d.x-LAKE.x,d.z-LAKE.z)<LAKE.r-8)bad.push('lago')}
- for(const [x,z,a] of [[WEST+60,0,-Math.PI/2],[-1300,TOP+60,0],[-1300,BOTTOM-60,Math.PI]]){const d=push(x,z,a);if(d.x<WEST-1||d.z<TOP-1||d.z>BOTTOM+1)bad.push('bordo '+d.x.toFixed()+','+d.z.toFixed())}
+ for(const [x,z,a] of [[WEST+60,0,-Math.PI/2],[-1300,TOP+60,0],[-1300,BOTTOM-60,Math.PI]]){const d=push(x,z,a);if(confine(d.x,d.z)<-6)bad.push('bordo '+d.x.toFixed()+','+d.z.toFixed())}
  {const d=push(-866,190,-Math.PI/2);if(d.x<-884)bad.push('muretto')}
  {let through=0;for(const [x,z,a] of rails.filter((_,i)=>i%13===0)){for(const s of [1,-1]){const c=Math.cos(a),n=Math.sin(a),d=mk();d.traffic=[];d.fx=()=>{};Object.assign(d,{x:x-c*s*3.2,z:z-n*s*3.2,a:Math.atan2(c*s,-n*s),v:24});if(near(d.x,d.z,2.5,'car').length)continue;for(let i=0;i<50;i++){d.hp=100;d.step(1/120,{gas:true})}const side=(d.x-x)*c*s+(d.z-z)*n*s,along=Math.abs(-(d.x-x)*n+(d.z-z)*c);if(side>.5&&along<2.6)through++}}if(through)bad.push('guardrail '+through)}
  ok('lago, bordi e guardrail fermano',!bad.length,bad.join('; '))
