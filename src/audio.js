@@ -183,6 +183,12 @@ export function audio(prefs){
   }else if(type==='lamiera'){
    // guardrail: lamiera lunga che vibra
    hiss(fx,.55,t,.3,980+Math.random()*300);note(fx,'triangle',150,.2,t,.18,62);for(const [f,g] of [[286,.07],[655,.05],[1490,.03]])note(fx,'sine',f*(.96+Math.random()*.08),g,t+.02,.55)
+  }else if(type==='cordolo'){
+   // gomme sul gradino: due colpi sordi, davanti e dietro
+   for(const [q,g] of [[0,1],[.13,.72]]){note(fx,'sine',74,.3*g,t+q,.13,38);hiss(fx,.26*g,t+q,.07,420)}
+  }else if(type==='spigolo'){
+   // muso basso contro la pietra: plastica che si spacca e raschia
+   hiss(fx,.66,t,.14,700+Math.random()*200);note(fx,'triangle',104,.34,t,.2,40);hiss(fx,.3,t+.03,.09,2700);hiss(fx,.2,t+.1,.26,1700)
   }else if(type==='sfrega'){
    hiss(fx,.2,t,.2,2300+Math.random()*1500);hiss(fx,.13,t,.18,820+Math.random()*260)
   }else if(type==='corpo'){

@@ -16,6 +16,7 @@ import {varo,naviga,scafi} from './mare.js'
 import {tick as roadblock} from './blocks.js'
 import {arrive,spots,drive as patrolDrive,crew,dismiss} from './pattuglia.js'
 import {wheels} from './guida.js'
+import {cordolo} from './cordoli.js'
 import {assist} from './agganci.js'
 import {HARM,lineUp,blocked,chestOf,trace,power,wound,heal,pierce} from './ferite.js'
 import {wheelie} from './guida.js'
@@ -297,6 +298,7 @@ export class Drive{
    if(this.spare)list.push({x:this.spare.x,z:this.spare.z,a:this.spare.a,...this.spareBody,...(this.spare.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:this.spare})
    for(const q of this.fleet)if(Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<14)list.push({x:q.x,z:q.z,a:q.a,...q.ride.size,...(q.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:q})
    if(b.x>15)list.push(...scafi(this,b))
+   if(b.gradino)list.push(b.gradino)
    for(const o of list){
     const c=contact(b,o);if(!c)continue
     const push=b.vx*c.nx+b.vz*c.nz
@@ -726,12 +728,13 @@ export class Drive{
   if(!this.parked){
    const sn=Math.sin(this.a),cs=Math.cos(this.a),b={you:true,x:this.x,z:this.z,a:this.a,...this.body,vx:sn*this.v+cs*this.vx,vz:-cs*this.v+sn*this.vx,w:this.spin}
    b.x+=b.vx*dt;b.z+=b.vz*dt
-   const hit=this.ram(b)
+   if(this.vtype!=='boat')b.gradino=cordolo(this,b,this.ride?this.ride.kind:this.spec?.kind,this.vtype)
+   const hit=this.ram(b);b.touched||=b.salito
    this.x=b.x;this.z=b.z
    for(const o of this.officers)if(o.active&&!(o.down>0)&&Math.abs(o.x-b.x)+Math.abs(o.z-b.z)<5)this.strike(o,b,b.vx,b.vz,true)
    if(inCountry(this.x)&&shore(this,2.4)){if(Math.abs(this.v)>6)this.fx('crash');this.v*=Math.exp(-dt*9)}
    if(b.touched){
-    this.v=b.vx*sn-b.vz*cs;this.vx=clamp(b.vx*cs+b.vz*sn,-14,14);this.spin=clamp(b.w,-3.2,3.2);this.yaw=(this.yaw||0)*.2
+    this.v=b.vx*sn-b.vz*cs;this.vx=clamp(b.vx*cs+b.vz*sn,-14,14);this.spin=clamp(b.w,-3.2,3.2);if(hit||!b.salito)this.yaw=(this.yaw||0)*.2
     this.wear(hit);this.jolt(hit)
     if(hit>2.5&&(!this.shock||hit>8)){this.shock=clamp(hit/36,.12,.62);this.crashCut=hit;this.fx(b.mat==='legno'?'legno':(MATERIALI[b.mat]||MATERIALI.muro).suono)}
     if(hit>1.2)this.smash={mat:b.mat,x:b.cx,z:b.cz,k:hit}

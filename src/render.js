@@ -302,7 +302,10 @@ export function engine(canvas){
  let fuelTick=null
  let fianco=0,camY=NaN,camP=0,stringe=1,pronta=null,attesa0=null,giri=0,lustro=0,stretto=0,agio=3.05,dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
- const slope=(x,z,a)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35,f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
+ const slope=(x,z,a,fine)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35;
+  // in città chi guida ha quattro ruote vere: sale con quelle che toccano il marciapiede, di muso o di fianco
+  if(fine&&x>-886){const c=Math.cos(a)*.76,n=Math.sin(a)*.76,g=(i,j)=>ground(x+s*i+c*j,z+k*i+n*j),A=g(1,-1),B=g(1,1),C=g(-1,-1),E=g(-1,1);return [(A+B+C+E)/4,Math.atan2(A+B-C-E,5.4),Math.atan2(B+E-A-C,3.04)]}
+  const f=ground(x+s,z+k),b=ground(x-s,z-k);if(x>-886)return [(f+b)/2,Math.atan2(f-b,2.7),0]
   // in campagna l'auto si inclina anche di lato
   const c=Math.cos(a)*.8,n=Math.sin(a)*.8;return [(f+b)/2,Math.atan2(f-b,2.7),Math.atan2(ground(x+c,z+n)-ground(x-c,z-n),1.6)]}
  const seat=(root,x,z,a)=>{const [y,p,r]=slope(x,z,a);root.position.set(x,.012+y,z);root.rotation.set(p,-a,r,'YXZ')}
@@ -476,7 +479,7 @@ export function engine(canvas){
    pos=V(p.x,p.y+.008,p.z);pitch=p.pitch
    const sailing=!area&&player.type==='boat'
    if(sailing&&!sim.parked){ride=float(player,p.x,p.z,p.a,clock0());pos.y=ride;pitch=0;nose=player.root.rotation.x;lean=player.root.rotation.z}
-   else if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a);ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);lean+=(s[2]-lean)*Math.min(1,dt*12);if(Math.abs(s[0]-ride)>2)ride=s[0];pos.y+=ride;pitch=nose}
+   else if(!area&&!sim.parked){const s=slope(p.x,p.z,p.a,player.type!=='moto');ride+=(s[0]-ride)*Math.min(1,dt*16);nose+=(s[1]-nose)*Math.min(1,dt*14);lean+=(s[2]-lean)*Math.min(1,dt*12);if(Math.abs(s[0]-ride)>2)ride=s[0];pos.y+=ride;pitch=nose}
    angle=p.a+(area?turn*(drift?.31:.067):0)
    const fixed=settings.calm
    // la telecamera segue dove va l'auto, non solo dove punta il muso: in derapata si vede il fianco
@@ -710,7 +713,7 @@ export function engine(canvas){
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
-   else{const s=slope(sim.parked.x,sim.parked.z,sim.parked.a);ride=s[0];pitch=nose=s[1];lean=s[2]}
+   else{const s=slope(sim.parked.x,sim.parked.z,sim.parked.a,player.type!=='moto');ride=s[0];pitch=nose=s[1];lean=s[2]}
    pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=56+4*stretto-zoomIn*17
   }
 

@@ -1285,11 +1285,13 @@ function quadro(city){
 }
 /** contanti e conto sempre visibili in alto; a ogni spesa o incasso il numero dice di quanto è cambiato */
 let visti=null
+// la salute sta subito a destra dei soldi: la distanza si rimisura quando cambiano cifre, caratteri o finestra
+new ResizeObserver(([q])=>{const l=q.target.offsetWidth;if(l)document.body.style.setProperty('--soldi',l+'px')}).observe($('#soldi'))
 function soldi(){
  const e=$('#soldi'),on=!!sim&&/^(drive|store|pause|map|result|options)$/.test(screen);if(e.hidden===on)e.hidden=!on;if(!on||cassa)return
  const v=[Math.floor(data.credits),Math.floor(data.bank||0)];if(visti&&visti.chi===data&&visti[0]===v[0]&&visti[1]===v[1])return
  for(const i of [0,1]){const q=e.children[i],d=visti?.chi===data?v[i]-visti[i]:0;q.querySelector('b').textContent=cr(v[i]);if(d){const t=document.createElement('i');t.className=d<0?'meno':'piu';t.textContent=(d<0?'−':'+')+Math.abs(d).toLocaleString('it-IT');q.querySelector('i')?.remove();q.append(t);t.onanimationend=()=>t.remove()}}
- visti=v;visti.chi=data;document.body.style.setProperty('--soldi',e.offsetWidth+'px')
+ visti=v;visti.chi=data
 }
 let mappaT=0
 function dashboard(){
