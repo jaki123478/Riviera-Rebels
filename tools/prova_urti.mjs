@@ -227,7 +227,7 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 }
 // ogni materiale risponde a modo suo: panchina che vola, tronco che ferma, guardrail che accompagna, pedoni feriti secondo la velocità
 {const run=(x,z,a,v,n=60,set)=>{const d=mk();d.traffic=[];const s=[];d.fx=q=>s.push(q);Object.assign(d,{x,z,a,v,vx:0});set?.(d);const r={s,d,m:null,top:v};for(let i=0;i<n;i++){d.step(1/120,{steer:0});if(d.smash)r.m=d.smash.mat;d.smash=null}return r}
- const b=street().find(q=>q.m==='bench'&&q.x>10&&[5,7,9].every(k=>!near(13,q.z+k,1.1,'car').length));spinti.clear()
+ const b=street().find(q=>/^(bench|panchina)$/.test(q.m)&&q.x>10&&[5,7,9].every(k=>!near(13,q.z+k,1.1,'car').length));spinti.clear()
  {const r=run(b.x-.75,b.z+7,0,16,36),s=spinti.get(b);ok('la panchina vola via',s&&Math.hypot(s.vx,s.vz)>8&&r.d.carHp>85&&r.s.includes('legno'),s&&Math.hypot(s.x-b.x,s.z-b.z).toFixed(1)+' m, auto '+r.d.carHp.toFixed(0))}
  spinti.clear()
  const T=run(13.8,60,Math.PI,22,90);ok('il tronco ferma e ammacca',Math.abs(T.d.v)<4&&T.d.carHp<80&&T.m==='albero'&&T.s.includes('legno'),T.m+' '+T.d.v.toFixed(1)+' m/s, auto '+T.d.carHp.toFixed(0))

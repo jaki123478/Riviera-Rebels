@@ -59,7 +59,9 @@ export const ESERCIZI={
  /** slancio con la ghiria: si carica tra le gambe e sale fino al petto */
  swing:{f(t,k,u){
   const y=traccia([[0,.93],[.26,.72],[.34,.72],[.6,.95],[1,.93]],u),z=traccia([[0,0],[.28,.2],[.34,.2],[.6,-.03],[1,0]],u),f=traccia([[0,.1],[.28,1.05],[.34,1.05],[.6,-.05],[1,.1]],u)
-  const [hy,hz]=traccia([[0,[.72,-.24]],[.24,[.56,.1]],[.34,[.54,.14]],[.62,[1.3,-.6]],[.72,[1.3,-.6]],[1,[.72,-.24]]],u),fi=Math.atan(f),sy=y+.5*cos(fi),sz=z-.5*sin(fi),l=hypot(hy-sy,hz-sz)||1,d=[(hy-sy)/l,(hz-sz)/l]
+  const [my,mz]=traccia([[0,[.72,-.24]],[.24,[.56,.1]],[.34,[.54,.14]],[.62,[1.3,-.6]],[.72,[1.3,-.6]],[1,[.72,-.24]]],u),fi=Math.atan(f),sy=y+.5*cos(fi),sz=z-.5*sin(fi),l=hypot(my-sy,mz-sz)||1,d=[(my-sy)/l,(mz-sz)/l],
+   // la ghiria resta nelle mani: mai più lontana di quanto arrivano le braccia tese
+   b=Math.min(l,.5),hy=sy+d[0]*b,hz=sz+d[1]*b
   return {x:0,z,giro:0,parti:{},ghiria:[0,hy+d[0]*.09,hz+d[1]*.09,atan2(-d[1],-d[0])],A:A(y,f,due(0,s=>[s*.045,hy,hz]),due(0,s=>[s*.25,.1,.04]))}
  }},
  /** trazioni alla sbarra: `alta` = altezza della sbarra */

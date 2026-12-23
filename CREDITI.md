@@ -156,6 +156,8 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Fiori, bosso, blocchi di pietra, intonaci, coppi, scaglie, sabbia, sampietrini, dipinti, lavagne, vetrine delle botteghe (`src/assets/astra/`) e studi dei quadri strumenti: immagini generate per il gioco con ChatGPT.
 - Misure e scale dei quadri strumenti delle auto (`src/quadri.js`), arredi e facciate dei palazzi storici, degli hotel, dello stabilimento balneare e del centro massaggi: scritti in codice per il gioco con l'aiuto di ChatGPT, poi corretti e montati a mano.
 - Prove di testi e di piccoli oggetti (`tools/glm/`): modello locale GLM-4 9B.
+- Oggetti da strada (`src/pezzi/`): disegnati una parte alla volta da Qwen2.5-Coder 14B (fermata del bus, orologio, colonnina elettrica) e da DeepSeek-Coder 6.7B (panchina, paracarri con la corda), con misure, controlli e scritte di Claude.
+- Giardini sopra i negozi (`src/pensile.js`): ChatGPT (Astra), con misure e correzioni di Claude.
 
 ## Vetrine, mare e gesti
 - Vetrine dei negozi (`src/fronti.js`, `src/botteghe.js`), barche (`src/natanti.js`) e gesti delle persone (`src/movimenti.js`): modelli e movimenti scritti in codice per il gioco con l'aiuto di ChatGPT, poi rifiniti a mano. Manifesti e cartelloni (`src/affissioni.js`): immagini generate con ChatGPT, marche inventate.

@@ -10,7 +10,7 @@ export const MATERIALI={
  veicolo:{bounce:.18,grip:.38,danno:.85,suono:'crash'}      // auto ferma: si sposta
 }
 /** peso in kg di quello che si può travolgere */
-export const PESI={bench:55,outdoor_table_chair_set_01:34,standing_chalkboard_01:11,street_lamp_01:95}
+export const PESI={bench:55,outdoor_table_chair_set_01:34,standing_chalkboard_01:11,street_lamp_01:95,panchina:70,cestini:48,parchimetro:60,bici:18,monopattino:14,cassetta_posta:45}
 /** cose travolte: elemento di street() → {x,y,z,a,tip,dx,dz,t…} */
 export const spinti=new Map()
 /** un veicolo b travolge la cosa del rettangolo o. Restituisce quanto conta l'urto per chi guida */
