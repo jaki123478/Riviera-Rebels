@@ -1,6 +1,7 @@
 import {stops} from './free.js'
 import {open,VIEW,VILLAGE} from './hills.js'
 import {ray} from './solid.js'
+import {FUORI} from './fitness.js'
 import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
 import {AIM} from './mira.js'
@@ -77,6 +78,7 @@ export const spotHere=s=>{
  if(!s.parked)return null
  if(s.inside>=0)return spotNear(places[s.inside],s)
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
+ {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }
 

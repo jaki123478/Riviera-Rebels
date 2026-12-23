@@ -16,6 +16,7 @@ import {spinti} from '../src/urti.js'
 import {street} from '../src/street.js'
 import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
 import {roads,along,roadAt,rails,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
+import {piede,segui} from '../src/livelli.js'
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
 let bad=0;const ok=(n,c,x='')=>{console.log(c?'ok ':'NO ',n,x);if(!c)bad++}
 {let q=20261222;Math.random=()=>(q=q*48271%2147483647)/2147483647}
@@ -162,7 +163,8 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 // edifici: dal marciapiede si raggiunge a piedi ogni punto d'azione, e nessun commesso sta dentro un mobile
 {const walk=mk();walk.traffic=[];let miss=[],stuck=[],n=0;const free=(x,z)=>!near(x,z,.36,'foot').length
  for(const p of places.filter(p=>p.room)){
-  const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4),hit=new Set();while(q.length){const [x,z]=q.pop(),k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>(p.room.hall?46:11)||Math.abs(x-(p.x0+p.x1)/2)>(p.room.hall?46:11)||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z],[x-.25,z],[x,z+.25],[x,z-.25])}
+  const q=[at(p,-2,0)],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4)+(piede.lv?'^':''),hit=new Set();while(q.length){const [x,z,y=null]=q.pop();Object.assign(piede,{x,z,y});segui(x,z);const h=piede.y,k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>(p.room.hall?46:11)||Math.abs(x-(p.x0+p.x1)/2)>(p.room.hall?46:11)||!free(x,z))continue;seen.add(k);if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s)hit.add(s)}q.push([x+.25,z,h],[x-.25,z,h],[x,z+.25,h],[x,z-.25,h])}
+  Object.assign(piede,{y:null,lv:0});
   for(const s of p.room.spots){if(s.cella)continue;n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
   // si entra camminando davvero dalla porta e si resta dentro
   walk.x=at(p,-2,0)[0];walk.z=p.z+(p.room.porta||0);walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})

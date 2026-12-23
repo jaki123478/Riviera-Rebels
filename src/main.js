@@ -35,6 +35,8 @@ import {giocata} from './casino.js'
 import {mostra,SCHEDA} from './motosalone.js'
 import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
+import {segui} from './livelli.js'
+import {TESSERA} from './fitness.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
 import {passoSacro,suonaOrgano,suonaCampane} from './sacra.js'
@@ -418,8 +420,9 @@ function useSpot(q){
  case 'drink':if(pay(40)){sim.hp=Math.min(100,sim.hp+25);sim.nitro=1;sim.tell('ENERGIA! · SALUTE +25 · NITRO PIENO',2.4);sound.effect('lap');save()}break
  case 'punch':action('hitPed');break
  case 'train':
-  {const pays=place.type==='gym'&&!sim.story;if(pays&&data.credits<20){sim.tell('SERVONO 20 CR',2);break}
-  const no=liftStart(sim,data,q.move,pose());if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
+  {const pays=(place?.type==='gym'||(!place||place.type==='fitness')&&!data.tessera)&&!sim.story;if(pays&&data.credits<20){sim.tell('SERVONO 20 CR',2);break}
+  const no=liftStart(sim,data,q.move,q.on?pose():{x:sim.x,z:sim.z,a:sim.a,mac:q.mac,tappeto:q.tappeto});if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
+ case 'tessera':if(data.tessera)sim.tell('ABBONAMENTO ATTIVO · ALLENATI QUANTO VUOI',2.4);else if(pay(TESSERA)){data.tessera=1;sound.effect('lap');save();sim.tell('ABBONAMENTO FATTO · -'+TESSERA+' CR · TUTTI GLI ATTREZZI SONO GRATIS',3)}break
  case 'candela':if(pay(5)){data.candele=(data.candele||0)+1;sim.hp=Math.min(100,sim.hp+5);sound.effect('click');save();sim.tell('CANDELA ACCESA · -5 CR',2.2)}break
  case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell('TI SEGNI CON L’ACQUA SANTA',2);break
  case 'organo':{const t=suonaOrgano(sound);sim.tell(t?'ORGANO · '+t.toUpperCase():'ACCENDI L’AUDIO PER SENTIRE L’ORGANO',3.2);break}
@@ -1206,7 +1209,7 @@ function step(dt){
    }else{
     if(sim.act?.libero&&Math.hypot(cmd.side||0,cmd.forward||0)+(cmd.gas||0)+(cmd.brake||0)+Math.abs(cmd.steer||0)>.4)sim.act=null
     if(sim.rifornisce&&!(sim.doorAnim&&!sim.doorAnim.done)){sim.rifornisce=false;const g=pompaVicina(sim);if(g)faiBenzina(g)}
-    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
+    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);segui(sim.x,sim.z);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
      progress(sim,frame,data,save)

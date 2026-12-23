@@ -10,6 +10,8 @@ import {chiesaSolids} from './chiesa.js'
 import {bancaSolids} from './banca.js'
 import {kfcSolids} from './pollo.js'
 import {grigliaSolids} from './griglia.js'
+import {fitnessSolids} from './fitness.js'
+import {piede,livello} from './livelli.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
@@ -44,7 +46,7 @@ function list(){
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
-   if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only)=>o.push(box(...place(fuel,X,Z),hz,hx,only)));for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
+   if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;o.push(b)});for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
    else if(p)for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
@@ -90,7 +92,7 @@ export function near(x,z,r,who){
  if(!grid)build()
  const out=[]
  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
-  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&!(o.lamp&&felled.has(o.lamp))&&!(o.prop&&spinti.has(o.prop))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
+  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&(o.lv==null||o.lv===piede.lv)&&!(o.lamp&&felled.has(o.lamp))&&!(o.prop&&spinti.has(o.prop))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
  return out
 }
 /** distanza libera da (x,z) nella direzione (fx,fz), al massimo max; thin=false ignora i pali */
@@ -112,7 +114,7 @@ const grass=(x,z)=>parks.has((Math.floor(x/D)*D+D/2)+','+(Math.floor(z/D)*D+D/2)
 export function ground(x,z){
  if(x<XL-11.8&&(x<XL-18||EXITS.some(e=>Math.abs(z-e)<GAP)))return hill(x,z)
  if(x>11.8||x<XL-11.8||z<N-11.8||z>S+11.8)return Math.min(1,Math.max(x-11.8,XL-11.8-x,N-11.8-z,z-S-11.8)/.4)*.215
- {const q=rialzo(x,z);if(q!=null)return q}
+ {const q=rialzo(x,z)??livello(x,z);if(q!=null)return q}
  const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28
  const e=Math.min(Math.abs(x-Math.round(x/D)*D),Math.abs(z-Math.round(z/D)*D))
  if(e<11.8)return 0

@@ -645,7 +645,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  const sp0=w=>Math.abs(w||0)
  function pose(x,z,a,walk=0,jump=0,dt=.016){
   // il corpo sale e scende dal marciapiede
-  const gy=root.parent?.isScene||root.parent?.parent?.isScene||root.parent?.parent?.parent?.isScene?ground(x,z):0
+  const gy=root.parent?.isScene||root.parent?.parent?.isScene||root.parent?.parent?.parent?.isScene?style.suolo??ground(x,z):0
   now.y=now.y==null||Math.abs(now.y-gy)>.5?gy:now.y+(gy-now.y)*Math.min(1,dt*14)
   now.twist+=((sp0(walk)>.3?style.twist:0)-now.twist)*Math.min(1,dt*8)
   root.position.set(x,.012+now.y+(jump||0),z);root.rotation.y=-a-now.twist;front.rotation.y=now.twist
@@ -769,12 +769,18 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(iron)for(const o of Object.values(iron))o.visible=false
   if(style.lift){
    const k=style.k,L=style.lift;iron??={}
-   if(L==='bench'){
+   if(L==='bench'||L==='spinte'){
     // sdraiato: gambe piegate coi piedi a terra, bilanciere dal petto a braccia tese
     root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
     for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.1,-1,o*.3),1);point(s+'Leg',s+'Foot',V3(-1,-.12,0),1);point(s+'Foot',s+'ToeBase',V3(-.2,-1,o*.1),1)
      point(s+'Arm',s+'ForeArm',V3(-.25+1.25*k,-.45*(1-k)-.05,o*(1-.6*k)),1);point(s+'ForeArm',s+'Hand',V3(1,-.02,o*(.16-.06*k)),1)}
     point('Neck','Head',V3(.12,1,0),1)
+   }else if(L==='crunch'){
+    // addominali: schiena a terra, ginocchia piegate, mani alla testa, le spalle si staccano dal tappetino
+    root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.88,-.5,o*.16),1);point(s+'Leg',s+'Foot',V3(-.6,-.72,0),1);point(s+'Foot',s+'ToeBase',V3(-.12,-1,o*.08),1)}
+    point('Spine','Spine1',V3(.3*k,1,0),1);point('Spine1','Spine2',V3(.85*k,1,0),1);point('Neck','Head',V3(.12+1.05*k,1,0),1)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(.3+.5*k,.62-.2*k,o*.95),1);point(s+'ForeArm',s+'Hand',V3(-.1+.7*k,.75,-o*.98),1)}
    }else if(L==='curl'){
     for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(.1+.12*k,-1,o*.14),1);point(s+'ForeArm',s+'Hand',V3(.2+Math.sin(k*Math.PI)*.8+.25*k,-1+1.85*k,o*(.1-.12*k)),1)}
    }else if(L==='squat'){
@@ -783,15 +789,15 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
     for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(-.35,-.75,o*.75),1);point(s+'ForeArm',s+'Hand',V3(.12,1,o*.28),1)}
    }
    root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();B.LeftHandMiddle1?.getWorldPosition(at);(B.LeftHandMiddle1||B.LeftHand).getWorldPosition(at).applyMatrix4(inv);(B.RightHandMiddle1||B.RightHand).getWorldPosition(mid).applyMatrix4(inv)
-   if(L==='curl'){for(const [n,p] of [['l',at],['r',mid]]){if(!iron[n])root.add(iron[n]=dumbbell());iron[n].visible=true;iron[n].position.copy(p)}}
-   else if(L!=='tapis'){if(!iron.b)root.add(iron.b=barbell());iron.b.visible=true;iron.b.position.copy(at).add(mid).multiplyScalar(.5);if(L==='squat')iron.b.position.z=Math.max(iron.b.position.z,.02)}
+   if(L==='curl'||L==='spinte'){for(const [n,p] of [['l',at],['r',mid]]){if(!iron[n])root.add(iron[n]=dumbbell());iron[n].visible=true;iron[n].position.copy(p)}}
+   else if(L==='bench'||L==='squat'){if(!iron.b)root.add(iron.b=barbell());iron.b.visible=true;iron.b.position.copy(at).add(mid).multiplyScalar(.5);if(L==='squat')iron.b.position.z=Math.max(iron.b.position.z,.02)}
   }
   hold();gesto();rider()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
    root.rotation.x=now.dir*Math.PI/2*now.fall;root.position.y+=.13*now.fall
-  }else if(style.lift==='bench'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
+  }else if(style.lift==='bench'||style.lift==='spinte'||style.lift==='crunch'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
   else if(style.auto&&B.Hips)coreo(style.auto)
   else if(style.sit>0&&B.Hips){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y

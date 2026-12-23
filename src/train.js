@@ -5,7 +5,20 @@ export const MOVES={
  bench:{name:'Panca piana',gain:{petto:.95,braccia:.4}},
  curl:{name:'Manubri',gain:{braccia:1.05}},
  squat:{name:'Squat',gain:{gambe:1.05,petto:.15}},
- tapis:{name:'Tapis roulant',gain:{fiato:1.05,gambe:.3}}
+ tapis:{name:'Tapis roulant',gain:{fiato:1.05,gambe:.3}},
+ scala:{name:'Scala mobile',gain:{gambe:.75,fiato:.75}},
+ ellittica:{name:'Ellittica',gain:{fiato:.85,gambe:.25,braccia:.2}},
+ bici:{name:'Spin bike',gain:{fiato:.95,gambe:.4}},
+ pressa:{name:'Chest press',gain:{petto:1,braccia:.3}},
+ legext:{name:'Leg extension',gain:{gambe:1.05}},
+ lat:{name:'Lat machine',gain:{braccia:.95,petto:.2}},
+ cavi:{name:'Croci ai cavi',gain:{petto:1.05,braccia:.2}},
+ rack:{name:'Squat al rack',gain:{gambe:1.15,petto:.15}},
+ spinte:{name:'Panca con manubri',gain:{petto:.95,braccia:.5}},
+ slitta:{name:'Slitta',gain:{gambe:.9,fiato:.5}},
+ swing:{name:'Slanci con la ghiria',gain:{gambe:.5,braccia:.5,fiato:.4}},
+ trazioni:{name:'Trazioni',gain:{braccia:1.1,petto:.3}},
+ crunch:{name:'Addominali',gain:{petto:.45,fiato:.4}}
 }
 export const ZONES=[['petto','Petto'],['braccia','Braccia'],['gambe','Gambe'],['fiato','Fiato']]
 export const REPS=10,TIRING=12

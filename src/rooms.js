@@ -11,6 +11,8 @@ import {CHIESA,SANNICOLA} from './chiesa.js'
 import {BANCA,SALA,GIREVOLE} from './banca.js'
 import {KFC,SALAK} from './pollo.js'
 import {GRIGLIA,SALAG,LISTINO} from './griglia.js'
+import {FITNESS,SALAF} from './fitness.js'
+import {piede} from './livelli.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
 export const DEPTH=12,HALF=9.3,FACE=17.3
@@ -197,6 +199,8 @@ ROOMS.push({name:'San Nicola al Mare',type:'chiesa',sign:'SAN NICOLA',hue:'#e8c4
 ROOMS.push({name:'KFC',type:'pollo',sign:'KFC',hue:'#ff5648',road:KFC.road,dir:KFC.dir,...SALAK,hall:1,items:[]})
 // Roadhouse, steak house con parcheggio (grafica in roadhouse.js e salaroad.js)
 ROOMS.push({name:'Roadhouse',type:'griglia',sign:'ROADHOUSE',hue:'#ff8a4a',road:GRIGLIA.road,dir:GRIGLIA.dir,...SALAG,hall:1,items:[]})
+// Fitness Center, palestra a due piani (grafica in fitcenter.js e salafit.js)
+ROOMS.push({name:'Fitness Center',type:'fitness',sign:'FITNESS CENTER',hue:'#ffb27a',road:FITNESS.road,dir:FITNESS.dir,...SALAF,hall:1,items:[]})
 /** gioielli: nome, prezzo; chi li compra li può rivendere all'80% */
 export const JEWELS=[['Collana di perle',1200],['Collana d’oro con rubino',3400],['Anello solitario',5200],['Fede in platino',900],['Bracciale Cartier Love',6900],['Anello con smeraldo',8800]]
 // i ganci dei sacchi sono solo grafica
@@ -230,7 +234,7 @@ export function roomSolids(p){
 /** punto d'azione a portata di mano dentro una stanza, o null */
 export function spotNear(p,s){
  let best=null,bd=1.55
- for(const q of p?.room?.spots||[]){if(!q.cella!==!s.jail)continue;const [x,z]=at(p,q.d,q.w),d=Math.hypot(x-s.x,z-s.z);if(d<bd){bd=d;best=q}}
+ for(const q of p?.room?.spots||[]){if(!q.cella!==!s.jail||q.lv!=null&&q.lv!==piede.lv)continue;const [x,z]=at(p,q.d,q.w),d=Math.hypot(x-s.x,z-s.z);if(d<bd){bd=d;best=q}}
  return best
 }
 
@@ -243,6 +247,7 @@ export const MENU={
  burger:[['Hamburger',55,45,1],['Doppio Riviera',90,75,1],['Patatine',30,20,1],['Menu completo',130,100],['Bibita grande',20,12,1]],
  pollo:[['Bucket da 8 pezzi',190,100],['Croccante',85,70,1],['Doppio Croccante',110,90,1],['Tenders 5 pezzi',75,55,1],['Alette piccanti',70,50,1],['Menu completo',140,100],['Patatine',30,20,1],['Bibita grande',20,12,1]],
  griglia:LISTINO,
+ fitness:[['Energy drink',40,25,1],['Frullato proteico',55,40],['Barretta proteica',30,20,1],['Acqua',10,8,1],['Banana',12,12,1],['Snack salato',20,14,1],['Caffè',15,10]],
  gelato:[['Cono due gusti',25,18],['Coppa grande',45,32],['Granita al limone',30,20],['Torta fragole e cioccolato',50,40],['Caffè affogato',30,18]],
  snack:[['Patatine in busta',15,12,1],['Barretta',25,15,1],['Biscotti',20,14,1],['Cornetto',18,15,1],['Banana',12,12,1],['Gomme da masticare',6,2,1]],
  vending:[['Bibita fresca',20,12,1],['Acqua',10,8,1],['Merendina',18,14,1],['Bibita energetica',40,25,1]],

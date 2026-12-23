@@ -51,10 +51,20 @@ export function polished(m,k=.6){
    #include <opaque_fragment>`)}
  return m
 }
+/** specchi veri da parete: ognuno {m materiale, mesh lastre sullo stesso piano, rt immagine riflessa}; li disegna render.js quando sono vicini e in vista */
+export const specchi=[]
+export function riflesso(){
+ const s={mesh:[],rt:null,map:{value:null},on:{value:0}},m=s.m=new T.MeshBasicMaterial({color:0xffffff});m.customProgramCacheKey=()=>'specchio-parete'
+ m.onBeforeCompile=q=>{q.uniforms.rrMir=s.map;q.uniforms.rrOn=s.on;q.vertexShader='varying vec4 rrClip;\n'+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nrrClip=gl_Position;')
+  q.fragmentShader='varying vec4 rrClip;uniform sampler2D rrMir;uniform float rrOn;\n'+q.fragmentShader.replace('#include <opaque_fragment>','vec2 rrQ=vec2(.5)+vec2(-.5,.5)*rrClip.xy/rrClip.w;outgoingLight=mix(vec3(.17,.175,.18),texture2D(rrMir,rrQ).rgb*vec3(.9,.93,.92),rrOn);\n#include <opaque_fragment>')}
+ return s
+}
 const mP=new T.Plane(),mV=new T.Vector3(),mU=new T.Vector3(),mC=new T.Vector4(),mQ=new T.Vector4()
 /** telecamera specchiata: taglia tutto quello che sta sotto la quota y (terreno e solette coprirebbero la vista) */
-export function sopra(cam,y){
- cam.updateMatrixWorld();mP.setFromNormalAndCoplanarPoint(mU.set(0,1,0),mV.set(0,y,0)).applyMatrix4(cam.matrixWorldInverse);mC.set(mP.normal.x,mP.normal.y,mP.normal.z,mP.constant)
+export const sopra=(cam,y)=>taglia(cam,mU.set(0,1,0),mV.set(0,y,0))
+/** telecamera specchiata su un piano qualsiasi: resta solo quello che sta dalla parte della normale */
+export function taglia(cam,normale,punto){
+ cam.updateMatrixWorld();mP.setFromNormalAndCoplanarPoint(normale,punto).applyMatrix4(cam.matrixWorldInverse);mC.set(mP.normal.x,mP.normal.y,mP.normal.z,mP.constant)
  const e=cam.projectionMatrix.elements;mQ.set((Math.sign(mC.x)+e[8])/e[0],(Math.sign(mC.y)+e[9])/e[5],-1,(1+e[10])/e[14]);mC.multiplyScalar(2/mC.dot(mQ));e[2]=mC.x;e[6]=mC.y;e[10]=mC.z+1;e[14]=mC.w
 }
 /** un cantiere: put(zona, materiale, geometria, x,y,z, giri…) e alla fine close() dà le mesh già unite */

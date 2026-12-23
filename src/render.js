@@ -51,7 +51,10 @@ import {sedile} from './guidatori.js'
 import {fianco as misuraFianco,sportello} from './sportello.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
-import {specchio,sopra} from './cantiere.js'
+import {specchio,sopra,specchi,taglia} from './cantiere.js'
+import {fitnessIn} from './fitcenter.js'
+import {palestra} from './esercizi.js'
+import {tetto,sottoscala} from './livelli.js'
 import {pellicola} from './pellicola.js'
 import {flusso,spezza,regola,risparmia,sorveglia} from './flusso.js'
 import {OUTFITS,at} from './rooms.js'
@@ -281,6 +284,7 @@ export function engine(canvas){
  renderer.debug.checkShaderErrors=false
  const mates={}
  const passaggio={t:9,da:null,vista:false,cam:new T.Vector3(),aim:new T.Vector3(),a:new T.Vector3(),m:new T.Vector3()}
+ const vedo=new T.Frustum(),vedoM=new T.Matrix4(),sN=new T.Vector3(),sP=new T.Vector3(),sA=new T.Vector3(),sB=new T.Vector3()
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  /** la scena si disegna alla scala scelta dalla qualità e da quella automatica; lo schermo resta alla risoluzione piena */
  function misura(){lastra.cfg.scala=Math.max(.5,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
@@ -345,7 +349,7 @@ export function engine(canvas){
    clearGroup(scenery);others.clear()
    area=track;fuelGroup.visible=!track
    change=track?course(scenery,track):city(scenery,renderer)
-   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
+   if(!track){fuelGroup.clear();const pumps=stationsIn(scenery,fuelGroup),monaco=monacoIn(scenery,fuelGroup,renderer),casino=sanremoIn(scenery,fuelGroup,renderer),moto=rivieraIn(scenery,fuelGroup,renderer),chiesa=chiesaIn(scenery,fuelGroup,renderer),banca=bancaIn(scenery,fuelGroup,renderer),kfc=kfcIn(scenery,fuelGroup,renderer),grill=grigliaIn(scenery,fuelGroup,renderer),fitness=fitnessIn(scenery,fuelGroup,renderer);fuelTick=(s,t,d)=>{pumps(s,t,d);monaco(s,t,d,camera);casino(s,t,d,camera);moto(s,t,d,camera);chiesa(s,t,d,camera);banca(s,t,d,camera);kfc(s,t,d,camera);grill(s,t,d,camera);fitness(s,t,d,camera)};for(const s of stations)if(!s.plaza)wayside(scenery,fuelGroup,s.sx+s.dir*8.6,ground(s.x,s.z),s.z,s.dir)}
    spezza(scenery);if(!track)spezza(fuelGroup);dress(scenery);road=scenery.children.find(o=>o.material?.userData?.mirror)
    road.material.userData.mirror.value=waterUniforms.mirror.value=buffer.texture
    trafficCars.clear()
@@ -567,7 +571,7 @@ export function engine(canvas){
 
   const room=business.visible&&sim?.inside>=0?places[sim.inside]:lit
   shopLight.intensity=room?room.room?15+34*cityGlow.value:17:0;shopLight.color.setHex(0xffe2c0);shopLight.distance=room?.room?24:17
-  const big=room?.room?.hall;if(big){shopLight.distance=60;shopLight.intensity=(sim?.inside>=0?44:26)+14*cityGlow.value}
+  const big=room?.room?.hall;if(big){shopLight.distance=60;shopLight.intensity=(sim?.inside>=0?44:26)+14*cityGlow.value;shopLight.color.setHex(room.room.luce||0xffe2c0)}
   {const b=sim?.booms?.[0];if(b&&b.t<.7){shopLight.intensity=260*(1-b.t/.7);shopLight.distance=45;shopLight.color.setHex(0xff8a3a);shopLight.position.set(b.x,ground(b.x,b.z)+2.5,b.z)}}
   if(room)shopLight.position.set((room.x0+room.x1)/2,big?7.4:3.5,room.z+1.2)
   const target=business.visible&&navpoint(sim)
@@ -639,12 +643,13 @@ export function engine(canvas){
     else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);h.pose(player.rider?-player.rider[0]:fit.x,player.rider?player.rider[2]:fit.z,0,0,0,dt)}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
-  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);avatar.style.lift=act&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
-  if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
+  else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   // il tubo della pompa segue la mano
   {const da=act?.tubo?.da,h=da&&avatar.stretta(hoseA);if(h){if(!hose)scene.add(hose=tubo());const g=ground(act.x,act.z);hose.visible=true;hose.aggiorna(hoseB.set(da[0],da[1]+.27,da[2]),h,g)}else if(hose)hose.visible=false}
   if(foot){
-   if(!doorOn&&!act)
+   if(!doorOn&&!act&&!inPalestra)
    {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
@@ -660,6 +665,7 @@ export function engine(canvas){
    const cg=cx<-880||rialzo(cx,cz)!=null?ground(cx,cz)+.45:-9
    cam.set(cx,Math.max(cg,gy+clamp(mix(1.66,1.52,stretto)+orbitY+(sim.tilt||0),.52,maxH)),cz)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
+   if(inRoom){const q=sottoscala(cx,cz);cam.y=q?Math.max(cam.y,q+.75):Math.min(cam.y,tetto(cx,cz,gy)-.3)}
    if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);avatar.root.visible=!!giocata.vista.io}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
@@ -805,8 +811,26 @@ export function engine(canvas){
    renderer.shadowMap.autoUpdate=true
    road.visible=ocean.visible=true;if(lake)lake.visible=true
   }
+  /** specchi da parete: la sala vista dall'altra parte del vetro, solo se sono vicini e davanti; con due pareti in vista se ne aggiorna una per volta */
+  function specchiera(){
+   for(const s of specchi)s.vivo=0
+   if(!hall||!cfgReflect||!specchi.length)return
+   vedo.setFromProjectionMatrix(vedoM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible),L=specchi.filter(s=>{const o=s.mesh[0];if(!o?.parent?.visible)return false;o.getWorldPosition(sP);o.getWorldDirection(sN);s.n=sN.toArray();s.p=sP.toArray();const d=(cam.x-sP.x)*sN.x+(cam.z-sP.z)*sN.z;return d>.05&&d<38&&s.mesh.some(m=>vedo.intersectsObject(m))})
+   for(const s of specchi)if(!L.includes(s)){s.on.value=0;s.pronto=false}
+   L.forEach((s,i)=>{
+    if(s.pronto&&L.length>1&&(giri+i)%2)return
+    s.rt??=new T.WebGLRenderTarget(720,405,{type:T.HalfFloatType});sN.fromArray(s.n);sP.fromArray(s.p)
+    const gira=(v,o)=>o.copy(v).addScaledVector(sN,-2*sA.copy(v).sub(sP).dot(sN));reflected.copy(camera);gira(cam,reflected.position);reflected.lookAt(gira(aim,sB));reflected.far=90;reflected.updateProjectionMatrix();taglia(reflected,sN,sP)
+    for(const o of via)o.visible=false;for(const q of specchi)for(const o of q.mesh)o.visible=false
+    const cielo=scene.background;if(!cielo&&scene.fog)scene.background=scene.fog.color
+    renderer.setRenderTarget(s.rt);renderer.shadowMap.autoUpdate=false;renderer.render(scene,reflected);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
+    for(const o of via)o.visible=true;for(const q of specchi)for(const o of q.mesh)o.visible=true
+    scene.background=cielo;s.map.value=s.rt.texture;s.on.value=1;s.pronto=true
+   })
+  }
   // pavimento lucido dei saloni: la sala vista da sotto il pavimento
-  const lucido=hall&&cfgReflect&&specchio.floors.some(f=>f.parent.visible);specchio.on.value=lucido?1:0
+  const quiVicino=o=>o.parent.visible&&Math.hypot(o.parent.position.x-cam.x,o.parent.position.z-cam.z)<75,lucido=hall&&cfgReflect&&specchio.floors.some(quiVicino);specchio.on.value=lucido?1:0
   if(lucido){
    for(const f of specchio.floors)f.visible=false
    const via=[...specchio.via,...scenery.children.filter(o=>!o.name.endsWith('esterno'))].filter(o=>o.visible);for(const o of via)o.visible=false
@@ -819,7 +843,7 @@ export function engine(canvas){
    scene.background=cielo
    specchio.map.value=buffer.texture;specchio.on.value=1
   }
-  draw();autoQ.passo(performance.now()-inizio,view==='drive')
+  specchiera();draw();autoQ.passo(performance.now()-inizio,view==='drive')
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
  pilotIn.root.userData.persona=avatar.root.userData.persona=1
