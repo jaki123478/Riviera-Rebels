@@ -8,4 +8,5 @@ import {fermata_bus} from './fermata_bus.js'
 import {monopattino} from './monopattino.js'
 import {orologio_strada} from './orologio_strada.js'
 import {panchina} from './panchina.js'
-export const DISEGNI={cabina_telefono,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,monopattino,orologio_strada,panchina}
+import {pannello_mappa} from './pannello_mappa.js'
+export const DISEGNI={cabina_telefono,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,monopattino,orologio_strada,panchina,pannello_mappa}
