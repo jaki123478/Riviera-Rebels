@@ -1278,7 +1278,19 @@ const scalo=(c,bordo)=>{
  c.fillStyle=bordo;c.fillRect(VIA.x-15,618,30,VIA.z1-618);c.fillStyle='#9da3b4';c.fillRect(VIA.x-10.5,618,21,VIA.z1-618)
 }
 /** scala e origine della mappa grande: ci stanno campagna, città e aeroporto */
-const CARTA={k:.352,x:790,z:283}
+const CARTA=(()=>{
+ let o=WEST,e=0,n=N-26,s=S+26
+ for(const r of roads)for(const [x,z] of r.p){
+  o=Math.min(o,x-12);e=Math.max(e,x+12)
+  n=Math.min(n,z-12);s=Math.max(s,z+12)
+ }
+ for(const [a,b,c,d] of PIATTA){
+  o=Math.min(o,a);e=Math.max(e,b)
+  n=Math.min(n,c);s=Math.max(s,d)
+ }
+ const k=Math.min(966/(e-o),636/(s-n))
+ return {k,x:495-(o+e)*k/2,z:330-(n+s)*k/2,n:n+12}
+})()
 /** rotatorie di città sulle mappe; solo quelle entro G metri da (x,z) */
 function isole(c,x=0,z=0,G=1e9){for(const o of ROTONDE)if(Math.abs(o.x-x)<G&&Math.abs(o.z-z)<G){c.beginPath();c.arc(o.x,o.z,18,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,7.5,0,7);c.fillStyle='#3f7a4c';c.fill()}}
 function atlas(){
@@ -1535,7 +1547,7 @@ window.addEventListener('wheel',e=>{if(screen==='drive'&&!run&&sim?.parked&&!cha
 document.addEventListener('click',e=>{
  if(e.target.id!=='atlas'||screen!=='map')return
  const r=e.target.getBoundingClientRect(),s=Math.min(r.width/990,r.height/660),px=(e.clientX-r.left-(r.width-990*s)/2)/s,pz=(e.clientY-r.top-(r.height-660*s)/2)/s
- const x=clamp((px-CARTA.x)/CARTA.k,WEST,PIATTA[1][1]),z=clamp((pz-CARTA.z)/CARTA.k,N,PIATTA[1][3])
+ const x=clamp((px-CARTA.x)/CARTA.k,WEST,PIATTA[1][1]),z=clamp((pz-CARTA.z)/CARTA.k,CARTA.n,PIATTA[1][3])
  if(sim.pin&&Math.hypot(sim.pin.x-x,sim.pin.z-z)<52)sim.pin=null
  else{const q=luoghi().reduce((b,q)=>{const d=Math.hypot(q.x-x,q.z-z);return d<52&&(!b||d<b.d)?{d,q}:b},null)?.q;if(q){sim.pin={x:q.x,z:q.z,name:q.nome.toUpperCase()};sim.tell(q.nome.toUpperCase()+' SUL NAVIGATORE',2)}
  else if(z>S+10){if(suScalo(x,z))sim.pin={x,z,name:'AEROPORTO'}}
