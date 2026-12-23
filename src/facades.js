@@ -28,13 +28,6 @@ export function grounded(name,size,mean,o={}){
 
 // tipi di facciata
 export const VILLA=0,BRICK=1,OFFICE=2,GLASS=3,HOTEL=4,SHOP=5,BLIND=6
-const COLOR={
- [VILLA]:[0xe2c79b,0xd9a983,0xe8dcc4,0xcf9a78,0xe3b7a0,0xd8cfa6,0xe9e2d3],
- [BRICK]:[0xa8674f,0x9a5b47,0xb87c5f],
- [OFFICE]:[0xb5b1a8,0xc9c2b4,0x9fa1a0,0xa89f91],
- [GLASS]:[0x3c4c58,0x4a5a60,0x35454c,0x56616a],
- [HOTEL]:[0xeae5da,0xdcd3c2,0xe6dfd2]
-}
 const BAY=[3.1,2.7,3.6,1.6,3.3],FLOOR=[3.3,3.2,3.6,3.7,3.3]
 
 /** Raccoglie muri verticali con uv in metri e il tipo di facciata */
@@ -145,37 +138,6 @@ function facade(vicine){
  return m
 }
 
-/** Palazzo intero: quattro facciate, tetto con parapetto e impianti, balconi. rails riceve le ringhiere [x,y,z,angolo,larghezza] */
-export function building(f,b,r,x,y,z,w,d,h,rails,kind){
- kind??=h<24?r()<.72?VILLA:HOTEL:h<46?r()<.3?BRICK:r()<.55?HOTEL:OFFICE:r()<.5?GLASS:OFFICE
- const C=COLOR[kind],color=C[Math.floor(r()*C.length)],seed=Math.floor(r()*97)/7,stone=0xd6ccba,dark=0x8b867e
- h=Math.max(1,Math.round(h/FLOOR[kind]))*FLOOR[kind]
- const sides=(X,Y,Z,W,D,H,k=kind)=>{for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-  const wide=nx?D:W,q=f.wall(X+nx*W/2,Y,Z+nz*D/2,nx,nz,wide,H,k,color,seed,BAY[k]||3,FLOOR[k]||3.3)
-  if(k!==VILLA&&k!==HOTEL||!rails)continue
-  for(let c=0;c<q.cols;c++){
-   if(k===VILLA&&(c+Math.floor(seed*7))%3||k===HOTEL&&q.cols>3&&(c+1)%q.cols<2)continue
-   for(let n=1;n<q.rows;n++){const [px,py,pz]=q.at(c,n,.55),l=k===HOTEL?q.bw*.94:2.2;b.box(px,py-.02,pz,nx?1.1:l,.15,nx?l:1.1,stone);rails.push([px,py+.05,pz,Math.atan2(nx,nz),l])}
-  }
- }}
- const lid=(X,Y,Z,W,D,c=dark)=>b.quad([X-W/2,Y,Z+D/2],[X+W/2,Y,Z+D/2],[X+W/2,Y,Z-D/2],[X-W/2,Y,Z-D/2],c)
- sides(x,y,z,w,d,h);let top=y+h
- // i grattacieli si restringono in alto
- if(h>62){const hh=Math.round(h*.16/FLOOR[kind])*FLOOR[kind];lid(x,top,z,w,d);b.box(x,top+.25,z,w+.3,.5,d+.3,kind===GLASS?0x5b6266:stone);sides(x,top,z,w*.74,d*.74,hh);top+=hh;w*=.74;d*=.74}
- lid(x,top,z,w,d)
- const edge=kind===GLASS?0x4a5156:kind===OFFICE?0xa8a399:stone,o=kind===VILLA||kind===HOTEL||kind===BRICK?.55:.16
- // cornicione a gradini e parapetto
- for(const [ww,hh,yy] of [[o,.34,-.17],[o*.55,.3,-.46]])for(const s of [-1,1]){b.box(x,top+yy,z+s*d/2,w+ww*2,hh,ww*2,edge);b.box(x+s*w/2,top+yy,z,ww*2,hh,d+ww*2,edge)}
- for(const s of [-1,1]){b.box(x,top+.5,z+s*(d/2-.12),w,1,.24,edge);b.box(x+s*(w/2-.12),top+.5,z,.24,1,d,edge)}
- // vano scala, condizionatori, serbatoi, antenne
- const px=x+(r()-.5)*w*.4,pz=z+(r()-.5)*d*.4;b.box(px,top+1.4,pz,4.4,2.8,3.4,0xbdb6a8);b.box(px,top+2.86,pz,4.8,.16,3.8,dark);b.box(px,top+1.05,pz+1.72,.95,2.1,.06,0x5a5f62)
- for(let i=0,n=2+Math.floor(r()*4);i<n;i++){const ax=x+(r()-.5)*w*.75,az=z+(r()-.5)*d*.75;b.box(ax,top+.62,az,1.5,1.1,1,0xc4c6c4);b.box(ax,top+1.19,az,1.1,.05,.7,0x35393b)}
- if(r()<.55){const tx=x-w*.28,tz=z+d*.26;b.tube([tx,top+.4,tz],[tx,top+2.3,tz],.85,.85,0x9a9c98,12);b.tube([tx,top+2.3,tz],[tx,top+2.6,tz],.85,.1,0x8a8c88,12)}
- if(h>46){b.tube([px,top+2.8,pz],[px,top+11,pz],.16,.05,0x8d9295,6);b.box(px,top+11,pz,.3,.3,.3,0xc23020)}
- else for(let i=0;i<2;i++){const ax=px+i*1.4-.7;b.tube([ax,top+2.8,pz],[ax,top+5.2,pz],.03,.03,0x8d9295,4);for(let k=0;k<4;k++)b.box(ax,top+4.2+k*.28,pz,1.1-k*.18,.03,.03,0x8d9295)}
- return top
-}
-
 /** sagoma semplice di un palazzo per chi è lontano: quattro muri con le finestre dipinte dalla luce e il tetto; stile 0-5 di palazzicitta.js */
 export function sagomaPalazzo(f,b,x,z,w,d,y,h,stile,seme){
  const kind=[HOTEL,OFFICE,BRICK,HOTEL,VILLA,OFFICE][stile],c=[0xd8ab70,0xd8cfb9,0xb98a6c,0xe3ded3,0xe1c79f,0xbab9af][stile]
@@ -183,12 +145,4 @@ export function sagomaPalazzo(f,b,x,z,w,d,y,h,stile,seme){
  b.quad([x-w/2,y+h,z+d/2],[x+w/2,y+h,z+d/2],[x+w/2,y+h,z-d/2],[x-w/2,y+h,z-d/2],stile%2?0x9a5a42:0xa8674a)
 }
 
-/** ringhiera di balcone larga 1 m in ferro battuto */
-export function railing(){
- const b=new Batch(),c=0x23262a
- for(const y of [.1,.98])b.box(0,y,.5,1,.045,.045,c)
- for(let i=0;i<=16;i++)b.box(i/16-.5,.54,.5,.014/1.6,.9,.018,c)
- for(const s of [-1,1]){for(const y of [.1,.98])b.box(s*.5,y,0,.02,.045,1,c);for(let i=0;i<8;i++)b.box(s*.5,.54,i/8-.46,.012,.9,.018,c)}
- return b.make(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.55}))
-}
 

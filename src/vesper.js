@@ -4,7 +4,7 @@ import {lotto,metro,quote,H} from './stanze.js'
 /** hall: lati X0..X1, fondo Z0, vetrata Z1, soffitto TOP; soppalco a SOP; terrazza della piscina a DK; attico a AT */
 export const X0=-30,X1=14,Z0=-22,Z1=4,TOP=7.2,SOP=4,DK=1,AT=18.4,PORTA=-12
 export const VESPER=lotto('vesper',0,-1,-682,{gates:[[-16,-6]],
- lamps:[[-38,38],[-20.5,30],[-1.4,30],[10.6,38]],
+ lamps:[[-38,38],[10.6,38]],
  palms:[[-34,33,1.05],[-24,36.5,.95],[9.4,27,1],[8.6,14.6,.94],[15.9,15.7,.9,1.35],[40.9,-7,.92,1.35],[41,20.6,.88,1.35],[24,36,1.05],[36,38.6,.98]],
  plants:[[-31,18,4,.7,.36],[-26,24,4,.62,.36],[-37.6,12,4,.66,.36],[2,20,4,.6,.36],[30,30,4,.66,.36],[18,31,4,.6,.36]]})
 /** scala sospesa, ascensore, soppalco, porte sul lato destro [centro, metà larghezza] */

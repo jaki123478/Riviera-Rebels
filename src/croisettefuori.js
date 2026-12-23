@@ -11,8 +11,8 @@ export function fuori(K,M,O,A){
   const cil=(m,a,b,h,x,y,z,n=24)=>E(m,cy(a,b,h,n),x,y,z);
   const fine=M.minuta||M.pietra;
   const oro=M.ottone, ferro=M.ferro;
-  const bianco=std(0xf4eee2,.82,0);
-  const crema=std(0xe4d9c6,.82,0);
+  const bianco=std(0xe3dbcb,.86,0);
+  const crema=std(0xd8ccb5,.86,0);
   const verde=std(0x244d27,.94,0);
   const foglia=std(0x45672e,.92,0);
   const terra=std(0x48372b,1,0);

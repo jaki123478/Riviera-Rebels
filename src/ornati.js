@@ -6,7 +6,7 @@ const pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos
 export const LUCI=['luce','luceVetro','luceQuadrante']
 export function materiali(){
  const m={
-  pietra:std(0xdbc9aa,.83,0),marmo:std(0xf3eee2,.56,.03),
+  pietra:std(0xdbc9aa,.83,0),marmo:std(0xe4ddcd,.6,.02),
   bronzo:std(0x806039,.38,.77),ferro:std(0x222728,.43,.78),
   oro:std(0xd7a64b,.29,.84),ardesia:std(0x344452,.73,.11),
   zinco:std(0x819296,.43,.61),
@@ -164,7 +164,7 @@ export function lesena(P,M,h=5,w=.6,ordine='corinzio'){
  fascia(P,M.pietra,0,h/2,.095*w,w,h,.19*w)
  for(let [y,a,b,d] of [[.09,1.35,.18,.37],[.23,1.22,.1,.31],[.34,1.13,.12,.27]])
   fascia(P,m,0,y*w,d*w/2,a*w,b*w,d*w)
- for(let i=-3;i<=3;i++)fascia(P,m,i*w*.135,(t+.39*w)/2,.195*w,.045*w,t-.39*w,.035*w,.006)
+ for(let i=-2;i<=2;i++)fascia(P,m,i*w*.2,(t+.39*w)/2,.195*w,.1*w,t-.39*w,.035*w,.006)
  fascia(P,m,0,(t+h)/2,.14*w,1.12*w,h-t,.28*w)
  if(ordine==='corinzio')for(let j=0;j<2;j++)for(let i=-1;i<=1;i++)
   foglia(locale(P,i*.31*w,t+j*.24*w,-.16*w),m,r,0,0,.8)

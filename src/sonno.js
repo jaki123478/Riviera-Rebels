@@ -48,7 +48,10 @@ export function sveglia(t){
 export function richiudi(caricata){for(const [s,q] of svegli){if(!s.nanna){svegli.delete(s);continue}if(caricata(q.t)||performance.now()-q.da>15000){const d=s.data;s.data=null;if(foto(d))d.close();svegli.delete(s)}}}
 /** i modelli GLB tengono da parte le loro foto compresse: così si possono chiudere e riaprire */
 export const conByte=loader=>loader.register(parser=>{
- const f=parser.loadImageSource.bind(parser);parser.loadImageSource=(i,l)=>f(i,l).then(async t=>{const d=parser.json.images[i];if(t&&d.bufferView!==undefined&&!t.source.byte)t.source.byte=new Blob([await parser.getDependency('bufferView',d.bufferView)],{type:d.mimeType});return t})
+ const f=parser.loadImageSource.bind(parser);parser.loadImageSource=(i,l)=>{const d=parser.json.images[i],q=parser.sourceCache
+  if(d.bufferView===undefined||!l.isImageBitmapLoader)return f(i,l).then(async t=>{if(t&&d.bufferView!==undefined&&!t.source.byte)t.source.byte=new Blob([await parser.getDependency('bufferView',d.bufferView)],{type:d.mimeType});return t})
+  // la foto è già in memoria: si apre da lì. Passare da un indirizzo temporaneo farebbe una richiesta al browser per ognuna (oltre mille)
+  return q[i]?q[i].then(t=>t.clone()):q[i]=parser.getDependency('bufferView',d.bufferView).then(async v=>{const b=new Blob([v],{type:d.mimeType}),t=new T.Texture(await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.source.byte=b;t.userData.mimeType=d.mimeType;t.needsUpdate=true;return t})}
  // appena letto un modello, le sue immagini si chiudono: si riaprono quando qualcuno lo guarda. Resta aperto il colore, che il gioco rilegge per vernici e vestiti
  return {name:'riviera_riposo',afterRoot:async g=>{const via=new Set(),no=new Set();for(const s of g.scenes)s.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(t?.isTexture&&t.source.byte)(k==='map'?no:via).add(t.source)}});for(const s of via)if(!no.has(s)&&!s.mai&&foto(s.data))chiudi(s,s.byte)}}
 })

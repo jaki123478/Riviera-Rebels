@@ -4,7 +4,7 @@ import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
 import {DISEGNI,PARCHI,DIETRO,PORTONE} from './isolati.js'
-import {Shell,sagomaPalazzo,building,railing,grounded,SHOP} from './facades.js'
+import {Shell,sagomaPalazzo,grounded,SHOP} from './facades.js'
 import {botteghe,dividi} from './botteghe.js'
 import {HALF} from './rooms.js'
 import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
@@ -70,20 +70,19 @@ function asphalt(group,vertices,uv){
  const mesh=new T.Mesh(g,roadMaterial())
  mesh.receiveShadow=true;group.add(mesh)
 }
-function skyline(group,r){
- const side=new Batch()
- for(let n=0;n<128;n++){
-   const a=n/128*TAU
-   if(a>.16&&a<1.6)continue
-   const x=Math.sin(a)*970-350,z=-Math.cos(a)*970
-   const h=65+Math.sin(a*7)*22+r()*55
-   side.box(x,h*.5-5,z,72,h,53,0x8f979c,a,true)
- }
- group.add(side.make())
+/** tetto delle file di botteghe: terrazza bassa con parapetto, siepi in vasca, lucernari e qualche albero */
+function tetto(b,u,v,trees,r){
+ const Y=5,pietra=0xd6ccba,vasca=0x6a5a48,verde=0x35522c
+ for(const s of [-1,1]){for(const [w,h,y,c] of [[.3,.8,.4,pietra],[.46,.1,.85,0xe0d8c8]]){b.box(u,Y+y,v+s*44.1,88.5,h,w,c);b.box(u+s*44.1,Y+y,v,w,h,88.5,c)}
+  for(const q of [-24,0,24]){b.box(u+q,Y+.32,v+s*36,15,.64,1.5,vasca);b.box(u+q,Y+.92,v+s*36,14.6,.6,1.1,verde);b.box(u+s*36,Y+.32,v+q,1.5,.64,15,vasca);b.box(u+s*36,Y+.92,v+q,1.1,.6,14.6,verde)}
+  for(const q of [-1,1]){
+   // un prato per quadrante, con cordolo e due alberi; il lucernario sta nel mezzo
+   b.box(u+s*16.5,Y+.12,v+q*16.5,29,.24,29,pietra);b.box(u+s*16.5,Y+.16,v+q*16.5,28.2,.28,28.2,0x4c6b34);for(const [i,j] of [[6,26],[26,6]])trees.push([u+s*i,Y+.25,v+q*j,.55+r()*.25,r()*6])
+   b.box(u+s*36,Y+.4,v+q*36,3,.8,3,vasca);trees.push([u+s*36,Y+.7,v+q*36,.62+r()*.2,r()*6]);b.box(u+s*16.5,Y+.4,v+q*16.5,9,.8,6,pietra);b.box(u+s*16.5,Y+.92,v+q*16.5,8.4,.24,5.4,0x54707c);for(let i=-2;i<=2;i++)b.box(u+s*16.5+i*1.7,Y+1.06,v+q*16.5,.08,.06,5.4,0x3a3f42)}}
 }
 export function city(group,renderer){
  const boats=[],poles=[];let j0=0
- const r=seeded(1327),b=new Batch(),f=new Shell(),muri=new Shell(),negozi=[],centri=[],angoli=[],pave=new Batch(),led=new Batch(),rails=[],trees=[],lights=[new Batch(),new Batch()]
+ const r=seeded(1327),b=new Batch(),f=new Shell(),muri=new Shell(),negozi=[],centri=[],angoli=[],pave=new Batch(),led=new Batch(),trees=[],lights=[new Batch(),new Batch()]
  const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
  const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
  road.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*(i%2?(S-N+26):(-XL+26))/10)
@@ -97,10 +96,9 @@ export function city(group,renderer){
       const h=(gap-.7)/2,k=44.4,w=(X0,X1,Z0,Z1)=>{const [a,c]=place(fuel,(X0+X1)/2,(Z0+Z1)/2);pave.box(a,.24,c,Z1-Z0,.05,X1-X0,0xb9b1a6)};w(-h,h,-h,-k);w(-h,-k,-k,k);w(k,h,-k,k);let X=-h;for(const [a,c] of [...(fuel.gates||GATES),[h,h]]){w(X,a,k,h);X=c}
       for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z),[e,g]=place(fuel,X,Z+(Z>0?-1:1));const p={x:a,z:c,dx:e-a,dz:g-c};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
       for(const [X,Z,s,y=.3] of fuel.palms||[]){const [a,c]=place(fuel,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
-      if(fuel.kind==='isolato'){ // sagome lontane dei sei palazzi, torre nel cortile
-       const s=fuel.dir,rt=seeded(900+fuel.k*37),B=(X,Z,w,d,y,h,st)=>sagomaPalazzo(f,b,u-s*Z,v+s*X,d,w,y,h,st,(fuel.k*7+st*3)%13),G=(x0,x1,z0,z1)=>b.box(u-s*(z0+z1)/2,2.5,v+s*(x0+x1)/2,z1-z0,4.4,x1-x0,0x8f8574)
+      if(fuel.kind==='isolato'){ // sagome lontane dei sei palazzi
+       const s=fuel.dir,B=(X,Z,w,d,y,h,st)=>sagomaPalazzo(f,b,u-s*Z,v+s*X,d,w,y,h,st,(fuel.k*7+st*3)%13),G=(x0,x1,z0,z1)=>b.box(u-s*(z0+z1)/2,2.5,v+s*(x0+x1)/2,z1-z0,4.4,x1-x0,0x8f8574)
        DISEGNI[fuel.n].palazzi.forEach(([st,h,X,Z,W,P,g],i)=>{const w=(g%2?P:W)-1.5,d=(g%2?W:P)-1.5;B(X,Z,w,d,4.9,h-5.9,st);if(i)G(X-w/2,X+w/2,Z-d/2,Z+d/2);else{G(X-w/2,PORTONE-3.7,Z-d/2,Z+d/2);G(PORTONE+3.7,X+w/2,Z-d/2,Z+d/2);G(PORTONE-3.7,PORTONE+3.7,Z-d/2,DIETRO-11.4)}})
-       if(fuel.torre)building(f,b,rt,u,.3,v,30+rt()*6,30+rt()*8,fuel.torre)
       }
       r();continue}
      pave.box(u,.24,v,gap-.7,.05,gap-.7,0xb9b1a6)
@@ -129,13 +127,7 @@ export function city(group,renderer){
        pave.box(u,4.97,v,88.6,.06,88.6,0x8d877d)
        // un cartellone ogni tre isolati, di sbieco verso l'incrocio
        const ia=Math.round((u-XL)/D),ib=Math.round((v-N)/D);if((ia*7+ib*5+ia*ib)%5<2){const [e,q]=[[1,1],[-1,1],[1,-1],[-1,-1]][(ia+ib*3)%4];angoli.push([u+e*42.2,5,v+q*42.2,Math.atan2(e,q)])}
-       if(x===-D&&z===-2*D){
-         for(const j of [-1,1])building(f,b,r,u+j*24,4.98,v,27,42,85,rails,3)
-         f.wall(u,60,v+8,0,1,23,9,3,0x4a5a60,2,1.6,3);f.wall(u,60,v-8,0,-1,23,9,3,0x4a5a60,3,1.6,3);b.box(u,59.8,v,24,.6,16.6,0xb9b6ae);b.box(u,69.2,v,24,.6,16.6,0xb9b6ae)
-       }else for(const i of [-1,1])for(const j of [-1,1]){
-          const h= x===-D&&z>=-D&&z<=D?9+14*r():12+Math.pow(r(),1.4)*125
-          building(f,b,r,u+i*22,4.98,v+j*22,24+r()*14,26+r()*12,h,rails)
-       }
+       tetto(b,u,v,trees,r)
      }
    }
 
@@ -188,15 +180,11 @@ export function city(group,renderer){
  }
  for(const q of YACHT)boats.push(q)
  for(const [x,z,s] of PALMEB)trees.push([x,quotaBaia(x,z),z,s,x*3.1+z])
- for(let i=0;i<32;i++){
-   const x=36+r()*162,z=-868-r()*220
-   building(f,b,r,x,-2,z,19+r()*32,28,12+r()*100)
- }
  const solidMat=()=>grounded('muro_d',3,.27),bulbs=led.make(new T.MeshStandardMaterial({vertexColors:true,emissive:0xffd9a0,emissiveIntensity:0}))
  const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
  group.add(f.make(),muri.make(centri),body,floor,quay,bulbs)
  const pillar=new T.LatheGeometry([[.075,0],[.075,.05],[.05,.08],[.045,.13],[.085,.24],[.09,.31],[.06,.44],[.042,.53],[.05,.56],[.07,.6],[.07,.64]].map(p=>new T.Vector2(...p)),12)
- placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),strewn(group,railing().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5}),rails,220),botteghe(group,negozi),affissioni(group,angoli),insegne(group),...furnish(group)])
+ placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),botteghe(group,negozi),affissioni(group,angoli),insegne(group),...furnish(group)])
  const signals=lights.map(a=>a.make());group.add(...signals)
  const coins=[]
  for(const [x,z] of stops){
@@ -223,7 +211,7 @@ export function city(group,renderer){
 
 export function course(group,t){
  const boats=[]
- const b=new Batch(),f=new Shell(),trees=[],r=seeded(191+t.id),p=t.sample,L=t.L
+ const b=new Batch(),trees=[],r=seeded(191+t.id),p=t.sample,L=t.L
  const v=[],uv=[]
  const pos=(s,x,y)=>{const a=p(s,x);return [a.x,a.y+y,a.z]}
  function band(s,e,x,X,y,Y,c){
@@ -245,10 +233,7 @@ export function course(group,t){
      const urban=t.id===2||s/L>.65&&s/L<.79
      if(k<0||urban||t.id===1&&s>L*.35&&s<L*.56){
        band(s,e,k*7.5,k*25,0,-.8,0x8a8172)
-       if(urban&&s%40===0){
-         const q=p(s,k*(33+r()*6))
-         building(f,b,r,q.x,q.y-13,q.z,26,26,26+r()*83)
-       }
+       if(urban&&s%20===0)trees.push([...pos(s,k*(14+r()*8),-.5),.9+r()*.6,r()*TAU])
        if(!urban){
          const high=u=>5+(t.id===1?10:1)+(1+Math.cos(u*.035))*7+Math.sin(u*.39)*1.5
          const cliff=0x6b6256
@@ -283,9 +268,8 @@ export function course(group,t){
    const billboard=new T.Mesh(new T.PlaneGeometry(14.8,1.85),new T.MeshBasicMaterial({map:arc,side:T.DoubleSide}))
    billboard.position.set(...pos(s,0,6.61));billboard.rotation.y=-p(s).a;group.add(billboard)
  }
- asphalt(group,v,uv);group.add(b.make(grounded('muro_d',3,.27)),f.make());placeTrees(group,trees)
+ asphalt(group,v,uv);group.add(b.make(grounded('muro_d',3,.27)));placeTrees(group,trees)
  if(boats.length)group.add(group.userData.boats=fleet(boats))
- skyline(group,r)
  return ()=>{}
 }
 

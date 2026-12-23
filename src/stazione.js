@@ -25,7 +25,7 @@ function digit(c,n,x,y,w,h,on='#f4fbff'){
 }
 const price=(c,p,x,y,w,h,col)=>[...p].forEach((n,i)=>digit(c,n,x+i*w*1.26,y,w,h,col))
 const swoosh=(c,W,H,y0,col,col2=col)=>{const g=c.createLinearGradient(0,H,W,0);g.addColorStop(0,col2);g.addColorStop(1,col);c.fillStyle=g;c.beginPath();c.moveTo(0,H);c.lineTo(0,H*.96);c.bezierCurveTo(W*.4,H*.92,W*.86,H*(y0+.35),W,H*y0);c.lineTo(W,H);c.fill()}
-export const dice=s=>()=>(s=s*16807%2147483647)/2147483647
+export const dice=s=>{s=s<0?-s:s||1;return ()=>(s=s*16807%2147483647)/2147483647}
 export const grit=(c,W,H,n,a=.12,s=9)=>{const r=dice(s);for(let i=0;i<n;i++){c.fillStyle=r()<.5?'rgba(0,0,0,'+r()*a+')':'rgba(255,255,255,'+r()*a+')';c.fillRect(r()*W,r()*H,1+r()*2,1+r()*2)}}
 /** consuma la vernice: buchi irregolari dove passano le ruote */
 const worn=(c,W,H,n=5200,s=3)=>{const r=dice(s);c.globalCompositeOperation='destination-out';for(let i=0;i<n;i++){c.fillStyle='rgba(0,0,0,'+(.15+r()*.6)+')';const q=.5+r()**6*W*.006;c.beginPath();c.ellipse(r()*W,r()*H,q*(1+r()*2),q,r()*3,0,7);c.fill()}c.globalCompositeOperation='source-over'}

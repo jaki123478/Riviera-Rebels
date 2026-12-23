@@ -1,4 +1,4 @@
-// Gli isolati comuni: sei palazzi attorno a un cortile, con botteghe, androne dove si entra, ascensore e terrazza sul tetto. Tre disegni ripetuti in città; negli isolati alti una torre sorge dal cortile. Solo misure, persone e azioni.
+// Gli isolati comuni: sei palazzi attorno a un cortile, con botteghe, androne dove si entra, ascensore e terrazza sul tetto. Tre disegni ripetuti in città. Solo misure, persone e azioni.
 // Disegno: luoghiisolati.js (palazzicitta.js, androni.js). X lungo la strada, Z verso la strada.
 import {lotto,metro,quote,arredata} from './stanze.js'
 import {androni} from './piante.js'
@@ -13,11 +13,11 @@ export const DISEGNI=[
 /** facciata del primo palazzo, centro del suo portone, fondo dell'androne; la stanza comincia dietro il muro */
 export const FACCIA=44.2,PORTONE=-22.1,DIETRO=FACCIA-.6
 const VIE=['Aurelia','Doria','Spinola','Balbi','Serra','Grimaldi','Pallavicini','Durazzo','Cambiaso','Lercari','Brignole','Imperiale','Centurione','Giustiniani','Saluzzo','Cattaneo','Fieschi','Negrone','Sauli','Lomellini','Embriaco','Senarega','Carrega','Raggio','Zoagli','Squarciafico','Marchesa','Belimbau','Croce','Rosazza','Orseolo','Ravenna','Miramare','Astoria','Tamerici']
-/** isolati: [colonna 0-6 da ponente, riga 0-10 da nord, verso, disegno, altezza della torre nel cortile] */
-const POSTI=[[0,0,1,0,96],[1,0,-1,1,128],[2,0,1,2,84],[3,0,-1,0,112],[5,0,-1,1,74],
- [0,1,1,1,88],[1,1,1,2,118],[2,1,-1,0,136],[3,1,1,1,92],
- [0,2,-1,2,72],[1,2,1,0,104],[2,2,1,1],[3,2,-1,2],[4,2,1,0],
- [0,3,1,0,62],[1,3,-1,1],[2,3,1,2],[1,4,1,2],[3,4,-1,0],[0,5,1,1],[1,5,-1,2],[0,6,1,0],[1,6,1,1],[1,7,-1,0],
+/** isolati: [colonna 0-6 da ponente, riga 0-10 da nord, verso, disegno] */
+const POSTI=[[0,0,1,0],[1,0,-1,1],[2,0,1,2],[3,0,-1,0],[5,0,-1,1],
+ [0,1,1,1],[1,1,1,2],[2,1,-1,0],[3,1,1,1],
+ [0,2,-1,2],[1,2,1,0],[2,2,1,1],[3,2,-1,2],[4,2,1,0],
+ [0,3,1,0],[1,3,-1,1],[2,3,1,2],[1,4,1,2],[3,4,-1,0],[0,5,1,1],[1,5,-1,2],[0,6,1,0],[1,6,1,1],[1,7,-1,0],
  [0,8,1,2],[2,8,-1,1],[0,9,-1,1],[1,9,1,0],[2,9,1,2],[0,10,1,0],[1,10,-1,2],[2,10,1,1],[3,10,-1,0],[4,10,1,2],[5,10,-1,1]]
 /** i parchi, uno per quartiere (centro dell'isolato) */
 export const PARCHI=[[-310,-682],[-806,-186],[-682,310],[-434,434]]
@@ -26,7 +26,7 @@ const VOCI=['Sì? … Se è il corriere, lasci pure in portineria, scendo dopo.'
 const AVVISI=['Assemblea di condominio giovedì alle 19 nell’androne. Si parla dell’ascensore, di nuovo.','Si prega di non lasciare le biciclette davanti alle cassette della posta.','Smarrito gatto grigio di nome Turbo. Risponde solo se sente aprire il frigorifero.','Pulizia delle scale il lunedì e il venerdì mattina: attenzione, pavimento bagnato.','La terrazza sul tetto è di tutti: chi stende il bucato lo ritiri prima di sera.']
 const CUSTODE=['Buongiorno! L’ascensore funziona, la terrazza è aperta: da lassù si vede il mare.','La posta la metto io nelle cassette, prima delle undici.','Il portone resta aperto fino a sera. Dopo, suonate.','Hanno chiesto di lei? No, no. E se anche fosse, io non ho visto nessuno.']
 const H0=q=>q.palazzi[0][1]
-export const ISOLATI=POSTI.map(([i,j,dir,n,torre],k)=>{const u=-806+i*124,p=lotto('isolato',(u-dir*62)/124,dir,-682+j*124);return {...p,n,torre:torre||0,nome:'Palazzo '+VIE[k],k}})
+export const ISOLATI=POSTI.map(([i,j,dir,n],k)=>{const u=-806+i*124,p=lotto('isolato',(u-dir*62)/124,dir,-682+j*124);return {...p,n,nome:'Palazzo '+VIE[k],k}})
 export const SALEI=ISOLATI.map(p=>{
  const D=DISEGNI[p.n],a=D.androne,h=H0(D),[,,cx,cz]=D.palazzi[0],n=metro(p,DIETRO,PORTONE),T=(X,Z)=>[PORTONE+X,DIETRO+Z],k=(X,Z,o={})=>n.k(...T(X,Z),{lv:0,...o,...(o.on?{on:[...T(o.on[0],o.on[1]),o.on[2]]}:{})}),su=(X,Z,o={})=>n.k(cx+X,cz+Z,{lv:1,...o,...(o.on?{on:[cx+o.on[0],cz+o.on[1],o.on[2]]}:{})})
  const con=(p.k%2===0)&&GENTE[a].some(g=>g[3]==='portiere'),S=arredata(n,{INGOMBRI:INGOMBRI[a],SEDUTE:SEDUTE[a],GENTE:con?GENTE[a].filter(g=>g[3]==='portiere'):[]},{ruoli:{portiere:p.k%4?'male_adult_08':'business_male_06'},da:[PORTONE,DIETRO,0],lv:0,via:[0,-1]})

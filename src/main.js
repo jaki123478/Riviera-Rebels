@@ -1,3 +1,4 @@
+import './tele.js'
 import {nomeDi} from './strada.js'
 import {FLEET} from './crash.js'
 import {engine} from './render.js'

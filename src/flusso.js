@@ -3,6 +3,7 @@
 // 2) giro: ogni oggetto compare quando è abbastanza grande sullo schermo; immagini e materiali si preparano pochi per volta, dal più vicino
 // 3) pulizia: quello che non si vede da un po' libera la memoria della scheda video (si ricarica da solo quando serve)
 import * as T from 'three'
+import {tessere,USI} from './tessere.js'
 import {addormenta,sveglia,richiudi,resta,libero} from './sonno.js'
 const VIA=0,vuota=new T.BufferGeometry();vuota.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));vuota.boundingSphere=new T.Sphere(new T.Vector3(),0)
 /** divide in riquadri di `lato` metri le geometrie fisse più grandi di `raggio`; i vertici restano condivisi */
@@ -36,6 +37,7 @@ export function ombraVicina(m,quante){let n=0;m.onBeforeShadow=()=>{n=m.count;m.
 export function flusso(renderer,scene,camera,bersaglio){
  const cfg={dettaglio:1,ombra:62},props=renderer.properties,visto=new WeakMap(),fermi=new WeakMap(),stato=new WeakMap(),liste=new Map(),c=new T.Vector3(),pv=new T.Matrix4(),vista=new T.Frustum(),palla=new T.Sphere()
  const attesa=new Map();let turno=0,radici=[],ora=0,compila=0,pronti=0,pulito=0
+ const strette=renderer.strette=tessere(renderer)
  const TEX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','transmissionMap','lightMap','specularIntensityMap','specularColorMap','sheenColorMap','sheenRoughnessMap']
  const conta=()=>{const c={};scene.traverseVisible(o=>{const k=o.isBone?'ossa':o.isSkinnedMesh?'pelle':o.isMesh?(o.layers.mask?'mesh':'mesh spente'):o.type;c[k]=(c[k]||0)+1});return c}
  const caricata=t=>{const q=props.get(t);const s=t.source;return q.__webglTexture&&q.__version===t.version||!s.data&&!s.nanna||t.isRenderTargetTexture||!t.version}
@@ -94,11 +96,13 @@ export function flusso(renderer,scene,camera,bersaglio){
  function pulisci(){
   // una passata ogni tanto: via dalla scheda video le immagini e le forme non viste da oltre 40 secondi
   if(ora-pulito<3)return;pulito=ora;let n=0;const vive=new Set()
-  scene.traverse(o=>{if(!o.isMesh||!o.material||n>40)return;const g=o.geometry;for(const m of [].concat(o.material))for(const t of immagini(m)){if(vive.has(t))continue;vive.add(t);const v=visto.get(t);if(v!=null&&ora-v>40&&!t.isRenderTargetTexture&&!t.userData.fissa&&caricata(t)&&(t.source.nanna||t.source.data&&t.source.data.width!==0)){t.dispose();visto.delete(t);visto.delete(g);if(!o.userData.sempre)mette(o,false);n++}}})
+  scene.traverse(o=>{if(!o.isMesh||!o.material||n>40)return;const g=o.geometry;for(const m of [].concat(o.material))for(const t of immagini(m)){if(vive.has(t))continue;vive.add(t);const v=visto.get(t);if(v!=null&&ora-v>40&&!t.isRenderTargetTexture&&!t.userData.fissa&&!strette.stretta(t)&&caricata(t)&&(t.source.nanna||t.source.data&&t.source.data.width!==0)){t.dispose();visto.delete(t);visto.delete(g);if(!o.userData.sempre)mette(o,false);n++}}})
  }
  /** le immagini ferme già copiate, o lontane, tornano compresse: poche alla volta. `lontano`: al caricamento si lasciano aperte quelle vicine, che stanno per servire */
- let nanna=0,coda=[]
+ let nanna=0,stretto=0,coda=[]
  function riposa(lontano=0){
+  strette.giro()
+  if(ora-stretto>1.5){stretto=ora;const fatte=new Set();scene.traverse(o=>{if(!o.material||o.userData.sempre)return;for(const m of [].concat(o.material))if(m&&!fatte.has(m)){fatte.add(m);for(const k of USI)if(m[k]?.isTexture&&caricata(m[k]))strette.chiedi(m[k],k)}})}
   richiudi(caricata)
   // quelle già scelte si comprimono di continuo, appena si libera un posto; ogni tanto si rifà l'elenco
   while(coda.length&&libero()){const q=coda.pop();addormenta(q[0],q[1],q[2],ora)}

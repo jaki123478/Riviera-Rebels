@@ -7,7 +7,7 @@ import {lati,facciata,cornicione,fascia,insegna} from './palazzi.js';
 // Grand Hotel Principe di Piemonte, prospetto sul lungomare
 export function fuori(K,M,O,A){
  const E=K.e,PI=Math.PI,H=PI/2;
- const crema=std(0xead8b8,.85,0),avorio=std(0xfff3d9,.74,0),
+ const crema=std(0xe0cdab,.88,0),avorio=std(0xeee0c4,.8,0),
  pietra=M.pietra,min=M.minuta||pietra,ferro=M.ferro,
  tela=std(0xfff9e9,.9,0,{side:T.DoubleSide}),
  beige=std(0xe4cfaa,.9,0,{side:T.DoubleSide}),
