@@ -13,6 +13,7 @@ import {monopattino} from './monopattino.js'
 import {orologio_strada} from './orologio_strada.js'
 import {panchina} from './panchina.js'
 import {pannello_mappa} from './pannello_mappa.js'
+import {parchimetro} from './parchimetro.js'
 import {rastrelliera_bici} from './rastrelliera_bici.js'
 import {telescopio} from './telescopio.js'
-export const DISEGNI={bici,cabina_telefono,cassetta_posta,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,idrante,monopattino,orologio_strada,panchina,pannello_mappa,rastrelliera_bici,telescopio}
+export const DISEGNI={bici,cabina_telefono,cassetta_posta,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,rastrelliera_bici,telescopio}
