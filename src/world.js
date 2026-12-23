@@ -3,7 +3,11 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
-import {Shell,Signs,building,railing,grounded,SHOP} from './facades.js'
+import {Shell,building,railing,grounded,SHOP} from './facades.js'
+import {botteghe,dividi} from './botteghe.js'
+import {HALF} from './rooms.js'
+import {affissioni} from './affissioni.js'
+import {insegne} from './insegne.js'
 import {palms,strewn} from './palms.js'
 import {furnish} from './furniture.js'
 import {country} from './country.js'
@@ -76,8 +80,8 @@ function skyline(group,r){
  group.add(side.make())
 }
 export function city(group,renderer){
- const boats=[],poles=[]
- const r=seeded(1327),b=new Batch(),f=new Shell(),pave=new Batch(),led=new Batch(),signs=new Signs(),rails=[],trees=[],lights=[new Batch(),new Batch()]
+ const boats=[],poles=[];let j0=0
+ const r=seeded(1327),b=new Batch(),f=new Shell(),muri=new Shell(),negozi=[],centri=[],angoli=[],pave=new Batch(),led=new Batch(),rails=[],trees=[],lights=[new Batch(),new Batch()]
  const mark=(x,z,w,d,c=0xffebce,y=.015)=>b.quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],c)
  const road=new T.Mesh(new T.PlaneGeometry(-XL+26,S-N+26),roadMaterial())
  road.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*(i%2?(S-N+26):(-XL+26))/10)
@@ -100,25 +104,24 @@ export function city(group,renderer){
        for(let j=0;j<16;j++){const t=[u+(r()-.5)*82,.32,v+(r()-.5)*84,.66+r()*.6,r()*6];trees.push(t);own.push([t[0],t[2],.25*t[3]])}
        openPark(u,v,own)
      }else{
-       const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m)
-       for(const [cx,cz,hx,hz] of carve(u,v,44.5)){b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x8f897f)}
+       const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m),seme=Math.abs(Math.round(u*3+v*5))
+       for(const [cx,cz,hx,hz] of carve(u,v,43.5)){b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x8f897f)}
        for(const p of halls)b.box((p.x0+p.x1)/2,4.72,p.z,12.2,.42,19,0x8f897f)
-       // piano terra: una vetrina ogni 9,67 metri, insegna, tenda, pilastri d'angolo in pietra e cornicione
+       // piano terra: botteghe vere una accanto all'altra (botteghe.js), pilastri d'angolo in pietra e cornicione
        for(const side of [-1,1]){
-         for(let j=-4;j<=4;j++)for(const axis of [0,1]){
-          if(!axis&&!free(side,v+j*9.67,0))continue
-          const nx=axis?0:side,nz=axis?side:0,X=axis?u+j*9.67:u+side*44.62,Z=axis?v+side*44.62:v+j*9.67,k=Math.floor(r()*24),c=[0xb7a68c,0x7d8f86,0xa7624a,0x5d6d80,0xc3b9a6][k%5]
-          f.wall(X,.24,Z,nx,nz,9.67,4.48,SHOP,c,Math.floor(r()*91)/7,9.67,4.48)
-          signs.add(X+nx*.09,3.63,Z+nz*.09,nx,nz,k)
-          if(r()<.5){ // tenda da sole
-           const w=8.6,A=[0xb23a2e,0x2f5d50,0xd8c8a4,0x2f4a6b][k%4],B=0xece6d8,n=12
-           for(let i=0;i<n;i++){const s0=(i/n-.5)*w,s1=((i+1)/n-.5)*w,q=(s,o,y)=>[X+nx*o+(axis?s:0),y,Z+nz*o+(axis?0:s)],col=i%2?B:A;b.quad(q(s0,.05,3.2),q(s1,.05,3.2),q(s1,1.25,2.72),q(s0,1.25,2.72),col);b.quad(q(s0,1.25,2.72),q(s1,1.25,2.72),q(s1,1.25,2.5),q(s0,1.25,2.5),col,.86)}
-          }
+         for(let j=-4;j<=4;j++)for(const axis of [0,1])if(axis||free(side,v+j*9.67,0)){r();r();r()}
+         for(const axis of [0,1]){
+          let z0=(axis?u:v)-43.5;const tagli=axis?[]:halls.filter(p=>p.dir===-side).map(p=>p.z).sort((a,b)=>a-b)
+          for(const e of [...tagli,null]){const z1=e==null?(axis?u:v)+43.5:e-HALF-.05
+           for(const [c,w,k] of dividi(z0,z1,seme+side*11+axis*29+Math.round(z0))){const nx=axis?0:side,nz=axis?side:0,X=axis?c:u+side*44.62,Z=axis?v+side*44.62:c;negozi.push([X,Z,nx,nz,w,k]);muri.wall(X,.24,Z,nx,nz,w,4.48,SHOP,0xb7a68c,k*3.1+j0++%7,w,4.48);centri.push([X,Z])}
+           z0=e==null?0:e+HALF+.05}
          }
          for(const s of [-1,1])b.box(u+side*44.2,2.5,v+s*44.2,1.5,4.6,1.5,0xc9bfae)
          for(const [o,h,y] of [[.62,.2,4.86],[.36,.22,4.66]]){b.box(u+side*44.55,y,v,o*2,h,89.1+o*2,0xd9cfbe);b.box(u,y,v+side*44.55,89.1+o*2,h,o*2,0xd9cfbe)}
        }
        pave.box(u,4.97,v,88.6,.06,88.6,0x8d877d)
+       // un cartellone ogni tre isolati, di sbieco verso l'incrocio
+       const ia=Math.round((u-XL)/D),ib=Math.round((v-N)/D);if((ia*7+ib*5+ia*ib)%5<2){const [e,q]=[[1,1],[-1,1],[1,-1],[-1,-1]][(ia+ib*3)%4];angoli.push([u+e*42.2,5,v+q*42.2,Math.atan2(e,q)])}
        if(x===-D&&z===-2*D){
          for(const j of [-1,1])building(f,b,r,u+j*24,4.98,v,27,42,85,rails,3)
          f.wall(u,60,v+8,0,1,23,9,3,0x4a5a60,2,1.6,3);f.wall(u,60,v-8,0,-1,23,9,3,0x4a5a60,3,1.6,3);b.box(u,59.8,v,24,.6,16.6,0xb9b6ae);b.box(u,69.2,v,24,.6,16.6,0xb9b6ae)
@@ -180,9 +183,9 @@ export function city(group,renderer){
  }
  const solidMat=()=>grounded('muro_d',3,.27),bulbs=led.make(new T.MeshStandardMaterial({vertexColors:true,emissive:0xffd9a0,emissiveIntensity:0}))
  const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
- group.add(f.make(),body,floor,quay,bulbs,signs.make())
+ group.add(f.make(),muri.make(centri),body,floor,quay,bulbs)
  const pillar=new T.LatheGeometry([[.075,0],[.075,.05],[.05,.08],[.045,.13],[.085,.24],[.09,.31],[.06,.44],[.042,.53],[.05,.56],[.07,.6],[.07,.64]].map(p=>new T.Vector2(...p)),12)
- placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),strewn(group,railing().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5}),rails,220),...furnish(group)])
+ placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),strewn(group,railing().geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.5}),rails,220),botteghe(group,negozi),affissioni(group,angoli),insegne(group),...furnish(group)])
  const signals=lights.map(a=>a.make());group.add(...signals)
  const coins=[]
  for(const [x,z] of stops){

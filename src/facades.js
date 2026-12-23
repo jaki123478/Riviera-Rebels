@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {cityGlow} from './light.js'
 import {Batch,texture} from './geo.js'
+import {sparisce} from './botteghe.js'
 const url=n=>{const m=require('./assets/city/'+n+'.jpg');return m.default||m}
 const maps={}
 /** texture ripetuta della cartella assets/city */
@@ -49,13 +50,14 @@ export class Shell{
   this.i.push(k,k+1,k+2,k,k+2,k+3)
   return {cols,rows,bw:w/cols,fh:h/rows,at:(col,row,out)=>[x+tx*((col+.5)/cols-.5)*w+nx*out,y+row*h/rows,z+tz*((col+.5)/cols-.5)*w+nz*out]}
  }
- make(){
-  const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k))
+ /** cen = centro di ogni parete [x,z,…]: spariscono dove la bottega vera è vicina */
+ make(cen){
+  const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));if(cen)f('cen',cen.flatMap(c=>[...c,...c,...c,...c]),2)
   f('position',this.p,3);f('normal',this.n,3);f('color',this.c,3);f('fuv',this.u,4);f('fst',this.s,4);g.setIndex(this.i)
-  const m=new T.Mesh(g,facade());m.castShadow=true;m.receiveShadow=true;return m
+  const m=new T.Mesh(g,facade(cen));m.castShadow=true;m.receiveShadow=true;return m
  }
 }
-function facade(){
+function facade(vicine){
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,envMapIntensity:1.1})
  const plaster={value:cityMap('muro_d')},brick={value:cityMap('mattoni_d')}
  m.onBeforeCompile=s=>{
@@ -138,7 +140,8 @@ function facade(){
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=metal;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glow;')
  }
- m.customProgramCacheKey=()=>'facciata'
+ if(vicine){const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);sparisce(s)}}
+ m.customProgramCacheKey=()=>'facciata'+(vicine?1:0)
  return m
 }
 
@@ -182,22 +185,3 @@ export function railing(){
  return b.make(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.55}))
 }
 
-const NAMES=['BAR SPORT','FARMACIA','PANETTERIA','OTTICA VISTA','LIBRERIA','FERRAMENTA','PARRUCCHIERE','TABACCHI','GIOIELLERIA','FIORI','ELETTRONICA','ALIMENTARI','CALZATURE','IMMOBILIARE','LAVANDERIA','EDICOLA','PASTICCERIA','ABBIGLIAMENTO','PESCHERIA','ARREDAMENTI','ENOTECA','GIOCATTOLI','CARTOLERIA','PROFUMERIA']
-const INK=['#f3efe4','#1f6b45','#e8c069','#e9e9ec','#caa36a','#f0c419','#eadff0','#f5f5f5','#d9b866','#f4a6b8','#cfe3f2','#e9dfc7']
-/** insegne dei negozi: un solo oggetto per tutta la città */
-export class Signs{
- constructor(){this.p=[];this.u=[];this.n=[];this.i=[]}
- add(x,y,z,nx,nz,k,w=5.4,h=.68){
-  const a=this.p.length/3,c=k%2,q=Math.floor(k/2)%12
-  for(const [s,t] of [[-.5,0],[.5,0],[.5,1],[-.5,1]]){this.p.push(x+nz*s*w,y+(t-.5)*h,z-nx*s*w);this.n.push(nx,0,nz);this.u.push((c+s+.5)/2,1-(q+1-t)/12)}
-  this.i.push(a,a+1,a+2,a,a+2,a+3)
- }
- make(){
-  const map=texture(1024,1536,g=>{NAMES.forEach((n,k)=>{const X=k%2*512,Y=Math.floor(k/2)*128,dark=k%3!==1;g.fillStyle=dark?['#1b1d20','#3a1d18','#17302b','#20283a'][k%4]:'#efeae0';g.fillRect(X,Y,512,128);g.fillStyle=dark?INK[k%12]:'#26364d';g.font=(k%4?'600 74px Georgia,serif':'700 76px Cond,sans-serif');g.textAlign='center';g.textBaseline='middle';g.fillText(n,X+256,Y+68,452);g.strokeStyle=g.fillStyle;g.globalAlpha=.5;g.lineWidth=3;g.strokeRect(X+9,Y+9,494,110);g.globalAlpha=1})})
-  map.anisotropy=8
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.u,2));g.setIndex(this.i)
-  const m=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,roughness:.5}),o=new T.Mesh(g,m)
-  o.onBeforeRender=()=>{m.emissiveIntensity=.04+Math.min(1,cityGlow.value)*.55}
-  return o
- }
-}

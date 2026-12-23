@@ -80,9 +80,6 @@ export function buildRooms(group,clerks,renderer){
    put(leaf,-.24,s*2.08,1.42)
   }
   put(box(2.8,.12,.14,frame),-.1,0,2.9);put(new T.Mesh(new T.PlaneGeometry(2.7,H-3),glass),-.1,0,(H+2.95)/2);put(box(HALF*2,.24,.2,frame),-.1,0,H-.1)
-  // insegna luminosa sulla pensilina
-  if(R.facade!=='cafe'){const sign=texture(1024,128,c=>{c.fillStyle='#14161b';c.fillRect(0,0,1024,128);c.fillStyle=p.hue;c.font='italic 900 92px Cond';c.textAlign='center';c.shadowColor=p.hue;c.shadowBlur=14;c.fillText(p.sign,512,97,980)})
-  put(box(7.4,1.02,.16,frame),-1.42,0,4.42);put(new T.Mesh(new T.PlaneGeometry(7.2,.9),new T.MeshBasicMaterial({map:sign})),-1.51,0,4.42)}
   // zerbino
   put(new T.Mesh(new T.BoxGeometry(2.4,.02,1.1),std(0x24262a,.95)),.75,0,.012)
   }

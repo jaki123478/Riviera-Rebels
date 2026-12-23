@@ -13,6 +13,8 @@ export function street(){
  // panchine contro i palazzi e tombini
  for(let r=0;r>=-7;r--)for(let z=N;z<S;z+=D){
   for(const s of [-1,1]){if(r===0&&s>0||r===-7&&s<0)continue;for(const k of [49,86]){const x=r*D+s*16.6;if(free(x,z+k,6)&&!places.some(p=>p.sx===r*D&&p.dir===s&&Math.abs(p.z-z-k)<11))o.push({m:'bench',x,z:z+k,a:-s*Math.PI/2,hw:.32,hl:.95})}}
+  // totem pubblicitari sul bordo del marciapiede, un isolato sì e uno no
+  for(const s of [-1,1]){const i=Math.round(z/D),x=r*D+s*13.75,Z=z+61.5;if((r*3+i*2+s+90)%3===0&&!(r===0&&s>0||r===-7&&s<0)&&free(x,Z,6)&&!PLAZAS.some(p=>Math.abs(p.u-x)<63&&Math.abs(p.z-Z)<63))o.push({m:'mupi',x,z:Z,a:0,hw:.7,hl:.16})}
   o.push({m:'water_manhole_cover',x:r*D+3.4,z:z+38,a:0,y:-.045},{m:'water_manhole_cover',x:r*D-8.6,z:z+81,a:1,y:-.045})
  }
  // tavolini e lavagna fuori dai locali

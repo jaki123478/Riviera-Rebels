@@ -9,7 +9,7 @@ const url=n=>{const m=n==='bench'?require('./assets/land/painted_wooden_bench.gl
 const FAR={bench:150,street_lamp_01:260,outdoor_table_chair_set_01:140,standing_chalkboard_01:110,coffeecart_01:170,distributore:110,water_manhole_cover:70}
 /** Aggiunge l'arredo a group e restituisce le funzioni che lo aggiornano con la telecamera */
 export function furnish(group){
- const ticks=[],by={},mesh={};for(const q of street())(by[q.m]??=[]).push([q.x,q.y??.265,q.z,q.a+(q.m==='distributore'?Math.PI:0),1])
+ const ticks=[],by={},mesh={};for(const q of street())if(q.m!=='mupi')(by[q.m]??=[]).push([q.x,q.y??.265,q.z,q.a+(q.m==='distributore'?Math.PI:0),1])
  for(const [n,list] of Object.entries(by))glb.loadAsync(url(n)).then(s=>{s.scene.updateMatrixWorld(true);s.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(!group.children.length)return;const f=strewn(group,g,o.material,list,FAR[n]||100,n!=='water_manhole_cover');ticks.push(f);(mesh[n]??=[]).push(f)})}).catch(e=>console.warn('arredo',n,e))
  // cose travolte dalle auto: volano, si ribaltano e restano a terra
  const off=new Map(),M=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),R=new T.Quaternion(),UP=new T.Vector3(0,1,0),AX=new T.Vector3(),ONE=new T.Vector3(1,1,1),place=q=>{const l=street().filter(o=>o.m===q.m);return l.indexOf(q)}
