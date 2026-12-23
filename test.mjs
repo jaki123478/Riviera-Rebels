@@ -69,8 +69,9 @@ try{
  const key=k=>p.keyboard.press(k)
  const snap=n=>p.screenshot({path:'qa/'+n+'.jpg',quality:90})
  await view('title')
- // la prima volta si sceglie il personaggio
- await pad(0,'hero');await p.locator('[data-act=heroOk]').click();await view('drive');await pad(3,'drive')
+ // chi entra la prima volta crea il suo account, poi sceglie il personaggio
+ await p.locator('#accesso input[name=username]').fill('Prova');await p.locator('#accesso input[name=password]').fill('solo-per-la-prova');await p.locator('#accesso input[name=password2]').fill('solo-per-la-prova');await snap('accesso');await p.locator('#accesso .hot').click()
+ await view('hero');await p.locator('[data-act=heroOk]').click();await view('title');await pad(0,'drive');await pad(3,'drive')
  await p.waitForFunction(()=>document.querySelector('#dial').hidden)
  assert.match(await p.locator('#events').innerText(),/\bY\b|RT|R2/)
  await p.evaluate(()=>{window.axes=[0,-.8,.5,0]})
@@ -84,8 +85,8 @@ try{
  await key('ArrowRight');await snap('negozio')
  await p.locator('[data-act=buy]').click()
  await view('drive')
- assert.equal(await p.evaluate(()=>JSON.parse(localStorage['riva-1']).town.chosen),1)
- await p.reload();await view('title')
+ assert.equal(await p.evaluate(()=>{const s=JSON.parse(localStorage['riva-conto-'+JSON.parse(localStorage['riva-conti']).attivo]);return s.list[s.active].town.chosen}),1)
+ await p.reload();await view('title');assert.equal(await p.locator('#accesso').count(),0,'chi ha già un account rientra da solo')
  await p.locator('[data-act=garage]').click()
  assert((await p.locator('h2').first().innerText()).includes('FULMINE'))
  await key('Escape');await view('title')

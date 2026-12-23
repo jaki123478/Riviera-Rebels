@@ -18,6 +18,8 @@ export const conto={
   }
   return this.me
  },
+ /** ritrova l'accesso già fatto su questo server, senza crearne uno nuovo; null se è scaduto */
+ async riprendi(url){this.url=url;const c=book()[url];if(!c?.chiave)return null;this.me=c;try{this.keep(await this.api('io'));return this.me}catch(e){this.me=null;if(e.code===401)return null;throw e}},
  async refresh(){const s=await this.api('stato');this.google=s.google;this.lobby=Array.isArray(s.lobby)?s.lobby:[];return this.lobby},
  async signIn(credential,nick){const r=await this.api('google',{method:'POST',body:{credential,nick}});this.keep(r);return r},
  upload(progressi){return this.api('io',{method:'PUT',body:{progressi}}).then(r=>{this.me.quando=r.quando;return r})},

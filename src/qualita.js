@@ -13,7 +13,7 @@ function riconosci(){
 /** il PC riconosciuto, con le scelte adatte */
 export const PC=riconosci()
 /** la persona ha scelto a mano? Si legge dal salvataggio prima che il gioco parta, perché le foto si caricano subito */
-const aMano=(()=>{try{const s=JSON.parse(localStorage.getItem('riva-profiles')||'null');return s?.list?.[s.active|0]?.autoq===false}catch{return false}})()
+const aMano=(()=>{try{const id=sessionStorage.getItem('riva-attivo')||JSON.parse(localStorage.getItem('riva-conti')||'null')?.attivo,s=JSON.parse(localStorage.getItem(id?'riva-conto-'+id:'riva-profiles')||'null');return s?.list?.[s.active|0]?.autoq===false}catch{return false}})()
 if(aMano)Object.assign(PC,{foto:0,lontano:1,verde:1})
 limite.px=PC.foto
 /** prefs con la qualità adatta; un salvataggio vecchio con la qualità cambiata a mano resta com'è */

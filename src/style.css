@@ -362,3 +362,25 @@ body.cabina:not([data-input=touch]) #map{left:auto;right:3.3vw}
 body:not([data-view=drive]) #soldi{left:auto;right:4vw;top:calc(4vh + 74px)}
 @media(max-width:820px),(max-height:520px){#soldi{gap:.8em;font-size:12px;top:3vh}#soldi b,#hud #stats b{font-size:20px}#stats{left:3.2vw;top:calc(3vh + 40px)}}
 @media(prefers-reduced-motion:reduce){#soldi i{animation:soldi 2.6s steps(1) forwards}}
+/* accesso all'avvio */
+#accesso{width:min(94vw,460px);max-height:94vh;overflow:auto;padding:clamp(18px,4vw,34px);background:#101125f2;color:var(--white);border:1px solid #ffc99755;border-radius:6px}
+#accesso::backdrop{background:#060618b8}
+#accesso h2{font-size:clamp(28px,4.4vw,42px);margin:.2em 0 .3em}
+#accesso p.nota{font-size:.92em;color:#d4d5e0;margin:0 0 1em;line-height:1.45}
+#accesso label{display:block;font:600 .9em Base,sans-serif;color:#d4d5e0;margin:.55em 0}
+#accesso label.riga{display:flex;align-items:center;gap:.6em}
+#accesso label[hidden]{display:none}
+#accesso input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:.3em;padding:.62em .75em;background:#181a30;border:1px solid #74f6ed66;border-radius:4px;color:#fff5da;font:700 1.1em Cond,sans-serif;user-select:text;touch-action:auto}
+#accesso input[type=checkbox]{width:1.2em;height:1.2em;accent-color:#db4025}
+#accesso button{background:#393854;color:#fff;padding:.8em 1em;border-radius:4px;font-weight:700}
+#accesso button.hot{background:#db4025}
+#accesso button:hover,#accesso button:focus-visible,#accesso input:focus-visible{outline:2px solid #5ef2e2;outline-offset:2px}
+#accesso button:disabled{opacity:.6}
+#accesso .tasti{display:flex;gap:.6em;flex-wrap:wrap;margin:.4em 0 .8em}
+#accesso .tasti button{flex:1 1 9em}
+#accesso .piano{width:100%;background:none;border:1px solid #ffffff33;font-weight:600}
+#accesso .nomi{display:flex;flex-wrap:wrap;gap:.45em}
+#accesso .nomi button{padding:.45em .8em}
+#accesso .nomi button.on{background:#1b6f69}
+#accesso .avviso{min-height:1.5em;color:#ffb37c;font-size:.95em}
+#accesso .gsi:not(:empty){margin:0 0 .8em}

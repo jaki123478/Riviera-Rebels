@@ -32,6 +32,7 @@ import {season,SEASONS} from './season.js'
 import {Share,COURSES} from './share.js'
 import {Voip,VOICE,VOICE_LABEL} from './voip.js'
 import {conto} from './conto.js'
+import {Registro,accedi,accessoAperto,serverConti} from './accesso.js'
 import {showTel} from '../server/src/row.js'
 import {weather,soaked} from './light.js'
 import {TIPI as TEMPI,forza as ventoOra} from './meteo.js'
@@ -72,7 +73,7 @@ import {connect,lan} from './lan.js'
 import {friends} from './friends.js'
 let crew
 const portrait=k=>{const m=require('./assets/people/hero/'+k+'.png');return m.default||m}
-const inRoom=()=>document.getElementById('room').open||document.activeElement?.matches('input,textarea')
+const inRoom=()=>accessoAperto()||document.getElementById('room').open||document.activeElement?.matches('input,textarea')
 
 const $=s=>document.querySelector(s)
 const menu=$('#menu'),actions=$('#actions'),canvas=$('#game'),hud=$('#hud')
@@ -86,17 +87,26 @@ const defaultPrefs=()=>({
 })
 
 // Local Multi-Profile System with separate saves & full backward compatibility with localStorage['riva-1']
-let store={active:0,list:[defaultPrefs()]}
-try{
- const savedProfiles=JSON.parse(localStorage.getItem('riva-profiles')||'null')
- const legacy=JSON.parse(localStorage.getItem('riva-1')||'null')
- if(savedProfiles&&Array.isArray(savedProfiles.list)&&savedProfiles.list.length){
-  store={active:clamp(savedProfiles.active|0,0,savedProfiles.list.length-1),list:savedProfiles.list.map(p=>({...defaultPrefs(),...p,town:{...fresh(),...(p.town||{})}}))}
-  if(legacy?.town)Object.assign(store.list[store.active],legacy,{town:{...fresh(),...legacy.town}})
- }else if(legacy){
-  store.list[0]={...defaultPrefs(),paint:0,...legacy,town:{...fresh(),...(legacy.town||{})}}
- }
-}catch{}
+const completa=p=>({...defaultPrefs(),...p,town:{...fresh(),...(p.town||{})}})
+/** la partita trovata su questo PC da prima degli account */
+function partitaVecchia(){
+ const leggi=k=>JSON.parse(localStorage.getItem(k)||'null'),savedProfiles=leggi('riva-profiles'),legacy=leggi('riva-1');let s=null
+ if(Array.isArray(savedProfiles?.list)&&savedProfiles.list.length){
+  s={active:clamp(savedProfiles.active|0,0,savedProfiles.list.length-1),list:savedProfiles.list.map(completa)}
+  if(legacy?.town)Object.assign(s.list[s.active],legacy,{town:{...fresh(),...legacy.town}})
+ }else if(legacy)s={active:0,list:[completa({paint:0,...legacy})]}
+ return s
+}
+/** gli account di questo PC; chi = account in uso, null = si gioca senza salvare */
+const registro=(()=>{try{return new Registro(localStorage,sessionStorage)}catch{const finta=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};return new Registro(finta(),finta())}})()
+let chi=registro.attivo,salvata=0
+/** la partita di un account; il primo account creato qui eredita quella vecchia. Senza account si parte da zero */
+function partitaDi(id){
+ try{if(id){const s=JSON.parse(localStorage.getItem(registro.chiave(id))||'null');if(Array.isArray(s?.list)&&s.list.length){salvata=+s.quando||0;return {active:clamp(s.active|0,0,s.list.length-1),list:s.list.map(completa)}}
+  if(registro.eredita(id)){const v=partitaVecchia();if(v)return v}}}catch{}
+ salvata=0;return {active:0,list:[defaultPrefs()]}
+}
+let store=partitaDi(chi)
 
 const prefs=adatta(store.list[store.active])
 let data=prefs.town
@@ -110,15 +120,15 @@ const save=()=>{
  try{if(sim&&!run&&!sim.ride&&sim.fuel!=null)data.usura={fuel:Math.round(sim.fuel*10)/10,tyres:Math.round(sim.tyres),hp:Math.round(sim.carHp),sporco:Math.round((sim.sporco||0)*100)/100}}catch{}
  try{
   store.list[store.active]={...prefs,town:data}
-  const rawActive=JSON.stringify(prefs)
-  const rawAll=JSON.stringify(store)
-  localStorage.setItem('riva-1',rawActive)
-  localStorage.setItem('riva-profiles',rawAll);cloudSave()
+  // senza account non si salva niente
+  if(!chi)return
+  localStorage.setItem(registro.chiave(chi),JSON.stringify({...store,quando:salvata=Date.now()}));cloudSave()
   window.chrome?.webview?.postMessage?.(JSON.stringify({type:'profiles',profiles:store,legacy:prefs}))
  }catch{}
 }
 /** riprende una partita salvata su file: per passare a un altro browser o a un altro computer */
 function partitaApri(){
+ if(!chi)return accesso('Per riprendere una partita serve un account.')
  const i=document.createElement('input');i.type='file';i.accept='.json,application/json'
  i.onchange=async()=>{try{
   const v=tidy(JSON.parse(await i.files[0].text())),L=Array.isArray(v?.list)?v.list.filter(p=>Number.isFinite(p?.town?.credits)).slice(0,8):[]
@@ -131,7 +141,7 @@ function partitaApri(){
 /** copia dei progressi sul server, al massimo una al minuto e solo se l'hai attivata */
 let cloudAt=0,cloudWait=0
 function cloudSave(now){
- if(!prefs.cloud||!conto.me)return
+ if(!chi||!prefs.cloud||!conto.me?.conto&&!conto.me?.google)return
  const left=cloudAt+60000-Date.now();if(!now&&left>0){cloudWait||=setTimeout(()=>{cloudWait=0;cloudSave(true)},left);return}
  cloudAt=Date.now();conto.upload({town:data,sex:prefs.sex,look:prefs.look,nick:prefs.nick,best:prefs.best}).catch(()=>{})
 }
@@ -141,6 +151,22 @@ const cloud={set(v){prefs.cloud=!!v;save()},async restore(){
  prefs.cloud=false;for(const k of ['sex','look','nick','best'])if(p[k]!=null)prefs[k]=p[k]
  data={...fresh(),...p.town};prefs.town=data;prefs.cloud=true;cloudAt=Date.now();save();setTimeout(()=>location.reload(),900);return 'Progressi ripresi: riavvio il gioco…'
 }}
+/** apre la finestra dell'account; all'avvio è obbligatorio scegliere, dal menu si può tornare indietro */
+async function accesso(motivo,chiudibile=true){
+ const r=await accedi({registro,motivo,chiudibile,vecchia:(()=>{try{return !!partitaVecchia()}catch{return false}})(),server:serverConti(),scarica:()=>conto.download().then(tidy)});if(!r)return
+ // chi giocava senza account e se ne crea uno si tiene la partita di adesso
+ const porta=r.nuovo&&!chi&&chiudibile&&!registro.eredita(r.id)?store:null;chi=r.id;if(!porta){const s=partitaDi(chi);store.active=s.active;store.list=s.list}
+ if(r.online?.town&&Number.isFinite(r.online.town.credits)){store.active=0;store.list=[completa({...store.list[0],...r.online})]}
+ const c=registro.conto(chi);if(r.nuovo&&c&&(!registro.eredita(chi)||/^Pilota 0\d$/.test(store.list[store.active].nick)))store.list[store.active].nick=c.nome;if(c?.server)store.list[store.active].cloud=true
+ sim=null;loadProfile(store.active);if(app&&!lan)show(r.nuovo?'hero':'title')
+}
+/** account del server già collegato: se là c'è una partita più recente (hai giocato altrove) si riprende quella */
+async function riallinea(){
+ if(!registro.conto(chi)?.server||!await serverConti())return
+ try{const m=await conto.riprendi(location.origin);if(!m?.conto&&!m?.google){registro.esci();chi=null;return accesso('Accesso scaduto: rientra.',false)}
+  if(m.quando>salvata+5000){const p=tidy(await conto.download());if(p?.town&&Number.isFinite(p.town.credits)&&!sim){store.active=0;store.list=[completa({...store.list[0],...p,cloud:true})];loadProfile(0);if(app)show('title')}}
+ }catch{}
+}
 function loadProfile(idx){
  store.active=clamp(idx,0,store.list.length-1)
  const next=store.list[store.active]
@@ -261,8 +287,8 @@ function show(next,focus){
  if(next==='title'){
   quitLAN?.();quitLAN=null
   app.load(null,prefs.paint,data.chosen)
-  html=panel('<div class="badge07"><i>07</i> '+(prefs.nick||'Pilota 07')+' · '+cr(data.credits)+'</div><h1>Midnight<em>Rebels</em></h1>'+
-   stack(pick('free',lan?'Entra in stanza':'Guida libera','city'),lan?'':pick('friends','Gioca con amici','friends'),pick('races','Gare','race'),pick('garage','Garage','car'),pick('hero','Personaggio','user'),pick('profiles','Profili','user'),pick('options','Opzioni','settings')),'home')+
+  html=panel('<div class="badge07"><i>07</i> '+(prefs.nick||'Pilota 07')+' · '+cr(data.credits)+(chi?'':' · senza account, non salva')+'</div><h1>Midnight<em>Rebels</em></h1>'+
+   stack(pick('free',lan?'Entra in stanza':'Guida libera','city'),lan?'':pick('friends','Gioca con amici','friends'),pick('races','Gare','race'),pick('garage','Garage','car'),pick('hero','Personaggio','user'),pick('profiles','Account','user'),pick('options','Opzioni','settings')),'home')+
    '<div class="hintbar">'+menuHint()+'</div>'+
    '<div class="footer"><div><small>Riviera italiana</small><b>Riva Nova</b></div>'+icon('sun')+'</div>'
  }else if(next==='hero'){
@@ -278,11 +304,12 @@ function show(next,focus){
    choice('helmet','Pilota 07',prefs.helmet?'Casco 07 attivo':'Volto e occhiali')+
    '<p class="info">'+(padActive?'Levetta destra per ruotare l’auto':touchActive?'Trascina col dito per ruotare l’auto':'Trascina per ruotare l’auto')+' · '+Math.round(models[data.chosen].max*3.6)+' km/h.</p>'+stack(pick('title','Conferma','go')),'garage')
  }else if(next==='profiles'){
-  html=panel(title('Salvataggi locali separati','<em>Profili</em> Pilota')+
-   choice('switchProfile','Profilo attivo',(store.active+1)+'/'+store.list.length+' · '+(prefs.nick||'Pilota 07'))+
+  const mio=registro.conto(chi)
+  html=panel(title(mio?'Progressi e crediti si salvano da soli':'Senza account non si salva niente',mio?'Account <em>'+tidy(mio.nome)+'</em>':'Il tuo <em>account</em>')+
+   choice('switchProfile','Partita',(store.active+1)+'/'+store.list.length+' · '+(prefs.nick||'Pilota 07'))+
    '<input id="nickBox" class="profInput" maxlength="18" value="'+(prefs.nick||'Pilota 07').replace(/"/g,'')+'" aria-label="Nickname pilota">'+
-   '<p class="info">Crediti: <b>'+cr(data.credits)+'</b> · Auto in garage: <b>'+data.owned.length+'</b> · Gettoni: <b>'+(data.coins?.length||0)+'/'+stops.length+'</b>.<br>I profili sono salvati localmente sul tuo PC. Gli account online richiedono un backend HTTPS autenticato.</p>'+
-   stack(pick('saveNick','Salva nickname','go'),pick('newProfile','Nuovo profilo locale','user'),store.list.length>1?pick('delProfile','Elimina questo profilo','close'):'',pick('exportSave','Esporta backup JSON','go'),pick('title','Torna al menu','left')))
+   '<p class="info">Crediti: <b>'+cr(data.credits)+'</b> · Auto in garage: <b>'+data.owned.length+'</b> · Gettoni: <b>'+(data.coins?.length||0)+'/'+stops.length+'</b>.<br>'+(!mio?'Crea un account per tenere questa partita: se chiudi adesso si perde.':mio.server?'La partita si salva sul server: la ritrovi su ogni computer.':'La partita si salva su questo PC. Ogni persona ha il suo account e la sua partita.')+'</p>'+
+   stack(pick(mio?'esciConto':'entraConto',mio?'Cambia account':'Accedi o crea un account','user'),pick('saveNick','Salva nickname','go'),mio?pick('newProfile','Nuova partita da zero','city'):'',store.list.length>1?pick('delProfile','Elimina questa partita','close'):'',pick('exportSave','Esporta backup JSON','go'),pick('title','Torna al menu','left')))
  }else if(next==='races'){
   const t=tracks[mode==='cup'?0:selected]
   html=panel(title('Riva Nova','Scegli la <em>gara</em>')+
@@ -808,6 +835,8 @@ function action(id,dir=1){
   if(u){prefs.spotifyUrl=u;prefs.station=3;sound.sync();openSpotifyDock(true);save()}
   break
  }
+ case 'entraConto':save();accesso('');break
+ case 'esciConto':save();registro.esci();chi=null;{const s=partitaDi(null);store.active=0;store.list=s.list}loadProfile(0);show('title');accesso('',false);break
  case 'switchProfile':
   loadProfile(mod(store.active+dir,store.list.length))
   show('profiles','switchProfile');break
@@ -1480,8 +1509,8 @@ async function boot(){
   await Promise.all([document.fonts.load('italic 900 60px Cond'),document.fonts.load('700 24px Cond'),document.fonts.load('600 18px Base')])
 
   app=engine(canvas);app.resize(prefs.quality,prefs.shadows,prefs.reflect)
-  if(lan)start(null)
-  else show('title')
+  if(lan){await scelto;start(null)}
+  else show(prefs.sex==null&&chi&&nuovoArrivo?'hero':'title')
   step(0)
   copri()
   app.renderer.setAnimationLoop(loop)
@@ -1491,6 +1520,9 @@ async function boot(){
 }
 let trigger=false,wheelWait=0
 const chat=dialogue({volume:()=>voiceVolume(),sim:()=>sim,data:()=>data,save,sound:n=>sound.effect(n),woman:p=>isWoman(STREET[p.look])})
+// prima di tutto chi gioca: la finestra si apre subito, mentre il gioco si carica sotto
+let nuovoArrivo=false
+const scelto=chi?riallinea():accesso('',false).then(()=>{nuovoArrivo=true})
 boot()
 
 // Sparo col tasto sinistro del mouse quando sei a piedi (solo sul canvas di gioco, non sui menu)
