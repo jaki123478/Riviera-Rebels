@@ -1,4 +1,4 @@
-// torretta_bagnino · codice scritto da Qwen (qwen2.5-coder) in locale su misure di Claude, una parte alla volta; 1 parti mancanti
+// torretta_bagnino · codice scritto da Qwen (qwen2.5-coder) in locale su misure di Claude, una parte alla volta
 export function torretta_bagnino(K){const {b,r,c,s,asta,tubo,anello,tornito,PI,sin,cos}=K,{round}=Math,sfera=s
  {for(const x of [-0.75,0.75])asta('bianco',0.045,[x,0,0.75],[x*0.8,2.2,0.5]);for(const x of [-0.75,0.75])asta('bianco',0.045,[x,0,-0.75],[x*0.8,2.2,-0.5]);}
  {r('legno',1.5,0.07,1.25,0.02,0,2.22,0);
@@ -12,6 +12,8 @@ for(const x of [-0.27,0.27])asta('bianco',0.022,[x,2.25,-0.1],[x,2.66,-0.1]);}
     asta('bianco', 0.02, [x, 2.25, -0.58], [x, 3, -0.58]);
 }
 asta('bianco', 0.02, [-0.72, 3, -0.58], [0.72, 3, -0.58]);}
+ {asta('inox',0.022,[0.66,2.25,0.5],[0.66,4.3,0.5]);
+r('rosso',0.02,0.4,0.6,0.006,0.66,4.05,0.2);}
  {anello('rosso',0.3,0.055,0,1.62,-0.78);
 anello('bianco',0.3,0.03,0,1.62,-0.815);}
 }

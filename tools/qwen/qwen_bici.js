@@ -1,4 +1,4 @@
-// bici · codice scritto da Qwen (qwen2.5-coder) in locale su misure di Claude, una parte alla volta; 1 parti mancanti
+// bici · codice scritto da Qwen (qwen2.5-coder) in locale su misure di Claude, una parte alla volta
 export function bici(K){const {b,r,c,s,asta,tubo,anello,tornito,PI,sin,cos}=K,{round}=Math,sfera=s
  {for(const x of [-0.52,0.52])anello('gomma',0.33,0.02,x,0.35,0)}
  {for(const x of [-0.52,0.52])anello('inox',0.305,0.011,x,0.35,0)}
@@ -8,6 +8,7 @@ export function bici(K){const {b,r,c,s,asta,tubo,anello,tornito,PI,sin,cos}=K,{r
   }
 }}
  {for(const x of [-0.52,0.52])c('acciaio',0.026,0.1,x,0.35,0,0.026,PI/2)}
+ {for(const [[a0,a1],[b0,b1]] of [[[-0.52,0.35],[-0.12,0.31]],[[-0.12,0.31],[-0.21,0.84]],[[-0.12,0.31],[0.37,0.74]],[[-0.19,0.72],[0.36,0.8]],[[-0.52,0.35],[-0.19,0.74]]])asta('verde',0.016,[a0,a1,0],[b0,b1,0])}
  {tubo('verde',0.015,[[0.35,0.88,0],[0.39,0.68,0],[0.45,0.5,0],[0.52,0.35,0]])
 asta('inox',0.013,[0.35,0.88,0],[0.33,1,0])}
  {tubo('inox',0.011,[[0.16,1.0,-0.29],[0.3,1.02,-0.2],[0.33,1,0],[0.3,1.02,0.2],[0.16,1.0,0.29]])}
