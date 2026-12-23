@@ -56,7 +56,7 @@ export const SCALE={x0:2.6,x1:9.6,z0:-17.3,z1:-15.7}
 const P=FITNESS,cx=X=>P.z-X,cz=Z=>P.u+Z // dir −1: x di città = u+Z, z di città = z−X
 edificio({x0:cz(F.fondo)-.2,x1:cz(F.vetro),z0:cx(F.x1)-.2,z1:cx(F.x0)+.2,
  piani:[[cz(F.fondo)-.2,cz(F.vetro),cx(F.x1)-.2,cx(F.palco),.28+F.quota]],
- rampe:[[cz(SCALE.z0),cz(SCALE.z1),cx(SCALE.x1),cx(SCALE.x0),.28+F.quota,.28,'z']]})
+ rampe:[[cz(SCALE.z0),cz(SCALE.z1),cx(SCALE.x1),cx(SCALE.x0),.28+F.quota,.28,'z',24]]})
 /** ostacoli: add(X,Z,mezza larghezza,mezza profondità,'car'|'foot',livello) */
 const INGOMBRO={tapis:[.44,1],scala:[.42,.75],ellittica:[.36,.85],bici:[.3,.6],pressa:[.5,.85],legext:[.62,.7],lat:[.5,.85],cavi:[1.85,.5],rack:[.85,.95],panca:[.26,.62],manubri:[1.5,.42],kettlebell:[1.1,.2],wallball:[.85,.35]}
 const stalli=(x0,x1)=>{const n=Math.floor((x1-x0)/PASSO+.01);return [...Array(n)].map((_,i)=>x0+(i+.5)*PASSO)}

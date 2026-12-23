@@ -1,5 +1,6 @@
 // Polso e manica del protagonista quando porta un orologio: sotto la giacca c'è un polso vero e la manica scorre verso il gomito.
 // Misure prese dal modello nella posa di riposo: s = metri lungo l'avambraccio, 0 = attacco della mano, negativo verso il gomito.
+import {resta} from './sonno.js'
 import * as T from 'three'
 const V=()=>new T.Vector3(),SEG=26
 /** dove sta il centro dell'orologio rispetto all'attacco della mano, e semiassi interni del cinturino */
@@ -7,7 +8,7 @@ export const POSTO=.031,ANELLO=[.0286,.024]
 const cache={}
 /** rgb medio 0..1 della texture nei punti uv dei vertici */
 function reader(mat){
- const im=mat.map?.image;if(!im)return null
+ const im=resta(mat.map)?.image;if(!im)return null
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,256,256);const d=x.getImageData(0,0,256,256).data,flip=mat.map.flipY
  return (u,v)=>{u=((u%1)+1)%1;v=((v%1)+1)%1;const j=(Math.floor((flip?1-v:v)*255)*256+Math.floor(u*255))*4;return [d[j]/255,d[j+1]/255,d[j+2]/255]}
 }

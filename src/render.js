@@ -64,7 +64,7 @@ import {scaloIn} from './piazzale.js'
 import {vesti} from './vestito.js'
 import {montaggio} from './elabora.js'
 import {palestra} from './esercizi.js'
-import {tetto,sottoscala,piede} from './livelli.js'
+import {tetto,sottoscala,piede,scala} from './livelli.js'
 import {pellicola} from './pellicola.js'
 import {scegli} from './movimenti.js'
 import {flusso,spezza,regola,risparmia,sorveglia} from './flusso.js'
@@ -297,7 +297,7 @@ export function engine(canvas){
  const mates={}
  const passaggio={t:9,da:null,vista:false,cam:new T.Vector3(),aim:new T.Vector3(),a:new T.Vector3(),m:new T.Vector3()}
  const vedo=new T.Frustum(),vedoM=new T.Matrix4(),sN=new T.Vector3(),sP=new T.Vector3(),sA=new T.Vector3(),sB=new T.Vector3()
- let player,playerKey=-1,change,area,orbit=0,orbitY=0,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
+ let player,playerKey=-1,change,area,orbit=0,orbitY=0,eraVista=false,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  /** la scena si disegna alla scala scelta dalla qualità e da quella automatica; lo schermo resta alla risoluzione piena */
  function misura(){lastra.cfg.scala=Math.max(.5,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
  function resize(q=quality,shadows=cfgShadows,reflect=cfgReflect){
@@ -530,7 +530,7 @@ export function engine(canvas){
      // quando piove chi ce l'ha apre l'ombrello, gli altri affrettano il passo
      w.style.ombrello=!area&&weather.rain>.12&&p.ombrello&&!p.scared&&!p.down?p.ombrello:0
      w.style.mosse=p.mosse??=scegli(((p.look*.618+i*.377)%1),'strada');w.style.seme=(p.look*.37+i*.113)%1
-     w.pose(p.x,p.z,p.a,p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
+     w.pose(p.x,p.z,p.a,sim?.fermo?0:p.curSpeed??p.speed,p.down>0?Math.max(.001,p.y||0):0,dt,p.wave)
     })
    }
    if(sim.cops){
@@ -661,7 +661,7 @@ export function engine(canvas){
     else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);{const q=VEHICLES[player.kind]?.amico;h.pose(player.rider?q[0]:fit.x,player.rider?q[2]:fit.z,0,0,0,dt)}}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
-  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn&&palestra.posa?palestra.posa(act,sim,dt):null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
   if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
   else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   // il tubo della pompa segue la mano
@@ -669,7 +669,10 @@ export function engine(canvas){
   if(foot){
    if(!doorOn&&!act&&!inPalestra)
    {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
+    avatar.style.scala=sim.jump?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
+   // l'angolo girato in auto (o al tavolo da gioco) passa allo sguardo: la visuale resta dov'era e si cammina dove si guarda
+   if(!giocata.vista){if(eraVista)orbit=orbitY=0;else if(orbit||orbitY){sim.look=delta((sim.look??sim.a)+orbit,0);sim.tilt=clamp((sim.tilt||0)+orbitY,-.61,1.3);orbit=orbitY=0}}eraVista=!!giocata.vista
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),gy=ground(sim.x,sim.z)
    if(!back)sim.aimA=a
    aimCam+=((sim.armed>0?.3+.7*(sim.raise||0):sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*9);zoomIn+=((sim.aiming?1:0)*(sim.raise||0)-zoomIn)*Math.min(1,dt*10)
@@ -684,7 +687,7 @@ export function engine(canvas){
    cam.set(cx,Math.max(cg,gy+clamp(mix(1.66,1.52,stretto)+orbitY+(sim.tilt||0),.52,maxH)),cz)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
    if(inRoom){const q=sottoscala(cx,cz);cam.y=q?Math.max(cam.y,q+.75):Math.min(cam.y,tetto(cx,cz,gy)-.3)}
-   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);avatar.root.visible=!!giocata.vista.io}
+   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
@@ -759,7 +762,7 @@ export function engine(canvas){
    for(const m of trafficCars.values()){if(!m.visible&&m.userData.dented)mend(m);m.visible=false}
    // una sola auto nuova per fotogramma: niente scatti quando si entra in città
    let made=0
-   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);dissolveAll(m,298,46);m.visible=true;seat(m,t.x,t.z,t.a);m.userData.roll(t.free?t.free.vx*Math.sin(t.a)-t.free.vz*Math.cos(t.a):t.ko?0:t.v*t.throttle,dt);const who=m.userData.seat;who.rotation.x=t.ko?-.5:0;char(m,t.burnt);who.visible=!t.burnt&&Math.hypot(t.x-camera.position.x,t.z-camera.position.z)<60;if(who.visible)who.userData.fill()
+   for(const t of near){if(!trafficCars.has(t.id)&&made++)continue;const m=trafficCar(t);dissolveAll(m,298,46);m.visible=true;seat(m,t.x,t.z,t.a);m.userData.roll(sim?.fermo?0:t.free?t.free.vx*Math.sin(t.a)-t.free.vz*Math.cos(t.a):t.ko?0:t.v*t.throttle,dt);const who=m.userData.seat;who.rotation.x=t.ko?-.5:0;char(m,t.burnt);who.visible=!t.burnt&&Math.hypot(t.x-camera.position.x,t.z-camera.position.z)<60;if(who.visible)who.userData.fill()
     const dark=(cityGlow.value>.35||weather.rain>.2||weather.nebbia>.3||weather.nubi>.9)&&!t.ko&&!t.burnt?1:0;m.userData.lamps.set({head:dark*.85,tail:dark,brake:!t.burnt&&!t.ko&&(t.throttle<.92||!!t.free)})}
   }
 

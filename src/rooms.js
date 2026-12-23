@@ -222,7 +222,7 @@ export function placeOf(r,D){
 /** coordinate locali -> città */
 export const at=(p,d,w)=>[p.sx+p.dir*((p.room?.face||FACE)+d),p.z+w]
 /** angolo del personaggio (a=0 guarda verso -z) per un verso locale */
-export const heading=(p,f)=>f==='+'?Math.PI:f==='-'?0:(f==='F')===(p.dir>0)?Math.PI/2:-Math.PI/2
+export const heading=(p,f)=>typeof f==='number'?f:f==='+'?Math.PI:f==='-'?0:(f==='F')===(p.dir>0)?Math.PI/2:-Math.PI/2
 /** posizione e verso del commesso */
 export function clerkSpot(p){const q=p.room.cassiere;if(q){const [x,z]=at(p,q[0],q[1]);return {x,z,a:heading(p,q[2])}}
  const [d,w]=p.room.counter||[11,0],[x,z]=at(p,d+1,w);return {x,z,a:heading(p,'P')}}

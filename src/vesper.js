@@ -20,40 +20,40 @@ export const PRANZO=[[20.5,-8.6],[27,-8.6],[33.5,-8.6]]
 /** spa: pareti, sauna, idromassaggio, chaise longue */
 export const SPA={x0:14.4,x1:39.6,z0:-28,z1:-14.4,h:3.4},SAUNA={x:29.4,z:-23.2,porta:-20.4,centro:[34.6,-17.3],stufa:[38.4,-15.6]},IDRO=[23.6,-24.4,1.9],CHAISE=[18.4,20.8,23.2,25.6]
 /** attico: stanza e terrazza, ascensore in comune con la hall */
-export const SUITE={x0:-26,x1:-2,z0:-22,z1:-8.6,zt:-2.2,h:3.3},LETTO=[-10.4,-20.5],BAGNO={x:-6.4,z:-16.6},DIVANO=[-17.4,-12.6],VPOOL=[-12.6,-3.6,-6,-2.9]
+export const SUITE={x0:-26,x1:-2,z0:-22,z1:-8.6,zt:-3.35,h:3.3},LETTO=[-10.4,-20.5],BAGNO={x:-6.4,z:-16.6},DIVANO=[-17.4,-12.6],VPOOL=[-10,-2,-7.2,-3.6]
 export const LISTINO_BAR=[['Vesper Martini (analcolico)',60,20],['Spritz della casa',45,16],['Champagne Riserva 07',220,30],['Espresso',12,8],['Club sandwich',70,55,1],['Tagliere mediterraneo',110,80],['Ostriche e limone',160,70],['Tiramisù al pistacchio',50,35,1]]
 export const CENTRO=(X0+X1)/2
 const m=metro(VESPER,Z1,CENTRO),{k,q,siedi}=m,s=metro(VESPER,SPA.z1,(SPA.x0+SPA.x1)/2),S=.47,B=.78
 const lettino=(M,X,Z,f,o)=>M.k(X+(f==='+'?1:f==='-'?-1:0)*0,Z,{act:'lettino',label:'Sdraiati al sole',on:[X,Z,f],...o})
 /** il padrone di casa, gli ospiti, chi lavora */
-export const SALAV=m.stanza({depth:Z1-Z0,half:(X1-X0)/2,porta:VESPER.dir*(PORTA-CENTRO),sosta:8,lampada:6.2,luce:0xffd9a4,forza:46,luci:[[-6,-7,5.6],[-6,-7,5.6],[5,-17,6.6],[-13,-14,AT+2.6]],
+export const SALAV=m.stanza({depth:Z1-Z0,half:(X1-X0)/2,porta:VESPER.dir*(PORTA-CENTRO),sosta:8,lampada:6.2,luce:0xffd9a4,forza:46,luci:[[-6,-5,3.6],[-6,-5,3.6],[5,-16,6],[-13,-14,AT+2.6]],
  counter:m.banco(BANCO[0],BANCO[1],4.4),cassiere:[Z1-BANCO[1]+.9,VESPER.dir*(-28.1-CENTRO),VESPER.dir>0?'+':'-'],clerk:'business_male_02',
  people:[q(-28.1,-10.9,'+','business_female_01'),q(5.5,-20.55,'P','male_adult_12'),
   q(3.6,-18.75,'F','female_adult_03',B),q(7.4,-18.75,'F','male_adult_15',B),
   q(-23.6,-3.55,'P','female_adult_11',S),q(-22.2,-3.6,'P','male_adult_07',S),q(-20.4,-1.8,'-','business_male_04',S),
-  q(-3.2,-5.2,'P','female_adult_16',S),q(-1,-3.4,'-','male_adult_03',S),q(-4.6,-12.6,'P','male_adult_09',S),q(-2.3,-9.2,'F','female_adult_14',S),
-  q(6.6,-3.6,'P','female_adult_06',S),q(6.6,.4,'F','male_adult_18',S),q(9.4,-9.6,'-','female_adult_19',S),
+  q(-3.2,-5.2,'P','female_adult_13',S),q(-1,-3.4,'-','male_adult_03',S),q(-4.6,-12.6,'P','male_adult_09',S),q(-2.3,-9.2,'F','female_adult_14',S),
+  q(6.6,-3.6,'P','female_adult_06',S),q(6.6,.4,'F','male_adult_18',S),q(9.4,-9.6,'-','female_adult_17',S),
   q(8.2,-17.2,'P','male_adult_05',S,SOP),q(10.2,-15.6,'F','female_adult_09',S,SOP),
   // sulla terrazza della piscina
   q(26.32,9.4,'+','female_adult_12',S,DK-.46),q(30.7,8.6,'-','male_adult_10',S,DK-.46),
   q(20.5,-10.6,'P','male_adult_16',S,DK),q(18.5,-8.6,'+','female_adult_02',S,DK),q(35.5,-8.6,'-','female_adult_08',S,DK),
-  q(39.4,4.4,'P','female_adult_18',.44,DK),q(39.6,12,'F','male_adult_01',.44,DK)],
+  q(39.4,4.4,'P','female_party_01',.44,DK),q(39.6,12,'F','male_adult_01',.44,DK)],
  giri:[m.giro('business_male_03',1.1,[-24.6,-15.6],[-16,-15.6],[-15.4,-6],[-15.8,1.6,4,'P'],[-15.4,-6],[-24.4,-7,3,'-']),
   m.giro('female_adult_07',1.05,[1,-17.4],[1,-6.6],[-6.6,-7],[2.6,-7,3,'+'],[1,-13],[2.4,-17.4,3,'F'])],
  spots:[...[-13.2,-10.8].map(z=>k(-25.6,z,{act:'store',desk:'hotel',label:'Reception'})),k(5.5,-18.3,{act:'store',desk:'vesperbar',label:'Ordina al bar'}),
   k(ASC.x,-20.6,{act:'ascensore',quota:AT,nome:'THE VESPER PENTHOUSE',camera:1,label:'Ascensore · attico',lv:0}),k(ASC.x,-20.6,{act:'ascensore',quota:0,nome:'HALL',label:'Ascensore · hall',lv:3}),
   siedi(4.75,-18.75,'F',{lv:0,dz:.75,alto:B}),siedi(-24.8,-1.8,'+',{lv:0,dx:.9}),siedi(-5.4,-3.4,'+',{lv:0,dx:.9}),siedi(-1,-11,'-',{lv:0,dx:-.9}),siedi(4.4,-1.6,'+',{lv:0,dx:.9}),siedi(7.4,-11.8,'P',{lv:0,dz:.9}),siedi(6.2,-17.2,'P',{lv:2,dz:.8}),
-  k(LETTO[0]+1.7,LETTO[1]+.4,{act:'letto',camera:1,label:'Dormi nella suite',on:[LETTO[0],LETTO[1]+.75,'P'],lv:3}),siedi(DIVANO[0],DIVANO[1]-1.85,'P',{lv:3,dz:.8}),siedi(-22.2,-5.1,'+',{lv:3,dx:.8}),k(-24.7,-15.4,{act:'snack',label:'Minibar della suite',lv:3}),k(-3.6,-19.3,{act:'doccia',label:'Rinfrescati',lv:3})],
+  k(LETTO[0]+1.7,LETTO[1]+.4,{act:'letto',camera:1,label:'Dormi nella suite',on:[LETTO[0],LETTO[1]+.75,'P'],lv:3}),siedi(DIVANO[0],DIVANO[1]-1.85,'P',{lv:3,dz:.8}),siedi(-22.2,-5.1,'+',{lv:3,dx:.8}),k(-24.7,-15.4,{act:'snack',label:'Minibar della suite',lv:3}),k(-4.7,-19.6,{act:'doccia',label:'Rinfrescati',lv:3})],
  aperto:[siedi(27,11,'F',{lv:1,dz:-.95,dx:.4,label:'Siediti accanto al fuoco'}),siedi(22.5,-8.6,'-',{lv:1,dx:-.2,dz:.95}),
-  ...[2,3,6].map(i=>lettino(m,40.1,LETTI[i],'-',{lv:1,...{}})),...[1,2].map(i=>k(18.6,GAZEBI[i],{act:'lettino',label:'Sdraiati nel gazebo',lv:1,on:[17.3,GAZEBI[i],'+'],alto:.5}))]})
-export const SALASPA=s.stanza({depth:SPA.z1-SPA.z0,half:(SPA.x1-SPA.x0)/2,porta:VESPER.dir*(SPAP[0]*0),sosta:8,lampada:2.8,luce:0xffc890,forza:20,luci:[[23,-20,2.8]],interna:1,
+  ...[2,3,6].map(i=>lettino(m,40.1,LETTI[i],'-',{lv:1,...{}})),...[1,2].map(i=>k(18.6,GAZEBI[i],{act:'lettino',piano:1,label:'Sdraiati nel gazebo',lv:1,on:[17.3,GAZEBI[i],'+'],alto:.5}))]})
+export const SALASPA=s.stanza({depth:SPA.z1-SPA.z0,half:(SPA.x1-SPA.x0)/2,porta:0,sosta:8,lampada:2.8,luce:0xffc890,forza:20,luci:[[23,-20,2.8]],interna:1,ingresso:s.k(0,0,{on:[12.4,SPAP[0],'+']}).on,
  people:[s.q(16.4,-24.9,'P','female_adult_15'),s.q(20.8,-16.9,'P','male_adult_14',S),s.q(36.2,-19.9,'P','female_adult_04',S)],
  spots:[...[0,2,3].map(i=>s.k(CHAISE[i]+.75,-17.6,{act:'lettino',label:'Rilassati',on:[CHAISE[i],-16.3,'P']})),s.k(33.4,-18.7,{act:'sauna',label:'Fai la sauna',on:[33.2,-19.95,'P']}),s.k(17.4,-23.4,{act:'fonte',label:'Tisana della spa',dice:'TISANA CALDA · SALUTE +5'}),s.k(IDRO[0],IDRO[1]+2.5,{act:'idro',label:'Idromassaggio',on:[IDRO[0],IDRO[1]+1.1,'F']})]})
 /** piani: soppalco, terrazza della piscina attorno alla vasca, passerella, salotto del fuoco, attico */
 const V=VASCA,ZR=-14
 quote(VESPER,{box:[-31,42.6,-28.4,24.4],soglia:[.5,2.5,10],
  piani:[[SU.x0,X1,Z0,SU.z1,SOP,.45],[14.6,42.4,ZR,SALE[2],DK],[SALE[1],42.4,SALE[2],SALE[3],DK],[14.6,42.4,SALE[3],V.z0,DK],[14.6,V.x0,V.z0,V.z1,DK],[V.x1,42.4,V.z0,V.z1,DK],[...PONTE,DK],[BUCA[0]-2.1,BUCA[0]+2.1,PONTE[3],BUCA[1]+2.2,DK-.46],[SUITE.x0,SUITE.x1,SUITE.z0,SUITE.zt,AT,.5]],
- rampe:[[SCALA.x0,SCALA.x1,SCALA.z0,SCALA.z1,0,SOP,'x'],[...SALE,0,DK,'x'],[...GRADINI,DK,0,'z'],[...SCENDE,DK,0,'z']]})
+ rampe:[[SCALA.x0,SCALA.x1,SCALA.z0,SCALA.z1,0,SOP,'x',24],[...SALE,0,DK,'x',6],[...GRADINI,DK,0,'z',6],[...SCENDE,DK,0,'z',6]]})
 /** ostacoli: add(X,Z,mezza larghezza,mezza profondità,'car'|'foot',livello) */
 export function vesperSolids(add){
  const F='foot',b=(x0,x1,z0,z1,c=F,lv)=>add((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,c,lv),tutti=(...a)=>{for(const l of [0,1,2])b(...a,F,l)}
@@ -82,6 +82,6 @@ export function vesperSolids(add){
  // attico
  const U=SUITE;b(U.x0-.2,U.x0,U.z0,U.zt,F,3);b(U.x1,U.x1+.2,U.z0,U.zt,F,3);b(U.x0,U.x1,U.zt-.1,U.zt+.1,F,3);b(U.x0,U.x1,U.z0-.2,U.z0+.25,F,3);b(U.x0,-19.4,U.z1-.08,U.z1+.08,F,3);b(-14.6,U.x1,U.z1-.08,U.z1+.08,F,3)
  b(LETTO[0]-1.85,LETTO[0]+1.1,-22,LETTO[1]+1.15,F,3);b(BAGNO.x-.06,BAGNO.x+.06,U.z0,-18.6,F,3);b(BAGNO.x,U.x1,BAGNO.z-.06,BAGNO.z+.06,F,3);b(-3,U.x1,-15.8,-9.6,F,3);b(DIVANO[0]-1.8,DIVANO[0]+1.8,DIVANO[1]-2.4,DIVANO[1]-1.5,F,3);add(DIVANO[0],DIVANO[1],.5,.5,F,3);for(const a of [-2.2,2.2])add(DIVANO[0]+a,DIVANO[1],.42,.42,F,3)
- b(-26,-25.2,-17,-13.8,F,3);b(VPOOL[0]-.3,VPOOL[1]+.3,VPOOL[2]-.3,VPOOL[3]+.3,F,3);add(-20.6,-5.1,.5,.5,F,3);b(-24,-22.6,-6.3,-3.9,F,3);b(-4.6,-2.4,-21.8,-21,F,3);add(-5.2,-17.6,.9,.55,F,3)
+ b(-26,-25.2,-17,-13.8,F,3);b(VPOOL[0],VPOOL[1],VPOOL[2],VPOOL[3]+.4,F,3);add(-12,-10.2,1.05,1.05,F,0);add(-20.6,-5.1,.5,.5,F,3);b(-24,-22.6,-6.3,-3.9,F,3);b(-4.6,-2.4,-21.8,-21,F,3);add(-2.95,-18.2,.55,.9,F,3)
  for(const [x,z] of VESPER.lamps)add(x,z,.2,.2)
 }

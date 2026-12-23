@@ -1,4 +1,5 @@
 // Scritta POLIZIA proiettata sulla carrozzeria vera: segue curve e sportelli, niente cartelli appiccicati.
+import {resta} from './sonno.js'
 import * as T from 'three'
 import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js'
 import {texture} from './geo.js'
@@ -8,7 +9,7 @@ const word=(c,x,y,s,col)=>{c.font='italic 900 '+s+'px "Arial Black",Arial,sans-s
 const mats=()=>{side??=paint(2048,300,c=>{c.clearRect(0,0,2048,300);c.fillStyle='#1b5dab';c.fillRect(0,0,2048,300);c.fillStyle='#f4f6f8';c.fillRect(0,0,2048,20);c.fillRect(0,280,2048,20);word(c,1000,158,205,'#fff');c.font='900 120px Arial,sans-serif';c.fillText('113',1830,158)});flat??=paint(1024,256,c=>{c.clearRect(0,0,1024,256);word(c,512,132,200,'#1c5fae')});return [side,flat]}
 /** la vernice nera delle volanti diventa l'azzurro della Polizia di Stato */
 export function azure(mat){
- const img=mat.map?.image;if(!img)return
+ const img=resta(mat.map)?.image;if(!img)return
  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height),a=d.data
  for(let i=0;i<a.length;i+=4){const hi=Math.max(a[i],a[i+1],a[i+2]),lo=Math.min(a[i],a[i+1],a[i+2]);if(hi>95||hi-lo>28)continue;const w=1-Math.max(0,hi-60)/35,k=.75+hi/160;a[i]=a[i]*(1-w)+26*k*w;a[i+1]=a[i+1]*(1-w)+88*k*w;a[i+2]=a[i+2]*(1-w)+168*k*w}
  x.putImageData(d,0,0);const t=new T.CanvasTexture(c),o=mat.map;t.flipY=o.flipY;t.colorSpace=o.colorSpace;t.wrapS=o.wrapS;t.wrapT=o.wrapT;t.channel=o.channel;t.anisotropy=8;mat.map=t

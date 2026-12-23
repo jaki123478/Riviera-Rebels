@@ -61,6 +61,9 @@ function material(lake){
    float lum=mix(mix(.34,1.,day),.17,night)*(1.-rain*.5);
    vec3 body=${lake?'vec3(.012,.05,.045)':'vec3(.008,.052,.078)'}*lum;
    body+=vec3(.012,.115,.1)*lum*clamp(up*1.7+.16+small.x*.35,0.,.7)*(.35+pow(max(dot(-V,L),0.),3.));
+   ${lake?'':`// baia: fondale basso e chiaro vicino alla riva curva (baia.js)
+   float zl=min(1.12,abs(q.y+590.)/140.),baia=smoothstep(-752.,-734.,q.y)*(1.-smoothstep(-453.,-450.,q.y)),off=(q.y>quay.y&&q.y<quay.z)?q.x-(q.y<-734.||q.y>-397.5?quay.x:q.y>-451.5?62.:66.+10.*zl*zl*zl):99.,fondo=max(0.,off*.046+up);
+   body=mix(body,mix(vec3(.40,.35,.25),mix(vec3(.05,.34,.33),vec3(.012,.13,.17),smoothstep(.7,3.6,fondo)),smoothstep(.02,.62,fondo))*lum,baia*(1.-smoothstep(3.,6.5,fondo)));fres*=mix(1.,smoothstep(-.1,.5,fondo),baia);`}
    vec3 c=mix(body,refl,fres);
    // scintillio: tante piccole facce che specchiano il sole
    vec3 H=normalize(V+L);float nh=max(dot(n,H),0.),p=mix(900.,170.,smoothstep(0.,350.,dist));
@@ -73,7 +76,8 @@ function material(lake){
    float crest=smoothstep(.2,.36,up+(t1-.5)*.12)*(1.-smoothstep(40.,260.,dist))*gust;
    // vento teso: le ochette bianche al largo
    crest=max(crest,smoothstep(1.12,1.5,mosso)*smoothstep(.1,.34,up+small.x*.9)*smoothstep(.48,.72,noise(q*.21+time*vec2(.35,.2)))*(1.-smoothstep(260.,900.,dist))*1.15);
-   float off=(q.y>quay.y&&q.y<quay.z)?q.x-quay.x:99.,wash=(1.-smoothstep(.1,3.4,off+sin(q.y*.35+time*.9)*.5+up*2.))*step(-1.,off);
+   float wash=(1.-smoothstep(.1,3.4,off+sin(q.y*.35+time*.9)*.5+up*2.))*step(-1.,off);
+   wash=mix(wash,max((1.-smoothstep(.02,.16,fondo+(t1-.5)*.1))*step(-12.,off),(1.-smoothstep(0.,.05,abs(fondo-.42-.1*sin(q.y*.07+time*.5))-(t1-.42)*.16))*.75),baia);
    float foam=clamp(crest*lace*.75+wash*(.25+.75*lace),0.,.92);
    c=mix(c,vec3(.62,.68,.7)*(lum*.9+.02)+refl*.12,foam);
    // all'orizzonte si perde nella foschia

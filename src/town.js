@@ -1,7 +1,9 @@
 import {stops} from './free.js'
 import {open,VIEW,VILLAGE} from './hills.js'
 import {suScalo} from './aeroporto.js'
-import {ray} from './solid.js'
+import {suBaia} from './baia.js'
+import {ray,ground} from './solid.js'
+import {scala,piede} from './livelli.js'
 import {FUORI} from './fitness.js'
 import {stealable,steal,swapBack} from './crime.js'
 import {freshArms} from './arms.js'
@@ -77,7 +79,7 @@ export const stands=[
 // punti d'azione all'aperto dei locali: tavolini, lettini, panchine, bordo piscina (room.aperto). `casa` = numero del locale
 const aperti=places.flatMap((p,i)=>{const L=p.room?.aperto?.map(q=>({...q,casa:i}));return L?.length?[{p:{...p,room:{...p.room,spots:L}},x:p.sx+p.dir*62,z:p.z}]:[]})
 /** il punto d'azione all'aperto più vicino, o null */
-export const spotAperto=s=>{for(const o of aperti)if(Math.abs(s.x-o.x)<75&&Math.abs(s.z-o.z)<75){const q=spotNear(o.p,s);if(q)return q}return null}
+export const spotAperto=s=>{for(const o of aperti){const R=o.p.room.vasto?88:75;if(Math.abs(s.x-o.x)<R&&Math.abs(s.z-o.z)<R){const q=spotNear(o.p,s);if(q)return q}}return null}
 /** punto d'azione davanti al giocatore: dentro una stanza, all'aperto o a un chiosco per strada; altrimenti null */
 export const spotHere=s=>{
  if(!s.parked)return null
@@ -108,7 +110,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
+ return onJetty(x,z)||suBaia(x,z,.3)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
 }
 
 export const jobs=[
@@ -217,19 +219,27 @@ export function interact(s){
 /** lato da cui si può aprire lo sportello: di norma la guida, il passeggero se la guida è contro un muro */
 const latoLibero=p=>{for(const l of [-1,1])if(footAllowed(p.x+l*Math.cos(p.a)*1.5-Math.sin(p.a)*.7,p.z+l*Math.sin(p.a)*1.5+Math.cos(p.a)*.7)&&ray(p.x,p.z,l*Math.cos(p.a),l*Math.sin(p.a),2.1)>2)return l;return -1}
 const saddle=(s,up)=>({t:0,dur:9,in:up,bike:true,lock:true,fx:s.x,fz:s.z,fa:s.a})
+/** gira lo sguardo: vale sempre, anche durante un gesto, una salita in auto o una caduta */
+export function sguardo(s,dt,i){
+ const fine=v=>s.aiming?Math.sign(v)*(Math.abs(v)*.35+Math.abs(v)**3*.65):v,slow=s.aiming?.62*(s.grip??1):1,a=(s.look??s.a)+((i.steer||0)*2.7+fine(i.pan||0)*3.3*slow)*dt
+ s.look=mod(a+Math.PI,2*Math.PI)-Math.PI
+ s.tilt=clamp((s.tilt||0)+fine(i.pitch||0)*dt*1.95*slow,-.61,1.3)
+}
+/** i soli comandi della visuale: il corpo è occupato, gli occhi no */
+export const occhi=i=>({pan:i.pan,pitch:i.pitch})
 export function walking(s,dt,i){
  const wrap=a=>mod(a+Math.PI,2*Math.PI)-Math.PI
  const side=i.side||0,forward=i.forward||((+i.gas||0)-(+i.brake||0))
  const length=Math.min(1,Math.hypot(side,forward))
  // mirando lo stick è più dolce vicino al centro: piccole correzioni precise, giri veloci solo a fondo corsa
- const fine=v=>s.aiming?Math.sign(v)*(Math.abs(v)*.35+Math.abs(v)**3*.65):v,slow=s.aiming?.62*(s.grip??1):1
- s.look=wrap((s.look??s.a)+((i.steer||0)*2.7+fine(i.pan||0)*3.3*slow)*dt)
- s.tilt=clamp((s.tilt||0)+fine(i.pitch||0)*dt*1.95*slow,-.61,1.3)
+ sguardo(s,dt,i)
  const yaw=s.look+Math.atan2(side,forward)
  if(length||i.steer)s.a=wrap(s.a+wrap(yaw-s.a)*(1-Math.exp(-dt*(i.boost?9:11))))
  // passo con l'inerzia di una persona: parte e si ferma in due appoggi, non di scatto
- const top=s.aiming?AIM.slow:(s.raise||0)>.3&&!i.boost?AIM.rush:i.boost?7.4*(s.fit||1):2.05
- const wx=Math.sin(yaw)*length*top-(s.mx||0),wz=-Math.cos(yaw)*length*top-(s.mz||0),wl=Math.hypot(wx,wz)||1,step=Math.min(wl,(length?i.boost?15:17:22)*dt)
+ const top=s.aiming?AIM.slow:(s.raise||0)>.3&&!i.boost?AIM.rush:i.boost?7.4*(s.fit||1):2.05,q=s.jump?null:scala(s.x,s.z,piede.y??ground(s.x,s.z))
+ // sulle scale un gradino per piede: circa due e mezzo al secondo, cinque di corsa
+ const passo=q?top+(Math.min(top,q.run*(i.boost?5:2.6))-top)*q.w:top
+ const wx=Math.sin(yaw)*length*passo-(s.mx||0),wz=-Math.cos(yaw)*length*passo-(s.mz||0),wl=Math.hypot(wx,wz)||1,step=Math.min(wl,(length?i.boost?15:17:22)*dt)
  s.mx=(s.mx||0)+wx/wl*step;s.mz=(s.mz||0)+wz/wl*step
  const oldX=s.x,oldZ=s.z
  const x=s.x+s.mx*dt,z=s.z+s.mz*dt

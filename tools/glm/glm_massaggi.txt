@@ -1,0 +1,61 @@
+{
+  "accoglienza": [
+    "Benvenuti nel nostro centro benessere professionale. Siamo lieti di accogliervi e farvi tr",
+    "Grazie per aver scelto il nostro centro massaggi Cinese. Siamo pronti a offrire un'esper",
+    "Siamo entusiasti di accogliervi nel nostro centro benessere. Preparati a rilassarti e"
+  ],
+  "avvisi": [
+    "Per garantire la vostra completa soddisfazione, vi preghiamo di arriv",
+    "Ricordatevi di lasciare i telefoni cellulari nel ripostiglio per evita"
+  ],
+  "trattamenti": [
+    {
+      "descrizione": "Rilassamento totale dei piedi con tecniche tradizionali cinesi.",
+      "minuti": 30,
+      "nome": "Riflessologia Piedi",
+      "prezzo": 40
+    },
+    {
+      "descrizione": "Massaggio specifico per la schiena, per un rilassamento profondo e dur",
+      "minuti": 60,
+      "nome": "Schiena",
+      "prezzo": 55
+    },
+    {
+      "descrizione": "Trattamento mirato alla zona cervicale per alleviare tensioni muscolar",
+      "minuti": 45,
+      "nome": "Cervicale",
+      "prezzo": 50
+    },
+    {
+      "descrizione": " Tecniche di coppettazione per migliorare la circolazione del sangue e",
+      "minuti": 60,
+      "nome": "Coppettazione",
+      "prezzo": 65
+    },
+    {
+      "descrizione": "Applicazione di pietre calde su punti specifici del corpo per un rilas",
+      "minuti": 90,
+      "nome": "Pietre Calde",
+      "prezzo": 80
+    },
+    {
+      "descrizione": "Massaggio tradizionale cinese che combina pressioni e movimenti",
+      "minuti": 60,
+      "nome": "Tuina",
+      "prezzo": 70
+    },
+    {
+      "descrizione": "Rilassamento totale della testa e delle spalle con tecniche specifiche",
+      "minuti": 45,
+      "nome": "Testa e Spalle",
+      "prezzo": 50
+    },
+    {
+      "descrizione": "Massaggio completo del corpo, per un rilassamento totale e una circol",
+      "minuti": 90,
+      "nome": "Corpo Completo",
+      "prezzo": 80
+    }
+  ]
+}

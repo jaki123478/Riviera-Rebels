@@ -1,4 +1,5 @@
 // San Nicola al Mare: la chiesa in centro. Solo misure, posti, quote e ostacoli (la grafica sta in navata.js).
+import {gradinata} from './livelli.js'
 // Coordinate locali come i distributori: X lungo la strada, Z verso la strada, origine al centro dell'isolato.
 const D=124
 /** muri: navata X -23..4, navatella 4..12, Z da -18 a 22; il pavimento sta su un podio alto RIALZO */
@@ -33,6 +34,7 @@ export const SANNICOLA={z:LOTTO.z+5.5,face:40,depth:40,half:17.5,porta:7.9-5.5,s
   {...dw(FUNE[0]-.7,FUNE[1]-.3),act:'campane',label:'Suona le campane'},{...dw(FONTE[0]-1.2,FONTE[1]-.4),act:'fonte',label:'Bagnati le dita nell’acqua santa'},
   {...dw(-3,13.2),act:'organo',label:'Chiedi un brano all’organista'},...[-1.3,0,1.3].map(u=>({...dw(ALTARE[0]+u,16.2),act:'prete',label:'Parla con don Luca'}))]}
 /** quota del suolo dentro l'isolato, o null dove è quella normale */
+gradinata([LOTTO.u+30.8,LOTTO.u+32.8,LOTTO.z-7.8,LOTTO.z+13.6,.28+RIALZO,.28,'x',5])
 export function quotaChiesa(x,z){
  const X=LOTTO.z-z,Z=x-LOTTO.u;if(X<-44||X>44||Z<-19||Z>33.2)return null
  const b=.28+RIALZO

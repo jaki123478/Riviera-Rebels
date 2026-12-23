@@ -1,17 +1,9 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js'
+import {glb as loader} from './draco.js'
 // Modello: "Ferrari 458 Italia" di vicent091036 (Sketchfab), dagli esempi ufficiali di three.js.
 // Uso privato tra amici: non distribuire pubblicamente.
 import carUrl from './assets/car.glb'
 import aoUrl from './assets/car_ao.png'
-import dracoJs from 'three/examples/jsm/libs/draco/gltf/draco_decoder.js'
-
-// Decoder Draco incorporato nel file: il gioco funziona anche offline
-const draco=new DRACOLoader()
-draco.setDecoderConfig({type:'js'})
-draco._loadLibrary=()=>Promise.resolve(dracoJs)
-const loader=new GLTFLoader().setDRACOLoader(draco)
 
 let proto=null
 const waiting=[]

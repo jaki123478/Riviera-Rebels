@@ -1,6 +1,6 @@
 import {STREET} from './people.js'
 import {clamp,mix,mod,delta} from './race.js'
-import {walking,insideShop} from './town.js'
+import {walking,insideShop,occhi} from './town.js'
 import {near as solids,ray,felled,ground} from './solid.js'
 import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
@@ -666,10 +666,10 @@ export class Drive{
   if(this.jail)this.stars=0
   if(this.tumble>0){
    // a terra dopo la caduta: scivoli e poi ti rialzi
-   this.tumble-=dt;input={};const k=Math.exp(-dt*2.6);this.roll.x*=k;this.roll.z*=k;this.x+=this.roll.x*dt;this.z+=this.roll.z*dt;this.keepOut(this)
+   this.tumble-=dt;input=occhi(input);const k=Math.exp(-dt*2.6);this.roll.x*=k;this.roll.z*=k;this.x+=this.roll.x*dt;this.z+=this.roll.z*dt;this.keepOut(this)
   }
-  if(this.doorAnim?.lock){this.doorAnim.go=Math.hypot(input.side||0,input.forward||0)>.4||!!input.gas;input={}}
-  if(this.dead>0)input={}
+  if(this.doorAnim?.lock){this.doorAnim.go=Math.hypot(input.side||0,input.forward||0)>.4||!!input.gas;input=occhi(input)}
+  if(this.dead>0)input=occhi(input)
   if(this.reloadSoon>0&&(this.reloadSoon-=dt)<=0)this.reload()
   if(this.reloading>0&&(this.reloading-=dt)<=0){const a=this.arms,g=a.gun,n=Math.min(ARMS[g].mag-(a.mag[g]||0),a.ammo[g]||0);a.mag[g]=(a.mag[g]||0)+n;a.ammo[g]-=n;this.reloading=0}
   aimTick(this,dt,input);assist(this,dt,input)

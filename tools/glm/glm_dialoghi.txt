@@ -1,0 +1,32 @@
+{
+  "comune": [
+    "Lei è la nostra ospite speciale, signora. Siamo qui per aiutarla in tutto ciò di cui abbia",
+    "Signora, grazie per aver scelto il nostro stabilimento balneare. Siamo qui per garantirle",
+    "Buongiorno, signora. Siamo entusiasti di avere la possibilità di servirla oggi. Come posso",
+    "Gentile signora, è un piacere accoglierla nella nostra galleria d'arte. Siamo qui per far",
+    "Signora, benvenuta nel nostro grand hotel. Il nostro personale è a sua disposizione per"],
+  "hotel": [
+    "Lei è la nostra ospite speciale, signora. Siamo qui per aiutarla in tutto ciò di cui abbia",
+    "Buongiorno, signora. Siamo entusiasti di avere la possibilità di servirla oggi. Come posso",
+    "Gentile signora, è un piacere accoglierla nel nostro hotel. Il nostro personale è a sua",
+    "Signora, grazie per aver scelto il nostro grand hotel. Siamo qui per garantirle una",
+    "Buongiorno, signora. Siamo sempre pronti a soddisfare ogni esigenza della nostra ospite."],
+  "museo": [
+    "Lei è la nostra ospite speciale, signora. Siamo qui per aiutarla in tutto ciò di cui abbia",
+    "Gentile signora, è un piacere accoglierla nella nostra galleria d'arte. Siamo qui per far",
+    "Buongiorno, signora. Siamo entusiasti di avere la possibilità di servirla oggi. Come posso",
+    "Signora, grazie per aver scelto il nostro stabilimento balneare. Siamo qui per garantirle",
+    "Gentile signora, il nostro personale è a sua disposizione per ogni informazione."],
+  "ristorante": [
+    "Lei è la nostra ospite speciale, signora. Siamo qui per aiutarla in tutto ciò di cui abbia",
+    "Buongiorno, signora. Siamo entusiasti di avere la possibilità di servirla oggi. Come posso",
+    "Gentile signora, è un piacere accoglierla nel nostro ristorante sul mare. Il nostro",
+    "Signora, grazie per aver scelto il nostro stabilimento balneare. Siamo qui per garantirle",
+    "Buongiorno, signora. Siamo sempre pronti a soddisfare ogni esigenza della nostra ospite."],
+  "spiaggia": [
+    "Lei è la nostra ospite speciale, signora. Siamo qui per aiutarla in tutto ciò di cui abbia",
+    "Gentile signora, è un piacere accoglierla nella nostra galleria d'arte. Siamo qui per far",
+    "Buongiorno, signora. Siamo entusiasti di avere la possibilità di servirla oggi. Come posso",
+    "Signora, grazie per aver scelto il nostro stabilimento balneare. Siamo qui per garantirle",
+    "Gentile signora, il nostro personale è a sua disposizione per ogni informazione."]
+}

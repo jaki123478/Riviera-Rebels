@@ -27,7 +27,7 @@ export const SALAP=m.stanza({depth:FR-ZB,half:(XD-XS)/2,porta:W(PORTA),tavola:1,
  giri:[m.giro('female_adult_07',1.1,[-26,23],[-22.5,26],[-22.4,30],[-18,29.4,4,'P'],[-22.5,26],[-26.2,22.8,3,'F'])],
  spots:[...[-27.4,-22.6].map(x=>k(x,21.7,{act:'store',label:'Ordina al banco'})),siedi(-20.95,27.9,'+',{dx:-.5}),siedi(-14.95,27.8,'+',{dx:-.5}),siedi(-27.45,19.4,'+',{lv:1,dx:-.5}),siedi(-22.35,19.4,'-',{lv:1,dx:.6})],
  aperto:[k(-26.6,35.3,{act:'store',desk:'pub',label:'Leggi il menu'}),siedi(-12.6,36.2,'+',{dx:-.4}),siedi(-34,37,'F',{dz:.5})]})
-quote(PUB,{box:[XS,XD,ZB,ZF],piani:[[XS,SCALA.x1,ZB,ZS,SOP,.45]],rampe:[[SCALA.x0,SCALA.x1,SCALA.z0,SCALA.z1,SOP,0,'z']],soglia:1.7})
+quote(PUB,{box:[XS,XD,ZB,ZF],piani:[[XS,SCALA.x1,ZB,ZS,SOP,.45]],rampe:[[SCALA.x0,SCALA.x1,SCALA.z0,SCALA.z1,SOP,0,'z',17]],soglia:1.7})
 /** il tavolo dove ci si siede dopo aver ordinato: strada dal banco, sedia, tavolo */
 export const TAVOLO_PUB={porta:'tagliere',via:[[FR-23.4,W(-22.6)],[FR-27.2,W(-22.2)]],sedia:[FR-27.9,W(-21.05),'-'],alto:S,tavolo:[FR-27.9,W(-20.2),.77]}
 /** ostacoli: add(X,Z,mezza larghezza,mezza profondità,'car'|'foot',livello) */

@@ -1,0 +1,44 @@
+{
+  "avvisi": [
+    {
+      "testo": "Gentile condominio, è in corso la manutenzione programmata dell'ascensore. Si prega di evitare l'uso dell'asci",
+      "titolo": "Manutenzione Ascensore"
+    },
+    {
+      "testo": "Si comunica che il giorno 15/10/2023 si terrà l'assemblea condominiale. Partecipazione obbligatoria.",
+      "titolo": "Assemblea Condominiale"
+    },
+    {
+      "testo": "Gentile condominio, la pulizia delle scale è stata affidata a una ditta esterna. Vi preghiamo di evitare di sp",
+      "titolo": "Pulizia Scale"
+    },
+    {
+      "testo": "Attenzione! A causa di un guasto imprevisto, l'acqua sarà interrotta per 4 ore il giorno 20/10/2023. Vi pregh",
+      "titolo": "Interruzione Acqua"
+    },
+    {
+      "testo": "Chiavi ritrovate: chi possiede le chiavi della porta 5? Le restituite al portiere o in ufficio.",
+      "titolo": "Chiavi Ritrovate"
+    },
+    {
+      "testo": "Gentile condominio, vi ricordiamo di conferire la raccolta differenziata il giorno 15/10/2023. Vi preghiamo",
+      "titolo": "Raccolta Differenziata"
+    },
+    {
+      "testo": "Vi informiamo che il portone d'ingresso sarà chiuso alle ore 22:00 per sicurezza. Vi preghiamo di evitare l'us",
+      "titolo": "Portone Da Chiudere"
+    },
+    {
+      "testo": "Gentile condominio, la gestione condominiale ringrazia tutti i residenti per la collaborazione e il rispetto",
+      "titolo": "Ringraziamenti"
+    }
+  ],
+  "portiere": [
+    "Buongiorno, signore/e.",
+    "Ciao, come va?",
+    "Salve, è una bellissima giornata oggi.",
+    "Grazie per essere qui, signore/e.",
+    "Benvenuti nel nostro condominio, signore/e.",
+    "Che pioggia! Spero che stia andando bene."
+  ]
+}

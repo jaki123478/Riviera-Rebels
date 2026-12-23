@@ -1,5 +1,6 @@
 // Persone realistiche: Microsoft Rocketbox (licenza MIT), convertite con tools/people_convert.py e
 // animate con le clip Idle/Walk/Run del modello "Soldier" di three.js (usato solo per le animazioni)
+import {resta} from './sonno.js'
 import * as T from 'three'
 import {helmet} from './helmet.js'
 import {glb as loader} from './draco.js'
@@ -242,7 +243,7 @@ function surface(o,cloth,eyes,kind){
 const suits={}
 function suit(mat,color){
  const id=mat.map?.uuid+'/'+color;if(suits[id])return suits[id]
- const m=mat.clone(),img=mat.map?.image;if(!img)return m
+ const m=mat.clone(),img=resta(mat.map)?.image;if(!img)return m
  const c=document.createElement('canvas');c.width=c.height=img.width
  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height)
  const d=x.getImageData(0,0,c.width,c.height),a=d.data,k=[color>>16&255,color>>8&255,color&255],S=T.MathUtils.smoothstep
@@ -322,7 +323,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   for(const name in B)if(USED.test(name))save.push({b:B[name],q:B[name].quaternion.clone(),last:new T.Quaternion()})
   for(const side of ['Left','Right']){
    const hip=B[side+'UpLeg'],knee=B[side+'Leg'],foot=B[side+'Foot'],toe=B[side+'ToeBase']
-   if(hip&&knee&&foot&&toe)legs.push({hip,knee,foot,toe,sole:lib[kind].soles?.[legs.length],len:knee.position.length()+foot.position.length(),pin:false,idle:false,a:0,yaw:0,x:0,z:0,dx:0,dz:0,dy:0})
+   if(hip&&knee&&foot&&toe)legs.push({hip,knee,foot,toe,sole:lib[kind].soles?.[legs.length],len:knee.position.length()+foot.position.length(),pin:false,idle:false,a:0,yaw:0,x:0,z:0,dx:0,dz:0,dy:0,...piatto(foot,toe,lib[kind].soles?.[legs.length])})
    for(let j=1;j<=2;j++){
     const b=B[side+'HandMiddle'+j],child=B[side+'HandMiddle'+(j+1)]
     if(!b||!child)continue
@@ -338,6 +339,45 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   model.position.x=0
  }
  const damp=(a,b,k)=>Math.abs(a-b)<.0005?b:a+(b-a)*k
+ /** piede in posa di riposo rispetto al corpo: orientamento di piede e dita, caviglia rispetto alla pianta, altezza della pianta sulla suola */
+ function piatto(foot,toe,sole){
+  const M=wM.copy(root.matrixWorld).invert(),a=new T.Vector3().setFromMatrixPosition(foot.matrixWorld).applyMatrix4(M),b=new T.Vector3().setFromMatrixPosition(toe.matrixWorld).applyMatrix4(M),low=soleY({sole,toe,foot})-root.matrixWorld.elements[13]
+  return {r0:relative(foot,new T.Quaternion()).clone(),t0:relative(toe,new T.Quaternion()).clone(),va:a.sub(b),hb:Math.min(.06,Math.max(.01,b.y-low))}
+ }
+ // ---- scale: i piedi dipendono solo da quanti gradini si sono fatti, quindi non scivolano mai e si alternano sempre ----
+ const SC={w:0,d:1,par:0,u:null,g:1,F:[{K:null,l:0,m:0},{K:null,l:0,m:0}],A:[new T.Vector3(),new T.Vector3()],q:[new T.Quaternion(),new T.Quaternion()],t:[new T.Quaternion(),new T.Quaternion()]}
+ const VOLO=.375,ciclo=(U,d,par,i)=>{const n=(par+i)%2,c=(d*U+(d>0?.85:.55)-n)/2,m=Math.floor(c);return {fr:c-m,K:n+2*m}},giro=v=>v-Math.round(v)
+ function gradini(sp,a,dt){
+  const S=style.scala;if(!S||style.sit||style.lift||style.auto){SC.w=0;SC.u=null;return}
+  const nuova=SC.u==null||Math.abs(S.U-SC.u)>1.5,du=nuova?0:S.U-SC.u;let d=SC.d;SC.u=S.U;SC.w=S.w
+  if(nuova){const f=(S.asse==='z'?-Math.cos(a):Math.sin(a))*S.verso;d=f<0?-1:1}else if(Math.abs(du)>1e-4)d=du>0?1:-1
+  if(nuova||d!==SC.d){
+   // sceglie quale piede parte: quello che è già più avanti nel passo
+   SC.d=d;const e=n=>Math.abs(giro(.08+ciclo(S.U,d,n,0).fr-(now.step||0)));SC.par=e(0)<=e(1)?0:1;if(nuova)for(const f of SC.F)f.K=null
+  }
+  SC.g=T.MathUtils.clamp(SC.g+(sp<.06?dt*4.5:-dt*7),0,1)
+  // il ciclo delle braccia e del bacino segue i gradini
+  if(now.step!=null)now.step=((now.step+giro(.08+ciclo(S.U,SC.d,SC.par,0).fr-now.step)*(1-Math.exp(-dt*22*SC.w)))%1+1)%1
+ }
+ /** caviglia, piede e dita del piede i (0 sinistro, 1 destro) sulla scala */
+ function posa(f,i,a){
+  const S=style.scala,d=SC.d,{fr,K}=ciclo(S.U,d,SC.par,i),F=SC.F[i],Z=S.asse==='z',h=k=>S.low+clip(k+1,0,S.n)*S.rise,sm=v=>smooth(v,0,1),scale=height*root.scale.y
+  const lato=(Z?root.position.x+Math.cos(a)*(i?.098:-.098)*scale:root.position.z+Math.sin(a)*(i?.098:-.098)*scale)
+  if(F.K!==K){F.l=F.K===K-2?F.m:lato;F.K=K;F.m=lato}
+  const e=fr<1-VOLO?0:(fr-1+VOLO)/VOLO;if(e)F.m=lato;F.l=clip(F.l,lato-.3,lato+.3)
+  const h0=h(d*K),h1=h(d*(K+2)),via=q=>T.MathUtils.smootherstep(q,0,1),su=q=>h0+(h1-h0)*(d>0?sm(q*1.3):sm((q-.3)/.7))+(d>0?.07:.045)*Math.sin(Math.PI*q),g=sm(SC.g),r=e<.5?0:1
+  const passo=via(e)+(r-via(e))*g,y=su(e)+((r?h1:h0)-su(e))*g,l=F.l+(F.m-F.l)*passo
+  // tallone: si stacca alla fine dell'appoggio; scendendo la punta tocca per prima
+  const stacco=d>0?.62*sm((fr-.42)/.2)*(1-sm(e/.8)):.5*sm((fr-.42)/.2)*(1-sm(e/.6)),punta=d>0?0:.4*(e?sm((e-.55)/.45):1-sm(fr/.12)),fi=(stacco+punta)*(1-g*(e?1:.85))
+  const s=S.da+S.verso*((d*(K+2*passo)+.5)*S.run+(d>0?.015:-.055)),A=SC.A[i]
+  capQ.setFromAxisAngle(wX.set(1,0,0),-fi);root.getWorldQuaternion(q1)
+  A.copy(f.va).multiplyScalar(root.scale.y).applyQuaternion(capQ).applyQuaternion(q1);A.y+=y+f.hb*root.scale.y
+  if(Z){A.x+=l;A.z+=s}else{A.x+=s;A.z+=l}
+  SC.q[i].copy(q1).multiply(capQ).multiply(f.r0)
+  capQ.setFromAxisAngle(wX,-fi*(e?.6*sm(e*4)*(1-sm((e-.8)/.2)):0));SC.t[i].copy(q1).multiply(capQ).multiply(f.t0);return A
+ }
+ /** porta un osso all'orientamento q nel mondo, con peso k */
+ function orienta(b,q,k){b.parent.getWorldQuaternion(q2).invert().multiply(q);b.quaternion.slerp(q2,k)}
  function stride(x,z,a,sp,dt){
   const ds=Math.hypot(x-L.x,z-L.z),da=Math.atan2(Math.sin(a-L.a),Math.cos(a-L.a))
   const valid=L.active&&dt>0&&dt<.2&&ds<.12+dt*Math.max(10,sp*1.6)&&Math.abs(da)<.85
@@ -384,7 +424,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const t=L.t+=dt,idle=w.Idle,move=1-idle,breath=Math.sin(t*1.56+.21*Math.sin(t*.51)),shift=Math.sin(.91*t+.28*Math.sin(t*.45))
   const bank=clip(L.turn*L.v*.013,-.19,.19),push=L.acc*.006*(style.back?-1:1)
   model.position.x=height*.016*shift*idle
-  tilt(B.Spine1,-push+.009*breath*idle,-L.turn*.021,-bank+.024*shift*idle)
+  tilt(B.Spine1,-push+.009*breath*idle-SC.w*(SC.d>0?.1:-.015)*(1-.6*idle),-L.turn*.021,-bank+.024*shift*idle)
   const swing=-Math.cos((now.step-.03)*Math.PI*2)*move*(.024+.046*smooth(L.v,1,6))
   tilt(B.LeftArm,swing,0,0);tilt(B.RightArm,-swing,0,0)
   for(let i=0;i<curl.length;i++){
@@ -412,7 +452,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const k=1-Math.exp(-dt*7)
   L.focus=damp(L.focus,target||style.talk?1:0,k)
   const beat=Math.floor(t*.71),g=idle*(1-.75*L.focus)
-  const yaw=side*.8+.066*g*Math.sin(beat*4.12)+.027*L.turn,pitch=up*.8+.029*g*Math.sin(beat*2.31)
+  const yaw=side*.8+.066*g*Math.sin(beat*4.12)+.027*L.turn,pitch=up*.8-SC.w*(SC.d>0?.08:.2)*(1-.7*idle)+.029*g*Math.sin(beat*2.31)
   L.glance=damp(L.glance,yaw,k);L.nod=damp(L.nod,pitch,k)
   let sy=L.glance,sp=L.nod
   if(L.focus&&B.Head){
@@ -459,7 +499,9 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  }
  function support(){
   root.updateMatrixWorld(true)
-  const base=root.matrixWorld.elements[13],scale=height*root.scale.y,move=1-w.Idle
+  const W=SC.w,sc=style.scala,scale=height*root.scale.y,move=1-w.Idle
+  // sulle scale il bacino segue la linea dei gradini, non la rampa del suolo
+  const base=root.matrixWorld.elements[13]+(W?W*(sc.low+clip(sc.U+1,0,sc.n)*sc.rise-.018*scale-root.matrixWorld.elements[13]):0)
   // In corsa c'è una fase di volo: il bacino sale anche quando nessun piede tocca terra.
   const wave=now.step*Math.PI*4,hip=B.Hips.matrixWorld.elements[13]
   const rise=.097+.012*move*Math.cos(wave-4.4)
@@ -482,15 +524,17 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    const c=1-Math.cos(f.yaw),u=Math.sin(f.yaw)
    f.dx=dx*k+c*rx-u*rz;f.dz=dz*k+c*rz+u*rx
    f.dy=Math.max(floor+lift,Math.max(-.06*scale,floor)*k)
+   if(W){const A=posa(f,i,L.a);f.dx+=(A.x-s[12]-f.dx)*W;f.dz+=(A.z-s[14]-f.dz)*W;f.dy+=(A.y-s[13]-dy-f.dy)*W}
    const h=f.hip.matrixWorld.elements,l=f.len*scale*.9996
    const reach=l*l-(s[12]+f.dx-h[12])**2-(s[14]+f.dz-h[14])**2
    down=Math.max(down,h[13]-s[13]-f.dy-Math.sqrt(Math.max(0,reach)))
   }
-  down=Math.min(.045*scale,down)
+  down=Math.min((.045+.1*W)*scale,down)
   model.position.y+=(dy-down)/root.scale.y
   for(let i=0;i<2;i++){
    const f=legs[i]
    if(Math.abs(f.dx)+Math.abs(f.dz)+Math.abs(f.dy)+down>.00001)plant(f,down)
+   if(W){orienta(f.foot,SC.q[i],W);orienta(f.toe,SC.t[i],W)}
   }
   stand+=(hip+dy-down-base-stand)*.2
  }
@@ -661,6 +705,39 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    arto(s,0,A.mani[i],new T.Vector3(o*.7,-1,.3),A.km[i]);const k=A.km[i];if(k>.3)for(const f of ['Index','Middle','Ring','Pinky']){point(s+'Hand'+f+1,s+'Hand'+f+2,V3(.8,-.6,-o*.3),k*.7);point(s+'Hand'+f+2,s+'Hand'+f+3,V3(-.1,-1,-o*.3),k*.7)}})
  }
  const sp0=w=>Math.abs(w||0)
+ // ---- raccordo: quando la posa calcolata salta (si siede, afferra, finisce un gesto) il corpo ci arriva in un attimo invece che di scatto ----
+ const J={on:false,t:1,dur:.3,ult:0,p:new T.Vector3(),off:new T.Vector3(),raw:new T.Vector3(),fin:new T.Vector3(),rq:new T.Quaternion(),fq:new T.Quaternion(),oq:new T.Quaternion(),pass:0,passp:0}
+ /** rimette le ossa come le aveva lasciate la posa, senza il raccordo */
+ function sciogli(){
+  if(!J.on)return;J.on=false;for(const s of save)if(s.raw)s.b.quaternion.copy(s.raw);root.rotation.x=root.rotation.z=0
+ }
+ const angolo=(a,b)=>2*Math.acos(Math.min(1,Math.abs(a.dot(b))))
+ function raccorda(dt){
+  const ora=performance.now(),nuovo=!J.ult||ora-J.ult>400||root.position.distanceToSquared(J.raw)>1.4;J.ult=ora
+  if(!dt&&!nuovo)return
+  let salto=0
+  for(const s of save){
+   const q=s.b.quaternion;if(!s.raw){s.raw=q.clone();s.fin=q.clone();s.off=new T.Quaternion();s.pas=0;continue}
+   const v=angolo(q,s.raw);if(!nuovo&&v>.16+2.2*s.pas)salto=Math.max(salto,v);s.pas=v;s.raw.copy(q)
+  }
+  const vr=angolo(root.quaternion,J.rq),vp=root.position.distanceTo(J.raw);if(!nuovo&&(vr>.2+2.2*J.pass||vp>.035+2.2*J.passp))salto=Math.max(salto,vr,vp*2,.2)
+  J.pass=vr;J.passp=vp;J.rq.copy(root.quaternion);J.raw.copy(root.position)
+  if(nuovo)J.t=J.dur
+  else if(salto){
+   J.t=0;J.dur=.2+.16*Math.min(1,salto/1.4);for(const s of save)s.off.copy(s.fin).multiply(q1.copy(s.raw).invert())
+   J.oq.copy(J.fq).multiply(q1.copy(J.rq).invert());J.off.copy(J.fin).sub(J.raw)
+  }
+  if(J.t<J.dur){
+   J.t+=dt;const k=1-T.MathUtils.smootherstep(J.t/J.dur,0,1),cose=[weapon,cell,snack,presa].filter(o=>o?.visible),m=B.RightHandMiddle1||B.RightHand
+   if(cose.length){front.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();m.getWorldPosition(at).applyMatrix4(inv)}
+   J.on=true
+   for(const s of save){s.b.quaternion.premultiply(q1.identity().slerp(s.off,k))}
+   root.quaternion.premultiply(q1.identity().slerp(J.oq,k));root.position.addScaledVector(J.off,k)
+   if(cose.length){front.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();m.getWorldPosition(el).applyMatrix4(inv).sub(at);for(const o of cose)o.position.add(el)}
+   if(cap?.visible)rider()
+  }
+  for(const s of save)s.fin.copy(s.b.quaternion);J.fq.copy(root.quaternion);J.fin.copy(root.position)
+ }
  function pose(x,z,a,walk=0,jump=0,dt=.016){
   // il corpo sale e scende dal marciapiede
   const gy=root.parent?.isScene||root.parent?.parent?.isScene||root.parent?.parent?.parent?.isScene?style.suolo??ground(x,z):0
@@ -675,6 +752,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   // Le pose speciali continuano a usare i tempi e le miscele originali.
   const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
    &&!(style.rise>.01||style.swing>.01||style.fall||now.fall>.01||style.armed||now.draw||now.ready>.01||style.phone||style.eat||now.phone>.01||style.hands||now.hands>.01||style.look||now.look>.01||style.hit>.01||style.lame>.05||style.hold||now.clutch>.02||Math.abs(now.twist)>.01)
+  sciogli()
   if(L.active)restore()
   else for(let i=0;i<save.length;i++)save[i].last.copy(save[i].b.quaternion)
   if(free)stride(x,z,a,sp,dt)
@@ -690,6 +768,8 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   // passo sincronizzato con la velocità reale: niente piedi che scivolano
   if(acts.Run)acts.Run.timeScale=T.MathUtils.clamp(sp/5.5,.7,1.5)
   }
+  L.a=a;gradini(sp,a,dt)
+  if(SC.w&&free&&now.step!=null){const c=q=>q.getClip().duration;acts.Walk.time=now.step*c(acts.Walk);acts.Stride.time=now.step*c(acts.Stride);acts.Run.time=(now.step+.26)%1*c(acts.Run)}
   mixer.update(dt)
   // Il mixer non riscrive le tracce ferme. All'uscita da una posa recupera l'ultimo
   // valore della clip, altrimenti può restare un ginocchio piegato o un polso girato.
@@ -772,7 +852,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    // mani in alto, un po' tremanti
    const o=s==='Left'?-1:1;now.t=(now.t||0)+dt*.5;point(s+'Arm',s+'ForeArm',V3(.25,.25,o*.9),now.hands);point(s+'ForeArm',s+'Hand',V3(.12+.03*Math.sin(now.t*22+o),1,-o*.12),now.hands);point(s+'Hand',s+'HandMiddle1',V3(.1,1,0),now.hands)
   }
-  if(free){glance(dt);if(legs.length===2)support()}
+  if(free)glance(dt);if(legs.length===2&&(free||SC.w&&!jump&&now.fall<.01&&!style.fall)){if(!free)L.lock=false;support()}
   if(sack||style.bag){if(!sack){sack=bag();root.add(sack)}sack.visible=!!style.bag&&!style.sit;const q=B.Spine2||B.Spine1||B.Spine;if(q){q.updateWorldMatrix(true,false);q.getWorldPosition(tp);root.updateWorldMatrix(true,false);root.worldToLocal(tp);sack.position.set(tp.x,tp.y-.1,tp.z+.21)}}
   // alza il braccio sinistro e gira il polso: il quadrante guarda gli occhi
   now.look=(now.look||0)+((style.look?1:0)-(now.look||0))*Math.min(1,dt*6)
@@ -797,6 +877,12 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
     for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.1,-1,o*.3),1);point(s+'Leg',s+'Foot',V3(-1,-.12,0),1);point(s+'Foot',s+'ToeBase',V3(-.2,-1,o*.1),1)
      point(s+'Arm',s+'ForeArm',V3(-.25+1.25*k,-.45*(1-k)-.05,o*(1-.6*k)),1);point(s+'ForeArm',s+'Hand',V3(1,-.02,o*(.16-.06*k)),1)}
     point('Neck','Head',V3(.12,1,0),1)
+   }else if(L==='sole'){
+    // sul lettino: gambe distese, schiena appoggiata allo schienale alzato, braccia lungo i fianchi
+    root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'UpLeg',s+'Leg',V3(.05,-1,o*.1),1);point(s+'Leg',s+'Foot',V3(-.05,-1,o*.03),1);point(s+'Foot',s+'ToeBase',V3(.8,-.55,o*.3),1)}
+    point('Spine','Spine1',V3(.3,1,0),1);point('Spine1','Spine2',V3(.56,1,0),1);point('Neck','Head',V3(.75,1,0),1)
+    for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(-.52,-1,o*.26),1);point(s+'ForeArm',s+'Hand',V3(-.05,-1,-o*.03),1)}
    }else if(L==='letto'){
     // sdraiato a letto: gambe distese, braccia lungo i fianchi, testa sul cuscino
     root.rotation.x=Math.PI/2;root.updateWorldMatrix(true,true)
@@ -826,7 +912,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino
    root.rotation.x=now.dir*Math.PI/2*now.fall;root.position.y+=.13*now.fall
-  }else if(style.lift==='bench'||style.lift==='spinte'||style.lift==='crunch'||style.lift==='letto'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
+  }else if(style.lift==='bench'||style.lift==='spinte'||style.lift==='crunch'||style.lift==='letto'||style.lift==='sole'){root.position.y+=style.seat;model.position.y=-lib[kind].y*height}
   else if(style.auto&&B.Hips)coreo(style.auto)
   else if(style.sit>0&&B.Hips){
    root.updateWorldMatrix(true,true);B.Hips.getWorldPosition(tp);const h=tp.y-root.getWorldPosition(from).y
@@ -838,13 +924,13 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
     if(style.grip){const g=style.grips?.[o<0?0:1],[x,y,z]=g||[o*style.grip[0],style.grip[1],style.grip[2]];limb(s+'Arm',s+'ForeArm',s+'Hand',[x,y,z],new T.Vector3(o*.75,-.7,.25));point(s+'Hand',s+'HandMiddle1',V3(.8,-.6,-o*.12),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=s+'Hand'+f;point(h+1,h+2,V3(.35,-1,0),1);point(h+2,h+3,V3(-.9,-.5,0),1)}}
     if(style.peg){const [x,y,z]=style.peg;limb(s+'UpLeg',s+'Leg',s+'Foot',[o*x,y,z],new T.Vector3(o*.3,.5,-1));point(s+'Foot',s+'ToeBase',V3(1,-.32,o*.12),1)}
    }
-  }else if(toes.length&&!jump&&(!free||legs.length!==2)){
+  }else if(toes.length&&!jump&&!SC.w&&(!free||legs.length!==2)){
    root.updateMatrixWorld(true);let low=Infinity
    for(const b of toes){b.getWorldPosition(tp);low=Math.min(low,tp.y)}
    model.position.y-=(low-(root.position.y+.035))*Math.min(1,dt*12)
    if(B.Hips){B.Hips.getWorldPosition(tp);stand+=(tp.y-root.position.y-stand)*.2}
   }
-  strap()
+  raccorda(dt);strap()
  }
  /** orologio comprato: sta sul polso vero, sotto la manica, che si tira su quando si guarda l'ora (manica.js) */
  function strap(){

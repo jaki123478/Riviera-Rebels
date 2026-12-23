@@ -31,7 +31,7 @@ import {weather} from './light.js'
 import {TIPI as TEMPI,forza as ventoOra} from './meteo.js'
 import {prato} from './solid.js'
 import {STREET,HEROES,isWoman} from './people.js'
-import {fresh,places,jobs,models,LUSSO,MOTORI,cr,nearest,tinta,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere} from './town.js'
+import {fresh,places,jobs,models,LUSSO,MOTORI,cr,nearest,tinta,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere,sguardo,occhi} from './town.js'
 import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
 import {inWash,LOTS,place} from './distributori.js'
@@ -39,10 +39,11 @@ import {WATCHES,alive as aliveWatch,run as runWatches,crono,hasCrono} from './or
 import {giocata} from './casino.js'
 import * as officina from './bancone.js'
 import {mostra,SCHEDA} from './motosalone.js'
-import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
+import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,heading as versoDi,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
 import {segui,piede as suolo} from './livelli.js'
 import {PIANI,vita as casa} from './casa.js'
+import {suBaia,spiaggia} from './baia.js'
 import {SCALO,PIATTA,VIA,PISTA,RACC,RACCORDI,CORSIA,HANGAR,suScalo,FR as FRONTE,VOLI,imbarco} from './aeroporto.js'
 import {volo,pilota,accanto,parti,TIPI,suolo as sottoAereo} from './vola.js'
 import {romba} from './rombo.js'
@@ -50,6 +51,8 @@ import {TESSERA} from './fitness.js'
 import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
 import {FARMACI,CURA,VISITA} from './ospedale.js'
 import {ricovera} from './cura.js'
+import {siediti,sdraiati} from './riposo.js'
+import {HOTEL,ospite,prenota,lascia} from './alberghi.js'
 import {inGiro} from './giro.js'
 import {MOVES,ZONES,REPS,bodyOf,effects,grow,start as liftStart,beat as liftBeat,end as liftEnd,trainStep,zone as liftZone} from './train.js'
 import {dayClock} from './light.js'
@@ -141,7 +144,7 @@ const voip=new Voip({signal:(k,d)=>crew?.signal(k,d),me:()=>window.phoneNet.me()
 let heroNext='title',quitLAN,shop=0,item=0,desk='',stall='',bet=50,hand=null,luck=''
 const BETS=[50,100,250,500,1000],ONS=['rosso','nero','pari','dispari','zero'];let betOn=0
 window.addEventListener('pagehide',()=>{quitLAN?.();save()})
-let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film=0,time=0,prev=0,carry=0
+let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film=0,time=0,prev=0
 let scores,standing,record,lapBest,roundDone,gamepad,previousPad=[],zone=4
 const districts=[['Lungomare',5,48],['Torri del Sole',-D+5,-D-48],['Borgo Alto',-6*D+5,200],['Centro',-3*D+5,75]]
 let padActive=false,touchActive=isMobile,looking=false,detto=false,hintUntil=0
@@ -230,6 +233,7 @@ function show(next,focus){
  if(screen==='store'&&salone()&&next!=='store')app.load(null,prefs.paint,data.chosen)
  document.body.classList.toggle('showroom',next==='store'&&(salone()||desk==='moto'||desk==='tuning'))
  if(next!=='store'){if(officina.banco.chi>=0)officina.esci();giocata.vista=null;mostra.idx=-1;mostra.on=false}
+ if(next==='store'&&sim?.parked)sim.walk=sim.mx=sim.mz=0
  screen=next;document.body.dataset.view=next;hud.hidden=next!=='drive'
  keys.clear();held.clear();document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))
  bar();let html=''
@@ -397,6 +401,7 @@ function deskPanel(p){
   const i=mod(item,JEWELS.length),[n,c]=JEWELS[i],has=data.jewels?.includes(i)
   return panel(head(p.name)+choice('item','Gioiello',n)+'<p class="info">'+(has?'È tuo: puoi rivenderlo quando vuoi.':'Pezzo unico in vetrina.')+'</p>'+stack(has?pick('selljewel','Rivendi · '+cr(c*.8),'left'):pick('buyjewel','Compra · '+cr(c),'go'),rob('la gioielleria (a mano armata · 3★)'),out))
  }
+ if(desk==='hotel'){const h=HOTEL[p.type],mia=ospite(data,p.type);return panel(head(h.nome)+(mia?'<p class="info">La tua camera è pronta: ti aspetta finché non ci dormi.</p>':h.camere.map(c=>'<p class="info"><b>'+c[0]+'</b> · '+c[2]+' · '+cr(c[1])+' a notte</p>').join(''))+stack(...(mia?[]:h.camere.map((c,i)=>data.credits>=c[1]||contoLibero()?pick('camera'+i,'Prenota '+c[0],'go'):'<p>Fondi insufficienti</p>')),out)+rob('la cassa (a mano armata · 3★)'))}
  if(desk==='deed')return panel(head(p.name)+'<p class="info">Vista mare, letto, armadio e garage per i tuoi mezzi. Costo '+cr(p.cost)+'.</p>'+stack(data.credits>=p.cost?pick('buyhome','Compra casa','go'):'<p>Fondi insufficienti</p>',out))
  if(desk==='surrender')return panel(head(p.name)+'<p class="info">'+(sim.stars?'«Sei ricercato. Paghi la multa e chiudiamo qui, oppure ti sbatto dentro.»':'«Tutto in regola, circolare. E niente armi qui dentro.»')+'</p>'+stack(sim.stars?pick('payfine','Paga la multa · '+cr(400*sim.stars),'go'):'',out))
  const info='<p class="info">'+(luck||'Crediti del gioco, niente soldi veri.')+'</p>',B=choice('bet','Puntata',cr(bet))
@@ -435,9 +440,18 @@ function useSpot(q){
  // l'attico si usa solo dopo averlo comprato
  if(place?.type==='loft'&&!data.shops.includes(shop)){desk='deed';show('store');return}
  if(place?.type==='suite'&&!welcome(data,sim,place.name)){sim.tell('SEI OSPITE · PRIMA PARLA CON IL PADRONE DI CASA',2.6);return}
- const pose=()=>{const [d,w,f]=q.on,[x,z]=inPlace(place,d,w);return {x,z,a:f==='+'?Math.PI:f==='-'?0:(f==='F')===(place.dir>0)?Math.PI/2:-Math.PI/2}}
+ const pose=()=>{const [d,w,f]=q.on,[x,z]=inPlace(place,d,w);return {x,z,a:versoDi(place,f)}}
  switch(q.act){
- case 'relax':case 'toast':sim.act={kind:q.act,...pose(),t:0,dur:q.act==='relax'?6:4.5};if(q.act==='relax')sim.hp=Math.min(100,sim.hp+20);else sound.effect('eat');break
+ case 'relax':siediti(sim,pose(),{alto:q.alto,seduto:()=>{sim.hp=Math.min(100,sim.hp+20);sim.tell('TI RIPOSI · MUOVITI PER ALZARTI',2)}});break
+ case 'toast':sim.act={kind:'toast',...pose(),t:0,dur:4.5};sound.effect('eat');break
+ // alberghi: lettini, sauna, idromassaggio, doccia
+ case 'lettino':sdraiati(sim,pose(),{alto:q.alto,posa:q.piano?undefined:'sole'});sim.tell('RILASSATI · MUOVITI PER ALZARTI',2.4);break
+ case 'sauna':{sim.vapore=1;siediti(sim,pose(),{alto:q.alto,secondi:6,seduto:()=>{sim.hp=100;bodyOf(data).energia=100;save();sim.tell('SAUNA FATTA · SALUTE ED ENERGIA PIENE',2.6)},alzato:()=>{sim.vapore=0}});break}
+ // massaggi: sul lettino o in poltrona, con il terapista accanto; vale solo se si resta abbastanza
+ case 'massaggio':{if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break;sim.armed=0;let fatto=0;const fine=()=>{if(fatto)return;fatto=1;sim.hp=100;bodyOf(data).energia=100;save();sim.tell(q.nome.toUpperCase()+' · SALUTE ED ENERGIA PIENE',3)}
+  sim.tell(q.nome.toUpperCase()+' · -'+q.costo+' CR',2.4);if(q.seduto)siediti(sim,pose(),{alto:q.alto,secondi:8,seduto:fine});else ricovera(sim,pose(),{misure:{alto:.86,bordo:.8,durata:26,alSecondo:4,minimo:12},mentre:t=>{if(t>9)fine()}});break}
+ case 'idro':siediti(sim,pose(),{alto:q.alto??.42,secondi:6,salta:nap,seduto:()=>{sim.hp=100;save();sim.tell('IDROMASSAGGIO · SALUTE PIENA',2.6)}});break
+ case 'doccia':nap();sim.hp=Math.min(100,sim.hp+15);sim.tell('DOCCIA CALDA · SALUTE +15',2.2);break
  case 'bay':{
   const i=sim.bays[q.bay];if(i==null){sim.tell('POSTO VUOTO · I MEZZI SI COMPRANO DA RIVA MOTORS',2.6);break}
   if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}
@@ -448,10 +462,11 @@ function useSpot(q){
  case 'sleep':
   if(sim.stars){sim.tell('NON PUOI DORMIRE CON LA POLIZIA ADDOSSO',2.4);break}
   nap();pass(8);sim.hp=100;bodyOf(data).energia=100;sim.did={act:'sleep'};save();sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3);break
- case 'letto':{ // letto di casa: ci si siede sul bordo, ci si sdraia, otto ore passano al buio
+ case 'letto':{ // letto di casa o della camera d'albergo: ci si siede sul bordo, ci si sdraia, otto ore passano al buio
+  if(q.camera&&!ospite(data,place.type)){sim.tell('PRIMA PRENOTA LA CAMERA ALLA RECEPTION',2.6);break}
   if(sim.stars){sim.tell('NON PUOI DORMIRE CON LA POLIZIA ADDOSSO',2.4);break}
-  sim.armed=0;let buio=0;ricovera(sim,pose(),{misure:{alto:.78,bordo:.7,durata:5.2,alSecondo:0,minimo:99},mentre:t=>{if(t>2.4&&!buio){buio=1;nap();pass(8);sim.hp=100;bodyOf(data).energia=100;sim.did={act:'sleep'};save()}},dopo:()=>sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3)});break}
- case 'ascensore':{nap();sound.effect('bip');const [x,z]=inPlace(place,q.d,q.w);Object.assign(sim,{x,z,a:Math.PI,look:Math.PI});Object.assign(suolo,{x,z,y:PIANI[q.va]+.28});sim.tell(q.va?'ATTICO':'PIANO TERRA',1.6);break}
+  sim.armed=0;let buio=0;ricovera(sim,pose(),{misure:{alto:.78,bordo:.7,durata:5.2,alSecondo:0,minimo:99},mentre:t=>{if(t>2.4&&!buio){buio=1;nap();pass(8);sim.hp=100;bodyOf(data).energia=100;sim.did={act:'sleep'};save()}},dopo:()=>{if(q.camera)lascia(data,place.type);save();sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3)}});break}
+ case 'ascensore':{if(q.camera&&!ospite(data,place.type)){sim.tell('SERVE LA CHIAVE · PRENOTA ALLA RECEPTION',2.6);break}nap();sound.effect('bip');const [x,z]=inPlace(place,...(q.arrivo||[q.d,q.w]));Object.assign(sim,{x,z,a:Math.PI,look:Math.PI});Object.assign(suolo,{x,z,y:(q.quota??PIANI[q.va])+.28});if(q.verso!=null)sim.a=sim.look=q.verso;sim.tell(q.nome||(q.va?'ATTICO':'PIANO TERRA'),1.6);break}
  case 'portiere':sim.lines.push({who:'Ettore, portiere',text:['Bentornato a casa. L’attico è pronto, ascensore in fondo al corridoio.','Tutto tranquillo oggi. Le ho fatto annaffiare le piante in terrazza.','Se sente musica dal secondo piano, è la signora dell’interno 9. Suona bene, però.','Ho visto passare una volante. Io, naturalmente, non ho visto nessun altro.'][(sim.saluti=(sim.saluti??-1)+1)%4],t:4});break
  case 'posta':{const g=Math.floor((data.tempo??sim.time)/600);if(sim.posta===g){sim.tell('LA CASSETTA È VUOTA',2);break}sim.posta=g;esegui(sim,[{tipo:'prende',dur:1,meta:[.05,1.35,-.5],fai:()=>sound.effect('click')}],()=>{sim.tell('SOLO PUBBLICITÀ E UNA CARTOLINA DELLA RIVIERA',2.6)},{libero:true});break}
  case 'tv':casa.tv=casa.tv?0:1;sound.effect('click');sim.tell(casa.tv?'TV ACCESA':'TV SPENTA',1.4);break
@@ -480,7 +495,11 @@ function useSpot(q){
   const no=liftStart(sim,data,q.move,q.on?pose():{x:sim.x,z:sim.z,a:sim.a,mac:q.mac,tappeto:q.tappeto});if(no){sim.tell(no,2.4);break}if(pays)data.credits-=20;sim.armed=0;sound.effect('click')}break
  case 'tessera':if(data.tessera)sim.tell('ABBONAMENTO ATTIVO · ALLENATI QUANTO VUOI',2.4);else if(pay(TESSERA)){data.tessera=1;sound.effect('lap');save();sim.tell('ABBONAMENTO FATTO · -'+TESSERA+' CR · TUTTI GLI ATTREZZI SONO GRATIS',3)}break
  case 'candela':if(pay(5)){data.candele=(data.candele||0)+1;sim.hp=Math.min(100,sim.hp+5);sound.effect('click');save();sim.tell('CANDELA ACCESA · -5 CR',2.2)}break
- case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell('TI SEGNI CON L’ACQUA SANTA',2);break
+ // chi risponde a voce: ogni volta la frase dopo
+ case 'parla':{const n=(sim.detti??=new Map()),i=(n.get(q)??-1)+1;n.set(q,i);sim.lines.push({who:q.chi,text:q.testi[i%q.testi.length],t:4});break}
+ case 'compra':if(pay(q.costo)){(data.ricordi??={})[q.cosa]=(data.ricordi?.[q.cosa]||0)+1;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+(q.energia||0));sound.effect('lap');save();sim.tell(q.cosa.toUpperCase()+' · -'+q.costo+' CR',2.6)}break
+ case 'multa':{if(!sim.stars){sim.lines.push({who:'Polizia Locale',text:'Nessuna multa a suo nome. Continui così.',t:3.6});break}if(sim.stars>2){sim.lines.push({who:'Polizia Locale',text:'Qui non bastano i soldi. Deve andare in questura.',t:4});break}const c=300*sim.stars;if(pay(c)){sim.stars=0;sim.cool=0;sim.report=null;sim.crime='';sound.effect('lap');save();sim.tell('MULTA PAGATA · -'+c+' CR · NON SEI PIÙ RICERCATO',3)}break}
+ case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell(q.dice||'TI SEGNI CON L’ACQUA SANTA',2);break
  case 'organo':{const t=suonaOrgano(sound);sim.tell(t?'ORGANO · '+t.toUpperCase():'ACCENDI L’AUDIO PER SENTIRE L’ORGANO',3.2);break}
  case 'campane':sim.tell(suonaCampane(sound)?'SUONANO LE CAMPANE DI SAN NICOLA':'LE CAMPANE STANNO GIÀ SUONANDO',2.6);break
  case 'prete':{const v=['LA PORTA È SEMPRE APERTA, ANCHE PER CHI CORRE TROPPO','VAI PIANO, FIGLIOLO: LA RIVIERA È BELLA ANCHE LENTA','SE HAI PESI SUL CUORE, LASCIALI QUI','GRAZIE DELLA VISITA. PORTA PACE LÀ FUORI'];if(sim.stars)sim.tell('DON LUCA: QUI NIENTE ARMI. COSTITUISCITI, TI ACCOMPAGNO IO',3.4);else{sim.hp=100;bodyOf(data).energia=100;sim.tell('DON LUCA: '+v[Math.floor(Math.random()*v.length)],3.6);save()}break}
@@ -525,7 +544,7 @@ function start(track){
  sim=track?new Race(track,mode,prefs.level,sound.effect):new Drive(sound.effect)
  officina.garage.tune=data.tune??={};sim.spec=officina.specOf(data.chosen)
  if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100)}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
- app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false;carry=0
+ app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false
  show('drive');if(app.riscalda())copri()
  if(track)sound.effect('tick')
  else sim.tell('RIVA NOVA · '+(prefs.nick||'PILOTA 07').toUpperCase(),2)
@@ -709,6 +728,7 @@ function action(id,dir=1){
   if(data.credits<250)sim.tell('FONDI INSUFFICIENTI')
   else{data.credits-=250;sim.carHp=100;sim.burn=0;sim.tell('AUTO RIPARATA',2);sound.effect('lap');save()}
   show('drive');break
+ case 'camera0':case 'camera1':{const t=prenota(data,places[shop].type,+id[6]);if(t){save();sound.effect('cash');sim.tell(t+' · PRENDI L’ASCENSORE O LE SCALE',3.2)}else sim.tell('CREDITI INSUFFICIENTI',2);show(t?'drive':'store');break}
  case 'buyhome':if(transaction(data,'property',shop)){save();sound.effect('cash');sim.tell('L’ATTICO È TUO · BENVENUTO A CASA',3.4)}show('drive');break
  case 'buy':
   if(shop>=5&&!salone())break
@@ -919,17 +939,20 @@ document.addEventListener('visibilitychange',()=>{
 let drag
 /** Gira la visuale a piedi; mirando il movimento è più fine */
 function lookBy(dx,dy,k){const q=k*(sim.aiming?.5:1);sim.look=(sim.look??sim.a)+dx*q;sim.tilt=Math.max(-.61,Math.min(1.3,(sim.tilt||0)+dy*q*1.15))}
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;if(screen!=='drive'||!sim?.parked||run||phoneOpen()||chat.on()){document.exitPointerLock();return}if(Math.abs(e.movementX)<400)lookBy(e.movementX,e.movementY,.0024)})
+// il mouse lasciato per un menu, il telefono o l'auto torna da solo a guidare lo sguardo quando si è di nuovo a piedi
+let riprendi=false
+const riaggancia=()=>{if(!riprendi||screen!=='drive'||!sim?.parked||run||phoneOpen()||chat.on())return;riprendi=false;if(document.pointerLockElement!==canvas)try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;if(screen!=='drive'||!sim?.parked||run||phoneOpen()||chat.on()){riprendi=true;document.exitPointerLock();return}if(Math.abs(e.movementX)<400)lookBy(e.movementX,e.movementY,.0024)})
 canvas.onpointerdown=e=>{
  sound.begin()
- if(screen!=='drive'&&screen!=='garage')return
+ if(screen!=='drive'&&screen!=='garage'&&screen!=='store')return
  // a piedi il mouse comanda la visuale direttamente, come nei giochi d'azione: Esc lo libera
  if(e.pointerType==='mouse'&&screen==='drive'&&sim?.parked&&!run&&document.pointerLockElement!==canvas){try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
  drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
  if(!drag||document.pointerLockElement===canvas)return
- if(screen==='drive'&&sim?.parked&&!run){lookBy(e.clientX-drag[0],e.clientY-drag[1],.0042);drag=[e.clientX,e.clientY];return}
+ if((screen==='drive'||screen==='store'&&!giocata.vista&&!salone())&&sim?.parked&&!run){lookBy(e.clientX-drag[0],e.clientY-drag[1],.0042);drag=[e.clientX,e.clientY];return}
  app.rotate(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]
 }
 canvas.onlostpointercapture=()=>{drag=null}
@@ -1025,6 +1048,7 @@ function pad(dt){
   // la visuale resta dove la lasci: R3 la rimette dietro al veicolo
   if(!looking&&screen==='drive'&&!detto){detto=true;sim?.tell(key(11,'C')+' · RIMETTI LA VISUALE AL CENTRO',2.6)}
   looking=true
+ }else if(!drag&&!inRoom()&&screen==='store'&&sim?.parked&&!run&&(axis(2)||axis(3))){if(giocata.vista||salone())app.rotate(axis(2)*dt*465,axis(3)*dt*195);else sguardo(sim,dt,{pan:axis(2),pitch:axis(3)})
  }else if(!drag)looking=screen==='garage'&&looking
  previousPad=btn
 }
@@ -1071,7 +1095,7 @@ function map(el,track,driver){
 
   // Detailed coastline, sea promenade & urban building footprints
   c.fillStyle='#1b5878';c.fillRect(15,N-320,420,S-N+640)
-  c.fillStyle='#2a7496';c.fillRect(15,N-320,10,S-N+640)
+  c.fillStyle='#2a7496';c.fillRect(15,N-320,10,S-N+640);if(z<-150)spiaggia(c)
   if(x<XL+260)rough(c,14,'#2c3042')
   if(z>S-330)scalo(c,'#2c3042')
   // si disegna solo quello che entra nel cerchio
@@ -1181,7 +1205,7 @@ function atlas(){
  const c=$('#atlas').getContext('2d')
  c.setTransform(1,0,0,1,0,0);c.fillStyle='#192e44';c.fillRect(0,0,990,660)
  c.translate(CARTA.x,CARTA.z);c.scale(CARTA.k,CARTA.k);scalo(c,'#2c3042')
- c.fillStyle='#101324';c.fillRect(XL-38,N-36,-XL+75,S-N+54)
+ spiaggia(c);c.fillStyle='#101324';c.fillRect(XL-38,N-36,-XL+60,S-N+54);c.fillRect(22,-395,15,1000)
  rough(c,15,'#2c3042')
  c.strokeStyle='#e49a88';c.lineWidth=4;c.strokeRect(XL-23,N-23,-XL+46,S-N+46)
  c.strokeStyle='#595870';c.lineWidth=23;c.beginPath()
@@ -1241,7 +1265,7 @@ function dashboard(){
  const fuel=(sim.fuel??100)/100,fb=$('#fuel');fb.hidden=!!run;fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
  {const e=$('#tyre'),k=(sim.tyres??100)/100;e.hidden=!!run||sim.vtype==='boat';e.classList.toggle('low',k<.3);e.querySelector('i').style.transform='scaleX('+k+')';const d=$('#body'),h=(sim.carHp??100)/100,n=sim.vtype==='boat'?'BARCA':sim.vtype==='moto'?'MOTO':'AUTO';if(d.firstChild.textContent!==n)d.firstChild.textContent=n;d.hidden=!!run;d.classList.toggle('low',h<.35);d.querySelector('i').style.transform='scaleX('+h+')'}
  const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
- $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:suScalo(sim.x,sim.z)?'Aeroporto Riva Nova':inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
+ $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:suScalo(sim.x,sim.z)?'Aeroporto Riva Nova':inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.x>14&&suBaia(sim.x,sim.z)?'Baia Bouganville':sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
  sim.zone=$('#district').textContent.split(' · ')[0]
  const hint=$('#hint')
  hint.hidden=sim.time>hintUntil
@@ -1308,16 +1332,16 @@ function step(dt){
  {const c=$('#cross'),m=!run&&sim?sim.killMark>0?'2':sim.hitMark>0?'1':'':'';if(c.dataset.hit!==m)c.dataset.hit=m;const o=!run&&sim?.over||'';if(c.dataset.over!==o)c.dataset.over=o}
   chat.tick()
  if(drive){
-  carry+=dt
-  const frame=1/120
-  while(carry>=frame&&!sim.done){
+  // passi da circa 1/120 di secondo che riempiono esattamente il fotogramma: nessun resto, nessuno scattino
+  const giri=dt>0?Math.max(1,Math.round(dt*120)):0,frame=dt/(giri||1)
+  for(let g=0;g<giri&&!sim.done;g++){
    if(wait>0){
     const n=Math.ceil(wait);wait=Math.max(0,wait-frame)
     if(n!==Math.ceil(wait))sound.effect(wait?'tick':'go')
    }else{
-    if(sim.act?.libero&&Math.hypot(cmd.side||0,cmd.forward||0)+(cmd.gas||0)+(cmd.brake||0)+Math.abs(cmd.steer||0)>.4)sim.act=null
+    if(sim.act?.libero&&Math.hypot(cmd.side||0,cmd.forward||0)+(cmd.gas||0)+(cmd.brake||0)+Math.abs(cmd.steer||0)>.4){if(sim.act.ferma)sim.act.ferma();else sim.act=null}
     if(sim.rifornisce&&!(sim.doorAnim&&!sim.doorAnim.done)){sim.rifornisce=false;const g=pompaVicina(sim);if(g)faiBenzina(g)}
-    sim.share?.step(frame);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);segui(sim.x,sim.z);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
+    sim.share?.step(frame);if(sim.act&&!sim.act.vola&&!run)sguardo(sim,frame,sim.act.libero?occhi(cmd):cmd);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);segui(sim.x,sim.z);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
      progress(sim,frame,data,save)
@@ -1345,14 +1369,14 @@ function step(dt){
      if(sim.jail)custodia(sim)
     }
    }
-   carry-=frame
   }
   if(sim.done){end();return}
   spesa();dashboard()
  }
  const preview=screen==='store'&&salone()
  officina.garage.tune=data.tune??={};if(screen==='store'&&desk==='tuning'&&sim)giocata.vista=officina.inquadra(sim,dt)
- const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista||screen==='result'||screen==='options'&&origin==='pause'
+ const still=screen==='pause'||screen==='map'||screen==='store'&&!preview&&!giocata.vista&&!(sim?.parked&&!run)||screen==='result'||screen==='options'&&origin==='pause'
+ if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt)}
  romba(sound,run?null:sim,dt,still||!drive||!!run)
@@ -1375,7 +1399,7 @@ function natura(on){
  const a=sound.natura,t=performance.now();if(!a||t-sentito<50)return;sentito=t
  if(!on||!sim)return a.aggiorna({ora:12,dentro:true})
  const x=sim.x,z=sim.z,k=v=>Math.max(0,Math.min(1,v)),camp=inCountry(x),tetto=sim.inside>=0||sim.dead>0
- a.aggiorna({mare:z>-420&&z<760?k(1-(14-x)/95):0,citta:camp||x>30?.12:.8,verde:camp?1:prato(x,z)?.75:.14,
+ a.aggiorna({mare:z>-790&&z<760?k(1-(14-x)/95):0,citta:camp||x>30?.12:.8,verde:camp?1:prato(x,z)?.75:.14,
   folla:k((sim.peds||[]).filter(p=>!(p.down>0)&&Math.hypot(p.x-x,p.z-z)<24).length/7),ora:dayClock.t*24,stagione:season.now,pioggia:season.now===3?0:weather.rain,neve:season.now===3?weather.rain:0,
   vento:ventoOra.value,dentro:tetto,auto:!tetto&&!sim.parked&&sim.vtype!=='moto'&&sim.vtype!=='boat'})
 }

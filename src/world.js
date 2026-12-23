@@ -6,6 +6,7 @@ import {clamp} from './race.js'
 import {Shell,building,railing,grounded,SHOP} from './facades.js'
 import {botteghe,dividi} from './botteghe.js'
 import {HALF} from './rooms.js'
+import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
 import {affissioni} from './affissioni.js'
 import {insegne} from './insegne.js'
 import {palms,strewn} from './palms.js'
@@ -161,7 +162,7 @@ export function city(group,renderer){
  wall.box(15,-1.62,(S+N)/2,6,3.67,S-N+36,0xb5ab9b)
  pave.box(14.9,.225,(S+N)/2,5.9,.03,S-N+36,0xc2b8a6)
  // la balaustra si apre davanti al pontile delle barche
- for(const [z0,z1] of [[N-18,JETTY.z-3],[JETTY.z+3,S+18]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
+ for(const [z0,z1] of [...tagliati(N-18,JETTY.z-3),[JETTY.z+3,S+18]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
  jetty(b,iron)
  // lato ovest: muretto interrotto dalle tre strade che escono dalla città
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
@@ -172,13 +173,17 @@ export function city(group,renderer){
  for(const [z,a,c] of [[N-15,XL-13,13],[S+15,XL-13,VIA.x-VIA.w],[S+15,VIA.x+VIA.w,13]])b.box((a+c)/2,-1.4,z,c-a,3.23,6,0x7d7670)
  for(const [X,Z,s,y=.3] of SCALO.palms){const [a,c]=place(SCALO,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
  const turned=[]
+ // davanti alla baia si apre sulle passerelle e sul ristorante
+ const varco=(z,m)=>VARCHI.some(([p,q])=>z>p+m&&z<q-m)
  for(let z=N-13;z<S+16;z+=6){
-   b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)
-   if(Math.abs(z+3-JETTY.z)>1)for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
-   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30)boats.push(q)}
+   if(!varco(z,1)){b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)}
+   if(Math.abs(z+3-JETTY.z)>1&&!varco(z+3,0))for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
+   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&!(z<-380))boats.push(q)}
  }
+ for(const q of YACHT)boats.push(q)
+ for(const [x,z,s] of PALMEB)trees.push([x,quotaBaia(x,z),z,s,x*3.1+z])
  for(let i=0;i<32;i++){
-   const x=36+r()*162,z=-423-r()*220
+   const x=36+r()*162,z=-868-r()*220
    building(f,b,r,x,-2,z,19+r()*32,28,12+r()*100)
  }
  const solidMat=()=>grounded('muro_d',3,.27),bulbs=led.make(new T.MeshStandardMaterial({vertexColors:true,emissive:0xffd9a0,emissiveIntensity:0}))

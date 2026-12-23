@@ -1,3 +1,4 @@
+import {resta} from './sonno.js'
 import * as T from 'three'
 import {glb as loader} from './draco.js'
 import {motion} from './realcar.js'
@@ -92,6 +93,7 @@ export const isPaint=(k,n)=>n!=null&&(Array.isArray(PAINT[k])?PAINT[k].includes(
 const tinted=new WeakSet(),masks=new WeakMap()
 // Restituisce il materiale ricolorato, o lo stesso se non è vernice
 export function painted(kind,mat,color){
+ resta(mat?.map)
  if(!isPaint(kind,mat?.name))return mat
  const m=vehiclePaint(mat,color),o=mat.map
  if(!o?.image||tinted.has(m))return m

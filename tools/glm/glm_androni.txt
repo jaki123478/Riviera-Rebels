@@ -1,0 +1,13 @@
+{
+  "cognomi":["Rossi","Ferrari","Bianchi","Verdi","Piras","Cavalli","Mancini","Rizzo","Gallo","Trenta"],
+  "avvisi":[{"titolo":"Ascensore","testo":"In riparazione"},
+            {"titolo":"Assemblea","testo":"Oggi ore 19.00"},
+            {"titolo":"Pulizie","testo":"Domani dalle 8"},
+            {"titolo":"Biciclette","testo":"Non parcheggiare in cortile"},
+            {"titolo":"Acqua","testo":"Interruzione domani"},
+            {"titolo":"Chiavi","testo":"Trovate in sala"},
+            {"titolo":"Raccolta","testo":"Oggi ore 18.00"},
+            {"titolo":"Portone","testo":"Chiusura h24"}],
+  "portiere":["Buongiorno signora","Arrivano i fiori","Controlla chi chiama"],
+  "portiere2":["Spazia il balcone","Cerca la chiave persa","Non aprire a estranei"]
+}

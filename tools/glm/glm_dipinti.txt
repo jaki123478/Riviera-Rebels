@@ -1,0 +1,60 @@
+{
+  "dipinti": [
+    {
+      "titolo": "Marina al tramonto",
+      "autore": "Giovanni Artista",
+      "anno": 1890,
+      "tecnica": "Olio su tela",
+      "nota": "Cristalli di luce sul mare, atmosfera magica"
+    },
+    {
+      "titolo": "Porto con barche",
+      "autore": "Luigi Pittore",
+      "anno": 1875,
+      "tecnica": "Acquerello",
+      "nota": "Barche in legno, cielo azzurro"
+    },
+    {
+      "titolo": "Piazza sotto la pioggia",
+      "autore": "Maria Scultore",
+      "anno": 1985,
+      "tecnica": "Acquarello",
+      "nota": "Sfumature di colore, atmosfera romantica"
+    },
+    {
+      "titolo": "Ritratto di donna",
+      "autore": "Elena Disegnatrice",
+      "anno": 1920,
+      "tecnica": "Olio su tela",
+      "nota": "Espressione profonda, abito classico"
+    },
+    {
+      "titolo": "Natura morta con limoni",
+      "autore": "Federico Pittore",
+      "anno": 1930,
+      "tecnica": "Acquerello",
+      "nota": "Limoni gialli, dettagli accurati"
+    },
+    {
+      "titolo": "Colline toscane",
+      "autore": "Alessandro Scultore",
+      "anno": 1998,
+      "tecnica": "Olio su tela",
+      "nota": "Vista panoramica, atmosfera serena"
+    },
+    {
+      "titolo": "Astratto blu e oro",
+      "autore": "Anna Disegnatrice",
+      "anno": 1970,
+      "tecnica": "Acquerello",
+      "nota": "Contrasti di colore, dinamismo"
+    },
+    {
+      "titolo": "Veduta notturna della città",
+      "autore": "Luigi Pittore",
+      "anno": 1905,
+      "tecnica": "Olio su tela",
+      "nota": "Luminosità delle luci, atmosfera misteriosa"
+    }
+  ]
+}

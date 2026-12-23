@@ -3,6 +3,8 @@
 // 2) giro: ogni oggetto compare quando è abbastanza grande sullo schermo; immagini e materiali si preparano pochi per volta, dal più vicino
 // 3) pulizia: quello che non si vede da un po' libera la memoria della scheda video (si ricarica da solo quando serve)
 import * as T from 'three'
+import {addormenta,sveglia,richiudi,resta,libero} from './sonno.js'
+import {riposaDraco} from './draco.js'
 const VIA=0,vuota=new T.BufferGeometry();vuota.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));vuota.boundingSphere=new T.Sphere(new T.Vector3(),0)
 /** divide in riquadri di `lato` metri le geometrie fisse più grandi di `raggio`; i vertici restano condivisi */
 export function spezza(root,{lato=124,raggio=90,minimo=3000}={}){
@@ -37,7 +39,7 @@ export function flusso(renderer,scene,camera,bersaglio){
  const attesa=new Map();let turno=0,radici=[],ora=0,compila=0,pronti=0,pulito=0
  const TEX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','transmissionMap','lightMap','specularIntensityMap','specularColorMap','sheenColorMap','sheenRoughnessMap']
  const conta=()=>{const c={};scene.traverseVisible(o=>{const k=o.isBone?'ossa':o.isSkinnedMesh?'pelle':o.isMesh?(o.layers.mask?'mesh':'mesh spente'):o.type;c[k]=(c[k]||0)+1});return c}
- const caricata=t=>{const q=props.get(t);return q.__webglTexture&&q.__version===t.version||!t.image||t.isRenderTargetTexture||!t.version}
+ const caricata=t=>{const q=props.get(t);const s=t.source;return q.__webglTexture&&q.__version===t.version||!s.data&&!s.nanna||t.isRenderTargetTexture||!t.version}
  /** i vetri veri obbligano a ridisegnare tutta la scena una seconda volta: diventano vetri sottili trasparenti, con lo stesso colore e gli stessi riflessi */
  const vetro=m=>{const k=m.transmission;m.transmission=0;m.transmissionMap=null;m.thickness=0;m.transparent=true;m.depthWrite=false;m.opacity=Math.min(m.opacity,Math.max(.16,1-k*.8+(1-Math.max(m.color.r,m.color.g,m.color.b))*.35));m.needsUpdate=true}
  const immagini=m=>{if(m.transmission>0)vetro(m);if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass)m.forceSinglePass=true;let l=stato.get(m);if(l&&l.v===m.version)return l.t;l={v:m.version,t:[]};for(const k of TEX)if(m[k]?.isTexture)l.t.push(m[k]);stato.set(m,l);return l.t}
@@ -48,14 +50,14 @@ export function flusso(renderer,scene,camera,bersaglio){
  const parallelo=!!renderer.getContext().getExtension('KHR_parallel_shader_compile'),scaldati=new WeakSet(),daScaldare=new Set();let calma=0
  const scalda=ms=>{const t0=performance.now();if(t0<calma)return;for(const pr of daScaldare){daScaldare.delete(pr);try{pr.getUniforms()}catch{}scaldati.add(pr);const t=performance.now();if(t-t0>=ms){if(ms<50)calma=t+Math.min(600,(t-t0)*1.5);break}}}
  /** mancano immagini o programma? */
- const manca=o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||!m.visible)continue;if(!pronto(m,o))return 2;for(const t of immagini(m))if(!caricata(t))return 1}return 0}
+ const manca=o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||!m.visible)continue;if(!pronto(m,o))return 2;for(const t of immagini(m))if(!caricata(t)){if(!t.source.data)sveglia(t);return 1}}return 0}
  const l0=o=>o.children.length>0||o.isSkinnedMesh,quieto=o=>{const p=o.position,q=o.quaternion,k=o.scale,f=fermi.get(o);if(!f){if(o.matrixAutoUpdate)fermi.set(o,[p.x,p.y,p.z,q.x,q.y,q.z,q.w,k.x,k.y,k.z,ora]);return}
   if(f[0]!==p.x||f[1]!==p.y||f[2]!==p.z||f[3]!==q.x||f[4]!==q.y||f[5]!==q.z||f[6]!==q.w||f[7]!==k.x||f[8]!==k.y||f[9]!==k.z){f[0]=p.x;f[1]=p.y;f[2]=p.z;f[3]=q.x;f[4]=q.y;f[5]=q.z;f[6]=q.w;f[7]=k.x;f[8]=k.y;f[9]=k.z;f[10]=ora;o.matrixAutoUpdate=true}else if(o.matrixAutoUpdate&&ora-f[10]>6)o.matrixAutoUpdate=false}
  const mette=(o,on)=>{const m=on?1:VIA;if(o.layers.mask!==m)o.layers.mask=m}
  /** ciò che è spento non deve accendersi tutto in un colpo: quello che non è ancora sulla scheda video aspetta il suo turno, e se è vicino si prepara in anticipo */
  function nascosti(o){
   if(!o.isObject3D)return;const v=stato.get(o)||0;if(ora-v<8&&v)return;stato.set(o,ora||.001)
-  o.traverse(q=>{if(!(q.isMesh||q.isPoints||q.isLine)||q.userData.contenitore||!q.material||q.userData.sempre)return;if(!manca(q)){return}if(!visto.has(q.geometry))mette(q,false);const e=q.matrixWorld.elements,d=Math.hypot(e[12]-camera.position.x,e[14]-camera.position.z);if(d<48&&q.layers.mask===VIA&&attesa.size<300)attesa.set(q,1000+d)})
+  o.traverse(q=>{if(!(q.isMesh||q.isPoints||q.isLine)||q.userData.contenitore||!q.material||q.userData.sempre)return;const e=q.matrixWorld.elements,d=Math.hypot(e[12]-camera.position.x,e[14]-camera.position.z);if(!manca(q)){if(d<56)for(const m of [].concat(q.material))if(m)for(const t of immagini(m))visto.set(t,ora);return}if(!visto.has(q.geometry))mette(q,false);if(d<48&&q.layers.mask===VIA&&attesa.size<300)attesa.set(q,1000+d)})
  }
  function guarda(o,vis,K){
   if(!vis){nascosti(o);return}
@@ -84,7 +86,7 @@ export function flusso(renderer,scene,camera,bersaglio){
   for(const [o,dist] of fila){
    let p=o,vis=true;while(p&&dist<1000){if(!p.visible){vis=false;break}p=p.parent}if(!vis||!o.parent){attesa.delete(o);continue}
    const M=Array.isArray(o.material)?o.material:[o.material];let ok=true
-   for(const m of M){if(!m)continue;for(const t of immagini(m))if(!caricata(t)){if(performance.now()-t0<ms){try{renderer.initTexture(t)}catch{}}else ok=false}if(!chiesto(m,o)){ok=false;if(nuovi.length<24)nuovi.push(o)}else if(!pronto(m,o))ok=false}
+   for(const m of M){if(!m)continue;for(const t of immagini(m))if(!caricata(t)){if(!t.source.data){sveglia(t);ok=false}else if(performance.now()-t0<ms){try{renderer.initTexture(t);if(!visto.has(t))visto.set(t,ora)}catch{}}else ok=false}if(!chiesto(m,o)){ok=false;if(nuovi.length<24)nuovi.push(o)}else if(!pronto(m,o))ok=false}
    if(ok){mette(o,true);attesa.delete(o)}
    if(performance.now()-t0>=ms&&(compila||nuovi.length>=24))break
   }
@@ -92,12 +94,25 @@ export function flusso(renderer,scene,camera,bersaglio){
  }
  function pulisci(){
   // una passata ogni tanto: via dalla scheda video le immagini e le forme non viste da oltre 40 secondi
-  if(ora-pulito<6)return;pulito=ora;let n=0;const vive=new Set()
-  scene.traverse(o=>{if(!o.isMesh||!o.material||n>40)return;const g=o.geometry;for(const m of [].concat(o.material))for(const t of immagini(m)){if(vive.has(t))continue;vive.add(t);const v=visto.get(t);if(v!=null&&ora-v>40&&!t.isRenderTargetTexture&&!t.userData.fissa&&caricata(t)&&t.image&&!(t.image.width===0)){t.dispose();visto.delete(t);visto.delete(g);if(!o.userData.sempre)mette(o,false);n++}}})
+  if(ora-pulito<3)return;pulito=ora;let n=0;const vive=new Set()
+  scene.traverse(o=>{if(!o.isMesh||!o.material||n>40)return;const g=o.geometry;for(const m of [].concat(o.material))for(const t of immagini(m)){if(vive.has(t))continue;vive.add(t);const v=visto.get(t);if(v!=null&&ora-v>40&&!t.isRenderTargetTexture&&!t.userData.fissa&&caricata(t)&&(t.source.nanna||t.source.data&&t.source.data.width!==0)){t.dispose();visto.delete(t);visto.delete(g);if(!o.userData.sempre)mette(o,false);n++}}})
  }
- return {cfg,attesa,conta,parallelo,
+ /** le immagini ferme già copiate, o lontane, tornano compresse: poche alla volta. `lontano`: al caricamento si lasciano aperte quelle vicine, che stanno per servire */
+ let nanna=0,draghi=0,coda=[]
+ function riposa(lontano=0){
+  richiudi(caricata)
+  // quelle già scelte si comprimono di continuo, appena si libera un posto; ogni tanto si rifà l'elenco
+  while(coda.length&&libero()){const q=coda.pop();addormenta(q[0],q[1],q[2],ora)}
+  if(coda.length||ora-nanna<(lontano?.8:2.5))return;nanna=ora;const viste=new Set()
+  scene.traverse(o=>{if(!(o.isMesh||o.isPoints)||!o.material)return;const sempre=o.userData.sempre
+   for(const m of [].concat(o.material))if(m&&!viste.has(m)){viste.add(m);immagini(m);for(const k of TEX){const t=m[k];if(!t?.isTexture)continue;if(sempre){resta(t);continue}if(t.source.nanna&&!t.source.data||t.source.mai)continue
+    if(!caricata(t)&&lontano){const e=o.matrixWorld.elements;if(Math.hypot(e[12]-camera.position.x,e[14]-camera.position.z)<lontano)continue}
+    if(!addormenta(t,k,o.isSkinnedMesh,ora)&&!t.source.mai&&!libero())coda.push([t,k,o.isSkinnedMesh])}}})
+  if(!lontano&&++draghi%6===0)riposaDraco()
+ }
+ return {cfg,attesa,conta,parallelo,riposa(time){ora=time;riposa(80)},
   /** prima passata intera, dietro la schermata di caricamento: torna vero quando ciò che si vede è pronto */
-  primo(time){ora=time;const K=.0028*Math.tan(camera.fov*Math.PI/360)/.51;for(const a of scene.children)guarda(a,a.visible,K);for(const [o,d] of attesa)if(d>=1000)attesa.delete(o);prepara(14);if(!parallelo)scalda(220);return !attesa.size},
+  primo(time){ora=time;const K=.0028*Math.tan(camera.fov*Math.PI/360)/.51;for(const a of scene.children)guarda(a,a.visible,K);for(const [o,d] of attesa)if(d>=1000)attesa.delete(o);prepara(14);riposa(80);if(!parallelo)scalda(220);return !attesa.size},
   /** quanto si può aspettare al massimo dietro il caricamento */
   get pazienza(){return parallelo?14000:45000},
   /** tutto subito, senza aspettare: al primo caricamento e nei cambi di luogo */
@@ -109,7 +124,7 @@ export function flusso(renderer,scene,camera,bersaglio){
 const K=.0028*cfg.dettaglio*Math.tan(camera.fov*Math.PI/360)/.51
    if(turno===0){radici=[];for(const a of scene.children){if(!a.visible)continue;if(a.children.length>12&&!a.isMesh)for(const b of a.children)radici.push(b);else radici.push(a)}}
    const passo=Math.ceil(radici.length/5);for(let i=turno*passo;i<Math.min(radici.length,(turno+1)*passo);i++){const o=radici[i];guarda(o,o.visible&&o.parent?.visible!==false,K)}
-   turno=(turno+1)%5;prepara(ms);if(!parallelo)scalda(cfg.forte?220:1);pulisci()
+   turno=(turno+1)%5;prepara(ms);if(!parallelo)scalda(cfg.forte?220:1);pulisci();riposa()
   }}
 }
 const arrivi=[]
