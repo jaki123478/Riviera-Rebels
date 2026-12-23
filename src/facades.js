@@ -176,6 +176,13 @@ export function building(f,b,r,x,y,z,w,d,h,rails,kind){
  return top
 }
 
+/** sagoma semplice di un palazzo per chi è lontano: quattro muri con le finestre dipinte dalla luce e il tetto; stile 0-5 di palazzicitta.js */
+export function sagomaPalazzo(f,b,x,z,w,d,y,h,stile,seme){
+ const kind=[HOTEL,OFFICE,BRICK,HOTEL,VILLA,OFFICE][stile],c=[0xd8ab70,0xd8cfb9,0xb98a6c,0xe3ded3,0xe1c79f,0xbab9af][stile]
+ for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]])f.wall(x+nx*w/2,y,z+nz*d/2,nx,nz,nx?d:w,h,kind,c,seme,BAY[kind]||3,FLOOR[kind]||3.3)
+ b.quad([x-w/2,y+h,z+d/2],[x+w/2,y+h,z+d/2],[x+w/2,y+h,z-d/2],[x-w/2,y+h,z-d/2],stile%2?0x9a5a42:0xa8674a)
+}
+
 /** ringhiera di balcone larga 1 m in ferro battuto */
 export function railing(){
  const b=new Batch(),c=0x23262a

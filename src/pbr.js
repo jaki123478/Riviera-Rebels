@@ -2,6 +2,7 @@
 // (per esempio un asset Higgsfield non ancora generato), il gioco disegna una versione
 // procedurale dello stesso tipo invece di restare senza materiale.
 import * as T from 'three'
+import {conSporco} from './sporco.js'
 
 const cache={}
 function rng(seed){let s=seed>>>0;return()=>((s=Math.imul(s^s>>>15,1|s)+0x6d2b79f5|0)>>>0)/4294967296}
@@ -90,7 +91,7 @@ export function vehiclePaint(src,color){
  if(row.has(hex))return row.get(hex)
  const m=physical(src)
  // Three non copia gli agganci dello shader con Material.clone().
- m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey
+ conSporco(m,src.onBeforeCompile,()=>src.customProgramCacheKey())
  m.color.set(color)
  enamel(m,[0x8861ef,0x4d545c,0x15171c].includes(hex)?matte:[0xfff5da,0xfe3f32,0xff7a18,0xe9ebee,0x8f1a1f,0xf2c230].includes(hex)?solid:metallic)
  row.set(hex,m);return m

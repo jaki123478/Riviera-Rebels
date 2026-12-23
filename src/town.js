@@ -12,6 +12,7 @@ import {ROOMS,placeOf,spotNear} from './rooms.js'
 import {PLAZAS,CANOPY,CAFE,place,atPump} from './distributori.js'
 import {BANCA,BANCOMAT} from './banca.js'
 import {pompaVicina} from './rifornimento.js'
+import {suBanchina} from './porto.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 const D=124
 import {clamp,mod} from './race.js'
@@ -110,7 +111,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||suBaia(x,z,.3)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
+ return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||z>5*D+10&&suScalo(x,z,.3)||(x<-7*D-12?open(x,z,-3):x>=-7*D-14.5&&x<=14.5&&z>=-6*D-14.5&&z<=5*D+14.5)
 }
 
 export const jobs=[

@@ -3,7 +3,8 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
-import {Shell,building,railing,grounded,SHOP} from './facades.js'
+import {DISEGNI,PARCHI,DIETRO,PORTONE} from './isolati.js'
+import {Shell,sagomaPalazzo,building,railing,grounded,SHOP} from './facades.js'
 import {botteghe,dividi} from './botteghe.js'
 import {HALF} from './rooms.js'
 import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
@@ -96,9 +97,14 @@ export function city(group,renderer){
       const h=(gap-.7)/2,k=44.4,w=(X0,X1,Z0,Z1)=>{const [a,c]=place(fuel,(X0+X1)/2,(Z0+Z1)/2);pave.box(a,.24,c,Z1-Z0,.05,X1-X0,0xb9b1a6)};w(-h,h,-h,-k);w(-h,-k,-k,k);w(k,h,-k,k);let X=-h;for(const [a,c] of [...(fuel.gates||GATES),[h,h]]){w(X,a,k,h);X=c}
       for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z),[e,g]=place(fuel,X,Z+(Z>0?-1:1));const p={x:a,z:c,dx:e-a,dz:g-c};p.a=Math.atan2(p.dx,p.dz);poles.push(p)}
       for(const [X,Z,s,y=.3] of fuel.palms||[]){const [a,c]=place(fuel,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
+      if(fuel.kind==='isolato'){ // sagome lontane dei sei palazzi, torre nel cortile
+       const s=fuel.dir,rt=seeded(900+fuel.k*37),B=(X,Z,w,d,y,h,st)=>sagomaPalazzo(f,b,u-s*Z,v+s*X,d,w,y,h,st,(fuel.k*7+st*3)%13),G=(x0,x1,z0,z1)=>b.box(u-s*(z0+z1)/2,2.5,v+s*(x0+x1)/2,z1-z0,4.4,x1-x0,0x8f8574)
+       DISEGNI[fuel.n].palazzi.forEach(([st,h,X,Z,W,P,g],i)=>{const w=(g%2?P:W)-1.5,d=(g%2?W:P)-1.5;B(X,Z,w,d,4.9,h-5.9,st);if(i)G(X-w/2,X+w/2,Z-d/2,Z+d/2);else{G(X-w/2,PORTONE-3.7,Z-d/2,Z+d/2);G(PORTONE+3.7,X+w/2,Z-d/2,Z+d/2);G(PORTONE-3.7,PORTONE+3.7,Z-d/2,DIETRO-11.4)}})
+       if(fuel.torre)building(f,b,rt,u,.3,v,30+rt()*6,30+rt()*8,fuel.torre)
+      }
       r();continue}
      pave.box(u,.24,v,gap-.7,.05,gap-.7,0xb9b1a6)
-     const park=r()<.1&&x< -D&&!roomsIn(u,v).length
+     r();const park=PARCHI.some(([a,c])=>a===u&&c===v)
      if(park){
        b.box(u,.3,v,92,.14,92,0x2f4a2a)
        const own=[]

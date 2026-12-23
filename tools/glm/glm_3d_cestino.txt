@@ -1,0 +1,92 @@
+{
+  "pezzi": [
+    {
+      "centro": {"x": 30, "y": 20, "z": 50},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "pietra",
+      "misure": {"h": 40, "l": 60, "p": 110},
+      "nome": "base"
+    },
+    {
+      "centro": {"x": 30, "y": 60, "z": 50},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 0, "z": 0},
+      "materiale": "ferro",
+      "misure": {"h": 50, "l": 10, "p": 110},
+      "nome": "cilindro"
+    },
+    {
+      "centro": {"x": 30, "y": 60, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno",
+      "misure": {"h": 50, "l": 10, "p": 110},
+      "nome": "listelli"
+    },
+    {
+      "centro": {"x": 30, "y": 60, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno",
+      "misure": {"h": 50, "l": 10, "p": 110},
+      "nome": "listelli"
+    },
+    {
+      "centro": {"x": 30, "y": 60, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno",
+      "misure": {"h": 50, "l": 10, "p": 110},
+      "nome": "listelli"
+    },
+    {
+      "centro": {"x": 30, "y": 60, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno",
+      "misure": {"h": 50, "l": 10, "p": 110},
+      "nome": "listelli"
+    },
+    {
+      "centro": {"x": 30, "y": 60, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "legno",
+      "misure": {"h": 50, "l": 10, "p": 110},
+      "nome": "listelli"
+    },
+    {
+      "centro": {"x": 30, "y": 100, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 10, "p": 110},
+      "nome": "bordo"
+    },
+    {
+      "centro": {"x": 30, "y": 140, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 10, "p": 110},
+      "nome": "bordo"
+    },
+    {
+      "centro": {"x": 30, "y": 140, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 10, "p": 110},
+      "nome": "bordo"
+    },
+    {
+      "centro": {"x": 30, "y": 140, "z": 55},
+      "forma": "cilindro",
+      "giro": {"x": 0, "y": 90, "z": 0},
+      "materiale": "ottone",
+      "misure": {"h": 40, "l": 10, "p": 110},
+      "nome": "bordo"
+    }
+  ]
+}

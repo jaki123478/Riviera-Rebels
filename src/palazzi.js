@@ -109,5 +109,6 @@ export function pluviale(P,M,x,h){P(M.pluviale,cy(.06,.06,h,10),x,h/2,.14);for(l
 export const lati=(e,X0,X1,Z0,Z1)=>({F:[qui(e,0,0,Z1),X0,X1],L:[qui(e,X0,0,0,-H),Z0,Z1],R:[qui(e,X1,0,0,H),-Z1,-Z0],D:[qui(e,0,0,Z0,Math.PI),-X1,-X0]})
 /** scritta in rilievo accesa: testo, altezza lettere h, larghezza w */
 export function insegna(K,zona,righe,w,h,x,y,z,a=0,{font='700 180px Georgia,"Times New Roman",serif',col=0xffe2b0,lato=0x6a5230,sp=6,giorno=.35,notte=1.9,spesso=.08,quota=.28,base=0xf6e7c6}={}){
- const W=2048,Q=Math.round(W*h/w),t=lettering(righe,W,Q,font.replace(/(\d+)px/,(_,n)=>Math.round(Q*.74/righe.length)+'px'),sp,2),m=K.lit(std(base,.45,0,{map:t,alphaTest:.45,emissive:col,emissiveMap:t}),giorno,notte);K.B.relief(zona,m,std(lato,.4,.6,{map:t,alphaTest:.45}),w,h,x,quota+y,z,a,spesso,6);return m
+ const uguali=K.scritte,chiave=uguali&&righe.join('|')+Math.round(w/h*2)+a.toFixed(0)*0;if(uguali?.has(chiave)){const [m,l]=uguali.get(chiave);K.B.relief(zona,m,l,w,h,x,quota+y,z,a,spesso,3);return m}
+ const W=uguali?1024:2048,Q=Math.round(W*h/w),t=lettering(righe,W,Q,font.replace(/(\d+)px/,(_,n)=>Math.round(Q*.74/righe.length)+'px'),sp,2),m=K.lit(std(base,.45,0,{map:t,alphaTest:.45,emissive:col,emissiveMap:t}),giorno,notte);const l=std(lato,.4,.6,{map:t,alphaTest:.45});uguali?.set(chiave,[m,l]);K.B.relief(zona,m,l,w,h,x,quota+y,z,a,spesso,uguali?3:6);return m
 }

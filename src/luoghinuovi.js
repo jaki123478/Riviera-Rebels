@@ -6,14 +6,15 @@ import {PIAZZA,STANZE_PIAZZA,piazzaSolids,LISTINO_CAFFE} from './piazza.js'
 import {CROISETTE,PRINCIPE,SALACR,SALAPR,croisetteSolids,principeSolids,LISTINO_PRINCIPE} from './grandihotel.js'
 import {SALAR,LIDOA,LIDOB,LISTINO_RISTORO,LISTINO_LIDO} from './baia.js'
 import {MASSAGGI,SALAM,LISTINO_MASSAGGI,massaggiSolids} from './massaggi.js'
-export const LOTTI=[PUB,VESPER,COMUNE,PIAZZA,CROISETTE,PRINCIPE,MASSAGGI]
+import {ISOLATI,STANZE_ISOLATI,isolatoSolids} from './isolati.js'
+export const LOTTI=[PUB,VESPER,COMUNE,PIAZZA,CROISETTE,PRINCIPE,MASSAGGI,...ISOLATI]
 export const STANZE=[{name:'Hop & Grain',type:'pub',sign:'HOP & GRAIN',hue:'#ffb95e',...SALAP},
  {name:'Maison Vesper',type:'vesper',sign:'MAISON VESPER',hue:'#e9b872',...SALAV},{name:'Vesper Spa',type:'spa',sign:'WELLNESS & SPA',hue:'#e9b872',...SALASPA},
  {name:'Palazzo del Consiglio',type:'comune',sign:'PALAZZO DEL CONSIGLIO COMUNALE',hue:'#d9c08a',...SALAC},...STANZE_PIAZZA,
  {name:'Hotel de la Croisette',type:'croisette',sign:'HOTEL DE LA CROISETTE',hue:'#f3dcae',...SALACR},{name:'Principe di Piemonte',type:'principe',sign:'GRAND HOTEL PRINCIPE DI PIEMONTE',hue:'#efcf9a',...SALAPR},
  {name:'Riviera · Forte dei Marmi',type:'ristoro',sign:'RIVIERA',hue:'#8fc4ff',...SALAR},{name:'Bagno Riviera',type:'lido',sign:'BAGNO RIVIERA',hue:'#ffd68a',...LIDOA},{name:'Bagno Bouganville',type:'lido',sign:'BAGNO BOUGANVILLE',hue:'#ff9ec2',...LIDOB},
- {name:'Centro Massaggi Cinese',type:'massaggi',sign:'CENTRO MASSAGGI CINESE',hue:'#ff8a6a',...SALAM}]
-export const SOLIDI={pub:pubSolids,vesper:vesperSolids,comune:comuneSolids,piazza:piazzaSolids,croisette:croisetteSolids,principe:principeSolids,massaggi:massaggiSolids}
+ {name:'Centro Massaggi Cinese',type:'massaggi',sign:'CENTRO MASSAGGI CINESE',hue:'#ff8a6a',...SALAM},...STANZE_ISOLATI]
+export const SOLIDI={pub:pubSolids,vesper:vesperSolids,comune:comuneSolids,piazza:piazzaSolids,croisette:croisetteSolids,principe:principeSolids,massaggi:massaggiSolids,isolato:isolatoSolids}
 export const MENU_NUOVI={pub:LISTINO_PUB,vesperbar:LISTINO_BAR,caffeimp:LISTINO_CAFFE,principe:LISTINO_PRINCIPE,ristoro:LISTINO_RISTORO,lidobar:LISTINO_LIDO,massaggi:LISTINO_MASSAGGI}
 /** tavolo per chi ordina (pasto.js), tempi del banco [profondità dietro il banco, secondi], cosa mangia chi è seduto */
 export const TAVOLI_NUOVI={pub:TAVOLO_PUB},BANCHI_NUOVI={pub:[1.7,2.8]},CIBO_NUOVO={pub:['forchetta','boccale'],vesper:['forchetta','bibita'],caffeimp:['caffe','forchetta'],principe:['forchetta','bibita'],ristoro:['forchetta','bibita'],lido:['bibita','bibita']}

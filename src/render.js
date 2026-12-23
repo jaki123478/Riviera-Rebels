@@ -14,6 +14,7 @@ import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {ray,ground} from './solid.js'
+import {autoSporca} from './sporco.js'
 import {atmosphere,weather,cityGlow,soaked,dayClock} from './light.js'
 import {cabin} from './abitacolo.js'
 import {saddle} from './sella.js'
@@ -696,6 +697,7 @@ export function engine(canvas){
   }
 
   player.root.position.copy(pos);player.root.rotation.set(!show&&player.type==='boat'?nose:pitch,-angle,show||area?0:lean,'YXZ')
+  autoSporca(pos,angle,sim?.body?.hw||1,sim?.body?.hl||2.3,show||area?0:sim?.sporco||0)
   if(inside){
    player.root.updateMatrixWorld(true)
    const eye=player.eye||[-.37,1.06,.18];cam=V(...eye).applyMatrix4((player.bank||player.root).matrixWorld)

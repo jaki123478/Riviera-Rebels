@@ -6,7 +6,7 @@ import {GIVERS,welcome,job,known,meet,giverCall} from '../src/givers.js'
 import {FLEET} from '../src/crash.js'
 import {STORY,contract,storyStep,failStory} from '../src/story.js'
 import {ARMS,freshArms,giveArm,buyArm} from '../src/arms.js'
-import {interact,places,stands,spotHere} from '../src/town.js'
+import {footAllowed,interact,places,stands,spotHere} from '../src/town.js'
 import {MENU,buyFood,eatFood,BAG} from '../src/rooms.js'
 import {STREET,HEROES,SQUAD} from '../src/people.js'
 import {nextCall,canRing,takeErrand,errandStep,move,RIDES,contact as friend} from '../src/callers.js'
@@ -166,12 +166,12 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
 // edifici: dal marciapiede si raggiunge a piedi ogni punto d'azione, e nessun commesso sta dentro un mobile
 {const walk=mk();walk.traffic=[];let miss=[],stuck=[],n=0;const free=(x,z)=>!near(x,z,.36,'foot').length
  for(const p of places.filter(p=>p.room)){
-  const I=p.room.ingresso,q=[[...I?at(p,I[0],I[1]):at(p,-2,0),p.room.suolo?p.room.suolo+.28:null]],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4)+'^'.repeat(piede.lv),hit=new Set();while(q.length){const [x,z,y=null]=q.pop();Object.assign(piede,{x,z,y});segui(x,z);const h=piede.y,k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>(p.room.hall?56:11)||Math.abs(x-(p.x0+p.x1)/2)>(p.room.hall?46:11)||!free(x,z))continue;seen.add(k);if(p.room.aperto){const s=spotNear({...p,room:{...p.room,spots:p.room.aperto}},{x,z});if(s)hit.add(s)}if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s&&!hit.has(s)){hit.add(s);/* l'ascensore porta all'altro piano */if(s.act==='ascensore'&&s.quota!=null)q.push([...at(p,s.d,s.w),s.quota+.28])}}q.push([x+.25,z,h],[x-.25,z,h],[x,z+.25,h],[x,z-.25,h])}
+  const I=p.room.ingresso,R=p.room.vasto?92:p.room.hall?56:11,q=[[...p.room.vasto?[8,p.z]:I?at(p,I[0],I[1]):at(p,-2,0),p.room.suolo?p.room.suolo+.28:null]],seen=new Set(),K=(x,z)=>Math.round(x*4)+','+Math.round(z*4)+'^'.repeat(piede.lv),hit=new Set();while(q.length){const [x,z,y=null]=q.pop();Object.assign(piede,{x,z,y});segui(x,z);const h=piede.y,k=K(x,z);if(seen.has(k)||Math.abs(z-p.z)>R||Math.abs(x-(p.x0+p.x1)/2)>R||!free(x,z)||!footAllowed(x,z))continue;seen.add(k);if(p.room.aperto){const s=spotNear({...p,room:{...p.room,spots:p.room.aperto}},{x,z});if(s)hit.add(s)}if(x>p.x0&&x<p.x1){const s=spotNear(p,{x,z});if(s&&!hit.has(s)){hit.add(s);/* l'ascensore porta all'altro piano */if(s.act==='ascensore'&&s.quota!=null)q.push([...at(p,...(s.arrivo||[s.d,s.w])),s.quota+.28])}}q.push([x+.25,z,h],[x-.25,z,h],[x,z+.25,h],[x,z-.25,h])}
   Object.assign(piede,{y:null,lv:0});
   for(const s of [...p.room.spots,...p.room.aperto||[]]){if(s.cella)continue;n++;if(!hit.has(s))miss.push(p.name+' '+s.label)}
   // si entra camminando davvero dalla porta e si resta dentro
   walk.x=at(p,-2,0)[0];walk.z=p.z+(p.room.porta||0);walk.parked={x:walk.x-p.dir*8,z:p.z,a:0};walk.look=walk.a=p.dir*Math.PI/2;if(I){[walk.x,walk.z]=at(p,I[0],I[1]);walk.look=walk.a=I[2]==='+'?Math.PI:0}walk.jump=0;walk.up=0;walk.hp=100;for(let i=0;i<240;i++)walk.step(1/120,{forward:1})
-  if(places[walk.inside]!==p)stuck.push(p.name)
+  if(places[walk.inside]!==p&&!p.room.vasto)stuck.push(p.name)
   if(p.room.counter){const c=clerkAt(places.indexOf(p));if(near(c.x,c.z,.15,'foot').length)stuck.push('commesso '+p.name)}
  }
  ok('ogni punto si raggiunge a piedi',!miss.length,miss.join('; ')||n+' punti');ok('si entra dalla porta',!stuck.length,stuck.join('; '))

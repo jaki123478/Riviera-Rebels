@@ -44,6 +44,8 @@ import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.
 import {segui,piede as suolo} from './livelli.js'
 import {PIANI,vita as casa} from './casa.js'
 import {suBaia,spiaggia} from './baia.js'
+import {PARCHI} from './isolati.js'
+import {sporca} from './sporco.js'
 import {SCALO,PIATTA,VIA,PISTA,RACC,RACCORDI,CORSIA,HANGAR,suScalo,FR as FRONTE,VOLI,imbarco} from './aeroporto.js'
 import {volo,pilota,accanto,parti,TIPI,suolo as sottoAereo} from './vola.js'
 import {romba} from './rombo.js'
@@ -97,7 +99,7 @@ names[0]=prefs.nick||'Pilota 07'
 
 const save=()=>{
  // benzina, gomme e danni della tua auto restano tra una partita e l'altra
- try{if(sim&&!run&&!sim.ride&&sim.fuel!=null)data.usura={fuel:Math.round(sim.fuel*10)/10,tyres:Math.round(sim.tyres),hp:Math.round(sim.carHp)}}catch{}
+ try{if(sim&&!run&&!sim.ride&&sim.fuel!=null)data.usura={fuel:Math.round(sim.fuel*10)/10,tyres:Math.round(sim.tyres),hp:Math.round(sim.carHp),sporco:Math.round((sim.sporco||0)*100)/100}}catch{}
  try{
   store.list[store.active]={...prefs,town:data}
   const rawActive=JSON.stringify(prefs)
@@ -543,7 +545,7 @@ function start(track){
  run=track
  sim=track?new Race(track,mode,prefs.level,sound.effect):new Drive(sound.effect)
  officina.garage.tune=data.tune??={};sim.spec=officina.specOf(data.chosen)
- if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100)}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
+ if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100);sim.sporco=u.sporco||0}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false
  show('drive');if(app.riscalda())copri()
  if(track)sound.effect('tick')
@@ -1101,7 +1103,7 @@ function map(el,track,driver){
   // si disegna solo quello che entra nel cerchio
   const G=242,b0=Math.max(XL,XL+Math.floor((x-G-XL)/D)*D),b1=Math.min(0,x+G),k0=Math.max(N,N+Math.floor((z-G-N)/D)*D),k1=Math.min(S,z+G)
   for(let bx=b0;bx<b1;bx+=D)for(let bz=k0;bz<k1;bz+=D){
-   const isPark=(bx===-3*D&&bz===-D)||(bx===-5*D&&bz===D)
+   const isPark=PARCHI.some(q=>q[0]===bx+D/2&&q[1]===bz+D/2)
    c.fillStyle=isPark?'#1c3d38':'#1b1e34'
    c.fillRect(bx+15,bz+15,D-30,D-30)
    c.strokeStyle='#2f3554';c.lineWidth=1.5;c.strokeRect(bx+17,bz+17,D-34,D-34)
@@ -1351,8 +1353,10 @@ function step(dt){
      if(sim.eating>0)sim.eating-=frame
      phoneTick(frame);voiceStep(frame)
      // il bottino diventa tuo solo quando nessuno ti cerca più
+     // l'auto si sporca coi chilometri, di più in campagna e sul bagnato; ogni auto presa in giro ha il suo
+     if(!sim.parked&&!run){const chi=sim.ride||0;if(sim.sporcoDi!==chi){if(sim.sporcoDi!==undefined)sim.sporco=sim.ride?Math.random()*.4:data.usura?.sporco||0;sim.sporcoDi=chi}if(sim.vtype!=='boat')sim.sporco=sporca(sim.sporco,sim.v,sim.offroad&&sim.x<-880,soaked.value,frame)}
      // autolavaggio: si attraversa piano, 15 CR
-     if(!sim.parked&&inWash(sim.x,sim.z)>=0){sim.wash=(sim.wash||0)+frame;if(sim.wash>1.5&&!sim.clean){sim.clean=true;if(data.credits>=15){data.credits-=15;sim.carHp=Math.min(100,(sim.carHp??100)+8);sim.tell('AUTO LAVATA · -15 CR',2.4);sound.effect('lap');save()}}}else{sim.wash=0;sim.clean=false}
+     if(!sim.parked&&inWash(sim.x,sim.z)>=0){sim.wash=(sim.wash||0)+frame;if(sim.wash>1.5&&!sim.clean){sim.clean=true;if(data.credits>=15){sim.sporco=0;data.credits-=15;sim.carHp=Math.min(100,(sim.carHp??100)+8);sim.tell('AUTO LAVATA · -15 CR',2.4);sound.effect('lap');save()}}}else{sim.wash=0;sim.clean=false}
      if(sim.dirty>0&&!sim.stars&&!sim.report&&!sim.heist&&!sim.peds.some(p=>p.hands>0)){data.credits+=sim.dirty;sim.tell('BOTTINO AL SICURO  +'+cr(sim.dirty),2.6);sim.dirty=0;sound.effect('lap');save()}
      if(sim.hp<=0&&!(sim.dead>0)){sim.dead=3.2;sim.armed=0;sim.burn=0;closePhone();chat.close();sound.effect('crash')}
      if(sim.dead>0&&(sim.dead-=frame)<=0){
