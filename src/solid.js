@@ -13,6 +13,7 @@ import {grigliaSolids} from './griglia.js'
 import {fitnessSolids} from './fitness.js'
 import {mercatoSolids} from './mercato.js'
 import {ospedaleSolids} from './ospedale.js'
+import {casaSolids} from './casa.js'
 import {piede,livello} from './livelli.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
@@ -48,7 +49,7 @@ function list(){
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
-   if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids,mercato:mercatoSolids,ospedale:ospedaleSolids}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;o.push(b)});for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
+   if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids,mercato:mercatoSolids,ospedale:ospedaleSolids,casa:casaSolids}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;o.push(b)});for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
    else if(p)for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){

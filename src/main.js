@@ -36,7 +36,8 @@ import * as officina from './bancone.js'
 import {mostra,SCHEDA} from './motosalone.js'
 import {JEWELS,MENU,OUTFITS,buyFood,eatFood,BAG,at as inPlace,spinSlot,spinRoulette,deal,playHand,handValue,cards} from './rooms.js'
 import {partnerOf,listPartner,callPartner,sendHome,partnerStep} from './partner.js'
-import {segui} from './livelli.js'
+import {segui,piede as suolo} from './livelli.js'
+import {PIANI,vita as casa} from './casa.js'
 import {TESSERA} from './fitness.js'
 import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
 import {FARMACI,CURA,VISITA} from './ospedale.js'
@@ -437,6 +438,14 @@ function useSpot(q){
  case 'sleep':
   if(sim.stars){sim.tell('NON PUOI DORMIRE CON LA POLIZIA ADDOSSO',2.4);break}
   nap();pass(8);sim.hp=100;bodyOf(data).energia=100;sim.did={act:'sleep'};save();sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3);break
+ case 'letto':{ // letto di casa: ci si siede sul bordo, ci si sdraia, otto ore passano al buio
+  if(sim.stars){sim.tell('NON PUOI DORMIRE CON LA POLIZIA ADDOSSO',2.4);break}
+  sim.armed=0;let buio=0;ricovera(sim,pose(),{misure:{alto:.78,bordo:.7,durata:5.2,alSecondo:0,minimo:99},mentre:t=>{if(t>2.4&&!buio){buio=1;nap();pass(8);sim.hp=100;bodyOf(data).energia=100;sim.did={act:'sleep'};save()}},dopo:()=>sim.tell('HAI DORMITO 8 ORE · PARTITA SALVATA',3)});break}
+ case 'ascensore':{nap();sound.effect('bip');const [x,z]=inPlace(place,q.d,q.w);Object.assign(sim,{x,z,a:Math.PI,look:Math.PI});Object.assign(suolo,{x,z,y:PIANI[q.va]+.28});sim.tell(q.va?'ATTICO':'PIANO TERRA',1.6);break}
+ case 'portiere':sim.lines.push({who:'Ettore, portiere',text:['Bentornato a casa. L’attico è pronto, ascensore in fondo al corridoio.','Tutto tranquillo oggi. Le ho fatto annaffiare le piante in terrazza.','Se sente musica dal secondo piano, è la signora dell’interno 9. Suona bene, però.','Ho visto passare una volante. Io, naturalmente, non ho visto nessun altro.'][(sim.saluti=(sim.saluti??-1)+1)%4],t:4});break
+ case 'posta':{const g=Math.floor((data.tempo??sim.time)/600);if(sim.posta===g){sim.tell('LA CASSETTA È VUOTA',2);break}sim.posta=g;esegui(sim,[{tipo:'prende',dur:1,meta:[.05,1.35,-.5],fai:()=>sound.effect('click')}],()=>{sim.tell('SOLO PUBBLICITÀ E UNA CARTOLINA DELLA RIVIERA',2.6)},{libero:true});break}
+ case 'tv':casa.tv=casa.tv?0:1;sound.effect('click');sim.tell(casa.tv?'TV ACCESA':'TV SPENTA',1.4);break
+ case 'fuoco':casa.fuoco=casa.fuoco?0:1;sound.effect('click');sim.tell(casa.fuoco?'CAMINO ACCESO':'CAMINO SPENTO',1.4);break
  case 'snack':sim.hp=100;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+50);sim.tell('SALUTE AL MASSIMO',2);sound.effect('lap');break
  case 'heal':
   if(sim.hp>=100){sim.tell('STAI GIÀ BENE',2);break}

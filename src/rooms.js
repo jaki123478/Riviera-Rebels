@@ -14,6 +14,7 @@ import {GRIGLIA,SALAG,LISTINO} from './griglia.js'
 import {FITNESS,SALAF} from './fitness.js'
 import {MERCATO,SALAM} from './mercato.js'
 import {OSPEDALE,SALAO} from './ospedale.js'
+import {CASA,STANZA as APPARTAMENTO} from './casa.js'
 import {piede} from './livelli.js'
 const TAPIS=[1.6,3.15,4.7,6.25] // quattro tapis roulant affiancati, con la console verso lo specchio
 const D2=62 // dal centro strada al centro dell'isolato
@@ -31,13 +32,8 @@ const food=(d,w,f)=>['long_life_food','russian_food_cans_01','all_purpose_cleane
 
 /** Le stanze: door z del palazzo, banco `counter` [d,w,lunghezza], `items` arredi, `people` [d,w,verso,modello,seduto], `spots` azioni */
 export const ROOMS=[
- {name:'Casa tua',type:'home',sign:'CASA',hue:'#ffd9a0',road:0,dir:-1,z:66.8,floor:'herringbone_parquet',wall:0xd9cfc0,
-  items:[{m:'gothicbed_01',d:10.7,w:-6.4,f:'P'},{m:'classicnightstand_01',d:11.6,w:-5.1,f:'P'},{m:'classicnightstand_01',d:11.6,w:-7.7,f:'P'},{m:'drawer_cabinet',d:11.6,w:-2.6,f:'P'},{m:'ornate_mirror_01',d:11.88,w:-.9,f:'P',y:1.15,k:1.4},
-   {m:'modern_wooden_cabinet',d:4.6,w:8.9,f:'-'},{tv:1,d:4.6,w:9.1,f:'-',y:1.45},{m:'sofa_03',d:4.6,w:4.9,f:'+'},{m:'modern_coffee_table_01',d:4.6,w:6.7,f:'P'},{m:'modern_arm_chair_01',d:2.4,w:6.4,f:'F'},{rug:[3.4,4.4],d:4.6,w:6.4,c:0x6d3b33},
-   {m:'electric_stove',d:11.55,w:4.2,f:'P'},{m:'block',box:[3.2,.92,.66],d:11.6,w:6.1,f:'P',c:0xe9e6df},{m:'frigo',d:11.5,w:8.4,f:'P',k:.92},{m:'round_wooden_table_01',d:8.6,w:6.3,f:'P',k:.76},{m:'dining_chair_02',d:8.6,w:5.2,f:'+'},{m:'dining_chair_02',d:8.6,w:7.4,f:'-'},
-   {m:'metal_office_desk',d:3.4,w:-8.7,f:'+'},{m:'classic_laptop',d:3.4,w:-8.75,f:'+',y:.8,k:.6},{m:'dining_chair_02',d:3.4,w:-7.6,f:'-'},{m:'potted_plant_04',d:.8,w:-8.6,f:'P',k:4},{m:'potted_plant_04',d:.8,w:8.6,f:'P',k:4},{m:'chandelier_01',d:4.6,w:6.4,f:'P',y:3.2},{m:'chandelier_01',d:7.5,w:-5,f:'P',y:3.2},
-   {art:1,d:7.4,w:-9.22,f:'+',y:1.9},{art:2,d:8.8,w:9.22,f:'-',y:1.9},{m:'wall_clock',d:11.93,w:5.4,f:'P',y:2.1}],
-  spots:[{d:9.2,w:-5.4,act:'sleep',label:'Dormi e salva'},{d:10.6,w:-2.4,act:'wardrobe',label:'Cambia vestiti'},{d:10.4,w:7.6,act:'snack',label:'Mangia qualcosa'}]},
+ // casa: residenza con sala comune, corridoio, scale e attico (misure in casa.js, grafica in residenza.js e salacasa.js); resta la stanza numero 0
+ {name:'Casa tua',type:'home',sign:'CASA',hue:'#ffd9a0',road:CASA.road,dir:CASA.dir,...APPARTAMENTO,hall:1,items:[]},
 
  {name:'Ospedale Santa Marea',type:'hospital',sign:'OSPEDALE',hue:'#7fd8ff',road:-2,dir:-1,z:-57.2,floor:'interior_tiles',wall:0xe3ecec,counter:[9,-3,4],
   items:[...col('letto_osp','-',[2.4,5.6,8.8],7.9),{m:'medical_box',d:9,w:-1.7,f:'P',y:1.16},{m:'classic_laptop',d:9.1,w:-3.6,f:'F',y:1.16,k:.6},{m:'wheelchair_01',d:10.6,w:3.9,f:'P'},...col('schoolchair_01','+',[2,2.8,3.6,4.4,5.2],-8.7),
