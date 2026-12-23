@@ -21,6 +21,7 @@ import {fontana_liberty} from './fontana_liberty.js'
 import {fontanella} from './fontanella.js'
 import {gazebo_fiori} from './gazebo_fiori.js'
 import {idrante} from './idrante.js'
+import {menu_leggio} from './menu_leggio.js'
 import {monopattino} from './monopattino.js'
 import {orologio_strada} from './orologio_strada.js'
 import {panchina} from './panchina.js'
@@ -37,4 +38,4 @@ import {tavolo_picnic} from './tavolo_picnic.js'
 import {telescopio} from './telescopio.js'
 import {torretta_bagnino} from './torretta_bagnino.js'
 import {vetrinetta_menu} from './vetrinetta_menu.js'
-export const DISEGNI={altalena,bancarella_libri,bici,bitta,boa,cabina_telefono,campana_vetro,canoa,carretto_granite,cassetta_posta,cassonetto,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,doccia_spiaggia,edicola,fermata_bus,fontana_liberty,fontanella,gazebo_fiori,idrante,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,pedalo,pergola_attesa,pianoforte_strada,rastrelliera_bici,salvagente,scivolo,scooter_noleggio,tavolo_picnic,telescopio,torretta_bagnino,vetrinetta_menu}
+export const DISEGNI={altalena,bancarella_libri,bici,bitta,boa,cabina_telefono,campana_vetro,canoa,carretto_granite,cassetta_posta,cassonetto,cestini,chiosco_gelati,colonnina_ricarica,dissuasori_catena,doccia_spiaggia,edicola,fermata_bus,fontana_liberty,fontanella,gazebo_fiori,idrante,menu_leggio,monopattino,orologio_strada,panchina,pannello_mappa,parchimetro,pedalo,pergola_attesa,pianoforte_strada,rastrelliera_bici,salvagente,scivolo,scooter_noleggio,tavolo_picnic,telescopio,torretta_bagnino,vetrinetta_menu}
