@@ -2,6 +2,7 @@
 // Solo dati e logica: il modello 3D lo mette render.js. Moto e barche ferme sono in rides.js.
 import {models} from './town.js'
 import {startFleet,fromLook} from './rides.js'
+import {STRADA} from './strada.js'
 const D=124,PI=Math.PI
 /** nome vero, mezza larghezza, mezza lunghezza (m), massa (kg) */
 const SCHEDE={
@@ -13,9 +14,10 @@ const SCHEDE={
  laferrari:['Ferrari LaFerrari',1,2.35,1450],huayra:['Pagani Huayra',1.02,2.3,1350],jesko:['Koenigsegg Jesko',1.01,2.3,1420],f812:['Ferrari 812 Superfast',.98,2.33,1630],
  pista:['Ferrari 488 Pista',.99,2.3,1385],chiron:['Bugatti Chiron',1.02,2.27,1995],p1:['McLaren P1',.97,2.29,1450]
 }
+for(const [k,q] of Object.entries(STRADA)){const [w,l,m]=q.mis;SCHEDE[k]=[q.nome,w/2,l/2,m]}
 // queste tre hanno la livrea disegnata sul modello: niente vernice
-const LIVREA=new Set(['agera','m3gtr','fastback'])
-const nota=k=>models.find(m=>m.kind===k&&!m.type)
+const LIVREA=new Set(['agera','m3gtr','fastback',...Object.keys(STRADA).filter(k=>STRADA[k].tinta===false)])
+const nota=k=>models.find(m=>m.kind===k&&!m.type)||(STRADA[k]&&{price:STRADA[k].prezzo,accel:STRADA[k].sport?1.25:.95,max:STRADA[k].sport?72:54,turn:STRADA[k].sport?1.08:.93})
 /** un'auto famosa da guidare: colore = vernice (0xrrggbb), id la distingue da un'altra uguale */
 export function famosa(kind,colore,id){
  const m=nota(kind),q=SCHEDE[kind];if(!m||!q)return null
@@ -24,12 +26,12 @@ export function famosa(kind,colore,id){
 /** qualsiasi veicolo che può stare fermo in giro, dal tipo e dalla sigla (anche arrivata dalla rete); null se non esiste */
 export function veicolo(kind,look=''){
  const s=String(look).slice(0,40),q=/(?:^|\/)[a-z0-9]+@([0-9a-f]{1,6})#(.+)$/.exec(s)
- return SCHEDE[kind]?famosa(kind,q?parseInt(q[1],16):0xb01016,q?q[2]:s||'x'):fromLook(kind,s)
+ return SCHEDE[kind]&&(q||!STRADA[kind])?famosa(kind,q?parseInt(q[1],16):0xb01016,q?q[2]:s||'x'):fromLook(kind,s)
 }
 /** quanto paga Rocco un veicolo rubato e consegnato a Garage 73 */
 export function valore(s){
  const r=s.ride;if(!r||r.type==='boat')return 0
- const m=models.find(m=>m.kind===r.kind),base=m?m.price*.14:240+(r.size?.m||1000)*.22
+ const m=nota(r.kind),base=m?m.price*.14:240+(r.size?.m||1000)*.22
  return Math.round(base*(.35+.65*(s.carHp??100)/100)/10)*10
 }
 // [modello, colore, x, z, direzione]: sul lato giusto della strada, davanti a posti dove una così ci sta
@@ -37,7 +39,9 @@ const POSTI=[
  ['f812',0xb80f16,-10.9,462,PI],['pista',0xf2c100,10.9,392,0],['huayra',0x9aa3ad,10.9,-292,0],['testarossa',0xc4121a,10.9,-126,0],
  ['chiron',0x12326e,-6*D-10.9,206,PI],['gallardo',0xff8a00,-3*D-10.9,-28,PI],['laferrari',0xc20d14,-2*D-10.9,148,PI],['p1',0xff7a10,-D-10.9,-338,PI],
  ['urus',0x1b1d21,-2*D-10.9,456,PI],['gt500',0x1f49a8,-3*D-10.9,92,PI],['gt3rs',0x2f8f4e,-4*D-10.9,-158,PI],['delta',0xb3161b,-4*D-10.9,214,PI],
- ['r34',0x2a5fd0,-2*D-10.9,-92,PI],['nsx',0xc9ccd1,-D-10.9,320,PI],['p930',0x30343a,-1262,156.6,PI/2],['miata',0x1e6b52,10.9,300,0]
+ ['r34',0x2a5fd0,-2*D-10.9,-92,PI],['nsx',0xc9ccd1,-D-10.9,320,PI],['p930',0x30343a,-1262,156.6,PI/2],['miata',0x1e6b52,10.9,300,0],
+ ['enzo',0xc20d14,-5*D-10.9,-214,PI],['countach',0xe9ebee,-D-10.9,-150,PI],['lp400',0xd8a51e,-3*D-10.9,330,PI],['sl300',0xb9bec6,-4*D-10.9,92,PI],['stratos',0,-5*D-10.9,92,PI],
+ ['ghost',0x1a1f2b,-2*D-10.9,-216,PI],['granturismo',0x16305e,-6*D-10.9,-92,PI],['c8',0xf2c100,-D-10.9,92,PI],['m4cs',0x2f8f4e,-5*D-10.9,330,PI],['rs6',0x7d8288,-6*D-10.9,330,PI]
 ]
 /** tutto quello che è fermo in città quando si comincia: moto, barche e auto famose */
 export const parcheggio=()=>[...startFleet(),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100}))]

@@ -1,5 +1,6 @@
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
+import {STRADA} from './strada.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {V,clearGroup,glowMap,texture} from './geo.js'
@@ -317,7 +318,7 @@ export function engine(canvas){
  // auto rubate: stesso modello e colore che avevano nel traffico
  const rides=new Map(),look=(kind,id,k,own)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length],own)
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):r.famosa?shopCar(r.kind,r.colore):Object.assign(look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind),true),{kind:'street',seat:null,door:null}))
+  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind),true),{kind:'street',seat:null,door:null}))
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
@@ -708,7 +709,7 @@ export function engine(canvas){
     if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
     if(o.ride!==ride){
      if(o.car){network.add(o.actor.root);network.remove(o.car)}
-     o.ride=ride;o.mesh=null;const two=k=>(o.mesh=rideMesh(k)).root;o.paint=peer.paint;const mine=models[peer.model];o.car=g?.ride?g.ride.famosa?shopCar(g.ride.kind,g.ride.colore).root:g.ride.fleet?two(g.ride.kind):brandCar(g.ride.kind,/audir8|evoque|dodge/.test(g.ride.kind)?null:street[g.ride.id*7%street.length]).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     o.ride=ride;o.mesh=null;const two=k=>(o.mesh=rideMesh(k)).root;o.paint=peer.paint;const mine=models[peer.model];o.car=g?.ride?g.ride.famosa?(STRADA[g.ride.kind]?brandCar:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.fleet?two(g.ride.kind):brandCar(g.ride.kind,/audir8|evoque|dodge/.test(g.ride.kind)?null:street[g.ride.id*7%street.length]).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
     }
     o.car.visible=true;if(o.mesh){settle(o.mesh,peer.X,peer.Z,peer.A,!!peer.foot);if(!peer.foot)o.mesh.drive?.(peer.v,peer.turn,false,false,false,dt)}else seat(o.car,peer.X,peer.Z,peer.A)
     // chi guida una moto o una barca si vede in sella
@@ -762,7 +763,7 @@ export function engine(canvas){
   // così entrando in guida il gioco non si blocca
   if(!area&&!warm&&peopleReady()&&carsReady()&&player.root){
    warm=true
-   for(let k=0;k<FLEET.length;k++){const t=driver.traffic.find(t=>t.kind===k);if(t)trafficCar(t)}
+   for(let k=0;k<FLEET.length;k++){if(STRADA[FLEET[k][0]])continue;const t=driver.traffic.find(t=>t.kind===k);if(t)trafficCar(t)}
    const was=business.visible;business.visible=true
    business.visible=was
   }

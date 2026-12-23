@@ -2,6 +2,7 @@
 // Le posizioni sono misurate modello per modello: [x, y, mezza larghezza, mezza altezza] davanti e dietro, in metri.
 import * as T from 'three'
 import {glowMap} from './geo.js'
+import {STRADA} from './strada.js'
 const AT={
  458:[[.7,.64,.11,.12],[.78,.885,.09,.085]],aventador:[[.68,.58,.17,.08],[.7,.78,.18,.055]],agera:[[.72,.57,.2,.08],[.7,.72,.11,.045]],
  miata:[[.51,.54,.15,.035],[.53,.66,.18,.065]],p930:[[.62,.67,.115,.115],[.58,.55,.16,.045]],m3gtr:[[.59,.54,.17,.055],[.53,.73,.18,.065]],
@@ -18,6 +19,7 @@ const AT={
  classeg:[[.64,.88,.11,.11],[.69,.69,.13,.05]],e36:[[.49,.57,.16,.05],[.56,.735,.16,.085]],dodge:[[.67,.715,.18,.075],[.43,.81,.43,.055]],
  audir8:[[.62,.6,.18,.05],[.6,.74,.24,.05]],bmw:[[.62,.68,.15,.06],[.62,.8,.16,.07]]
 }
+for(const k in STRADA)AT[k]=STRADA[k].f
 const cache={}
 let map=null
 const halo=(r,g,b)=>new T.SpriteMaterial({map:map??=glowMap(),color:new T.Color(r,g,b),blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false})

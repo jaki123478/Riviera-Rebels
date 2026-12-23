@@ -2,12 +2,17 @@
 // Convenzioni del gioco: a=0 guarda verso -z, a cresce girando a destra; w = velocità di rotazione.
 import {clamp,delta} from './race.js'
 // modello, larghezza, lunghezza, massa in kg
+import {STRADA} from './strada.js'
 export const FLEET=[
  ['punto',1.66,3.77,1000],['mercedes_e',1.75,4.74,1450],['cinquecento',1.32,2.97,520],['audiq7',1.97,5.05,2100],
  ['m3e30',1.68,4.35,1250],['sprinter',1.98,5.9,2300],['logan',1.74,4.25,1050],['porsche',1.82,4.5,1480],
  ['evoque',1.9,4.36,1750],['mustang',1.75,4.61,1400],['classeg',1.86,4.66,2400],['e36',1.72,4.43,1400],
- ['dodge',1.95,5,1850],['audir8',1.92,4.43,1600]
+ ['dodge',1.95,5,1850],['audir8',1.92,4.43,1600],
+ ...Object.entries(STRADA).map(([k,q])=>[k,...q.mis])
 ]
+/** quelle che girano nel traffico: le altre si trovano solo parcheggiate */
+export const TRAFFICO=FLEET.map((f,i)=>i).filter(i=>!STRADA[FLEET[i][0]]?.ferma)
+export const modello=n=>TRAFFICO[(n*11+Math.floor(n/TRAFFICO.length))%TRAFFICO.length]
 export const PLAYER={hw:.96,hl:2.27,m:1450},COP={hw:.93,hl:2.13,m:1500}
 const axes=o=>[[Math.sin(o.a),-Math.cos(o.a)],[Math.cos(o.a),Math.sin(o.a)]]
 const inside=(o,x,z,m=0)=>{const [f,r]=axes(o),dx=x-o.x,dz=z-o.z;return Math.abs(dx*f[0]+dz*f[1])<=o.hl+m&&Math.abs(dx*r[0]+dz*r[1])<=o.hw+m}

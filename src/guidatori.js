@@ -42,7 +42,7 @@ export function marinaio(look,guida=true){
 export function occupant(car,kind,hw,look,side=-1){
  const seat=new T.Group(),[z,k,w]=CAB[kind]||[.1,1,hw*.42],get=looks[look]??=freeze(look);seat.userData.persona=1;seat.position.set(side*w,0,z);car.add(seat);let done=false,wait=0
  seat.userData.fill=()=>{
-  if(done||wait-->0)return;wait=8
+  if(done||car.userData.attesa||wait-->0)return;wait=8
   const m=get();if(!m)return
   // il sedile segue il tetto vero, misurato sopra la testa
   const f=posto(car,'auto-'+kind,w,z,Math.min(.97,k));if(!f)return

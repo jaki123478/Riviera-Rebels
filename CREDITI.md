@@ -157,3 +157,27 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 ## Vetrine, mare e gesti
 - Vetrine dei negozi (`src/fronti.js`, `src/botteghe.js`), barche (`src/natanti.js`) e gesti delle persone (`src/movimenti.js`): modelli e movimenti scritti in codice per il gioco con l'aiuto di ChatGPT, poi rifiniti a mano. Manifesti e cartelloni (`src/affissioni.js`): immagini generate con ChatGPT, marche inventate.
 - L'elicottero della polizia usa lo stesso modello dell'elicottero dell'aeroporto, con livrea disegnata dal gioco.
+
+## Auto famose del traffico
+- Modelli CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) da Sketchfab (`src/assets/cars/strada/`), modificati con tools/auto_strada.py: scala vera, meno poligoni, materiali rifatti, ruote misurate.
+- `giulietta.glb`: "Alfa Romeo Giulietta QV" di MR.RIP, https://sketchfab.com/3d-models/1593b00458b14ae4a838f392a66d209d
+- `golf.glb`: "Volkswagen Golf GTI" di giuffridamassimino, https://sketchfab.com/3d-models/d576cd566ab74a37bfb4168c5348c21a
+- `rs6.glb`: "Audi RS6 Avant" di mexiflush, https://sketchfab.com/3d-models/5cd2957f114742729290f1f499d2f60d
+- `rs5.glb`: "Audi RS5" di WillisChiejina, https://sketchfab.com/3d-models/75d636ab26b1423ca61ffd0fd758fd0a
+- `model3.glb`: "Tesla 2018 Model 3" di Ameer Studio, https://sketchfab.com/3d-models/5ef9b845aaf44203b6d04e2c677e444f
+- `ducato.glb`: "2014 Fiat Ducato" di razor24, https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01
+- `trackhawk.glb`: "Jeep Grand Cherokee Trackhawk" di David_Holiday, https://sketchfab.com/3d-models/f8024595e11c48119877c9c7cc554abc
+- `defender.glb`: "2021 Land Rover Defender 110" di David_Holiday, https://sketchfab.com/3d-models/26f042fcf1594890a529bfb41f0fae0d
+- `granturismo.glb`: "Maserati Granturismo Mc Stradale" di Marcos Gigena, https://sketchfab.com/3d-models/c4aa1cf6461048e3b75a77ff027f90c6
+- `c8.glb`: "2019 Chevrolet Corvette C8 Stingray" di Hari, https://sketchfab.com/3d-models/790c40ccff6843eab0b7b4bd18421ff8
+- `supra.glb`: "2020 Toyota Supra GR" di Christopher_Gaming, https://sketchfab.com/3d-models/25ebf03549844a04b3691395686d006d
+- `challenger.glb`: "( FREE ) Dodge Challenger SRT" di SDC PERFORMANCE™️, https://sketchfab.com/3d-models/38a1fd572beb433fa2d26d8c1070c8fa
+- `m4cs.glb`: "BMW M4 CS G82 2021 (Sapphire Black Metallic)" di eldaaar, https://sketchfab.com/3d-models/a05107b16891426c98d0ab4b271acf03
+- `beetle.glb`: "Volkswagen beetle old" di Iryna Makovska, https://sketchfab.com/3d-models/1ef808ab83e048008373eb4a9579df72
+- `ghost.glb`: "Rolls Royce Ghost" di impozzible, https://sketchfab.com/3d-models/f93b7cfaff924ade9b2d0b7b5e5e6418
+- `sl300.glb`: "Mercedes-Benz 300 SL Gullwing" di Lexyc16, https://sketchfab.com/3d-models/505241c829c540a4921533000736904e
+- `lp400.glb`: "Lamborghini Countach LP400" di daelus, https://sketchfab.com/3d-models/cef185a8cd654827b5831f8cbff04ae2
+- `countach.glb`: "2021 Lamborghini Countach LPI 800-4" di Lexyc16, https://sketchfab.com/3d-models/d76b94884432422b966d1a7f8815afb5
+- `enzo.glb`: "Ferrari Enzo" di Carlos.Maciel, https://sketchfab.com/3d-models/96c16ea6d7704ad397a8f02bf0250bff
+- `stratos.glb`: "Lancia Stratos HF - Rally - Alitalia Livery" di James Slater, https://sketchfab.com/3d-models/76dfbe905346419d817fa03d1e46e547
+- Marchi, livree e nomi delle auto appartengono ai rispettivi proprietari.

@@ -5,7 +5,7 @@ import {near as solids,ray,felled,ground} from './solid.js'
 import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
 import {MATERIALI,travolgi,volano} from './urti.js'
-import {FLEET,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
+import {FLEET,modello,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
 import {roads,along,roadAt,open,shore,hill,inCountry,VILLAGE} from './hills.js'
 import {route} from './gps.js'
 import {sail} from './rides.js'
@@ -45,14 +45,14 @@ export class Drive{
   this.traffic=[]
   for(const [i,t] of circuits(120,XL,N,S,{x:5,z:48}).entries()){
    // ogni auto ha il suo modello, con misure e massa vere
-   t.id=i;t.throttle=1;t.kind=(i*5+Math.floor(i/14))%FLEET.length
+   t.id=i;t.throttle=1;t.kind=modello(i)
    const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m
    this.traffic.push(t)
   }
   // auto che girano sulla provinciale e sulla via del lago, fuori città
   for(let n=0;n<34;n++){
    const path=roads[0],sign=n%2?1:-1,t={path,sign,s:path.len*n/34,off:2.85,v:15+n*7%6,throttle:1,id:this.traffic.length}
-   t.kind=(t.id*5+3)%FLEET.length;const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m;this.traffic.push(Object.assign(t,trafficPos(t)))
+   t.kind=modello(t.id);const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m;this.traffic.push(Object.assign(t,trafficPos(t)))
   }
   // 16 distinct civilian pedestrians patrolling nearby sidewalks & promenade
   this.peds=Array.from({length:16},(_,i)=>({

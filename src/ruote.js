@@ -24,11 +24,14 @@ export function axles(root){
  return out
 }
 /** Sposta i triangoli delle ruote in due gruppi, uno per asse, che possono girare. Va fatto dopo la finitura dei materiali */
-export function splitAxles(root){
- const A=axles(root);if(!A)return
+export function splitAxles(root,note){
+ // note: [z, raggio, interno, esterno] dei due assi, quando sono già misurati
+ const A=note?.map(([z,r,xi,xo])=>({z,y:0,r,xi,xo}))||axles(root);if(!A)return
+ root.updateMatrixWorld(true)
  for(const [n,a] of A.entries()){
   const g=new T.Group(),cy=a.y+a.r;g.name=n?'asse_r':'asse_f';g.position.set(0,cy,a.z);g.userData.r=a.r;g.userData.nodent=true;g.userData.x=(a.xi+a.xo)/2
-  const list=[];root.traverse(o=>{if(o.isMesh)list.push(o)})
+  // i pezzi già finiti nell'altro asse non si toccano più
+  const list=[];root.traverse(o=>{if(o.isMesh&&!/^asse_/.test(o.parent.name))list.push(o)})
   for(const o of list){
    const p=o.geometry.attributes.position,ix=o.geometry.index;if(!ix)continue
    M.multiplyMatrices(I.copy(root.matrixWorld).invert(),o.matrixWorld);const yes=new Uint8Array(p.count)

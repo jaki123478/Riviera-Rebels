@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {ferrari} from './realcar.js'
 import {texture} from './geo.js'
+import {STRADA} from './strada.js'
 import {models} from './town.js'
 import pelle from './assets/interni/pelle.jpg'
 import alcantara from './assets/interni/alcantara.jpg'
@@ -22,6 +23,9 @@ const STYLE={laferrari:S(N,0x8c1a1c,0xc8282c,'carbonio',N,'giallo','#f0bf12','#1
  sian:S(N,0x8a6a1c,0xd8a63a,'carbonio',N,'digitale','#0d0d0f','#e2b43a'),punto:S(0x3c3d42,0x5a5d64,0x6d7078,'alluminio',0x9a9890,'nero'),mercedes_e:S(K,0x8b7a63,0x6d5f4c,'legno',0x9a9484,'nero'),cinquecento:S(0x9b1f22,0xd8cbb0,0x9b1f22,'alluminio',0xd8d2c2,'classico','#9b1f22','#f4f0e6'),
  audiq7:S(K,0x6b4a32,0x8a6648,'legno',0x8d8a84,'digitale'),m3e30:S(K,K,0x55585f,'alluminio',0x6d6e72,'classico'),sprinter:S(0x3a3b3f,0x44464b,0x55575c,'alluminio',0x8d8c88,'nero'),logan:S(0x3a3b40,0x6a6c70,0x7a7c80,'alluminio',0xa19f98,'nero'),porsche:S(K,0x7a1c20,0xb0282c,'alluminio',N,'nero','#1a1a1d','#d9b25a'),
  evoque:S(K,0xc9c1b2,0x8f887a,'alluminio',0x4a4b50,'digitale'),mustang:S(K,0x7a2a1c,0x9b3a28,'alluminio',0x37353a,'classico'),classeg:S(K,0x7d2024,0xa53034,'carbonio',N,'digitale'),e36:S(K,0x55575c,0x6d7078,'alluminio',0x6d6e72,'nero'),dodge:S(K,0x3a3b40,0xc8342a,'carbonio',N,'bianco'),audir8:S(K,0x8c2024,0xc0343a,'carbonio',N,'nero'),gt3:S(N,N,0xd8242a,'carbonio',N,'digitale')}
+// interni delle auto famose del traffico: sei allestimenti condivisi
+const GIRO={rosso:S(N,0x8c1a1c,0xc8282c,'carbonio',N,'rosso'),sport:S(K,0x34363b,0x8a9098,'alluminio',N,'bianco'),nobile:S(K,0x8b7a63,0x6d5f4c,'legno',0x9a9484,'digitale','#0d0d0f','#d9c27a'),chiaro:S(0x3a3b40,0xc9c4b8,0x9a958a,'alluminio',0xb8b4aa,'digitale'),cuoio:S(K,0x7a4a24,0xb98a5a,'legno',0x37353a,'digitale','#1b2f57','#e9eef5'),lavoro:S(0x3a3b3f,0x44464b,0x55575c,'alluminio',0x8d8c88,'nero')}
+for(const k in STRADA){BASE[k]=STRADA[k].b;STYLE[k]=GIRO[STRADA[k].s]}
 const maps={}
 function map(url,size,rough){const k=url.slice(-40)+size;return maps[k]??=(()=>{const t=new T.TextureLoader().load(url);t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.setScalar(1/size);t.anisotropy=8;if(!rough)t.colorSpace=T.SRGBColorSpace;return t})()}
 function wood(){return maps.legno??=(()=>{const t=texture(512,512,c=>{c.fillStyle='#5a2f14';c.fillRect(0,0,512,512);let s=5;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<260;i++){const y=r()*512,k=r();c.strokeStyle=k>.5?`rgba(30,12,4,${.12+r()*.3})`:`rgba(160,92,42,${.08+r()*.22})`;c.lineWidth=.6+r()*3.4;c.beginPath();for(let x=0;x<=512;x+=16)c.lineTo(x,y+Math.sin(x*.012+i)*9+Math.sin(x*.037+i*2)*3);c.stroke()}});t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.setScalar(1/.34);return t})()}
@@ -68,7 +72,7 @@ export function graft(car,kind,holder){
  const at=BASE[kind];if(!at)return null
  const st=STYLE[kind]||STYLE.punto,frame=new T.Group(),s=T.MathUtils.clamp(at[2]/.97,.9,1.04),[zb,yb]=at
  frame.name='abitacolo';frame.scale.setScalar(s);frame.position.set(0,yb-.82*s,zb+1.1*s);frame.visible=false
- const name=(models.find(m=>m.kind===kind)?.name||'Riva Motors'),paint=paintOf(holder)
+ const name=(models.find(m=>m.kind===kind)?.name||STRADA[kind]?.nome||'Riva Motors'),paint=paintOf(holder)
  const M={pelle:soft(st.d,pelle,.15),bassa:soft(st.l,pelle,.15),filo:std({color:st.f,roughness:.5}),plastica:soft(0x2a2b2f,pelle,.09,{roughness:.66,bumpScale:.3}),cielo:soft(st.c,alcantara,.2,{roughness:.95}),
   inserto:st.i==='legno'?std({map:wood(),roughness:.16,metalness:.05}):st.i==='carbonio'?std({map:map(carbonio,.09),roughness:.22,metalness:.25}):soft(0xa9adb3,alluminio,.3,{metalness:.9,roughness:.34,bumpScale:.15}),
   cromo:std({color:0xd5d9dd,metalness:1,roughness:.12}),metallo:soft(0x9a9ea4,alluminio,.3,{metalness:.9,roughness:.32,bumpScale:.12}),grigio:std({color:0x1b1c1f,roughness:.6}),moquette:soft(0x232428,alcantara,.1,{roughness:1}),vernice:std({color:car.paint!=null?new T.Color(car.paint).getHex():paint?.color?.getHex()??0x8a8d92,roughness:.28,metalness:.35})}

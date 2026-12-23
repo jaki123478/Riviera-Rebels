@@ -27,13 +27,20 @@ import audiq7 from './assets/cars/city/audiq7.glb'
 import evoque from './assets/cars/city/evoque.glb'
 import mustang from './assets/cars/city/mustang.glb'
 
+import {STRADA} from './strada.js'
+import ruote from './assets/cars/strada/ruote.json'
+
 // lunghezza in metri e rotazione per avere il muso verso -Z
 const SPEC={bmw:[bmwUrl,4.7,-Math.PI/2],porsche:[porscheUrl,4.5,Math.PI],dodge:[dodgeUrl,5,Math.PI],gt3:[lcUrl,4.75,Math.PI],
  punto:[punto,3.77,Math.PI],cinquecento:[cinquecento,2.97,Math.PI],logan:[logan,4.25,Math.PI],e36:[e36,4.43,Math.PI],m3e30:[m3e30,4.35,Math.PI],mercedes_e:[mercedes_e,4.74,Math.PI],classeg:[classeg,4.66,Math.PI],sprinter:[sprinter,5.9,Math.PI],audir8:[audir8,4.43,Math.PI],audiq7:[audiq7,5.05,Math.PI],evoque:[evoque,4.36,Math.PI],mustang:[mustang,4.61,Math.PI]}
-export const carsReady=()=>Object.keys(SPEC).every(k=>protos[k])
-const protos={},waiting={}
-for(const [k,[url,len,rot]] of Object.entries(SPEC)){
- waiting[k]=[]
+// queste si caricano solo quando ne arriva una vicino
+for(const k in STRADA){const m=require('./assets/cars/strada/'+k+'.glb');SPEC[k]=[m.default||m,STRADA[k].mis[1],Math.PI]}
+export const carsReady=()=>Object.keys(SPEC).every(k=>STRADA[k]||protos[k])
+const protos={},waiting={},chieste=new Set()
+for(const k in SPEC)waiting[k]=[]
+function carica(k){
+ if(chieste.has(k))return;chieste.add(k)
+ const [url,len,rot]=SPEC[k]
  loader.load(url,g=>{
   const s=g.scene;s.rotation.y=rot
   // Togli i piani d'ombra piatti e giganti inclusi nei modelli Sketchfab (falserebbero la scala)
@@ -51,10 +58,12 @@ for(const [k,[url,len,rot]] of Object.entries(SPEC)){
   const k2=len/Math.max(sz.x,sz.z);s.scale.multiplyScalar(k2);wrap.updateMatrixWorld(true)
   const b2=new T.Box3().setFromObject(s),c=b2.getCenter(new T.Vector3())
   s.position.x-=c.x;s.position.z-=c.z;s.position.y-=b2.min.y
-  vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap)
+  vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap,ruote[k])
   protos[k]=wrap;waiting[k].splice(0).forEach(f=>f())
  },undefined,e=>console.warn('auto non caricata',k,e))
 }
+for(const k in SPEC)if(!STRADA[k])carica(k)
+export const caricaAuto=k=>{if(SPEC[k])carica(k)}
 
 // LC-GT3 guidabile: stessa interfaccia di realCar(), con ruote che girano e sterzano
 export function gt3Car(paint){
@@ -78,6 +87,7 @@ export function gt3Car(paint){
 // Vernice: materiale da ricolorare per ogni modello. Se il colore è nella texture, cambia solo le zone colorate
 export const PAINT={laferrari:'CarPaint',huayra:['mainbody','main_body1'],jesko:'WhitePaint',f812:'Paint',pista:'CarPaint',chiron:'2017BugattiChiron3Mtl',p1:'material_13',gt500:'carpaint',gt3rs:'body',bmw:'paint',porsche:'paint',punto:'gt_body',cinquecento:'acmat_1',logan:'Kuzov1',e36:'CarPaint',m3e30:'Material.010',mercedes_e:'CarPaint',classeg:'Material.001',audiq7:'varnish',sprinter:'Carrosserie',mustang:'Color_04',
  aventador:'Body_Colour',delta:'Paint',gallardo:'paint',gtr:'auto',miata:'Material.002',nsx:'Material.003',p930:'Material.001',r34:'Material.001',rx7:'Material.007',s14:'Material.003',sc300:'Material.002',sian:'Body_Color',testarossa:'Material.001',xj220:'body',urus:'body'}
+for(const k in STRADA)if(STRADA[k].tinta!==false)PAINT[k]='vernice'
 export const isPaint=(k,n)=>n!=null&&(Array.isArray(PAINT[k])?PAINT[k].includes(n):PAINT[k]===n)
 const tinted=new WeakSet(),masks=new WeakMap()
 // Restituisce il materiale ricolorato, o lo stesso se non è vernice
@@ -131,12 +141,12 @@ export function brandCar(kind,paint,own=false){
  const root=new T.Group(),body=new T.Group(),wheels=[],turn=motion(body,wheels,1);let axle=null,ang=0;root.add(body)
  const roll=v=>{if(axle)for(const g of axle)g.rotation.x=-(ang/g.userData.r)}
  const attach=()=>{
-  const m=protos[kind].clone(true)
+  root.userData.attesa=false;const m=protos[kind].clone(true)
   if(paint!=null)m.traverse(o=>{if(o.isMesh&&isPaint(kind,o.material?.name))o.material=painted(kind,o.material,paint)})
   if(own)wheels.push(...fourWheels(m));else axle=['asse_f','asse_r'].map(n=>m.getObjectByName(n)).filter(Boolean)
   body.add(m)
  }
- protos[kind]?attach():waiting[kind].push(attach)
+ if(protos[kind])attach();else{root.userData.attesa=true;waiting[kind].push(attach);carica(kind)}
  /** fa girare le ruote: v in m/s */
  root.userData.roll=(v,dt)=>{ang=(ang+v*dt)%200;roll()}
  return {root,drive(v,t,drift,brake,nitro,dt,g){if(own)turn(v,t,drift,brake,nitro,dt,g);else root.userData.roll(v,dt)}}
