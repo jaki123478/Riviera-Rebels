@@ -180,7 +180,7 @@ function surface(o,cloth,eyes,kind){
  const m=o.material=src.clone()
  if(!head)finishes.set(src,m)
  if(/opacity/.test(m.name)){m.roughness=.81;m.normalMap=grain('capelli');m.normalScale.set(.21,.12);return}
- if(!head)zones(o)
+ if(!head){zones(o);if(/(^|_)male_/.test(kind))m.defines={...m.defines,CUOIO:''}}
  m.normalMap=grain(head?'viso':cloth[0]);m.roughness=head?.54:rough[cloth[0]]
  m.customProgramCacheKey=()=>head?'persona-viso':'persona-abito'
  m.onBeforeCompile=function(s){
@@ -219,6 +219,9 @@ function surface(o,cloth,eyes,kind){
    vec3 col=diffuseColor.rgb;
    float warm=smoothstep(.08,.36,(col.r-col.b)/(.04+col.r))*smoothstep(.014,.08,col.r);
    skinAmount=warm*max(smoothstep(.18,.7,vPart.x),vPart.w+.5*vPart.y);
+   #ifdef CUOIO // scarpe da uomo: il cuoio chiaro delle foto vira al rosa, qui torna marrone
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.19,.10)*(.15+dot(col,vec3(.3,.59,.11))),smoothstep(.35,.7,vPart.z)*warm);
+   #endif
    roughnessFactor=mix(mix(roughness,uLegR,vPart.y),.46,vPart.z);
    roughnessFactor=mix(roughnessFactor,.61,skinAmount);
    micro=mix(.26,.06,skinAmount);

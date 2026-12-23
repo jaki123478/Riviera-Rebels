@@ -3,6 +3,7 @@
 // 2) giro: ogni oggetto compare quando è abbastanza grande sullo schermo; immagini e materiali si preparano pochi per volta, dal più vicino
 // 3) pulizia: quello che non si vede da un po' libera la memoria della scheda video (si ricarica da solo quando serve)
 import * as T from 'three'
+import {ritmo} from './ritmo.js'
 import {tessere,USI} from './tessere.js'
 import {addormenta,sveglia,richiudi,resta,libero} from './sonno.js'
 const VIA=0,vuota=new T.BufferGeometry();vuota.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));vuota.boundingSphere=new T.Sphere(new T.Vector3(),0)
@@ -176,7 +177,7 @@ export function regola(cfg,applica,dettagli){
  return {/** vero se il computer fatica: le ombre si ridisegnano un fotogramma sì e uno no */get fatica(){return performance.now()<mezza},
  get stato(){return {fps:Math.round(1000/media),scala:+scala.toFixed(2),det:+det.toFixed(2)}},
   passo(cpu,attivo){
-   const n=performance.now(),d=n-ultimo;ultimo=n;if(d>220||!attivo){t=n+900;return}
+   const n=performance.now(),k=16.7/Math.max(16.7,ritmo.ms),d=(n-ultimo)*k;ultimo=n;cpu*=k;if(d>220||!attivo){t=n+900;return}
    // conta il ritmo normale (6 fotogrammi su 10), non il singolo scatto di un caricamento
    F[giri++%48]=d;if(giri%8===0)media=Float32Array.from(F).sort()[29];if(media>20.5)mezza=n+20000;if(n<t)return
    if(media>18.6){buono=0;t=n+900

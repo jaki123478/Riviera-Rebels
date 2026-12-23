@@ -1,4 +1,5 @@
 import './tele.js'
+import {tocca,RITMI} from './ritmo.js'
 import {nomeDi} from './strada.js'
 import {FLEET} from './crash.js'
 import {engine} from './render.js'
@@ -109,6 +110,17 @@ const save=()=>{
   localStorage.setItem('riva-profiles',rawAll);cloudSave()
   window.chrome?.webview?.postMessage?.(JSON.stringify({type:'profiles',profiles:store,legacy:prefs}))
  }catch{}
+}
+/** riprende una partita salvata su file: per passare a un altro browser o a un altro computer */
+function partitaApri(){
+ const i=document.createElement('input');i.type='file';i.accept='.json,application/json'
+ i.onchange=async()=>{try{
+  const v=tidy(JSON.parse(await i.files[0].text())),L=Array.isArray(v?.list)?v.list.filter(p=>Number.isFinite(p?.town?.credits)).slice(0,8):[]
+  if(!L.length)throw 0
+  store.active=clamp(v.active|0,0,L.length-1);store.list=L.map(p=>({...defaultPrefs(),...p,town:{...fresh(),...p.town}}))
+  for(const k of Object.keys(prefs))delete prefs[k];Object.assign(prefs,store.list[store.active]);data=prefs.town;sim=null;save();location.reload()
+ }catch{alert('Questo file non contiene una partita di Riviera Rebels.')}}
+ i.click()
 }
 /** copia dei progressi sul server, al massimo una al minuto e solo se l'hai attivata */
 let cloudAt=0,cloudWait=0
@@ -283,13 +295,14 @@ function show(next,focus){
    choice('engineVol','Volume Motore',Math.round((prefs.engineVol??.9)*100)+'%')+
    choice('fx','Effetti e Sirene',Math.round(prefs.fx*100)+'%')+
    choice('quality','Qualità 3D',qualityLabel(prefs.quality))+
+   choice('ritmo','Fluidità',RITMI[prefs.ritmo]||RITMI.auto)+
    choice('reflect','Riflessi Asfalto',prefs.reflect?'Attivi':'Spenti')+
    choice('shadows','Ombre Dinamiche',prefs.shadows?'Attive':'Spente')+
    choice('helmet','Casco Pilota 07',prefs.helmet?'Indossato':'Senza casco')+
    choice('season','Stagione',prefs.season==null||prefs.season==='auto'?'Automatica':SEASONS[prefs.season])+
    choice('tempo','Meteo',TEMPI[prefs.tempo]?.nome||'Automatico')+
    choice('calm','Movimento ridotto',prefs.calm?'Sì':'No')+
-   stack(pick('spotifyToggle','Apri lettore Radio Spotify','radio'),pick('back','Indietro','left')))
+   stack(pick('exportSave','Salva la partita su file','save'),pick('partitaApri','Riprendi la partita da un file','folder'),pick('spotifyToggle','Apri lettore Radio Spotify','radio'),pick('back','Indietro','left')))
  }else if(next==='store'){
   if(salone()){if(!listino().includes(item))item=listino()[0];app.load(null,tinta(item),item)}
   const p=places[shop]||{name:stall,room:1},owned=data.shops.includes(shop),car=models[item],has=data.owned.includes(item),job=jobs[item]
@@ -840,6 +853,8 @@ function action(id,dir=1){
   prefs.quality=qualityLevels[mod((cur<0?2:cur)+dir,qualityLevels.length)][1]
   app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
  }
+ case 'ritmo':{const L=Object.keys(RITMI);prefs.ritmo=L[mod(Math.max(0,L.indexOf(prefs.ritmo))+(dir||1),L.length)];save();show('options',id);break}
+ case 'partitaApri':partitaApri();break
  case 'reflect':prefs.reflect=!prefs.reflect;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
  case 'shadows':prefs.shadows=!prefs.shadows;app.resize(prefs.quality,prefs.shadows,prefs.reflect);show('options',id);break
  case 'tempo':{const L=['auto',...Object.keys(TEMPI)];prefs.tempo=L[mod(Math.max(0,L.indexOf(prefs.tempo))+(dir||1),L.length)];if(TEMPI[prefs.tempo])weather.tipo=prefs.tempo;else weather.left=20;save();show('options',id);break}
@@ -1411,6 +1426,7 @@ function natura(on){
 /** schermata di caricamento finché il disegno non è pronto; intanto il tempo di gioco è fermo */
 function copri(){$('#loading').hidden=false;const via=()=>app.pronta?$('#loading').hidden=true:setTimeout(via,60);via()}
 function loop(t){
+ if(!tocca(t,prefs.ritmo,!document.hasFocus()))return
  const dt=prev&&$('#loading').hidden?Math.min(.12,(t-prev)/1000):0
  prev=t;pad(dt)
  if(!document.hidden){step(dt);watchLive()}
