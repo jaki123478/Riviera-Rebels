@@ -22,6 +22,7 @@ export function wheels(s,dt,i){
  // lo sterzo gira più piano quando si va forte e torna dritto da solo
  const back=Math.abs(i.steer)<Math.abs(s.turn)||i.steer*s.turn<0
  s.turn=mix(s.turn,i.steer,1-Math.exp(-dt*(back?10:clamp(9.5-speed*.13,4.2,9.5))))
+ if(!i.steer&&Math.abs(s.turn)<.012)s.turn=0
  const mu=1-wet*T.wet,grip=T.grip*mu*(p.grip||1)
  // motore: trazione da fermo, poi potenza; a ogni cambiata un attimo di respiro
  const g=s.v>0?gear(s.v)[0]:1;if(g>(s.gearNow||1)){s.gearNow=g;if(i.gas)s.shift=.13}else if(g<s.gearNow&&gear(Math.max(0,s.v+2.5))[0]<s.gearNow)s.gearNow=g;s.shift=Math.max(0,(s.shift||0)-dt)

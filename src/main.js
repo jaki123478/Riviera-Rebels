@@ -25,6 +25,7 @@ import {ammanetta,incarcera,custodia,consegna,tratta,libera} from './arresto.js'
 import {canRob,clerkAt,goHome,stealable} from './crime.js'
 import {boardable} from './rides.js'
 import {tuffabile,tuffo,appiglio,esciDallAcqua} from './nuoto.js'
+import {davanti,scavalca} from './scavalco.js'
 import {season,SEASONS} from './season.js'
 import {Share,COURSES} from './share.js'
 import {Voip,VOICE,VOICE_LABEL} from './voip.js'
@@ -657,6 +658,7 @@ function action(id,dir=1){
   if(sim?.nuoto){if(!esciDallAcqua(sim))sim.tell('NUOTA FINO AL BORDO',1.4);break}
   if(!run&&sim?.parked&&sim.inside<0&&!nearestPed(sim)&&!spotHere(sim)&&tuffo(sim))break
   if(!run&&sim?.parked&&!spotHere(sim)&&tuffabile(sim)?.tipo==='piscina'&&tuffo(sim))break
+  if(sim?.scavalca||sim?.parked&&!spotHere(sim)&&!nearestPed(sim)&&scavalca(sim))break
   if(!run&&sim.ripeti&&!sim.jail&&!(sim.dead>0)){const r=sim.ripeti;buio('Riprova',r.m.title,()=>{if(riprova(sim,data))app.center?.()},500);break}
   if(!run&&daVendere(sim)){if(sim.stars||sim.report){sim.tell('PRIMA SEMINA LA POLIZIA',2);break}const n=daVendere(sim),nome=sim.ride.name||'Auto rubata';data.credits+=n;buio('Venduta a Rocco',nome+' · +'+cr(n),()=>{rendi(sim);app.center?.();sound.effect('cash');save()},900);break}
   {const p=nearPeer();if(p){askNumber(p.n);break}}
@@ -984,10 +986,15 @@ canvas.onlostpointercapture=()=>{drag=null}
  el.onpointerdown=e=>{e.preventDefault();if(e.pointerType==='touch')setInputMode('touch');el.setPointerCapture(e.pointerId);held.set(e.pointerId,el.dataset.key);el.classList.add('down')}
  el.onlostpointercapture=e=>{held.delete(e.pointerId);el.classList.remove('down')}
 }
+/** dove sta ferma ogni levetta quando la lasci: quelle usate non tornano mai a zero esatto. Si impara da sola quando il valore non si muove più */
+const riposo=[0,1,2,3].map(()=>({c:0,v:9,t:0}))
+function tara(dt){for(let i=0;i<4;i++){const a=gamepad?.axes[i]||0,r=riposo[i];if(Math.abs(a-r.v)>.006){r.v=a;r.t=0}else if((r.t+=dt)>.7&&Math.abs(a)<.3)r.c=a}}
 function axis(i){
- const a=gamepad?.axes[i]||0
- return Math.sign(a)*Math.max(0,Math.abs(a)-.15)/.85
+ const c=riposo[i]?.c||0,a=(gamepad?.axes[i]||0)-c,m=.13
+ return Math.sign(a)*Math.min(1,Math.max(0,Math.abs(a)-m)/(1-m-Math.abs(c)))
 }
+/** levetta dello sterzo: dolce vicino al centro, piena in fondo */
+const volante=()=>{const a=axis(0);return Math.sign(a)*Math.abs(a)**1.3}
 function pad(dt){
  const pads=navigator.getGamepads?.()||[]
  gamepad=null
@@ -1004,7 +1011,8 @@ function pad(dt){
   const sony=pick.mapping!=='standard'&&/054c|sony|playstation|wireless controller/i.test(pick.id)
   const buttons=sony?raw.map((b,i)=>raw[[1,2,0,3][i]??i]??b):raw
   gamepad={axes:pick.axes,buttons,id:pick.id}
-  if(padInfo.id!==pick.id){padInfo.id=pick.id;document.body.dataset.input='';setInputMode('pad')}
+  tara(dt||.016)
+  if(padInfo.id!==pick.id){padInfo.id=pick.id;for(const r of riposo)r.c=0;document.body.dataset.input='';setInputMode('pad')}
  }
  const btn=gamepad?.buttons.map(b=>b.pressed||(b.value||0)>.5)||[]
  btn[16]=axis(1)<-.55;btn[17]=axis(1)>.55
@@ -1083,7 +1091,7 @@ function input(){
  const foot=!!sim?.parked
  // le frecce del pad sono telefono, radio e fari: si guida con levetta e grilletti. A piedi i grilletti mirano e sparano, non camminano
  const side=Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'))
- return {steer:side||(foot?0:axis(0)),side:foot?axis(0):0,forward:foot?-axis(1):0,pan:axis(2),pitch:axis(3),
+ return {steer:side||(foot?0:volante()),side:foot?axis(0):0,forward:foot?-axis(1):0,pan:axis(2),pitch:axis(3),
   aim:foot&&!wheelOn()&&(trigger(6)>.3||mouseAim),
   gas:down('ArrowUp','KeyW')?1:foot?0:trigger(7),brake:down('ArrowDown','KeyS')?1:foot?0:trigger(6),
   drift:down('Space')||b(2),boost:down('ShiftLeft','ShiftRight')||b(0),back:down('KeyV')||(!!run&&b(4)),
@@ -1272,7 +1280,7 @@ function dashboard(){
  $('#stats').innerHTML=city?m('Crediti',cr(data.credits))+m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+(sim.cesto?.length?m('Cestino',sim.cesto.length+' · '+cr(totale(sim.cesto))):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city&&!sim.act?.vola?nearest(sim):-1,ped=city&&sim.inside<0&&!sim.act?.vola?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
- const btn=sim.nuoto?acquaTasti():sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.act?.vola==='viaggio'?'<button data-act="liftHit">'+key(0,'F')+' · Avanti</button><button data-act="camera">'+key(5,'C')+' · Cambia vista</button>':sim.parked&&!vicinoAlMezzo()&&!accanto(sim)&&!sim.act?.vola?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked||sim.act?.vola?'Scendi':accanto(sim)?'Pilota '+TIPI[accanto(sim).k].nome+' · '+cr(TIPI[accanto(sim).k].costo):boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':boardable(sim).ride.type==='moto'?'Prendi la moto':boardable(sim).ride.preso?'Sali':'Ruba '+(boardable(sim).ride.name||'auto'):stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba '+(nomeDi(FLEET[stealable(sim).kind]?.[0])||'auto'):'Sali')+'</button>')+(sim.ripeti&&!sim.jail&&!(sim.dead>0)?'<button data-act="open">'+key(4,'F')+' · Riprova la missione</button>':daVendere(sim)?'<button data-act="open">'+key(4,'F')+' · Vendi a Rocco · '+cr(daVendere(sim))+'</button>':nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(sim.ripeti||daVendere(sim)?'':sim.parked&&!spot&&tuffabile(sim)&&(!ped||tuffabile(sim).tipo==='piscina')?'<button data-act="open">'+key(4,'F')+' · Tuffati</button>':peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
+ const btn=sim.nuoto?acquaTasti():sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.act?.vola==='viaggio'?'<button data-act="liftHit">'+key(0,'F')+' · Avanti</button><button data-act="camera">'+key(5,'C')+' · Cambia vista</button>':sim.parked&&!vicinoAlMezzo()&&!accanto(sim)&&!sim.act?.vola?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked||sim.act?.vola?'Scendi':accanto(sim)?'Pilota '+TIPI[accanto(sim).k].nome+' · '+cr(TIPI[accanto(sim).k].costo):boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':boardable(sim).ride.type==='moto'?'Prendi la moto':boardable(sim).ride.preso?'Sali':'Ruba '+(boardable(sim).ride.name||'auto'):stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba '+(nomeDi(FLEET[stealable(sim).kind]?.[0])||'auto'):'Sali')+'</button>')+(sim.ripeti&&!sim.jail&&!(sim.dead>0)?'<button data-act="open">'+key(4,'F')+' · Riprova la missione</button>':daVendere(sim)?'<button data-act="open">'+key(4,'F')+' · Vendi a Rocco · '+cr(daVendere(sim))+'</button>':nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(sim.ripeti||daVendere(sim)?'':sim.parked&&!spot&&tuffabile(sim)&&(!ped||tuffabile(sim).tipo==='piscina')?'<button data-act="open">'+key(4,'F')+' · Tuffati</button>':sim.parked&&!spot&&!ped&&davanti(sim)?'<button data-act="open">'+key(4,'F')+' · Scavalca</button>':peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked

@@ -11,6 +11,7 @@ import {GESTI as MOSSE} from './movimenti.js'
 import {ground} from './solid.js'
 import {gait} from './passo.js'
 import {bracciata} from './bracciate.js'
+import {traccia} from './scavalco.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import animUrl from './assets/people/soldier.glb'
 import {HEROES,STREET,fabrics,eyeAtlas} from './people.js'
@@ -348,33 +349,50 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   const M=wM.copy(root.matrixWorld).invert(),a=new T.Vector3().setFromMatrixPosition(foot.matrixWorld).applyMatrix4(M),b=new T.Vector3().setFromMatrixPosition(toe.matrixWorld).applyMatrix4(M),low=soleY({sole,toe,foot})-root.matrixWorld.elements[13]
   return {r0:relative(foot,new T.Quaternion()).clone(),t0:relative(toe,new T.Quaternion()).clone(),va:a.sub(b),hb:Math.min(.06,Math.max(.01,b.y-low))}
  }
- // ---- scale: i piedi dipendono solo da quanti gradini si sono fatti, quindi non scivolano mai e si alternano sempre ----
- const SC={w:0,d:1,par:0,u:null,g:1,F:[{K:null,l:0,m:0},{K:null,l:0,m:0}],A:[new T.Vector3(),new T.Vector3()],q:[new T.Quaternion(),new T.Quaternion()],t:[new T.Quaternion(),new T.Quaternion()]}
- const VOLO=.375,ciclo=(U,d,par,i)=>{const n=(par+i)%2,c=(d*U+(d>0?.85:.55)-n)/2,m=Math.floor(c);return {fr:c-m,K:n+2*m}},giro=v=>v-Math.round(v)
- function gradini(sp,a,dt){
+ // ---- scale: ogni piede sceglie in anticipo il gradino e il punto dove posarsi, in qualunque direzione si cammini; finché regge il peso non si muove più ----
+ // cs, cl = direzione del cammino lungo la salita e di lato; fi = fase del passo; Lc = metri percorsi in un ciclo (due passi); lega = 1 quando si fa un gradino per passo
+ const SC={w:0,u:null,s:0,l:0,a:0,cs:1,cl:0,d:1,fi:0,Lc:.6,lega:1,g:1,F:[0,1].map(()=>({m:null,fr:0,p:null,t:null})),A:[new T.Vector3(),new T.Vector3()],q:[new T.Quaternion(),new T.Quaternion()],t:[new T.Quaternion(),new T.Quaternion()]}
+ const VOLO=.375,giro=v=>v-Math.round(v),mezzo=v=>v-Math.round(v*2)/2,gira=v=>Math.atan2(Math.sin(v),Math.cos(v))
+ /** dove va il piede i quando il corpo sarà avanzato di o metri: gradino k, posizione di lato l, direzione a */
+ function meta(i,o){
+  const S=style.scala,Z=S.asse==='z',m=(i?.098:-.098)*height*root.scale.y,c=Math.cos(SC.a),n=Math.sin(SC.a)
+  return {k:Math.round(S.U+(SC.cs*o+(1-SC.lega)*m*(Z?n:c)*S.verso)/S.run),l:SC.l+SC.cl*o+m*(Z?c:n),a:SC.a}
+ }
+ function gradini(sp,a,dt,x,z){
   const S=style.scala;if(!S||style.sit||style.lift||style.auto){SC.w=0;SC.u=null;return}
-  const nuova=SC.u==null||Math.abs(S.U-SC.u)>1.5,du=nuova?0:S.U-SC.u;let d=SC.d;SC.u=S.U;SC.w=S.w
-  if(nuova){const f=(S.asse==='z'?-Math.cos(a):Math.sin(a))*S.verso;d=f<0?-1:1}else if(Math.abs(du)>1e-4)d=du>0?1:-1
-  if(nuova||d!==SC.d){
-   // sceglie quale piede parte: quello che è già più avanti nel passo
-   SC.d=d;const e=n=>Math.abs(giro(.08+ciclo(S.U,d,n,0).fr-(now.step||0)));SC.par=e(0)<=e(1)?0:1;if(nuova)for(const f of SC.F)f.K=null
+  const Z=S.asse==='z',s=Z?z:x,l=Z?x:z,nuova=SC.u==null||SC.da!==S.da||SC.asse!==S.asse||Math.abs(S.U-SC.u)>1.5||Math.abs(l-SC.l)>1.2
+  let D=0;const da=nuova?0:gira(a-SC.a)
+  if(nuova){SC.cs=(Z?-Math.cos(a):Math.sin(a))*S.verso;SC.cl=Z?Math.sin(a):-Math.cos(a);SC.fi=(now.step||0)-.08;for(const f of SC.F)f.m=null}
+  else{
+   const e=(s-SC.s)*S.verso,n=l-SC.l;D=Math.hypot(e,n)
+   if(D>1e-5){const k=1-Math.exp(-dt*12);let c=SC.cs+(e/D-SC.cs)*k,q=SC.cl+(n/D-SC.cl)*k;const h=Math.hypot(c,q)||1;SC.cs=c/h;SC.cl=q/h}
   }
-  SC.g=T.MathUtils.clamp(SC.g+(sp<.06?dt*4.5:-dt*7),0,1)
+  SC.u=S.U;SC.da=S.da;SC.asse=S.asse;SC.s=s;SC.l=l;SC.a=a;SC.w=S.w;SC.d=SC.cs<-.25?-1:1
+  // un gradino per passo finché il passo resta di lunghezza umana; quasi di traverso si cammina normalmente sul gradino
+  const lungo=T.MathUtils.lerp(1.3,2.3,L.run)*height,c=Math.abs(SC.cs),lead=.7+.15*clip(SC.cs*4,-1,1);SC.Lc=Math.min(lungo,2*S.run/Math.max(c,.02));SC.lega=smooth(c*lungo/(2*S.run),.95,1.2)
+  const cammino=D+Math.abs(da)*.16;SC.fi+=cammino/SC.Lc
+  if(nuova||cammino>1e-5)SC.fi+=mezzo((SC.d*S.U+lead)/2-SC.fi)*SC.lega*(nuova?1:1-Math.exp(-dt*3-D*7))
+  SC.g=clip(SC.g+(sp<.06&&Math.abs(da)<dt*.4?dt*4.5:-dt*7),0,1)
+  const avanti=lead/2*SC.Lc
+  for(let i=0;i<2;i++){
+   const f=SC.F[i],c=SC.fi+i*.5,m=Math.floor(c)
+   if(f.m==null||m>f.m+1){f.m=m;f.p=meta(i,avanti-(c-m)*SC.Lc);f.t=null}
+   else if(m>f.m){f.p=f.t||meta(i,avanti);f.t=null;f.m=m}
+   f.fr=clip(c-f.m,0,.9999)
+   if(f.fr>1-VOLO){const e=(f.fr-1+VOLO)/VOLO;if(!f.t||e<.8){const t=meta(i,avanti+(1-f.fr)*SC.Lc);if(f.t&&e>.45)t.k=f.t.k;f.t=t}}else f.t=null
+  }
   // il ciclo delle braccia e del bacino segue i gradini
-  if(now.step!=null)now.step=((now.step+giro(.08+ciclo(S.U,SC.d,SC.par,0).fr-now.step)*(1-Math.exp(-dt*22*SC.w)))%1+1)%1
+  if(now.step!=null)now.step=((now.step+giro(.08+SC.fi-now.step)*(1-Math.exp(-dt*22*SC.w)))%1+1)%1
  }
  /** caviglia, piede e dita del piede i (0 sinistro, 1 destro) sulla scala */
  function posa(f,i,a){
-  const S=style.scala,d=SC.d,{fr,K}=ciclo(S.U,d,SC.par,i),F=SC.F[i],Z=S.asse==='z',h=k=>S.low+clip(k+1,0,S.n)*S.rise,sm=v=>smooth(v,0,1),scale=height*root.scale.y
-  const lato=(Z?root.position.x+Math.cos(a)*(i?.098:-.098)*scale:root.position.z+Math.sin(a)*(i?.098:-.098)*scale)
-  if(F.K!==K){F.l=F.K===K-2?F.m:lato;F.K=K;F.m=lato}
-  const e=fr<1-VOLO?0:(fr-1+VOLO)/VOLO;if(e)F.m=lato;F.l=clip(F.l,lato-.3,lato+.3)
-  const h0=h(d*K),h1=h(d*(K+2)),via=q=>T.MathUtils.smootherstep(q,0,1),su=q=>h0+(h1-h0)*(d>0?sm(q*1.3):sm((q-.3)/.7))+(d>0?.07:.045)*Math.sin(Math.PI*q),g=sm(SC.g),r=e<.5?0:1
-  const passo=via(e)+(r-via(e))*g,y=su(e)+((r?h1:h0)-su(e))*g,l=F.l+(F.m-F.l)*passo
+  const S=style.scala,F=SC.F[i],P=F.p,Q=F.t||P,Z=S.asse==='z',h=k=>S.low+clip(k+1,0,S.n)*S.rise,sm=v=>smooth(v,0,1),fr=F.fr
+  const e=F.t?(fr-1+VOLO)/VOLO:0,h0=h(P.k),h1=h(Q.k),d=h1>h0?1:h1<h0?-1:SC.d,via=q=>T.MathUtils.smootherstep(q,0,1),su=q=>h0+(h1-h0)*(d>0?sm(q*1.3):sm((q-.3)/.7))+(h1===h0?.05:d>0?.07:.045)*Math.sin(Math.PI*q),g=sm(SC.g),r=e<.5?0:1
+  const passo=via(e)+(r-via(e))*g,y=su(e)+((r?h1:h0)-su(e))*g,l=P.l+(Q.l-P.l)*passo,volta=clip(gira(P.a+gira(Q.a-P.a)*passo-a),-.7,.7)
   // tallone: si stacca alla fine dell'appoggio; scendendo la punta tocca per prima
-  const stacco=d>0?.62*sm((fr-.42)/.2)*(1-sm(e/.8)):.5*sm((fr-.42)/.2)*(1-sm(e/.6)),punta=d>0?0:.4*(e?sm((e-.55)/.45):1-sm(fr/.12)),fi=(stacco+punta)*(1-g*(e?1:.85))
-  const s=S.da+S.verso*((d*(K+2*passo)+.5)*S.run+(d>0?.015:-.055)),A=SC.A[i]
-  capQ.setFromAxisAngle(wX.set(1,0,0),-fi);root.getWorldQuaternion(q1)
+  const stacco=d>0?.62*sm((fr-.42)/.2)*(1-sm(e/.8)):.5*sm((fr-.42)/.2)*(1-sm(e/.6)),punta=SC.d>0||SC.lega<.5?0:.4*(e?sm((e-.55)/.45):1-sm(fr/.12)),fi=(stacco+punta)*(1-g*(e?1:.85))
+  const s=S.da+S.verso*((P.k+(Q.k-P.k)*passo+.5)*S.run+(SC.d>0?.015:-.055)*Math.abs(SC.cs)),A=SC.A[i]
+  capQ.setFromAxisAngle(wX.set(1,0,0),-fi);root.getWorldQuaternion(q1).premultiply(q3.setFromAxisAngle(wY.set(0,1,0),-volta))
   A.copy(f.va).multiplyScalar(root.scale.y).applyQuaternion(capQ).applyQuaternion(q1);A.y+=y+f.hb*root.scale.y
   if(Z){A.x+=l;A.z+=s}else{A.x+=s;A.z+=l}
   SC.q[i].copy(q1).multiply(capQ).multiply(f.r0)
@@ -749,6 +767,17 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    for(const [n,o] of [['Left',-1],['Right',1]]){const q=o>0?T.MathUtils.smoothstep(k,.4,.66):T.MathUtils.smoothstep(k,.6,.9);if(q>0){const d=o>0?.3:.62,X=E.p[0]+fx*d-fz*o*.12,Z=E.p[2]+fz*d+fx*o*.12;arto(n,1,[X-fx*.5*(1-q),E.y+.1-.5*(1-q)+.2*Math.sin(q*Math.PI),Z-fz*.5*(1-q)],new T.Vector3(o*.25,.4,-1),q);point(n+'Foot',n+'ToeBase',V3(1,-.42,o*.16),q)}}}
   else if(N.h<.5&&N.fondo!=null)for(const n of ['Left','Right']){B[n+'Foot'].getWorldPosition(NV);if(NV.y<N.fondo+.1)arto(n,1,[NV.x,N.fondo+.1,NV.z],new T.Vector3(n==='Left'?-.25:.25,.6,-1),1)}
  }
+ // ---- scavalcare un cancello (scavalco.js): il bacino segue la traccia, mani e piedi vanno ai loro appoggi ----
+ function scavalcata(G,x,z){
+  const t=traccia(G.k,G),p=t.piega,L=p*.62,cL=Math.cos(L),sL=Math.sin(L),W=(f,u,r)=>V3(f*cL-u*sL,f*sL+u*cL,r),Q=v=>[G.cx+G.nx*v[0]-G.nz*v[2],G.y0+v[1],G.cz+G.nz*v[0]+G.nx*v[2]]
+  front.rotation.y=0;root.rotation.set(-L,-Math.atan2(G.nx,-G.nz),0);root.quaternion.multiply(NR.setFromAxisAngle(NV.set(0,0,1),t.rollio*.5));root.position.set(x,G.y0+t.y-stand,z);root.updateWorldMatrix(true,true)
+  point('Spine','Spine1',V3(.28*p,1,.12*t.rollio),1);point('Spine1','Spine2',V3(.4*p,1,.2*t.rollio),1);point('Neck','Head',W(.3+.25*p,1,0),1)
+  B.Hips.getWorldPosition(NV);const h=Q([t.s,t.y,0]);root.position.x+=h[0]-NV.x;root.position.y+=h[1]-NV.y;root.position.z+=h[2]-NV.z
+  for(const [i,n,o] of [[0,'Left',-1],[1,'Right',1]]){
+   const m=t.mani[i],q=t.piedi[i];arto(n,1,Q(q),new T.Vector3(o*(.3+Math.abs(q[2])*.5),.45,-1),q[3]);const su=Math.max(0,Math.min(1,(q[1]-.12)/.4));point(n+'Foot',n+'ToeBase',W(1,-.42+.12*su,o*.16),1)
+   if(m[3]>.01){arto(n,0,Q([m[0],m[1]+.04,m[2]]),new T.Vector3(o*.8,G.h>1.6&&G.k<.34?-1:.2,.5),m[3]);point(n+'Hand',n+'HandMiddle1',W(1,-.22,-o*.2),m[3]);for(const f of DITA){point(n+'Hand'+f+1,n+'Hand'+f+2,W(.5,-1,0),m[3]*.9);point(n+'Hand'+f+2,n+'Hand'+f+3,W(-.5,-1,0),m[3]*.9)}}
+  }
+ }
  // ---- raccordo: quando la posa calcolata salta (si siede, afferra, finisce un gesto) il corpo ci arriva in un attimo invece che di scatto ----
  const J={on:false,t:1,dur:.3,ult:0,p:new T.Vector3(),off:new T.Vector3(),raw:new T.Vector3(),fin:new T.Vector3(),rq:new T.Quaternion(),fq:new T.Quaternion(),oq:new T.Quaternion(),pre:new T.Vector3(),preq:new T.Quaternion(),pass:0,passp:0}
  /** rimette le ossa come le aveva lasciate la posa, senza il raccordo */
@@ -795,7 +824,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   now.draw=T.MathUtils.clamp(now.draw+(style.armed?dt:-dt)/.45,0,1)
   now.phone+=((style.phone||style.eat?1:0)-now.phone)*Math.min(1,dt*7);now.t=(now.t||0)+(style.eat?dt:0);now.ear+=((style.eat?.62+.34*Math.sin(now.t*4):style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
   // Le pose speciali continuano a usare i tempi e le miscele originali.
-  const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.nuoto&&!fuoriAcqua&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
+  const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.nuoto&&!style.scavalca&&!fuoriAcqua&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
    &&!(style.rise>.01||style.swing>.01||style.fall||now.fall>.01||style.armed||now.draw||now.ready>.01||style.phone||style.eat||now.phone>.01||style.hands||now.hands>.01||style.look||now.look>.01||style.hit>.01||style.lame>.05||style.hold||now.clutch>.02||Math.abs(now.twist)>.01)
   sciogli()
   if(L.active)restore()
@@ -803,7 +832,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(free)stride(x,z,a,sp,dt)
   else{
    eyes.value.set(0,0);L.acc=L.turn=L.glance=L.nod=L.focus=0
-   const target=sp<.25||style.nuoto?'Idle':sp<3?'Walk':'Run'
+   const target=sp<.25||style.nuoto||style.scavalca?'Idle':sp<3?'Walk':'Run'
    for(const k in w){w[k]+=((k===target?1:0)-w[k])*Math.min(1,dt*7);acts[k]?.setEffectiveWeight(w[k])}
   if(acts.Stride){
    // passo tranquillo e passo svelto camminano in fase e si mescolano con la velocità: il piede d'appoggio resta fermo a terra
@@ -813,7 +842,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   // passo sincronizzato con la velocità reale: niente piedi che scivolano
   if(acts.Run)acts.Run.timeScale=T.MathUtils.clamp(sp/5.5,.7,1.5)
   }
-  L.a=a;gradini(sp,a,dt)
+  L.a=a;gradini(sp,a,dt,x,z)
   if(SC.w&&free&&now.step!=null){const c=q=>q.getClip().duration;acts.Walk.time=now.step*c(acts.Walk);acts.Stride.time=now.step*c(acts.Stride);acts.Run.time=(now.step+.26)%1*c(acts.Run)}
   mixer.update(dt)
   // Il mixer non riscrive le tracce ferme. All'uscita da una posa recupera l'ultimo
@@ -955,6 +984,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   // si china quanto serve per arrivare a un punto basso (lo sportellino della benzina): schiena in avanti e ginocchia piegate
   now.piega=(now.piega||0)+((style.gesto?chino:0)-(now.piega||0))*Math.min(1,dt*4.5)
   if(now.piega>.01){const k=now.piega;point('Spine','Spine1',V3(.5*k,1,0),1);point('Spine1','Spine2',V3(.85*k,1,0),1);point('Neck','Head',V3(1.1*k,1,.12*k),1);for(const [s,o] of [['Left',-1],['Right',1]]){point(s+'UpLeg',s+'Leg',V3(.62*k+.02,-1,o*(.08+.06*k)),1);point(s+'Leg',s+'Foot',V3(-.5*k,-1,o*.02),1);point(s+'Foot',s+'ToeBase',V3(1,-.42,o*.22),1)}}
+  if(style.scavalca){hold();scavalcata(style.scavalca,x,z);fuoriAcqua=2;raccorda(dt);strap();return}
   if(style.nuoto){hold();nuota(style.nuoto,x,z,a);fuoriAcqua=2;raccorda(dt);strap();return}
   if(fuoriAcqua){fuoriAcqua--;root.rotation.x=root.rotation.z=0}
   hold();gesto();cestino();ombrello();rider()

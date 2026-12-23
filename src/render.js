@@ -79,6 +79,8 @@ import {smooth} from './lan.js'
 import {mareVivo,acquaAltrui} from './nuoto.js'
 import {RITMO} from './bracciate.js'
 import {bagno} from './bagno.js'
+import {misura} from './scavalco.js'
+import {misuratore} from './misura.js'
 import {swellAt} from './water.js'
 import {places,models,navpoint,tinta,stations,insideShop} from './town.js'
 import {paints,clamp,mix,delta} from './race.js'
@@ -334,7 +336,7 @@ export function engine(canvas){
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
- const golfo=flotta(scene,k=>STREET[k*5%STREET.length]),wakes=wake(scene),schizzi=bagno(scene),clock0=()=>waterTime.value
+ const golfo=flotta(scene,k=>STREET[k*5%STREET.length]),wakes=wake(scene),cancelli=misura.fn=misuratore(scene),schizzi=bagno(scene),clock0=()=>waterTime.value
  const settle=(c,x,z,a,down)=>{if(c.type==='boat')float(c,x,z,a,clock0());else seat(c.root,x,z,a);c.rest?.(down)}
  let fleetSeen=[]
  function fleetCars(s){
@@ -683,11 +685,11 @@ export function engine(canvas){
    if(!doorOn&&!act&&!inPalestra)
    {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     {const n=foot?sim.nuoto:null;avatar.style.nuoto=n?Object.assign(NUO,{y:n.y,h:n.h,becco:n.becco,stile:n.stile,t:n.t,e:n.e,fondo:n.w.tipo==='mare'&&n.w.fondo(sim.x,sim.z)<-4?null:n.w.fondo(sim.x,sim.z),esce:n.fase==='esce'?n.k:null,bordo:n.bordo}):null;sim.quotaPiedi=n?n.y-.95:ground(sim.x,sim.z)}
-    avatar.style.scala=sim.jump||sim.nuoto?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
+    avatar.style.scavalca=foot?sim.scavalca:null;avatar.style.scala=sim.jump||sim.nuoto||sim.scavalca?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    // l'angolo girato in auto (o al tavolo da gioco) passa allo sguardo: la visuale resta dov'era e si cammina dove si guarda
    if(!giocata.vista){if(eraVista)orbit=orbitY=0;else if(orbit||orbitY){sim.look=delta((sim.look??sim.a)+orbit,0);sim.tilt=clamp((sim.tilt||0)+orbitY,-.61,1.3);orbit=orbitY=0}}eraVista=!!giocata.vista
-   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),nuo=sim.nuoto,pelo=nuo?nuo.w.sup(sim.x,sim.z):-99,gy=quotaAcqua(nuo?Math.max(nuo.y-.95,pelo-1.02):ground(sim.x,sim.z),!!nuo,dt)
+   const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),nuo=sim.nuoto,pelo=nuo?nuo.w.sup(sim.x,sim.z):-99,gy=quotaAcqua(nuo?Math.max(nuo.y-.95,pelo-1.02):sim.scavalca?sim.scavalca.y0+(sim.scavalca.y-sim.scavalca.y0)*.8:ground(sim.x,sim.z),!!nuo||!!sim.scavalca,dt)
    if(!back)sim.aimA=a
    aimCam+=((sim.armed>0?.3+.7*(sim.raise||0):sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*9);zoomIn+=((sim.aiming?1:0)*(sim.raise||0)-zoomIn)*Math.min(1,dt*10)
    {const f=flashes[12];f.visible=sim.flash>0&&!!avatar.muzzle(f.position);f.scale.setScalar(sim.arms?.gun==='pompa'?.8:.5);f.material.rotation=Math.random()*6.28;if(f.visible&&dt>0)fx.puff('gun',f.position.x,f.position.y,f.position.z,Math.sin(sim.a)*1.6,.3,-Math.cos(sim.a)*1.6)}

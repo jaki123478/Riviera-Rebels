@@ -160,6 +160,11 @@ export function audio(prefs){
    hiss(fx,.88,t,.35,510+Math.random()*240)
    note(fx,'triangle',115,.36,t,.29,31)
    tune(music.gain,.23,.01);music.gain.setTargetAtTime(.8,t+.25,.13)
+  }else if(type==='ferro'){
+   // mani e piedi sul cancello: tintinnio di sbarre
+   hiss(fx,.09,t,.07,900);for(const [f,g,d] of [[418,.05,.3],[655,.035,.24],[1130,.02,.18],[1710,.012,.12]])note(fx,'sine',f*(.94+Math.random()*.12),g,t+Math.random()*.02,d,f*.98)
+  }else if(type==='atterra'){
+   note(fx,'sine',88,.22,t,.12,48);hiss(fx,.2,t,.1,620);hiss(fx,.08,t+.09,.12,1500)
   }else if(type==='tuffo'){
    // tonfo nell'acqua: colpo cupo, scroscio e bollicine
    note(fx,'sine',95,.42,t,.22,38);hiss(fx,.62,t,.16,520);hiss(fx,.42,t+.05,.55,1300);hiss(fx,.2,t+.22,.9,2600);for(let i=0;i<9;i++)note(fx,'sine',260+Math.random()*420,.035,t+.25+i*.07+Math.random()*.04,.06,700)

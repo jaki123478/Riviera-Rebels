@@ -2,6 +2,7 @@ import {STREET} from './people.js'
 import {clamp,mix,mod,delta} from './race.js'
 import {walking,insideShop,occhi,sguardo} from './town.js'
 import {nuota} from './nuoto.js'
+import {passoScavalco} from './scavalco.js'
 import {near as solids,ray,felled,ground} from './solid.js'
 import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
@@ -212,7 +213,7 @@ export class Drive{
   if(this.actors.some(o=>o.gone))this.actors=this.actors.filter(o=>!o.gone)
  }
  /** Danni all'auto: crescono più in fretta della velocità d'urto. Un colpo forte storce anche lo sterzo; sotto il 12% prende fuoco */
- wear(hit){if(hit>3.5&&this.carHp>0){this.carHp=Math.max(1,this.carHp-(hit-3)**1.55*.36/(this.spec?.armour||1));if(hit>8)this.bent=clamp((this.bent||0)+(this.spin<0?-1:1)*hit*.0016,-.07,.07);if(this.carHp<12&&!this.burn){this.burn=7;this.tell('L\'AUTO BRUCIA · ESCI E ALLONTANATI!',3)}}}
+ wear(hit){if(hit>3.5&&this.carHp>0){this.carHp=Math.max(1,this.carHp-(hit-3)**1.55*.36/(this.spec?.armour||1));if(this.carHp<12&&!this.burn){this.burn=7;this.tell('L\'AUTO BRUCIA · ESCI E ALLONTANATI!',3)}}}
  /** Chi guida sente l'urto: sopra i 45 km/h di colpo secco ci si fa male */
  jolt(hit){if(hit>12.5&&this.vtype!=='moto'&&this.time>(this.joltAt||0)){this.joltAt=this.time+.9;this.damage(Math.min(60,(hit-12.5)*1.9))}}
  /** Lamiere e motore di un'auto della città: cede a forza di urti e resta ferma */
@@ -701,9 +702,12 @@ export class Drive{
   // sul bagnato si frena e si sterza meno
   const wet=Math.min(1,(this.rain||0)+(this.parked?0:this.wearTyres(dt,brake)))
   // col cerchio a terra si va piano e l'auto tira da una parte
-  if(!this.tyres&&!this.parked){if(Math.abs(this.v)>17)this.v*=Math.exp(-dt*1.4);this.a+=Math.sin(this.time*7)*.02*Math.min(1,Math.abs(this.v)/8)*dt*8+.05*Math.min(1,this.v/12)*dt}
+  if(!this.tyres&&!this.parked){if(Math.abs(this.v)>17)this.v*=Math.exp(-dt*1.4);this.a+=Math.sin(this.time*7)*.02*Math.min(1,Math.abs(this.v)/8)*dt*8}
   if(this.parked)this.v=this.vx=this.yaw=this.ax=this.ay=this.slide=0
-  else wheels(this,dt,{gas:+gas||0,brake:+brake||0,steer:clamp(steer*(this.wheelie>.1?.6:1)+(this.carHp>95?this.bent=0:this.bent||0),-1,1),hand:!!input.drift,boost,wet,max:this.spec?.max})
+  else wheels(this,dt,{gas:+gas||0,brake:+brake||0,steer:clamp(steer*(this.wheelie>.1?.6:1),-1,1),hand:!!input.drift,boost,wet,max:this.spec?.max})
+  // a sterzo lasciato l'auto si raddrizza sulla via (in città le strade sono dritte)
+  this.mollo=!this.parked&&!steer?(this.mollo||0)+dt:0
+  if(this.mollo>.2&&this.v>5&&!this.drift&&!inCountry(this.x)){const q=Math.round(this.a/(Math.PI/2))*Math.PI/2-this.a;if(Math.abs(q)<.075)this.a+=q*(1-Math.exp(-dt*1.6))}
   if(this.parked||this.vtype!=='moto')this.wheelie=this.wheelieV=this.wheelT=this.wheelM=0
   else{
    wheelie(this,dt,{pull:input.lift||0,gas:+gas||0,brake:+brake||0,flat:!this.tyres})
@@ -824,7 +828,7 @@ export class Drive{
   }
   this.crashes(near,cops)
   if(this.parked){
-   if(!nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)})){walking(this,dt,input);this.keepOut(this)}
+   if(!passoScavalco(this,dt,input)&&!nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)})){walking(this,dt,input);this.keepOut(this)}
    // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
    this.bruise=Math.max(0,(this.bruise||0)-dt)
    if(this.jump<1.1){
