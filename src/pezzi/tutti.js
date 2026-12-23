@@ -1,4 +1,5 @@
 // Oggetti da strada disegnati dagli aiutanti e controllati: si aggiungono con attrezzi/monta_pezzi.mjs
+import {bici} from './bici.js'
 import {cabina_telefono} from './cabina_telefono.js'
 import {cassetta_posta} from './cassetta_posta.js'
 import {chiosco_gelati} from './chiosco_gelati.js'
@@ -12,4 +13,4 @@ import {orologio_strada} from './orologio_strada.js'
 import {panchina} from './panchina.js'
 import {pannello_mappa} from './pannello_mappa.js'
 import {telescopio} from './telescopio.js'
-export const DISEGNI={cabina_telefono,cassetta_posta,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,idrante,monopattino,orologio_strada,panchina,pannello_mappa,telescopio}
+export const DISEGNI={bici,cabina_telefono,cassetta_posta,chiosco_gelati,colonnina_ricarica,dissuasori_catena,edicola,fermata_bus,idrante,monopattino,orologio_strada,panchina,pannello_mappa,telescopio}
