@@ -1,1 +1,2 @@
 gioco/*.html filter=lfs diff=lfs merge=lfs -text
+gioco/*.mp4 filter=lfs diff=lfs merge=lfs -text

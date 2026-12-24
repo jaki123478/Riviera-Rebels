@@ -2,11 +2,14 @@
 
 Gioco 3D a mondo aperto ambientato in una riviera italiana inventata. Gira nel browser con Three.js: niente da installare per chi gioca.
 
+**[Guarda il trailer](https://github.com/jaki123478/Riviera-Rebels/raw/main/gioco/trailer.mp4)** (52 secondi, girato dentro il gioco).
+
 ## Giocare
 
 **[Scarica Midnight Rebels.html](https://github.com/jaki123478/Riviera-Rebels/raw/main/gioco/Midnight%20Rebels.html)** (155 MB): è il gioco completo in un solo file. Salvalo sul computer e aprilo in Chrome o Edge.
 
 Funziona anche in Firefox, ma lì il primo avvio è più lungo e il gioco è meno fluido.
+All'avvio ogni persona crea il proprio account di gioco (nome e password): soldi e progressi restano lì. Chi entra come ospite non salva.
 Il primo clic o tasto accende l'audio. Se il PC fatica: Opzioni → Grafica → Leggera.
 
 ## Creare il gioco dal codice
@@ -36,6 +39,7 @@ Il risultato è `Midnight Rebels.html` nella cartella principale. La copia in `g
 | Scavalcare un cancello, tuffarsi, uscire dall'acqua | F | LB |
 | Nuotare | WASD, Maiusc per lo stile libero | levetta sinistra |
 | Ballare al Disco Club, cambiare passo | F sulla pista | LB |
+| Salire sulla ruota panoramica (10 CR), scendere | F, poi E | LB, poi Y |
 
 I comandi giusti compaiono sullo schermo secondo quello che stai usando.
 

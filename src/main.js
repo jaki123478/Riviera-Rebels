@@ -873,7 +873,7 @@ function action(id,dir=1){
  case 'mute':prefs.mute=!prefs.mute;sound.sync();bar();break
  case 'free':if(!prefs.sex){prefs.sex='m';heroNext='free';show('hero');break}start(null);break
  case 'hero':heroNext=screen==='pause'?'pause':'title';show('hero');break
- case 'heroOk':save();if(heroNext==='free')start(null);else if(heroNext==='friends')action('friends');else show(heroNext);break
+ case 'heroOk':prefs.sex||='m';save();if(heroNext==='free')start(null);else if(heroNext==='friends')action('friends');else show(heroNext);break
  case 'sex-m':case 'sex-f':prefs.sex=id[4];prefs.look=0;listPartner(prefs.sex);if(sim)sim.mate=null;save();sound.effect('click');show('hero',id);break
  case 'look-0':case 'look-1':case 'look-2':case 'look-3':prefs.look=+id[5];prefs.outfit=data.outfit=0;save();sound.effect('click');show('hero',id);break
  case 'zone':zone=mod(zone+dir,districts.length);show('map','zone');break
@@ -947,9 +947,14 @@ document.addEventListener('click',e=>{
  const left=e.target.closest('.choice strong svg:first-child')
  action(button.dataset.act,left?-1:1)
 })
+// un menu che si apre sotto il mouse fermo non cambia il pulsante scelto: conta solo il mouse che si muove
+let topoX=-1,topoY=-1
+const topo=e=>{topoX=e.clientX;topoY=e.clientY}
+for(const k of ['pointermove','pointerdown'])document.addEventListener(k,topo,{passive:true})
 menu.addEventListener('pointerover',e=>{
- const b=e.target.closest('button')
- if(b&&document.activeElement!==b&&e.pointerType==='mouse'){b.focus({preventScroll:true});sound.effect('focus')}
+ const b=e.target.closest('button'),fermo=e.clientX===topoX&&e.clientY===topoY
+ topo(e)
+ if(b&&!fermo&&document.activeElement!==b&&e.pointerType==='mouse'){b.focus({preventScroll:true});sound.effect('focus')}
 })
 let padRadio=0,mouseAim=false
 document.addEventListener('keydown',e=>{
