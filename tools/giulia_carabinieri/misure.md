@@ -1,9 +1,11 @@
-# Alfa Romeo Giulia: misure lette dalla scheda
+# Alfa Romeo Giulia dei Carabinieri
 
-Lunga 4,643 m, larga 1,860, alta 1,436, passo 2,820. Muso verso -Z, centro a metà lunghezza.
+Modellata da zero in Blender sulle quattro viste della scheda (lato, fronte, dietro, alto). Nessun modello scaricato.
 
-- `misure.js`: `giulia:{b:[-0.9,1.02,0.89],h:[-0.24,1.392],t:1.436,zr:1.5,w:[0.87,0.89,0.9,0.89,0.86,0.79,0.73,0.68,0.62]}`
-- `fessure.js`: `giulia:[[[.286,-.857],[.537,-.88],[.764,-.891],[.9,-.869],[1.014,-.766]],[[.286,.211],[.718,.211],[1.014,.268],[1.4,.35]],[[-.857,.3],[-.78,.286],[.211,.286]]]`
-- Ruote: assi a -1,558 e 1,262, raggio 0,335.
+- `giulia.py`: carrozzeria, vetri, fari, fanali, tasche; `dettagli.py`: calandra, targhe, specchi, scarichi, ruote, barra, interni, unione ed esportazione; `anteprima.py`: viste di controllo.
+- `scritte.mjs` disegna la livrea, `vernice.mjs` compone le tavole (vernice, fari, fanali, griglia, stemma).
+- Volante (posti di controllo e inseguimenti): `blender -b --factory-startup --python giulia.py -- <gioco>/src/assets/cars/shop/pol_carabinieri.glb`
+- Auto da guidare: lo stesso con `INTERO=1`, in `src/assets/cars/strada/giulia.glb`. Poi rifare `src/cabine/pelle.js` per `giulia`.
+- Anteprime: aggiungere una cartella in fondo al comando e `VISTE=lato,fronte,dietro,tre,quarti,muso,coda`.
 
-Finché manca un modello libero della Giulia, il tipo `giulia` usa la carrozzeria dell'altra Alfa (misure della Giulietta) con interni, strumenti e pannelli della Giulia.
+Misure: lunga 4,646 m, larga 1,86 (1,90 con gli specchi), alta 1,436. Assi a -1,558 e 1,375, raggio ruota 0,335. Linee porta in `src/fessure.js`, abitacolo in `src/cabine/misure.js`.

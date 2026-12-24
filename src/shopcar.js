@@ -55,9 +55,9 @@ export function shopCar(kind,paint,ready){
  return car
 }
 
-// Volanti: Alfa Romeo della Polizia e del Radiomobile dei Carabinieri (tools/giulietta_polizia), lampeggianti accesi e sportello che si apre quando scende l'agente
+// Volanti: Giulietta della Polizia (tools/giulietta_polizia) e Giulia dei Carabinieri (tools/giulia_carabinieri), lampeggianti accesi e sportello che si apre quando scende l'agente
 /** dove brillano i lampeggianti: mezza distanza, altezza, posizione lungo il tetto */
-const BARRA={pol_giulietta:[.405,1.56,.26],pol_carabinieri:[.385,1.56,.46]}
+const BARRA={pol_giulietta:[.405,1.56,.26],pol_carabinieri:[.352,1.505,.506]}
 let dot
 function halo(){if(dot)return dot;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return dot=new T.CanvasTexture(c)}
 /** @param {boolean} [cc] true = auto dei Carabinieri, altrimenti Polizia */
