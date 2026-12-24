@@ -61,7 +61,9 @@ export class Drive{
   for(const [i,t] of circuits(120,XL,N,S,{x:5,z:48}).entries()){
    // ogni auto ha il suo modello, con misure e massa vere
    t.id=i;t.throttle=1;t.kind=modello(i)
-   const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m
+   t.tram=i===17||i===77
+   const [,w,l,m]=t.tram?['tram',2.42,8.02,10500]:FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m
+   if(t.tram)t.v=Math.min(t.v,10)
    this.traffic.push(t)
   }
   // auto che girano sulla provinciale e sulla via del lago, fuori città

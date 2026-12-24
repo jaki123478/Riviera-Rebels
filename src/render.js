@@ -1,6 +1,43 @@
 import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
+import {tram} from './dola_tram.js'
+import * as TramThree from 'three'
+
+let prototipoTram
+function montaTram(){
+ if(!prototipoTram){
+  const T=TramThree,parti=tram(),g=new T.Group()
+  const colori={carrozzeria:0xf0b521,fascia:0x22584c,vetro:0x294653,nero:0x202426,grigio:0x737b80,sedili:0x884331,corrimano:0xffc645,luci:0xfff3cf}
+  const materiali={}
+  for(const [nome,colore] of Object.entries(colori)){
+   materiali[nome]=new T.MeshStandardMaterial({color:colore,roughness:nome==='vetro'?.2:.57,metalness:nome==='grigio'?.55:.08,side:T.DoubleSide})
+   if(nome==='luci')materiali[nome].emissive.setHex(0x887044)
+  }
+  const aggiungi=(parte,y,z)=>{
+   for(const [nome,geo] of Object.entries(parte)){
+    if(!geo.attributes.position.count)continue
+    const mesh=new T.Mesh(geo,materiali[nome])
+    mesh.position.set(0,y,z)
+    mesh.castShadow=parte===parti.testa&&nome==='carrozzeria'
+    mesh.receiveShadow=true
+    g.add(mesh)
+   }
+  }
+  aggiungi(parti.testa,0,0)
+  aggiungi(parti.carrello,0,-2.25)
+  aggiungi(parti.carrello,0,2.25)
+  aggiungi(parti.pantografo,3.35,-1.15)
+  g.rotation.y=Math.PI
+  prototipoTram=g
+ }
+ const root=new TramThree.Group()
+ root.add(prototipoTram.clone(true))
+ root.userData.roll=()=>{}
+ root.userData.seat=new TramThree.Group()
+ root.userData.lamps={set(){}}
+ return root
+}
 import {STRADA} from './strada.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from './scatolatonda.js'
@@ -210,6 +247,12 @@ export function engine(canvas){
  // colori di carrozzeria comuni per strada
  const street=[0xe9ebee,0x15171b,0x9aa0a8,0x1d3a6e,0x8f1a1f,0x4d545c,0xc9c2b0,0x24503c,0x2f7fb8,0xd8a51e]
  const trafficCars=new Map()
+ for(const id of [17,77]){
+  const m=montaTram()
+  m.visible=false
+  others.add(m)
+  trafficCars.set(id,m)
+ }
  function trafficCar(t){
   if(!trafficCars.has(t.id)){
    const [kind]=FLEET[t.kind],m=brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(t.id*7+t.kind*3)%street.length]).root
