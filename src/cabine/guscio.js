@@ -121,7 +121,9 @@ export function specchio(R,F,d,{t='rett',w=.23,h=.062,m='liscio',y=null,z=null,s
  return {pane:{c:[P.x+n.x*.0032,P.y+n.y*.0032,P.z+n.z*.0032],w,h,e},n:n.toArray(),from:[0,Math.max(1.12,d.t-.1),2.35],dir:[0,-.035,1],fov:w>.2?11.5:9.5,w:512,h:Math.round(512*h/w/8)*8,hide:true}
 }
 /** specchi esterni: gusci e vetri. t: 'goccia','tondo','rett','stelo','grande' */
-export function esterni(R,d,{t='goccia',w=.165,h=.105,x=.125,y=.075,z=.12,m='vern',vuoto=false,braccio='basso',solo=null}={}){
+export function esterni(R,d,{t='goccia',w=.165,h=.105,x=.125,y=.075,z=.12,m='vern',vuoto=false,braccio='basso',solo=null,veri=null}={}){
+ // specchi già nel modello (Huayra: sul cofano): riflette il loro vetro. box e n del lato guida, in coordinate dell'auto
+ if(veri)return [-1,1].map(s=>{const oy=d.yb-.82,oz=d.zb+1.1-d.a,[a,b]=veri.box,box=s<0?[[a[0],a[1]-oy,a[2]-oz],[b[0],b[1]-oy,b[2]-oz]]:[[-b[0],a[1]-oy,a[2]-oz],[-a[0],b[1]-oy,b[2]-oz]];return {nome:veri.nome,box,n:[-s*veri.n[0],veri.n[1],veri.n[2]],from:[s*(d.W+.14),(a[1]+b[1])/2-oy+.02,d.zA+.12],dir:[s*.13,-.045,1],fov:21,w:320,h:160}})
  const L=[],e=t==='tondo'?2:t==='rett'||t==='grande'?5:3
  for(const s of [-1,1]){if(solo&&s!==solo)continue
   const P=new T.Vector3(s*(d.W+x),d.cinta+y,d.zA+z),n=new T.Vector3(-s*.42,.02,.9).normalize(),Q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),n),M=new T.Matrix4().makeRotationFromQuaternion(Q).setPosition(P)

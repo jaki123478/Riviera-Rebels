@@ -23,10 +23,12 @@ export function cabin(car,kind){
 }
 /** muove volante, mani, strumenti e specchi di un abitacolo fatto su scheda */
 function monta(car,G,kind){
+ let inside=null
  const K=G.K,C=CABIN,body=G.frame,hub=new T.Group(),turn=new T.Group();hub.position.set(...K.asse);hub.rotation.x=-K.tilt;turn.add(K.gira);hub.add(K.ferma,turn);body.add(hub);body.updateWorldMatrix(true,true)
  const Q=K.quadro,L=Q?{dial:[Q[0],Q[1],Q[2]],left:[Q[0],Q[1],Q[2]],s:Q[3],tilt:Q[4],nav:K.nav}:{dial:[0,0,0],left:[0,0,0],tilt:0,senza:true,nav:K.nav}
- const arms=hands(hub,turn,{...C.rim,...K.rim}),dash=gauges(body,L,'nero',kind),glass=mirrors(body,K.vetri,{before(all){G.inside(false);if(all)for(const o of car.root.children)if(!o.isLight){o.userData.was=o.visible;o.visible=false}},after(){for(const o of car.root.children)if('was' in o.userData){o.visible=o.userData.was;delete o.userData.was}G.inside(true)}})
- let theta=0,inside=null
+ for(const q of K.vetri)if(q.nome)car.root.traverse(o=>{if(o.isMesh&&o.material.name===q.nome)q.mesh=o})
+ const arms=hands(hub,turn,{...C.rim,...K.rim}),dash=gauges(body,L,'nero',kind),glass=mirrors(body,K.vetri,{before(all){G.inside(false);if(all)for(const o of car.root.children)if(!o.isLight){o.userData.was=o.visible;o.visible=false}},after(){for(const o of car.root.children)if('was' in o.userData){o.visible=o.userData.was;delete o.userData.was}if(inside)G.inside(true)}})
+ let theta=0
  return {hub,turn,arms,dash,glass,body,foglio:K.foglio.t.image,
   tick({on,steer,dt,sim,info}){
    theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta

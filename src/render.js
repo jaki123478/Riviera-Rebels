@@ -501,10 +501,12 @@ export function engine(canvas){
   if(!want.parent)scene.add(want)
   want.visible=true;settle(own,q.x,q.z,q.a,q.down)
  }
+ /** l'auto lasciata torna intera: carrozzeria, vetri e sportelli, senza l'abitacolo */
+ const intera=(c,sim)=>{if(c?.cabin?.dentro){c.cabin.dentro=false;c.cabin.tick({on:false,steer:0,dt:0,sim:sim||{v:0,turn:0},info:{}})}}
  function ensurePlayer(paint=0,modelIdx=0,ride=null){
   const model=models[modelIdx],nextKey=ride?'r'+ride.look:(model?.kind||model?.body||0)+'/'+(paint%paints.length)
   if(player&&playerKey===nextKey){if(!ride&&!player.type)vesti(player,model?.kind,montaggio(modelIdx));return}
-  if(player)scene.remove(player.root)
+  if(player){intera(player);scene.remove(player.root)}
   player=ride?rideCar(ride):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
   for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,.75,-14)}
@@ -659,7 +661,7 @@ export function engine(canvas){
   const foot=!show&&!!sim.parked
   const inside=!show&&!foot&&camMode===2&&!back
   // uscendo dalla vista interna l'auto torna intera subito, prima che lo sportello venga misurato e aperto
-  if(player.cabin?.dentro&&!inside){player.cabin.dentro=false;player.cabin.tick({on:false,steer:0,dt:0,sim,info:{}})}
+  if(!inside)intera(player,sim)
   // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
   player.root.visible=true
   avatar.root.visible=foot

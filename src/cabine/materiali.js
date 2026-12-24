@@ -11,13 +11,13 @@ export function map(url,size,rough){const k=url.slice(-40)+size+(rough?'r':'');r
 const caso=s=>()=>(s=s*16807%2147483647)/2147483647
 const trama=(k,size,draw,w=512,h=512,specchio=false)=>maps['t:'+k]??=(()=>{const t=texture(w,h,c=>draw(c,w,h));t.wrapS=t.wrapT=specchio?T.MirroredRepeatWrapping:T.RepeatWrapping;t.repeat.set(1/size,h===w?1/size:w/h/size);t.anisotropy=8;return t})()
 // ---- legni: tinta di fondo, venature scure, venature chiare, fittezza, onda
-const LEGNI={noce:['#5a3018',[30,12,4],[160,92,42],260,9],radica:['#6b3a17',[40,16,4],[196,120,52],0,0],zebrano:['#8a6236',[52,30,14],[190,146,92],150,5],frassino:['#2b2b2c',[12,12,13],[96,96,98],340,6],quercia:['#a88a64',[92,68,42],[206,178,138],300,7],mogano:['#5e2413',[34,10,5],[150,66,34],280,6],piano:['#4a4038',[24,20,17],[120,108,96],320,5]}
+export const LEGNI={noce:['#5a3018',[30,12,4],[160,92,42],260,9],radica:['#6b3a17',[40,16,4],[196,120,52],0,0],zebrano:['#8a6236',[52,30,14],[190,146,92],150,5],frassino:['#2b2b2c',[12,12,13],[96,96,98],340,6],quercia:['#a88a64',[92,68,42],[206,178,138],300,7],mogano:['#5e2413',[34,10,5],[150,66,34],280,6],piano:['#4a4038',[24,20,17],[120,108,96],320,5]}
 function legno(q){const [f,s,l,n,o]=LEGNI[q]||LEGNI.noce;return trama('legno'+q,.34,(c,w,h)=>{const r=caso(q.length*97+5);c.fillStyle=f;c.fillRect(0,0,w,h)
  if(q==='radica'){for(let i=0;i<900;i++){const x=r()*w,y=r()*h,R=3+r()*r()*34,k=r();c.strokeStyle=k>.45?`rgba(${s},${.1+r()*.35})`:`rgba(${l},${.08+r()*.3})`;c.lineWidth=.6+r()*2.4;c.beginPath();c.ellipse(x,y,R,R*(.4+r()*.6),r()*3,0,4+r()*2.3);c.stroke()}for(let i=0;i<160;i++){c.fillStyle=`rgba(28,10,3,${.3+r()*.5})`;c.beginPath();c.arc(r()*w,r()*h,.8+r()*2.6,0,7);c.fill()}return}
  for(let i=0;i<n;i++){const y=r()*h,k=r();c.strokeStyle=k>.5?`rgba(${s},${.12+r()*(q==='zebrano'?.6:.34)})`:`rgba(${l},${.06+r()*.24})`;c.lineWidth=.6+r()*(q==='zebrano'?5:3);c.beginPath();for(let x=0;x<=w;x+=16)c.lineTo(x,y+Math.sin(x*.012+i*.3)*o+Math.sin(x*.037+i)*o*.3);c.stroke()}},512,512,true)}
 // ---- stoffe e lavorazioni: [grandezza in metri, disegno]
 const grigio=(c,w,h,v)=>{c.fillStyle='rgb('+v+','+v+','+v+')';c.fillRect(0,0,w,h)}
-const TRAME={
+export const TRAME={
  rombi:[.24,(c,w,h)=>{grigio(c,w,h,235);const n=4,s=w/n;for(let i=-1;i<=n;i++)for(let j=-1;j<=n*2;j++){const x=i*s+(j%2?s/2:0)+s/2,y=j*s/2,g=c.createRadialGradient(x,y,2,x,y,s*.52);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.7,'rgba(205,205,205,.7)');g.addColorStop(1,'rgba(90,90,90,.9)');c.fillStyle=g;c.beginPath();c.moveTo(x,y-s/2);c.lineTo(x+s/2,y);c.lineTo(x,y+s/2);c.lineTo(x-s/2,y);c.fill()}c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;c.setLineDash([7,5]);for(let i=-n;i<=n*2;i++){c.beginPath();c.moveTo(i*s-2,0);c.lineTo(i*s+h-2,h);c.moveTo(i*s+2,h);c.lineTo(i*s+h+2,0);c.stroke()}}],
  costine:[.16,(c,w,h)=>{for(let i=0;i<4;i++){const g=c.createLinearGradient(i*w/4,0,(i+1)*w/4,0);g.addColorStop(0,'#5c5c5c');g.addColorStop(.12,'#c4c4c4');g.addColorStop(.5,'#fff');g.addColorStop(.88,'#c4c4c4');g.addColorStop(1,'#5c5c5c');c.fillStyle=g;c.fillRect(i*w/4,0,w/4+1,h)}}],
  fori:[.06,(c,w,h)=>{grigio(c,w,h,238);c.fillStyle='#2e2e2e';for(let i=0;i<8;i++)for(let j=0;j<8;j++){c.beginPath();c.arc((i+(j%2?.75:.25))*w/8,(j+.5)*h/8,w*.017,0,7);c.fill()}}],
@@ -57,9 +57,9 @@ const FAI={
  luce:c=>{const m=std({color:0x050505,emissive:new T.Color(c),emissiveIntensity:1.1,roughness:.5});m.userData.luce=1;return m}
 }
 /** rivestimenti che ci sono sempre, salvo che la scheda dica altro */
-const BASE={sopra:['pelle',0x26272b],sotto:['pelle',0x26272b],inserto:['alluminio'],ins2:['satin'],plast:['plastica',0x1c1d20],liscio:['liscia',0x141518],nero:['lucido',0x08090a],vetro:['lucido',0x030405],buio:['opaco',0x050506],gomma:['opaco',0x111113],
+export const BASE={sopra:['pelle',0x26272b],sotto:['pelle',0x26272b],inserto:['alluminio'],ins2:['satin'],plast:['plastica',0x1c1d20],liscio:['liscia',0x141518],nero:['lucido',0x08090a],vetro:['lucido',0x030405],buio:['opaco',0x050506],gomma:['opaco',0x111113],
  cromo:['cromo'],satin:['satin'],moq:['alcantara',0x1c1d20],cielo:['alcantara',0x1d1e22],mont:null,filo:['opaco',0x55585f],sedA:['pelle',0x26272b],sedB:['stoffa',0x26272b,'fori'],porta:null,rosso:['lucido',0xb5121b],arancio:['lucido',0xd8601a],bianco:['liscia',0xe8e8e6],giallo:['lucido',0xe8b41a],luce:['luce',0x66b8ff],corona:['pelle',0x17181b],corona2:null,razza:['satin',0x8f9398],mozzo:['pelle',0x1b1c1f],gabbia:['vernice',0x1a1b1e]}
-const EREDI={mont:'cielo',porta:'sotto',corona2:'corona'}
+export const EREDI={mont:'cielo',porta:'sotto',corona2:'corona'}
 /** S = {nome:[tipo, colore, disegno]}, vernice = colore della carrozzeria. Torna mat(nome) e la lista dei materiali che la sera prendono la luce del quadro */
 export function materiali(S={},vernice=0x8a8d92,tavola){
  const M={},notte=[]
