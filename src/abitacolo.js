@@ -5,6 +5,8 @@ import {gauges} from './strumenti.js'
 import {mirrors} from './specchi.js'
 import {texture} from './geo.js'
 import {graft} from './innesto.js'
+import {tergicristalli,VETRO458} from './tergicristalli.js'
+import {weather} from './meteo.js'
 // stemma al centro del volante: cavallo rampante stilizzato su fondo giallo, col tricolore in alto
 function badge(){return texture(256,256,c=>{c.fillStyle='#f4c60e';c.fillRect(0,0,256,256);[['#0b8a3c',0],['#f2f2f2',1],['#c8201c',2]].forEach(([k,i])=>{c.fillStyle=k;c.fillRect(66+i*41.5,26,42,17)})
  c.fillStyle='#0c0b09';c.translate(128,140);c.beginPath();c.moveTo(-6,78);c.bezierCurveTo(-4,58,-16,48,-22,34);c.bezierCurveTo(-32,12,-20,-6,-6,-20);c.bezierCurveTo(2,-32,4,-46,-2,-60);c.lineTo(8,-74);c.lineTo(12,-84);c.lineTo(18,-74);c.bezierCurveTo(28,-68,38,-58,44,-48);c.lineTo(38,-40);c.lineTo(24,-46);c.bezierCurveTo(26,-32,26,-22,24,-14);c.bezierCurveTo(38,-22,50,-26,62,-20);c.lineTo(56,-4);c.lineTo(50,-6);c.lineTo(52,-14);c.bezierCurveTo(42,-14,32,-6,24,2);c.bezierCurveTo(38,2,48,6,56,16);c.lineTo(48,28);c.lineTo(43,25);c.lineTo(46,17);c.bezierCurveTo(36,12,24,14,14,18);c.bezierCurveTo(10,30,16,40,24,46);c.lineTo(16,66);c.lineTo(22,76);c.lineTo(10,78);c.lineTo(8,64);c.lineTo(10,50);c.bezierCurveTo(2,46,-2,44,-6,42);c.bezierCurveTo(0,54,6,62,2,72);c.lineTo(6,80);c.closePath();c.fill()
@@ -28,12 +30,12 @@ function monta(car,G,kind){
  const Q=K.quadro,L=Q?{dial:[Q[0],Q[1],Q[2]],left:[Q[0],Q[1],Q[2]],s:Q[3],tilt:Q[4],nav:K.nav}:{dial:[0,0,0],left:[0,0,0],tilt:0,senza:true,nav:K.nav}
  for(const q of K.vetri)if(q.nome)car.root.traverse(o=>{if(o.isMesh&&o.material.name===q.nome)q.mesh=o})
  const arms=hands(hub,turn,{...C.rim,...K.rim}),dash=gauges(body,L,'nero',kind),glass=mirrors(body,K.vetri,{before(all){G.inside(false);if(all)for(const o of car.root.children)if(!o.isLight){o.userData.was=o.visible;o.visible=false}},after(){for(const o of car.root.children)if('was' in o.userData){o.visible=o.userData.was;delete o.userData.was}if(inside)G.inside(true)}})
- let theta=0
- return {hub,turn,arms,dash,glass,body,foglio:K.foglio.t.image,fuori:G.fuori,riveste:G.riveste,
+ const tergi=tergicristalli(body,K.d);let theta=0
+ return {hub,turn,arms,dash,glass,body,tergi,foglio:K.foglio.t.image,fuori:G.fuori,riveste:G.riveste,
   tick({on,steer,dt,sim,info}){
    theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta
    if(on!==inside){inside=on;G.inside(on)}for(const s of arms.sides)s.group.visible=s.arm.visible=on
-   if(on)G.tick(info.night);dash.root.visible=true;if(on)dash.tick(sim,dt,info);if(on)arms.tick();else glass.show(false)
+   tergi.tick(on,dt,weather.rain,info.night);if(on)G.tick(info.night);dash.root.visible=true;if(on)dash.tick(sim,dt,info);if(on)arms.tick();else glass.show(false)
   }}
 }
 function fit(car,sw,body){
@@ -50,14 +52,14 @@ function fit(car,sw,body){
  // pelle e plastiche nere, come nella vera: solo dentro l'abitacolo
  const dark=new Map();body.traverse(o=>{if(o.isMesh&&/^(leather|interior_light|interior_dark|steering_leather|steering_column|plastic_gray|carpet)(_door)?$/.test(o.name)&&o.material.color){if(!dark.has(o.material)){const m=o.material.clone();m.color.multiplyScalar(/leather/.test(o.name)?.3:.42);dark.set(o.material,m)}o.userData.day=o.material;o.userData.dark=dark.get(o.material)}})
  const lining=[];body.traverse(o=>{if(o.userData.dark)lining.push(o)})
- let theta=0,inside=null
- return {hub,turn,arms,dash,glass,body,
+ const tergi=tergicristalli(body,VETRO458);let theta=0,inside=null
+ return {hub,turn,arms,dash,glass,body,tergi,
   /** s = {on: visuale interna, steer: angolo delle ruote, dt, sim, info} */
   tick({on,steer,dt,sim,info}){
    theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta
    if(on!==inside){inside=on;for(const o of lining)o.material=on?o.userData.dark:o.userData.day;for(const s of arms.sides)s.group.visible=s.arm.visible=on}
    for(const s of arms.sides)s.group.visible=s.arm.visible=on
-   dash.root.visible=true;if(on||info.near)dash.tick(sim,dt,info);if(on)arms.tick()
+   tergi.tick(on,dt,weather.rain,info.night);dash.root.visible=true;if(on||info.near)dash.tick(sim,dt,info);if(on)arms.tick()
    if(!on)glass.show(false)
   }}
 }

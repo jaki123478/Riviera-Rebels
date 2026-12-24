@@ -167,6 +167,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Quercia leggera (`src/movimenti/quercia.js`): tronco, rami e chioma scritti da Qwen2.5-Coder 14B sulle misure di Claude; corteccia e foglie sono le fotografie già usate per gli altri alberi.
 - Passanti che si scansano (`src/movimenti/schiva.js`): regola di Qwen2.5-Coder 14B; collegamento ai passanti, precedenze e prove (`tools/prova_passanti.mjs`) di Claude.
 - Oggetti di strada, spiaggia e parco (`src/pezzi/`): disegnati in locale da Qwen (qwen2.5-coder), DeepSeek (deepseek-coder) e GLM (glm4), quelli difficili da ChatGPT Astra; misure, controlli e montaggio con `tools/turno/`.
+- Pioggia sul parabrezza vista da dentro: ritmo dei tergicristalli scritto da Qwen (modello locale) sulle misure di Claude, gocce e spazzole di Claude (`src/tergicristalli.js`).
 - Arredi di Burger Riviera, Da Nino, Gelateria Azzurra, Moda Levante, Snack e Tabacchi, Riva Market e Commissariato (`src/cucina.js`, `src/arredonino.js`, `src/arredogelato.js`, `src/arredomoda.js`, `src/arredotabacchi.js`, `src/arredoquestura.js`): ChatGPT (Astra), con piante, misure, montaggio e correzioni di Claude (`src/arredi.js`, `src/rooms.js`).
 
 ## Vetrine, mare e gesti
