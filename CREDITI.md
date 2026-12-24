@@ -40,7 +40,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
   - "Mazda Miata MX-5 NA" di Lexyc16 — https://sketchfab.com/3d-models/d51fcd44b74f4daf8012c41e0400c041
   - "Honda NSX 1990" di Lexyc16 — https://sketchfab.com/3d-models/1cc15628a00a4739a6b6c01128927c8d
   - "Porsche 911 (930) Turbo 1975" di Lexyc16 — https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136
-  - "Alfa Romeo Giulietta QV" di MR.RIP (auto della polizia: livrea, barra luci e proporzioni rifatte con tools/giulietta_polizia) — https://sketchfab.com/3d-models/1593b00458b14ae4a838f392a66d209d
+  - "Alfa Romeo Giulietta QV" di MR.RIP (auto della Polizia e dei Carabinieri: livree, barre luci e proporzioni rifatte con tools/giulietta_polizia e tools/giulia_carabinieri) — https://sketchfab.com/3d-models/1593b00458b14ae4a838f392a66d209d
   - "Nissan Skyline R34 GT-R" di Lexyc16 — https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
   - "Mazda RX-7 FD" di Lexyc16 — https://sketchfab.com/3d-models/d35ff630df614771b82e7b2f59035b1e
   - "Nissan 200SX Silvia S14" di Lexyc16 — https://sketchfab.com/3d-models/f2a917a924734a89a020e7f970e55e7c

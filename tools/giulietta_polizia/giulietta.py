@@ -5,6 +5,8 @@ import bpy,bmesh,sys,os,numpy as np
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
 a=sys.argv[sys.argv.index('--')+1:];SRC,DST=a[:2];QUI=os.path.dirname(os.path.abspath(__file__));N=2048
+# LIVREA=cc: la stessa Alfa con la livrea del Radiomobile dei Carabinieri (disegni in ../giulia_carabinieri)
+CC=os.environ.get('LIVREA')=='cc';ARMA=os.path.join(QUI,'..','giulia_carabinieri')
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=SRC)
 K=4.35/(2.63+2.557);S=bpy.context.scene;M=[o for o in bpy.data.objects if o.type=='MESH']
 for o in M:
@@ -52,7 +54,7 @@ V={'vernice':mat('vernice',(1,1,1),.0,.3,coat=1,tex=atlante),'vetro':mat('vetro'
  'nero':mat('nero',(.07,.07,.075),0,.55),'nero_opaco':mat('nero_opaco',(.045,.045,.05),0,.9),'cromo':mat('cromo',(.86,.87,.88),1,.13),'riflettore':mat('riflettore',(.8,.82,.85),1,.2),'specchio':mat('specchio',(.9,.92,.95),1,.02),
  'faro':mat('faro',(1,1,1),.3,.25,tex=IM['faro']),'fanale':mat('fanale',(1,1,1),.1,.15,tex=IM['fanale'],emit='tex',forza=.35),'stemma':mat('stemma',(1,1,1),.3,.3,tex=IM['stemma']),
  'interno':mat('interno',(.13,.13,.14),0,.8),'interno_chiaro':mat('interno_chiaro',(.3,.3,.31),.2,.5),'gomma':mat('gomma',(.045,.045,.047),0,.86),'cerchio':mat('cerchio',(.74,.74,.73),.9,.3),'disco':mat('disco',(.3,.3,.31),1,.5),'pinza':mat('pinza',(.35,.35,.36),.7,.45),
- 'lamp_blu':mat('lamp_blu',(.05,.16,.85),0,.08,.93,emit=(.05,.2,1),forza=.5),'luce':mat('luce',(1,1,1),0,.3,emit=(.92,.96,1),forza=5),'lampo':mat('lampo',(.5,.75,1),0,.2,emit=(.25,.55,1),forza=6)}
+ 'cupola':mat('cupola',(.62,.66,.7),0,.05,.38),'lamp_blu':mat('lamp_blu',(.05,.16,.85),0,.08,.93,emit=(.05,.2,1),forza=.5),'luce':mat('luce',(1,1,1),0,.3,emit=(.92,.96,1),forza=5),'lampo':mat('lampo',(.5,.75,1),0,.2,emit=(.25,.55,1),forza=6)}
 def dove(n):
     for k,v in(('EXT_Carpaint','vernice'),('EXT_BrakeDisk_0','riflettore'),('EXT_FrontLights','faro'),('EXT_Glass_Black','nero_lucido'),('EXT_Glass_generic','vetro'),('EXT_Grid','nero'),('EXT_Logos_alfa.4',None),('EXT_Logos','stemma'),('EXT_Mechanics','nero_opaco'),
      ('EXT_METAL_Alu','cromo'),('EXT_METAL_Chrome','cromo'),('EXT_Mirror','specchio'),('EXT_Plastic','nero'),('EXT_RearLight','fanale'),('INT_METAL','interno_chiaro'),('INT_Carbon','interno_chiaro'),('INT_Audio_light','interno_chiaro'),('INT_SeatBelts','interno_chiaro'),
@@ -148,12 +150,32 @@ def pellicola(P,px,vista):
     # paraurti nero come nella foto
     if vista=='F':su(NERO,cop(segno(chiusa(PARAURTI),ax,z)))
     return C
+def rgba(n):
+    i=bpy.data.images.load(os.path.join(ARMA,n+'.png'));i.colorspace_settings.name='Non-Color';i.alpha_mode='CHANNEL_PACKED';w,h=i.size;p=np.array(i.pixels[:],np.float32).reshape(h,w,4)[::-1];bpy.data.images.remove(i);return p
+if CC:
+    NAVY,FASCIA=col(24,36,72),col(226,55,31);AR={k:rgba(k) for k in('fianco_l','fianco_r','cofano','targa')};SC=4.35/4.643
+    # la V sul cofano: distanza dal muso e dal centro, misurate sulla vista dall'alto
+    VI=np.array([(.014,.209),(.11,.274),(.213,.337),(.375,.402),(.538,.483),(.62,.534),(.883,.635),(.70,.605),(.497,.544),(.375,.493),(.244,.432),(.189,.376),(.223,.534),(.173,.422),(.091,.311)])
+    VI=np.stack([VI[:,1],VI[:,0]*SC-2.16],1)
+    def pellicola(P,px,vista):
+        x,y,z=P[...,0],P[...,1],P[...,2];ax=np.abs(x);C=np.empty(P.shape,np.float32);C[:]=NAVY;cop=lambda d:np.clip(.5-d/px,0,1)[...,None]
+        def posa(k,u,v):
+            nonlocal C;t=AR[k];a=timbro(t[...,3],u,v)[...,None];c=np.stack([timbro(t[...,i],u,v) for i in range(3)],-1)/np.maximum(a,1e-3);C=C*(1-a)+np.clip(c,0,1)*a
+        if vista in 'LR':
+            k='fianco_l' if vista=='L' else 'fianco_r';dietro=(y>1.22)&(z>1.085);yy=np.where(dietro,y-.075,y);zz=np.where(dietro,z+.015,z)
+            posa(k,(16+(yy+2.175)/SC/.0022735)/2120,(736-zz/.0022735)/760)
+        if vista in 'TF':
+            d=dist(np.vstack([VI,VI[:1]]),ax,y)*np.where(dentro(VI,ax,y),-1,1);k=cop(d)*((z>.70)&(y<-1.2))[...,None];C=C*(1-k)+FASCIA*k
+        if vista=='T':
+            posa('cofano',(x+.33)/.66,(-1.70-y)/.132)
+            t=np.maximum.reduce([ax-np.interp(y,[-.5,.4,1.35],[.555,.575,.52]),-.40-y,y-1.36,1.30-z]);k=cop(t);C=C*(1-k)+BIANCO*k
+        return C
 vern=G['vernice'];inv,lo,hi=comps(vern.data);Fv=facce(vern.data);spec=(lo[:,2]>.95)&(hi[:,2]<1.15)&(np.maximum(abs(lo[:,0]),abs(hi[:,0]))>.95)&(hi[:,1]<-.3);fspec=spec[inv[Fv]]
 bm=bmesh.new();bm.from_mesh(vern.data);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[int(i)] for i in np.where(fspec)[0]],context='FACES');BV=BVHTree.FromBMesh(bm);bm.free()
 # il frontale riparte esattamente dove finisce il cofano
 za,zb=[BV.ray_cast(Vector((x,-1.968,3)),Vector((0,0,-1)))[0].z for x in(.506,.262)]
 FO[:,1]=np.interp(FO[:,1],[.49,.62,.80],[.49,.62,za]);FI[:,1]=np.interp(FI[:,1],[.49,.72,.80],[.49,.72,zb]);FO=np.vstack([[[.506,.95]],FO]);FI=np.vstack([[[.262,.95]],FI]);FRONTE=np.vstack([FO,FI[::-1]])
-Q=470.;q=330.;IMG=np.empty((N,N,3),np.float32);IMG[:]=BLU
+Q=470.;q=330.;IMG=np.empty((N,N,3),np.float32);IMG[:]=NAVY if CC else BLU
 CARTE={'L':(0,0,2044,588),'R':(0,588,2044,588),'T':(0,1176,1435,578),'F':(1440,1176,594,281),'B':(1440,1462,594,416)}
 def raggi(v,scala=2):
     # una lettura della superficie ogni due pixel, poi interpolata: la forma e' liscia, i bordi restano netti
@@ -177,7 +199,10 @@ for ox,oy in((0,0),(c/2,ry/2)):
     X=(xx-ox+rx/2)%rx-rx/2;Y=(yy-oy+ry/2)%ry-ry/2;X,Y=abs(X),abs(Y);d=np.minimum(d,np.maximum(X,X*.5+Y*np.sqrt(3)/2))
 IMG[HY:HY+HH,HX:HX+HW]=np.where((d>c/2-1.7)[...,None],col(62,63,66),np.where((d>c/2-2.9)[...,None],col(24,24,26),col(5,5,6)))
 TXx,TXy,TW,TH=300,1770,420,128;t=np.empty((TH,TW,3),np.float32);t[:]=col(238,238,234);t[:,:46]=t[:,-46:]=col(20,72,160);t[:5]=t[-5:]=t[:,:5]=t[:,-5:]=col(40,60,110);IMG[TXy:TXy+TH,TXx:TXx+TW]=t
+if CC:
+    uu,vv=np.meshgrid((np.arange(TW)+.5)/TW,(np.arange(TH)+.5)/TH);IMG[TXy:TXy+TH,TXx:TXx+TW]=np.stack([timbro(AR['targa'][...,i],uu*.9999,vv*.9999) for i in range(3)],-1)
 BXx,BXy=760,1780;IMG[BXy-8:BXy+40,BXx-8:BXx+40]=BIANCO;IMG[BXy-8:BXy+40,BXx+52:BXx+100]=BLU;IMG[BXy-8:BXy+40,BXx+112:BXx+160]=NERO
+if CC:IMG[BXy-8:BXy+40,BXx-8:BXx+100]=NAVY
 buf=np.ones((N,N,4),np.float32);buf[...,:3]=IMG[::-1];atlante.pixels.foreach_set(buf.ravel());atlante.update();atlante.pack()
 def uvpx(px,py):return (px/N,1-py/N)
 def dipingi(me):
@@ -220,22 +245,35 @@ yb=lambda z:float(np.interp(z,[VS[:,2].min(),VS[:,2].max()],[VS[VS[:,2]<VS[:,2].
 g=[(-.165,.735),(.165,.735),(.12,.62),(.075,.52),(.0,.355),(-.075,.52),(-.12,.62)];extra.append(nuovo('nido',[(x,yb(z),z) for x,z in g],[(0,1,2,3,4,5,6)][::1],'vernice',[uvpx(HX+(x+.17)/.34*HW,HY+(.74-z)/.39*HH) for x,z in g],False))
 def targa(cx,cz,segno):
     # targa bianca con le bande blu, appoggiata al paraurti
-    o,nr,_,_=BV.ray_cast(Vector((cx,segno*4,cz)),Vector((0,-segno,0)));nr=Vector((nr.x*.6,nr.y,nr.z*.5)).normalized();nr=nr if nr.y*segno>0 else -nr;dx=Vector((0,0,1)).cross(nr).normalized();dz=nr.cross(dx);c=o+nr*.012;w,h=.18,.055
+    o,nr,_,_=BV.ray_cast(Vector((cx,segno*4,cz)),Vector((0,-segno,0)));nr=Vector((nr.x*.6,nr.y,nr.z*.5)).normalized();nr=nr if nr.y*segno>0 else -nr;dx=Vector((0,0,1)).cross(nr).normalized();dz=nr.cross(dx);c=o+nr*(.034 if CC and segno>0 else .012);w,h=.18,.055
     vs=[c-dx*w-dz*h,c+dx*w-dz*h,c+dx*w+dz*h,c-dx*w+dz*h];b=[p-nr*.03 for p in vs];uv=[uvpx(TXx+3,TXy+TH-3),uvpx(TXx+TW-3,TXy+TH-3),uvpx(TXx+TW-3,TXy+3),uvpx(TXx+3,TXy+3)]
     extra.append(nuovo('targa',vs,[(0,1,2,3)],'vernice',uv,False));extra.append(nuovo('targa_b',vs+b,[(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],'nero',None,False))
 targa(.36,.535,-1);targa(0,.60,1)
 # barra lampeggiante: due gruppi blu ai lati, corpo nero al centro, faro blu davanti
-YB=.26;zt=tetto(0,YB);zl=tetto(.47,YB)
-for s in(1,-1):extra.append(scatola('piede',(s*.40,YB,zl+.012),(.06,.10,.05),'nero',.008))
-extra.append(scatola('barra',(0,YB,zt+.040),(1.10,.17,.030),'nero',.012));extra.append(scatola('barra2',(0,YB,zt+.076),(.50,.13,.050),'nero_lucido',.018))
-for i in(-1,0,1):extra.append(scatola('led',(i*.13,YB-.066,zt+.078),(.085,.006,.022),'riflettore',.002,1))
-for s in(1,-1):extra.append(scatola('blu',(s*.405,YB,zt+.090),(.30,.19,.078),'lamp_blu',.034,4));extra.append(scatola('spec',(s*.405,YB,zt+.085),(.24,.05,.05),'riflettore',.01,1))
-YF=.01;zf=tetto(0,YF);prof=[(-.13,.035),(-.10,.070),(-.03,.095),(.05,.10),(.10,.085),(.13,.04)]
-vs=[(x*.72,YF+y,zf-.004+h*np.cos(t)) for y,h in prof for t,x in [(t,.10*np.sin(t)*(.75+h*2.5)) for t in np.linspace(-np.pi/2,np.pi/2,11)]];extra.append(nuovo('faro_tetto',vs,[(i*11+j,i*11+j+1,(i+1)*11+j+1,(i+1)*11+j) for i in range(5) for j in range(10)]+[tuple(range(10,-1,-1)),tuple(range(55,66))],'lamp_blu'))
+YB=.46 if CC else .26;zt=tetto(0,YB);zl=tetto(.47,YB)
+if CC:
+    # barra della scheda: estremi blu a led, corpo centrale trasparente con i moduli neri, piedi scuri
+    extra.append(scatola('barra',(0,YB,zt+.050),(.96,.235,.018),'nero',.006))
+    for s in(1,-1):extra.append(scatola('piede',(s*.385,YB,(zl+zt+.05)/2),(.15,.17,zt+.056-zl),'nero_lucido',.012));extra.append(scatola('blu',(s*.372,YB,zt+.093),(.245,.265,.070),'lamp_blu',.026,4));extra.append(scatola('spec',(s*.372,YB,zt+.090),(.17,.10,.042),'riflettore',.008,1))
+    extra.append(scatola('corpo',(0,YB,zt+.091),(.50,.250,.064),'cupola',.020,4))
+    for i in(-2,-1,0,1,2):extra.append(scatola('modulo',(i*.092,YB,zt+.082),(.078,.17,.040),'nero_lucido' if i else 'nero',.006,1))
+    for i in(-1.5,-.5,.5,1.5):
+        for q in(1,-1):extra.append(scatola('led',(i*.092,YB+q*.088,zt+.084),(.05,.006,.024),'riflettore',.002,1))
+for s in(1,-1) if not CC else ():extra.append(scatola('piede',(s*.40,YB,zl+.012),(.06,.10,.05),'nero',.008))
+if not CC:extra.append(scatola('barra',(0,YB,zt+.040),(1.10,.17,.030),'nero',.012));extra.append(scatola('barra2',(0,YB,zt+.076),(.50,.13,.050),'nero_lucido',.018))
+for i in(-1,0,1) if not CC else ():extra.append(scatola('led',(i*.13,YB-.066,zt+.078),(.085,.006,.022),'riflettore',.002,1))
+for s in(1,-1) if not CC else ():extra.append(scatola('blu',(s*.405,YB,zt+.090),(.30,.19,.078),'lamp_blu',.034,4));extra.append(scatola('spec',(s*.405,YB,zt+.085),(.24,.05,.05),'riflettore',.01,1))
+YF=-.07 if CC else .01;zf=tetto(0,YF);prof=[(-.13,.035),(-.10,.070),(-.03,.095),(.05,.10),(.10,.085),(.13,.04)]
+vs=[(x*.72,YF+y,zf-.004+h*np.cos(t)) for y,h in prof for t,x in [(t,.10*np.sin(t)*(.75+h*2.5)) for t in np.linspace(-np.pi/2,np.pi/2,11)]];extra.append(nuovo('faro_tetto',vs,[(i*11+j,i*11+j+1,(i+1)*11+j+1,(i+1)*11+j) for i in range(5) for j in range(10)]+[tuple(range(10,-1,-1)),tuple(range(55,66))],'cupola' if CC else 'lamp_blu'))
+if CC:extra+=[scatola('base_faro',(0,YF+.005,zf+.018),(.215,.30,.034),'nero_opaco',.012),scatola('faro_int',(0,YF+.015,zf+.052),(.09,.10,.052),'nero_lucido',.012),scatola('faro_oc',(0,YF-.040,zf+.055),(.062,.008,.036),'riflettore',.003,1)]
 za=tetto(0,1.12);o=nuovo('antenna',[(r*np.cos(t),1.12+r*np.sin(t)+k*.20,za+k*.50) for k,r in((0,.0045),(1,.0018)) for t in np.linspace(0,2*np.pi,6,endpoint=False)],[(i,(i+1)%6,6+(i+1)%6,6+i) for i in range(6)],'nero');extra+=[o,scatola('base_ant',(0,1.12,za+.008),(.04,.06,.022),'nero',.008)]
 lampi=[]
 for s,n in((1,'lampo_l'),(-1,'lampo_r')):
-    o=scatola(n,(s*.405,YB,zt+.090),(.304,.194,.082),'lampo',.036,4);lampi.append(o)
+    if CC:
+        pz=[scatola(n,(s*.372+i*.050,YB+q*.128,zt+.095),(.036,.014,.030),'lampo',.004,2) for i in(-1.5,-.5,.5,1.5) for q in(1,-1)]+[scatola(n,(s*(.497),YB,zt+.095),(.010,.13,.030),'lampo',.003,2)]
+        h=BV.ray_cast(Vector((s*.52,-4,.335)),Vector((0,1,0)))[0];pz.append(scatola(n,(s*.50,(h.y if h else -2.03)-.004,.335),(.13,.014,.018),'lampo',.004,2));o=unisci(pz,n)
+    else:o=scatola(n,(s*.405,YB,zt+.090),(.304,.194,.082),'lampo',.036,4)
+    lampi.append(o)
 # fari accesi come nella foto: proiettore, cinque led di posizione, fendinebbia
 bm=bmesh.new();bm.from_mesh(G['lente'].data);BL=BVHTree.FromBMesh(bm);bm.free()
 for s in(1,-1):

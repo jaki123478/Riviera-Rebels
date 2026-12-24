@@ -176,6 +176,7 @@ const parts={
  dodge:{'01___default':'paint',material__288:'glass',material__304:'lens',material__301:'rubber'},
  motoscafo:{'02___default':'gel','04___default':'gel'},acqua:{stingraypbs1sg:'gel'},
  pol_giulietta:{vernice:'paint',cerchio:'rim',cromo:'chrome',nero:'plastic',disco:'disc',fanale:'lens',faro:'lens'},
+ pol_carabinieri:{vernice:'paint',cerchio:'rim',cromo:'chrome',nero:'plastic',disco:'disc',fanale:'lens',faro:'lens'},
  eli:{blu:'gel',bianco:'gel'},nc:{main:'paint',main2:'paint'},
  laferrari:{'carpaint.001':'gloss',black:'plastic','chrome.001':'gloss',carbonfiber:'gloss',badgewheel:'metal',metalglossy:'metal',glass:'lens',grill:'plastic',clearglass:'glass','clearglass.001':'glass',blackglossy:'gloss',silverglossy:'metal',led_taillight:'lens',redglasstaillight:'lens','orangeglass.001':'lens','tire_thread.005':'tyre','tire_sidewall.005':'tyre',rims:'rim','standard_3.001':'disc',blackwheel:'plastic',mirrorglossy:'mirror','red.001':'paintedRim'},
  huayra:{window:'glass',back:'metal',main_body1:'paint',backlight:'lens',rearviewmirror:'gloss',pagani:'metal',huayra:'metal'},

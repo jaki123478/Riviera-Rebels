@@ -4,12 +4,13 @@ import {human} from './human.js'
 import {STREET,SQUAD} from './people.js'
 import {texture} from './geo.js'
 import {patrol} from './shopcar.js'
+import {CC} from './carabinieri.js'
 import {policeHeli,barriers} from './rideshop.js'
 /** ground(x,z) = altezza del terreno, seat(root,x,z,a) = appoggia un'auto */
 export function guestWorld(scene,ground,seat){
- const pools={ped:{},cop:[],off:{},heli:[]},blocks=new Map(),tags=new Map()
+ const pools={ped:{},cop:[],cc:[],off:{},heli:[]},blocks=new Map(),tags=new Map()
  const take=(list,make)=>{let m=list.find(m=>!m.used);if(!m){m=make();scene.add(m.root);list.push(m)}m.used=true;m.root.visible=true;return m}
- const all=()=>[...Object.values(pools.ped).flat(),...pools.cop,...Object.values(pools.off).flat(),...pools.heli]
+ const all=()=>[...Object.values(pools.ped).flat(),...pools.cop,...pools.cc,...Object.values(pools.off).flat(),...pools.heli]
  function tag(n,text,x,y,z,cam){
   let s=tags.get(n);if(s?.text!==text){
    if(s){scene.remove(s);s.material.map.dispose();s.material.dispose()}
@@ -26,7 +27,7 @@ export function guestWorld(scene,ground,seat){
    const close=o=>Math.hypot(o.x-cam.x,o.z-cam.z)<150
    for(const o of g.peds)if(close(o)){const k=o.look%STREET.length,m=take(pools.ped[k]??=[],()=>human(null,.97+(k*7%5)*.015,STREET[k]));m.style.fall=o.down?1:0;m.style.hands=o.hands&&!o.down?1:0;m.pose(o.x,o.z,o.a,o.down?0:o.walk,o.down?Math.max(.001,o.y):0,dt,0)}
    for(const o of g.officers)if(close(o)){const i=o.id%SQUAD.length,m=take(pools.off[i]??=[],()=>{const [k,c=null,q=1]=SQUAD[i];return human(c,1,k,q)});Object.assign(m.style,{gun:'nove',armed:o.segno?0:1,paletta:o.segno<4?o.segno|0:0,fall:o.down?1:0,aim:o.down||o.walk||o.segno?0:1,recoil:Math.max(0,(o.fire||0)/.07)});m.pose(o.x,o.z,o.a,o.down?0:o.walk,0,dt,0)}
-   for(const c of g.cops)if(Math.hypot(c.x-cam.x,c.z-cam.z)<240){const m=take(pools.cop,()=>patrol());seat(m.root,c.x,c.z,c.a,c.v);m.flash(time+c.id*.3,c.v,0,dt,false)}
+   for(const c of g.cops)if(Math.hypot(c.x-cam.x,c.z-cam.z)<240){const cc=CC.has(c.id),m=take(cc?pools.cc:pools.cop,()=>patrol(cc));seat(m.root,c.x,c.z,c.a,c.v);m.flash(time+c.id*.3,c.v,0,dt,false)}
    for(const h of g.helis)take(pools.heli,policeHeli).update(time+h.id,h.x,h.y+ground(h.hx,h.hz),h.z,-h.a,h.hx,ground(h.hx,h.hz),h.hz,glow)
    if(g.block||blocks.has(g.n)){if(!blocks.has(g.n))blocks.set(g.n,barriers(scene));blocks.get(g.n)(g.block,ground);seen.add(g.n)}
   }

@@ -95,6 +95,7 @@ import {coupe} from './car.js'
 import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
+import {CC} from './carabinieri.js'
 import {ray,ground} from './solid.js'
 import {autoSporca} from './sporco.js'
 import {atmosphere,weather,cityGlow,soaked,dayClock} from './light.js'
@@ -380,7 +381,7 @@ export function engine(canvas){
  // un corpo per ogni volto: chi esce di scena torna con un'altra persona, mai due uguali insieme
  const bodies={},walker=k=>bodies[k]??=(()=>{const p=human(null,.97+(k*7%5)*.015,STREET[k]);p.root.visible=false;business.add(p.root);return p})()
  // Volanti: Alfa Romeo Giulietta Polizia di Stato con sportello che si apre quando l'agente scende
- const copMeshes=Array.from({length:8},(_,i)=>{const g=patrol();g.root.visible=false;business.add(g.root);g.crew=[-1,1].map((s,j)=>occupant(g.root,'pol_giulietta',.93,SQUAD[i*2+j]?.[0]||PATROL[j],s));return g})
+ const copMeshes=Array.from({length:8},(_,i)=>{const g=patrol(CC.has(i));g.root.visible=false;business.add(g.root);g.crew=[-1,1].map((s,j)=>occupant(g.root,g.kind,.93,SQUAD[i*2+j]?.[0]||PATROL[j],s));return g})
  // Agenti a piedi (12) e traccianti dei colpi con lampo di volata
  const navy=new T.MeshStandardMaterial({color:0x14203a,roughness:.7})
  // due agenti diversi per volante; con 5 o più stelle arrivano anche le squadre speciali
@@ -720,7 +721,7 @@ export function engine(canvas){
      if(!m.root.visible)return
      seat(m.root,c.x,c.z,c.a,c.v)
      m.flash(time+i*.3,c.v,c.turn,dt,!c.ferma&&(sim.officers||[]).some(o=>o.car===i&&o.active))
-     char(m.root,c.burnt);(m.glow??=lamps(m.root,'pol_giulietta')).set({head:c.burnt||c.broken?0:cityGlow.value>.35?.9:.35,tail:!c.burnt&&!c.broken&&cityGlow.value>.35?1:0,brake:!c.burnt&&!c.broken&&(c.v<(m.lastV??0)-.03||Math.abs(c.v)<.3)});m.lastV=mix(m.lastV??c.v,c.v,Math.min(1,dt*8))
+     char(m.root,c.burnt);(m.glow??=lamps(m.root,m.kind)).set({head:c.burnt||c.broken?0:cityGlow.value>.35?.9:.35,tail:!c.burnt&&!c.broken&&cityGlow.value>.35?1:0,brake:!c.burnt&&!c.broken&&(c.v<(m.lastV??0)-.03||Math.abs(c.v)<.3)});m.lastV=mix(m.lastV??c.v,c.v,Math.min(1,dt*8))
      // a bordo si vede chi non è ancora sceso
      m.crew.forEach((p,j)=>{const o=sim.officers?.[i*2+j];p.visible=!!o&&!o.active&&!o.lost;if(p.visible)p.userData.fill()})
     })

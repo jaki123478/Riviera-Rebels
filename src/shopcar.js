@@ -37,7 +37,8 @@ import pista from './assets/cars/shop/pista.glb'
 import chiron from './assets/cars/shop/chiron.glb'
 import p1 from './assets/cars/shop/p1.glb'
 import pol_giulietta from './assets/cars/shop/pol_giulietta.glb'
-const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,gt500,gt3rs,fastback,pol_giulietta,laferrari,huayra,jesko,f812,pista,chiron,p1},protos={}
+import pol_carabinieri from './assets/cars/shop/pol_carabinieri.glb'
+const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,gt500,gt3rs,fastback,pol_giulietta,pol_carabinieri,laferrari,huayra,jesko,f812,pista,chiron,p1},protos={}
 const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});vehicleFinish(g.scene,k,PAINT[k]);rimBacks(g.scene);rammenda(g.scene,k);ombraUnica(g.scene);return g.scene})
 // seat: altezza del sedile e grandezza del pilota dove l'abitacolo si vede; negli altri i vetri sono scuri
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
@@ -54,15 +55,18 @@ export function shopCar(kind,paint,ready){
  return car
 }
 
-// Volante: Alfa Romeo Giulietta della Polizia (tools/giulietta_polizia), lampeggianti accesi e sportello che si apre quando scende l'agente
+// Volanti: Alfa Romeo della Polizia e del Radiomobile dei Carabinieri (tools/giulietta_polizia), lampeggianti accesi e sportello che si apre quando scende l'agente
+/** dove brillano i lampeggianti: mezza distanza, altezza, posizione lungo il tetto */
+const BARRA={pol_giulietta:[.405,1.56,.26],pol_carabinieri:[.385,1.56,.46]}
 let dot
 function halo(){if(dot)return dot;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return dot=new T.CanvasTexture(c)}
-export function patrol(){
- const car=shopCar('pol_giulietta',null),lens=[],lamps=[-1,1].map(s=>{
-  const h=new T.Sprite(new T.SpriteMaterial({map:halo(),color:0x2a6bff,blending:T.AdditiveBlending,depthWrite:false}));h.position.set(s*.405,1.56,.26);h.scale.setScalar(1.05);car.root.add(h);return h})
+/** @param {boolean} [cc] true = auto dei Carabinieri, altrimenti Polizia */
+export function patrol(cc=false){
+ const kind=cc?'pol_carabinieri':'pol_giulietta',[bx,by,bz]=BARRA[kind],car=shopCar(kind,null),lens=[],lamps=[-1,1].map(s=>{
+  const h=new T.Sprite(new T.SpriteMaterial({map:halo(),color:0x2a6bff,blending:T.AdditiveBlending,depthWrite:false}));h.position.set(s*bx,by,bz);h.scale.setScalar(1.05);car.root.add(h);return h})
  car.ready.then(()=>{for(const n of ['lampo_l','lampo_r']){const l=car.root.getObjectByName(n);if(l){l.castShadow=false;lens.push(l)}}})
  let open=0
- return {root:car.root,ready:car.ready,flash(t,v,turn,dt,out){
+ return {root:car.root,ready:car.ready,kind,flash(t,v,turn,dt,out){
   car.drive(v,turn,false,false,false,dt)
   open+=((out?1:0)-open)*(1-Math.exp(-7*dt));if(car.door)car.door.rotation.y=-1.08*open
   // doppio lampo a sinistra, poi doppio lampo a destra
