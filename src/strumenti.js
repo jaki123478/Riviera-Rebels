@@ -43,9 +43,9 @@ const cap=(r,z)=>{const m=new T.Mesh(new T.CylinderGeometry(r*.12,r*.135,.004,32
 /** quadro vero di quel modello (quadri.js) e navigatore nella plancia: stesse chiamate di gauges */
 function quadroModello(at,L,S,modello){
  const root=new T.Group();at.add(root);const Q=S.foto?quadroFoto():S.nessuno?null:quadroAuto(S)
- if(Q){Q.root.position.set(L.dial[0],(L.dial[1]+L.left[1])/2+.002+Math.sin(L.tilt)*.006,L.left[2]+Math.cos(L.tilt)*.006);Q.root.rotation.x=-L.tilt;root.add(Q.root)}
+ if(Q){Q.root.position.set(L.dial[0],(L.dial[1]+L.left[1])/2+.002+Math.sin(L.tilt)*.006,L.left[2]+Math.cos(L.tilt)*.006);Q.root.rotation.x=-L.tilt;Q.root.scale.setScalar(L.s||1);root.add(Q.root)}
  // il navigatore c'è solo nelle auto moderne
- const V=schermo(root,L.screen,modello),luci=[...V?[V.m]:[],...Q?Q.luci:[]],rpm=engine(),d={giri:.1,v:0,marcia:'N',benzina:1,acqua:.2,ora:0,gradi:20,km:0,totale:0,nitro:null};let km=0,oil=.2,next=0,step=0
+ const V=schermo(root,L.nav),luci=[...V?[V.m]:[],...Q?Q.luci:[]],rpm=engine(),d={giri:.1,v:0,marcia:'N',benzina:1,acqua:.2,ora:0,gradi:20,km:0,totale:0,nitro:null};let km=0,oil=.2,next=0,step=0
  return {root,needle:null,tick(sim,dt,o){
   km+=Math.abs(sim.v)*dt;oil+=(clamp(.8+Math.abs(sim.v)*.002,0,1)-oil)*dt*.02
   d.giri=rpm(sim,dt,o.gas);d.gas=o.gas;d.v=Math.abs(sim.v)*3.6;d.marcia=gearName(sim,o.gas);d.benzina=(sim.fuel??100)/100;d.acqua=oil*.62;d.ora=dayClock.t*1440;d.gradi=season.now===3?-2:season.now===1?29:15;d.km=km/1000;d.totale=o.odo+km/1000;d.nitro=sim.nitro
@@ -54,7 +54,7 @@ function quadroModello(at,L,S,modello){
 }
 /** at: gruppo dell'auto; L = {dial:[x,y,z],r,left:[..],right:[..],w,h,tilt}; look = chiave di FACES */
 export function gauges(at,L,look='giallo',modello=null){
- if(L.screen&&QUADRI[modello])return quadroModello(at,L,QUADRI[modello],modello)
+ if(modello)return quadroModello(at,L,L.senza?{nessuno:1}:QUADRI[modello]||QUADRI.golf,modello)
  const f=FACES[look]||FACES.giallo,root=new T.Group();at.add(root);const lit=[],flat=(map,k=1)=>{const m=new T.MeshBasicMaterial({map,color:new T.Color(k,k,k)});m.userData.k=k;lit.push(m);return m}
  const place=(o,p,d=0)=>{o.position.set(p[0],p[1]+Math.sin(L.tilt)*d,p[2]+Math.cos(L.tilt)*d);o.rotation.x=-L.tilt;root.add(o);return o}
  const dialMap=texture(1024,1024,c=>{round(c,1024,f,f.top,['GIRI/MIN','x 1000'],{red:look==='giallo'?.88:.8});c.fillStyle='#0b0c10';c.strokeStyle='#0008';c.lineWidth=8;c.beginPath();c.roundRect(616,632,210,220,26);c.fill();c.stroke()});dialMap.anisotropy=8

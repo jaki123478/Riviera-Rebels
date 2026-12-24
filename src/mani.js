@@ -97,12 +97,14 @@ export function hands(hub,turn,O){
    dirs.forEach(([u,v,w],i)=>{const d=V().addScaledVector(t,u).addScaledVector(r,v).addScaledVector(n,w).normalize();put(N[i],p,turnTo(bind[N[i+1]].clone().sub(bind[N[i]]),d,N[i]));p=p.clone().addScaledVector(d,L(N[i],N[i+1]));if(i===2)put(N[3],p,turnTo(bind[N[3]].clone().sub(bind[N[2]]),d,N[3]))})}
   // avambraccio con manica, orologio al polso sinistro
   const arm=new T.Group();hub.add(arm);const fore=sleeve([[-.014,.0225,.0165],[.0,.0268,.0205],[.012,.0276,.0232],[.05,.0278,.0236],[.08,.0345,.0265],[.15,.0415,.034],[.3,.046,.041]],bare),cuff=sleeve([[.062,.034,.0265],[.057,.0385,.0305],[.061,.0412,.0335],[.078,.0425,.0348],[.086,.0412,.0338],[.093,.0425,.0352],[.16,.05,.0445],[.34,.064,.058]],cloth);arm.add(fore,cuff)
+  // dal gomito alla spalla: chiude la manica, che altrimenti da vicino si vede vuota
+  const alto=sleeve([[-.066,.002,.002],[-.061,.03,.029],[-.044,.052,.05],[-.018,.0655,.0625],[.012,.0675,.0645],[.1,.068,.066],[.2,.073,.072],[.27,.074,.073],[.315,.052,.052],[.335,.002,.002]],cloth);alto.position.z=.33;alto.receiveShadow=true;arm.add(alto)
   if(O.glove){const strap=sleeve([[.028,.03,.0255],[.029,.0315,.027],[.047,.0322,.0277],[.048,.0305,.026]],new T.MeshStandardMaterial({color:0x26262b,roughness:.85})),tab=new T.Mesh(new T.BoxGeometry(.017,.0035,.0175),new T.MeshStandardMaterial({color:0x8f1512,roughness:.6}));tab.position.set(.008,.0272,.038);tab.rotation.z=-.22;arm.add(strap,tab)}
   if(o<0&&!O.glove){const w=watch();w.position.z=.031;arm.add(w)}
   for(const m of [fore,cuff])m.receiveShadow=true
-  sides.push({o,arm,cuff,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:O.glove?null:arm.children[2]})
+  sides.push({o,arm,cuff,alto,wrist:root.clone().addScaledVector(h,-.004),back:back0.clone().applyQuaternion(R),group,watch:O.glove?null:arm.children[3]})
  }).catch(e=>console.warn('mani',e))
- const X=V(),Y=V(),Z=V(),M=new T.Matrix4(),w=V(),e=V()
+ const FRONTE=V(0,0,1),Y4=new T.Quaternion(),X=V(),Y=V(),Z=V(),M=new T.Matrix4(),w=V(),e=V()
  return {skin,bare,cloth,sides,
   /** gira gli avambracci: dal polso, che segue il volante, al gomito che accompagna */
   look:0,tick(){
@@ -110,8 +112,10 @@ export function hands(hub,turn,O){
     // la manica sinistra sale quando si guarda l'ora
     if(s.o<0&&s.cuff){const k=this.look*this.look*(3-2*this.look);s.cuff.position.z=.045*k;s.cuff.scale.set(1+.06*k,1+.06*k,1)}
     w.copy(s.wrist).applyQuaternion(turn.quaternion)
-    e.set(s.o*O.elbow[0],O.elbow[1],O.elbow[2]).add(X.copy(w).sub(s.wrist).multiplyScalar(.42))
+    // il gomito accompagna la mano ma resta basso: a volante girato non copre la strada
+    X.copy(w).sub(s.wrist).multiplyScalar(.42);if(X.y>0){X.x*=.75;X.z-=X.y*.12;X.y*=-.18}e.set(s.o*O.elbow[0],O.elbow[1],O.elbow[2]).add(X)
     Z.copy(e).sub(w).normalize();Y.copy(s.back).applyQuaternion(turn.quaternion);Y.addScaledVector(Z,-Y.dot(Z)).normalize();X.copy(Y).cross(Z);M.makeBasis(X,Y,Z);s.arm.quaternion.setFromRotationMatrix(M);s.arm.position.copy(w)
+    {if(O.spalla)e.set(...O.spalla);else e.set(O.eye[0]+s.o*.185,O.eye[1]-.25,O.eye[2]);e.sub(w).addScaledVector(Z,-.33);const l=e.length();s.alto.quaternion.setFromUnitVectors(FRONTE,X.copy(e).divideScalar(l).applyQuaternion(Y4.copy(s.arm.quaternion).invert()));s.alto.scale.z=T.MathUtils.clamp(l/.27,.7,1.5)}
     if(s.watch){e.set(...O.eye).sub(w);s.watch.userData.face(Math.atan2(-e.dot(X),e.dot(Y))*.72)}
    }
   },

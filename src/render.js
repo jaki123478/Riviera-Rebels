@@ -583,6 +583,8 @@ export function engine(canvas){
  }
 
  function render(view,sim,settings,time,dt,camMode,back,brake,film){
+  // vista interna: finché il personaggio sta salendo si guarda da fuori, poi si passa dentro (mai la telecamera nella sua testa)
+  if(camMode===2&&sim?.doorAnim?.in&&!sim.doorAnim.done&&!sim.parked)camMode=0
   const inizio=performance.now()
   ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);golfo(!area&&sim?.golfo?sim:null,dt||.016,clock0(),camera.position);spareCar(!area&&sim?.traffic?sim:null,settings)
   const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
@@ -656,6 +658,8 @@ export function engine(canvas){
 
   const foot=!show&&!!sim.parked
   const inside=!show&&!foot&&camMode===2&&!back
+  // uscendo dalla vista interna l'auto torna intera subito, prima che lo sportello venga misurato e aperto
+  if(player.cabin?.dentro&&!inside){player.cabin.dentro=false;player.cabin.tick({on:false,steer:0,dt:0,sim,info:{}})}
   // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
   player.root.visible=true
   avatar.root.visible=foot
@@ -911,7 +915,7 @@ export function engine(canvas){
   if(player.cabin===undefined&&player.type!=='boat'&&player.here!==false&&(cabinT-=dt||.016)<0){cabinT=.25;let full=false;player.root.traverse(o=>full||=o.isMesh&&!o.userData.noAO&&o.geometry.attributes.position.count>200);if(full)player.cabin=player.type==='moto'?saddle(player):cabin(player,player.gt3?'gt3':!area&&!show&&sim.ride&&!sim.ride.type?sim.ride.kind:player.kind)}
   if(sim)sim.cabin=inside&&!!player.cabin?.arms
   if(player.cabin&&!foot){const c=player.cabin,k=wear+'/'+(settings.sex||'m');if(c.worn!==k&&c.arms){c.worn=k;const f=settings.sex==='f';c.arms.dress(f?0xd09a78:0xc08763,OUTFITS[settings.outfit||0]?.[1]??0x17181c,f)};c.arms?.wear?.(settings.watch??null,dayClock.t*24)
-   const go=!show&&!area?navpoint(sim):null;c.tick({on:inside,steer:player.drive.steer??turn*.42/(1+Math.abs(v)/25),dt,sim:show?parade:sim,info:{gas:!show&&!!sim.gas,night:cityGlow.value,nav:go,bad:(sim?.carHp??100)<45,odo:12458,crash:shock>.5,near:!foot,lights:!!player.on,brake:!!brake,hand:!!drift}})}
+   const go=!show&&!area?navpoint(sim):null;c.dentro=inside;c.tick({on:inside,steer:player.drive.steer??turn*.42/(1+Math.abs(v)/25),dt,sim:show?parade:sim,info:{gas:!show&&!!sim.gas,night:cityGlow.value,nav:go,bad:(sim?.carHp??100)<45,odo:12458,crash:shock>.5,near:!foot,lights:!!player.on,brake:!!brake,hand:!!drift}})}
   if(area){
    const paint=settings.paint??0
    for(let i=1;i<foes.length;i++){
@@ -945,7 +949,8 @@ export function engine(canvas){
   particles(pos,dt,player.type!=='boat'&&(drift||brake&&v>23),shock>.34,show?null:sim,v)
   if(giocata.vista&&!foot){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim)}
   // salendo e scendendo la telecamera non salta: scivola dalla vista di prima a quella nuova
-  if(sim?.doorAnim&&sim.doorAnim!==passaggio.da){passaggio.da=sim.doorAnim;if(passaggio.vista&&passaggio.cam.distanceTo(cam)<16){passaggio.a.copy(passaggio.cam);passaggio.m.copy(passaggio.aim);passaggio.t=0}}
+  if(sim?.doorAnim&&sim.doorAnim!==passaggio.da){passaggio.da=sim.doorAnim;if(passaggio.vista&&passaggio.cam.distanceTo(cam)<16){passaggio.a.copy(passaggio.cam);passaggio.m.copy(passaggio.aim);passaggio.t=passaggio.dentro?9:0}}
+  const stacco=inside!==!!passaggio.dentro;passaggio.dentro=inside;if(stacco)passaggio.t=9
   passaggio.t+=dt;{const T0=sim?.doorAnim?.in?1.5:1,k=T.MathUtils.smootherstep(passaggio.t,0,T0);if(k<1&&!giocata.vista){cam=cam.clone().lerp(passaggio.a,1-k);aim=aim.clone().lerp(passaggio.m,1-k)}}
   passaggio.cam.copy(cam);passaggio.aim.copy(aim);passaggio.vista=true
   camera.up.set(0,1,0);if(giocata.vista?.su)camera.up.applyQuaternion(giocata.vista.su.quaternion);camera.position.copy(cam);camera.lookAt(aim)
@@ -959,7 +964,7 @@ export function engine(canvas){
   if(foot&&sim){const g=sim.gaze??={};g.x=cam.x;g.y=cam.y;g.z=cam.z;const l=cam.distanceTo(aim)||1;g.dx=(aim.x-cam.x)/l;g.dy=(aim.y-cam.y)/l;g.dz=(aim.z-cam.z)/l}
   // piano vicino il più lontano possibile: in fondo alla strada i colori non sfarfallano più uno sull'altro
   camera.near=inside||polsoK>.2?.05:(sim?.inside??-1)>=0||show?.08:foot?.16:.35
-  camera.fov=mix(camera.fov,fov,show||dt===0?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
+  camera.fov=mix(camera.fov,fov,show||dt===0||stacco?1:1-Math.exp(-dt*8));camera.updateProjectionMatrix()
   updateSky(camera,time,pos,view==='drive'?dt:0,!area,!show&&insideShop(cam.x,cam.z)>=0);if(sim)sim.rain=area?0:Math.max(season.now===3?0:weather.rain,season.cover*.62)
   fx.step(dt,camera,atmosphere.key)
   flow.cfg.arrivo??=a=>{for(let p=a;p;p=p.parent)if(p===scenery){dress(a);return}}

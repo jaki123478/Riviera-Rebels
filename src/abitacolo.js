@@ -15,34 +15,47 @@ export const CABIN={
  lock:1.45,  // quanto gira al massimo il volante, in radianti
  ratio:4.2   // giri di volante per ogni grado delle ruote
 }
-/** Abitacolo della Ferrari, o innestato su un'altra auto (kind = modello). null se quel mezzo non ne ha uno */
+/** Abitacolo dell'auto: la 458 ha il suo, gli altri modelli (kind) prendono quello della loro scheda. null se quel mezzo non ne ha uno */
 export function cabin(car,kind){
  const sw=car.root.getObjectByName('steering_wheel');if(sw){let body=sw;while(body.parent!==car.root)body=body.parent;return fit(car,sw,body)}
  const holder=car.kind&&car.kind!=='street'||car.gt3?car.root.children[0]:car.root,g=graft(car,kind,holder);if(!g)return null
- car.eye=g.eye;const out={tick(){},pending:true};g.when.then(()=>{Object.assign(out,fit(car,g.frame.getObjectByName('steering_wheel'),g.frame,g,kind),{pending:false,worn:null})});return out
+ car.eye=g.eye;return monta(car,g,kind)
 }
-function fit(car,sw,body,G,kind){
+/** muove volante, mani, strumenti e specchi di un abitacolo fatto su scheda */
+function monta(car,G,kind){
+ const K=G.K,C=CABIN,body=G.frame,hub=new T.Group(),turn=new T.Group();hub.position.set(...K.asse);hub.rotation.x=-K.tilt;turn.add(K.gira);hub.add(K.ferma,turn);body.add(hub);body.updateWorldMatrix(true,true)
+ const Q=K.quadro,L=Q?{dial:[Q[0],Q[1],Q[2]],left:[Q[0],Q[1],Q[2]],s:Q[3],tilt:Q[4],nav:K.nav}:{dial:[0,0,0],left:[0,0,0],tilt:0,senza:true,nav:K.nav}
+ const arms=hands(hub,turn,{...C.rim,...K.rim}),dash=gauges(body,L,'nero',kind),glass=mirrors(body,K.vetri,{before(all){G.inside(false);if(all)for(const o of car.root.children)if(!o.isLight){o.userData.was=o.visible;o.visible=false}},after(){for(const o of car.root.children)if('was' in o.userData){o.visible=o.userData.was;delete o.userData.was}G.inside(true)}})
+ let theta=0,inside=null
+ return {hub,turn,arms,dash,glass,body,foglio:K.foglio.t.image,
+  tick({on,steer,dt,sim,info}){
+   theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta
+   if(on!==inside){inside=on;G.inside(on)}for(const s of arms.sides)s.group.visible=s.arm.visible=on
+   if(on)G.tick(info.night);dash.root.visible=true;if(on)dash.tick(sim,dt,info);if(on)arms.tick();else glass.show(false)
+  }}
+}
+function fit(car,sw,body){
  const C=CABIN,hub=new T.Group(),turn=new T.Group();hub.position.set(...C.axis);hub.rotation.x=-C.tilt;hub.add(turn);body.add(hub);body.updateWorldMatrix(true,true);turn.attach(sw)
- const arms=hands(hub,turn,C.rim),dash=gauges(body,{dial:[-.3455,.8215,-.6805],r:.0515,left:[-.4715,.7925,-.6635],right:[-.2195,.7925,-.6635],w:.116,h:.0815,tilt:.171,screen:G&&[.025,.892,-.5,.2,.125]},G?G.style.g:'giallo',kind),door=car.door||body,was=door.rotation.y;door.rotation.y=0
+ const arms=hands(hub,turn,C.rim),dash=gauges(body,{dial:[-.3455,.8215,-.6805],r:.0515,left:[-.4715,.7925,-.6635],right:[-.2195,.7925,-.6635],w:.116,h:.0815,tilt:.171},'giallo'),door=car.door||body,was=door.rotation.y;door.rotation.y=0
  const by=n=>body.getObjectByName(n),chrome=by('chrome'),left=by('chrome_door')||chrome
- const glassL=G?G.parts.cromo:left,glassC=G?G.parts.cromo:chrome
- {const g=new T.Mesh(new T.CircleGeometry(.0205,40),new T.MeshStandardMaterial({map:G?G.badge:badge(),roughness:.3,metalness:.1}));g.position.set(0,0,.0105);turn.add(g)}
+ const glassL=left,glassC=chrome
+ {const g=new T.Mesh(new T.CircleGeometry(.0205,40),new T.MeshStandardMaterial({map:badge(),roughness:.3,metalness:.1}));g.position.set(0,0,.0105);turn.add(g)}
  const glass=mirrors(body,[
   {mesh:glassC,box:[[-.126,1.063,-.302],[.112,1.119,-.27]],n:[-.133,.015,.991],from:[0,1.12,2.35],dir:[0,-.035,1],fov:11.5,w:640,h:160,hide:true},
   {mesh:glassL,box:[[-1.118,.806,-.464],[-.945,.917,-.38]],n:[.441,.013,.897],from:[-1.04,.92,-.4],dir:[-.13,-.045,1],fov:21,w:384,h:240},
-  {mesh:glassC,box:[[.945,.806,-.464],[1.118,.917,-.38]],n:[-.441,.012,.897],from:[1.04,.92,-.4],dir:[.13,-.045,1],fov:21,w:384,h:240}],G?{before(all){G.inside(false);if(all)for(const o of car.root.children)if(!o.isLight){o.userData.was=o.visible;o.visible=false}},after(){for(const o of car.root.children)if('was' in o.userData){o.visible=o.userData.was;delete o.userData.was}G.inside(true)}}:{})
+  {mesh:glassC,box:[[.945,.806,-.464],[1.118,.917,-.38]],n:[-.441,.012,.897],from:[1.04,.92,-.4],dir:[.13,-.045,1],fov:21,w:384,h:240}])
  door.rotation.y=was
  // pelle e plastiche nere, come nella vera: solo dentro l'abitacolo
- const dark=new Map();if(!G)body.traverse(o=>{if(o.isMesh&&/^(leather|interior_light|interior_dark|steering_leather|steering_column|plastic_gray|carpet)(_door)?$/.test(o.name)&&o.material.color){if(!dark.has(o.material)){const m=o.material.clone();m.color.multiplyScalar(/leather/.test(o.name)?.3:.42);dark.set(o.material,m)}o.userData.day=o.material;o.userData.dark=dark.get(o.material)}})
+ const dark=new Map();body.traverse(o=>{if(o.isMesh&&/^(leather|interior_light|interior_dark|steering_leather|steering_column|plastic_gray|carpet)(_door)?$/.test(o.name)&&o.material.color){if(!dark.has(o.material)){const m=o.material.clone();m.color.multiplyScalar(/leather/.test(o.name)?.3:.42);dark.set(o.material,m)}o.userData.day=o.material;o.userData.dark=dark.get(o.material)}})
  const lining=[];body.traverse(o=>{if(o.userData.dark)lining.push(o)})
  let theta=0,inside=null
  return {hub,turn,arms,dash,glass,body,
   /** s = {on: visuale interna, steer: angolo delle ruote, dt, sim, info} */
   tick({on,steer,dt,sim,info}){
    theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta
-   if(on!==inside){inside=on;G?.inside(on);for(const o of lining)o.material=on?o.userData.dark:o.userData.day;for(const s of arms.sides)s.group.visible=s.arm.visible=on}
+   if(on!==inside){inside=on;for(const o of lining)o.material=on?o.userData.dark:o.userData.day;for(const s of arms.sides)s.group.visible=s.arm.visible=on}
    for(const s of arms.sides)s.group.visible=s.arm.visible=on
-   if(on)G?.tick(info.night);dash.root.visible=true;if(on||info.near)dash.tick(sim,dt,info);if(on)arms.tick()
+   dash.root.visible=true;if(on||info.near)dash.tick(sim,dt,info);if(on)arms.tick()
    if(!on)glass.show(false)
   }}
 }

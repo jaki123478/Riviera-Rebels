@@ -13,8 +13,8 @@ function pane(body,mesh,box,n,push){
  return {g,c,aspect:(x1-x0)/(y1-y0)}
 }
 /** vetro costruito, per i modelli che non ne hanno uno separato: ovale largo w e alto h, girato verso n */
-function oval({c,w,h,tilt=0},n){
- const g=new T.CircleGeometry(.5,48);g.scale(w,h,1);g.rotateZ(tilt);const P=g.attributes.position,uv=[];for(let i=0;i<P.count;i++)uv.push(.5-P.getX(i)/w,.5+P.getY(i)/h);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+function oval({c,w,h,tilt=0,e=2},n){
+ const g=new T.CircleGeometry(.5,48);if(e!==2){const P=g.attributes.position;for(let i=1;i<P.count;i++){const x=P.getX(i)*2,y=P.getY(i)*2;P.setXY(i,Math.sign(x)*Math.abs(x)**(2/e)*.5,Math.sign(y)*Math.abs(y)**(2/e)*.5)}}g.scale(w,h,1);g.rotateZ(tilt);const P=g.attributes.position,uv=[];for(let i=0;i<P.count;i++)uv.push(.5-P.getX(i)/w,.5+P.getY(i)/h);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),n));g.translate(...c);return {g,aspect:w/h}
 }
 /** cornice lungo il bordo del vetro: senza, su un fondo chiaro lo specchio sembra tagliato */
