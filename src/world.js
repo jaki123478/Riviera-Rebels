@@ -14,6 +14,7 @@ import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
 import {ANGOLO,ROTONDE,SPIGOLO,tonda,strisce,semaforo,cedente} from './incroci.js'
 import {lastra,spicchio,asfalto,spigoli} from './bordi.js'
 import {rotonde} from './rotonde.js'
+import {montaVillaModerna} from './montavilla.js'
 import {scogliera} from './scogliera.js'
 import {segnali as posaSegnali} from './segnali.js'
 import {affissioni} from './affissioni.js'
@@ -208,6 +209,7 @@ export function city(group,renderer){
  }
  scogliera(group)
  rotonde(group,ROTONDE,false,()=>[0,Math.PI/2,Math.PI,Math.PI*1.5])
+ montaVillaModerna(group)
  group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
  const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material);group.add(group.userData.boats=fleet(boats,true))

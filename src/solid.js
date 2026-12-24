@@ -4,6 +4,7 @@ import {D,XL,N,S} from './free.js'
 import {places,stations} from './town.js'
 import {street} from './street.js'
 import {OSTACOLI} from './villadati.js'
+import {villaModernaSolids} from './montavilla.js'
 import {officinaSolids} from './officine.js'
 import {monacoSolids} from './concessionario.js'
 import {rivieraSolids} from './motosalone.js'
@@ -83,6 +84,7 @@ function list(){
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(107,-650,4.35,21),mat:'metallo'})
  terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
+ villaModernaSolids((x,z,hw,hl)=>o.push(as('muro',box(x,z,hw,hl))))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})
  for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}

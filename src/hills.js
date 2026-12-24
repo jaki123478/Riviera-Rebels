@@ -13,7 +13,7 @@ export const EXITS=[-3*D,0,3*D],GAP=9
 export const HALFROAD=6
 export const LAKE={x:-1480,z:275,r:122,y:7.2}
 /** spianate [x,z,semix,semiz,quota]: borgo, belvedere e benzinaio */
-export const FLATS=[[-1230,150,125,44,8],[-1622,-238,24,22,80],[-988,-60,14,16,5]]
+export const FLATS=[[-1230,150,125,44,8],[-1622,-238,24,22,80],[-988,-60,14,16,5],[-1050,-37,23,20,7]]
 export const VILLAGE={x0:-1335,x1:-1125,z:150,y:8}
 export const VIEW={x:-1624,z:-236}
 /** rotatorie dove le uscite della città incontrano la Provinciale: centro, quota, raggio dell'asfalto e dell'isola */
