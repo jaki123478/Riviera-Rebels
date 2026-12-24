@@ -8,6 +8,7 @@ import {file,leafFile,model,std} from './landkit.js'
 import {alVento,chioma} from './meteo.js'
 import {Tree} from './vendor/eztree/tree.js'
 import {albero} from './dola_alberi_mediterranei.js'
+import {cespuglio} from './dola_cespugli.js'
 import TreeOptions from './vendor/eztree/options.js'
 import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE} from './hills.js'
 
@@ -77,8 +78,8 @@ export function woods(group,renderer){
  KINDS.forEach((K,k)=>{
   const opt=new TreeOptions();opt.copy(K.o);const t=new Tree(opt);t.generate()
   let geo=[t.branchesMesh.geometry,t.leavesMesh.geometry],med=false
-  if(k===1){
-   const {legno,foglie}=albero(4,0),candidate=[legno,foglie]
+  if(k===1||k===4){
+   const {legno,foglie}=k===4?cespuglio(0,0):albero(4,0),candidate=[legno,foglie]
    const peso=gs=>gs.reduce((n,g)=>n+(g.index?g.index.count:g.attributes.position.count),0)
    if(peso(candidate)<peso(geo)){geo.forEach(g=>g.dispose());geo=candidate;med=true}
    else candidate.forEach(g=>g.dispose())
@@ -94,7 +95,8 @@ export function woods(group,renderer){
   if(med){
    bark.vertexColors=leaf.vertexColors=true
    bark.color.setHex(0x806044)
-   leaf.color.setHex(0x68834a)
+   leaf.color.setHex(k===4?0xffffff:0x68834a)
+   if(k===4)bark.color.setHex(0xffffff)
    leaf.alphaTest=0;leaf.alphaToCoverage=false
   }else wait.push(pic(file('corteccia_'+K.bark),bark,true),pic(leafFile('foglie_'+K.leaf),leaf))
   near[k]=geo.map((g,i)=>{const m=new T.InstancedMesh(g,mats[i],CAP[k]);m.frustumCulled=false;m.castShadow=!med||i===1;m.receiveShadow=!i;m.count=0;m.visible=false;m.userData.noAO=!!i;group.add(m);return m})
