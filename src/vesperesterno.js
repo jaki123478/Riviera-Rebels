@@ -1,7 +1,9 @@
 import * as T from 'three';
 import {masso,cespuglio} from './fiori.js';
-import {rb,bx,cy,pl,tex,std,tiled} from './cantiere.js';
-import {piano,qui} from './luogo.js';
+import {rb,bx,cy,pl,tex,std,tiled,yard} from './cantiere.js';
+import {piano,qui,Y} from './luogo.js';
+import {VESPER,SIEPI,SASSI,PALETTI} from './vesper.js';
+import {cancelloAuto} from './cancelloauto.js';
 import {insegna} from './palazzi.js';
 import {acqua as acquaviva} from './vesperdentro.js';
 
@@ -352,16 +354,9 @@ export function fuori(K,M,O,A){
         w>d?.55:w*.65,h*(.27+rnd()*.13),d>=w?.55:d*.65);
     }
   }
-  siepe(-42,22,1.25,34,1.15);
-  siepe(-30,39.4,18,1.15,.85);
-  siepe(22,39.6,36,1.4,1.05);
-  siepe(42.8,32,.95,17,1.17);
-  siepe(-18.2,33.3,.83,10.5,.56);
-  siepe(-3.8,31.6,.83,9,.56);
-  siepe(10.9,13,1.05,15,.71);
-  siepe(-35.6,12,1.2,12,.72);
+  for(const q of SIEPI)siepe(...q);
   const rocce=[std(0x827d70,.96,0),std(0xa6a090,.94,0),std(0x69685f,.96,0)];
-  for(const [x,z] of [[-36,24],[-27,31],[5,30],[31,32],[10,7],[-38,35]]){
+  for(const [x,z] of SASSI){
     for(let i=0;i<5;i++){
       const s=.26+rnd()*.62;
       E(rocce[i%3],masso(s*1.2,i),
@@ -376,10 +371,7 @@ export function fuori(K,M,O,A){
     B(bronzo,.19,.045,.19,x,.715,z);
     B(met,.28,.05,.28,x,.032,z);
   }
-  for(const x of [-16.75,-5.25])
-    for(const z of [27.2,31.5,35.8,40.1])paletto(x,z);
-  for(const a of [.18,.52,.86,2.28,2.62,2.96])
-    paletto(-12+19.65*Math.cos(a),15+11.95*Math.sin(a));
+  for(const q of PALETTI)paletto(...q);
 
   // Recinzione in pietra a spacco.
   for(const [a,b] of [[-44,-16.65],[-5.35,44]]){
@@ -398,13 +390,8 @@ export function fuori(K,M,O,A){
     B(oro,.08,.026,.025,x,1.38,42.315);
   }
 
-  // Cancello scorrevole raccolto dietro al muro di sinistra.
-  const gx=-21.64;
-  for(const y of [.18,1.12,2.35])B(met,10.05,.13,.14,gx,y,42.12);
-  for(let i=0;i<=57;i++)
-    B(met,.068,2.25,.115,gx-4.97+i*9.94/57,1.26,42.12);
-  for(const x of [gx-4.97,gx+4.97])B(bronzo,.16,2.43,.17,x,1.23,42.12);
-  B(met,20.2,.022,.07,-16.55,.026,42.12);
+  // Cancello scorrevole automatico: aperto si raccoglie dietro al muro di sinistra.
+  cancelloAuto(K,VESPER,{ferro:met,bronzo},{yard,bx,cy,std,alto:Y});
 
   // Targa in bronzo retroilluminata, lettere in rilievo.
   TBox(muro,15,2.66,.83,-26.5,1.33,42.94,3.5,2.3);

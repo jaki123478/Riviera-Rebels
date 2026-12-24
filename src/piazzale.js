@@ -7,7 +7,7 @@ import {indoorEnv,indoorAll} from './chiuso.js'
 import {shopCar} from './shopcar.js'
 import {std,tex,rb,bx,cy,pl,tiled,yard,dice,grit,pane,lettering,specchio,still} from './cantiere.js'
 import {Y,H,SANS,qui,scatole,riga,alone} from './locali.js'
-import {SCALO,PIATTA,QUOTA,VIA,PISTA,RACC,CORSIA,RACCORDI,PIAZZOLE,AG,HANGAR,TORRE,SOSTA,FR,FO,LX,MEZZO,PIANO,PORTE,VARCHI,RECINTO,LAMPIONI,FARI,AUTO} from './aeroporto.js'
+import {SCALO,PIATTA,QUOTA,VIA,PISTA,RACC,CORSIA,RACCORDI,PIAZZOLE,AG,HANGAR,TORRE,SOSTA,FR,FO,LX,MEZZO,PIANO,PORTE,VARCHI,RECINTO,RAMPA,LAMPIONI,FARI,AUTO} from './aeroporto.js'
 import * as SC from './scalo.js'
 import {salaScalo} from './salascalo.js'
 import {aereiIn} from './aerei.js'
@@ -93,7 +93,7 @@ function build(){
   RACCORDI.forEach((x,i)=>{cart('A'+(i+1),x+14.5,920,0,'#15171a','#f2b91d');cart(i<2?'09':'27-09',x+14.5,957,0,'#fff','#b8241c')});cart('A',CORSIA+17,890,0,'#15171a','#f2b91d')}
  // ---- pontili, mezzi di rampa, torre, hangar ----
  for(const p of PIAZZOLE.filter(p=>p.varco)){const dx=p.muso+5,dz=p.z+2.4,gx=SCALO.u-FO,gz=SCALO.z+VARCHI[p.varco==='A1'?0:1],a=Math.atan2(gz-dz,dx-gx);SC.finger(qui(f,dx-Math.cos(a)*8,0,dz+Math.sin(a)*8,a),M)}
- SC.trattorino(qui(f,-287,0,822,.4),M);SC.trattorino(qui(f,-262,0,742,-H*.9),M);SC.trattorino(qui(f,-222,0,688,H*.6),M);SC.scaletta(qui(f,-300,0,812,H),M);SC.scaletta(qui(f,-262,0,866,PI),M)
+ RAMPA.forEach(([x,z,g],i)=>SC[i<3?'trattorino':'scaletta'](qui(f,x,0,z,g),M))
  SC.torre(qui(f,TORRE.x,0,TORRE.z,0),M)
  {const h=HANGAR,P=(m,g,x,y,z,...k)=>f(m,g,h.x+x,y,h.z+z,...k),S=scatole(P),w=h.w/2,d=h.d/2,arc=(x,k=0)=>8.2+k+2.8*Math.cos(x/w*1.25)
   for(const s of [-1,1])S(G.pann,s<0?-w-.2:w-.2,s<0?-w+.2:w+.2,0,arc(w),-d,d,[6,3]);{const g=new T.Shape();g.moveTo(-w,0);g.lineTo(w,0);for(let i=0;i<=24;i++){const x=w-i*w/12;g.lineTo(x,arc(x))}const m=new T.ShapeGeometry(g),u=m.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/6,u.getY(i)/3);P(G.pann,m,0,0,-d-.2,PI);P(G.pann,m,0,0,-d-.02)}

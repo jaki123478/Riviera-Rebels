@@ -285,5 +285,26 @@ export function ambiente(ctx,out,noise){
     voce('sine',t,.42,[[0,92],[.42,38]],.13*k,p,{a:.004,r:.3})
     for(let i=0;i<5;i++)voce('noise',t+.5+i*R(.07,.13),.05,R(2600,5200),.012*k,p+R(-.2,.2),{a:.003})
   }
-  return {aggiorna,tuono,botto,spegni}
+  /** ronzio a 100 Hz del trasformatore di un'insegna al neon: k = quanto è forte, 0 = lontano */
+  let trafo=null
+  function ronzio(k=0){
+    if(spento||!trafo&&k<=0)return
+    if(!trafo){trafo=letto('lowpass',100,.7,.1,'sawtooth');trafo.f.frequency.value=720}
+    T(trafo.g.gain,Math.max(0,k)*.7,ctx.currentTime,.05)
+  }
+  /** ali di uno stormo di piccioni che parte: raffica di battiti secchi, d = metri */
+  let frullo0=0
+  function frullo(d=0,tanti=true){
+    let t=ctx.currentTime;if(spento||d>75||t<frullo0)return
+    frullo0=t+(tanti?1.6:.35);let k=1/(1+d/9),p=R(-.5,.5)
+    voce('noise',t,tanti?1.7:.5,R(900,1300),(tanti?.085:.03)*k,p,{q:.8,a:.03,r:tanti?1:.3,pulse:tanti?17:9.5,endF:620})
+    for(let i=0;i<(tanti?7:3);i++)voce('noise',t+.05+i*R(.09,.13),.045,R(1500,2600),.05*k*(1-i*.1),p+R(-.25,.25),{q:1.1,a:.003})
+  }
+  /** il tubare di un piccione vicino: due note basse che gorgogliano */
+  function tuba(d=0){
+    if(spento||d>22)return
+    let t=ctx.currentTime+.02,k=.02/(1+d/5),h=R(255,320),p=R(-.6,.6)
+    for(let i=0;i<R(2,4);i++){voce('sine',t,.5,[[0,h*.86],[.16,h*1.12],[.34,h],[.5,h*.8]],k,p,{a:.06,r:.18,pulse:21});t+=R(.62,.8)}
+  }
+  return {aggiorna,tuono,botto,ronzio,frullo,tuba,spegni}
 }

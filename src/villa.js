@@ -293,7 +293,7 @@ export function villa(P,D){
  palo(P,pietra,-17,14.5,0,.77,.32);
  P(pietra,Y(.63,.24,.63,12),-17,1.05,14.5);
  P(pietra,Y(.69,.69,.1,12),-17,1.4,14.5);
- sfera(D,foglia,-17,1.48,14.5,.44);blocco(-17,14.5,.55,.55);
+ sfera(D,foglia,-17,1.48,14.5,.44);blocco(-17,14.5,.42,.42);for(const x of [-21,-13])for(const z of [11,18])blocco(x,z,2.8,2.22);
  for(let z of [22.5,25.5]){
   box(P,bianco,-17,2.63,z,9.3,.2,.17);
   for(let x of [-21.5,-18.5,-15.5,-12.5]){

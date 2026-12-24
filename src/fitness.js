@@ -79,6 +79,6 @@ export function fitnessSolids(add){
  const C=CAMPO;add((C.varco+C.x1)/2,C.z1,(C.x1-C.varco)/2,.07);add(C.x0,6.25,.07,.4);add(C.x1,(C.z0+C.z1)/2,.07,(C.z1-C.z0)/2);add((C.x0+C.x1)/2+1.6,C.z0,(C.x1-C.x0)/2-1.6,.07)
  for(const [x,z] of PALI)add(x,z,.08,.08,T);add(17,.4,.4,1.45,T);add(17,-5.6,.42,.86,T);add(25.25,1.5,.45,1,T);add(28.8,-2.2,.35,.65,T)
  // fuori: aiuole, dissuasori, rastrelliere, cestino, tastiera, lampioni, auto in sosta
- for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);for(const [x,z] of PALETTI)add(x,z,.12,.12);for(let i=0;i<4;i++)add(-12.6+i*1.1,9.7,.06,.42);add(2.4,7,.34,.34);add(-3.1,7.1,.12,.12)
+ for(const [x,z] of PALETTI)add(x,z,.12,.12);for(let i=0;i<4;i++)add(-12.6+i*1.1,9.7,.06,.42);add(2.4,7,.34,.34);add(-3.1,7.1,.12,.12)
  for(const [x,z] of FITNESS.lamps)add(x,z,.22,.22)
 }

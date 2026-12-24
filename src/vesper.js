@@ -55,9 +55,14 @@ quote(VESPER,{box:[-31,42.6,-28.4,24.4],soglia:[.5,2.5,10],
  piani:[[SU.x0,X1,Z0,SU.z1,SOP,.45],[14.6,42.4,ZR,SALE[2],DK],[SALE[1],42.4,SALE[2],SALE[3],DK],[14.6,42.4,SALE[3],V.z0,DK],[14.6,V.x0,V.z0,V.z1,DK],[V.x1,42.4,V.z0,V.z1,DK],[...PONTE,DK],[BUCA[0]-2.1,BUCA[0]+2.1,PONTE[3],BUCA[1]+2.2,DK-.46],[SUITE.x0,SUITE.x1,SUITE.z0,SUITE.zt,AT,.5]],
  rampe:[[SCALA.x0,SCALA.x1,SCALA.z0,SCALA.z1,0,SOP,'x',24],[...SALE,0,DK,'x',6],[...GRADINI,DK,0,'z',6],[...SCENDE,DK,0,'z',6]]})
 /** ostacoli: add(X,Z,mezza larghezza,mezza profondità,'car'|'foot',livello) */
+/** giardino: siepi [X,Z,larghezza,profondità,altezza], gruppi di sassi [X,Z] e paletti luminosi [X,Z]; li usano il disegno e gli ostacoli */
+export const SIEPI=[[-42,22,1.25,34,1.15],[-30,39.4,18,1.15,.85],[22,39.6,36,1.4,1.05],[42.8,32,.95,17,1.17],[-18.2,33.3,.83,10.5,.56],[-3.8,31.6,.83,9,.56],[10.9,13,1.05,15,.71],[-35.6,12,1.2,12,.72]]
+export const SASSI=[[-36,24],[-27,31],[5,30],[31,32],[10,7],[-38,35]]
+export const PALETTI=[...[-16.75,-5.25].flatMap(x=>[27.2,31.5,35.8,40.1].map(z=>[x,z])),...[.18,.52,.86,2.28,2.62,2.96].map(a=>[-12+19.65*Math.cos(a),15+11.95*Math.sin(a)])]
 export function vesperSolids(add){
  const F='foot',b=(x0,x1,z0,z1,c=F,lv)=>add((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,c,lv),tutti=(...a)=>{for(const l of [0,1,2])b(...a,F,l)}
  // edificio e terrazza per le auto, muro di cinta con il cancello
+ for(const [x,z,w,d] of SIEPI)add(x,z,w/2,d/2);for(const [x,z] of SASSI)add(x+1,z+.9,1.25,1.1);for(const [x,z] of PALETTI)add(x,z,.12,.12)
  b(-40,40,-42,Z1,'car');b(14,42.4,Z1,24,'car');b(-44,-16.8,42.6,43.4);b(-5.2,44,42.6,43.4);add(-3.6,40,1.3,1.3)
  // muri della hall: davanti la vetrata con la porta, a destra la porta della terrazza e quella della spa
  b(-40,X0,-42,Z1);b(-40,40,-42,SPA.z0);tutti(X0,X1,SPA.z0,Z0);tutti(X0,PORTA-1.5,Z1-.15,Z1+.15);tutti(PORTA+1.5,X1+.4,Z1-.15,Z1+.15)

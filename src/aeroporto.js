@@ -67,6 +67,9 @@ export function scaloSolids(add){
  // scala e scale mobili: sponde su tutti e due i livelli
  for(const s of [-1,1]){add(s*(SCALA.x+.12),(MEZZO+SCALA.z)/2,.14,(SCALA.z-MEZZO)/2+.3);add(s*1.35,(MEZZO+SCALA.z)/2,.09,(SCALA.z-MEZZO)/2)}
  {let x=-LX;for(const u of [...USCITE,null]){const e=u==null?LX:u-1.6;if(u===USCITE[1]){m(x,-SCALA.x,MEZZO-.15,MEZZO+.1,0);m(-SCALA.x,SCALA.x,MEZZO-.15,MEZZO+.1,0);m(SCALA.x,e,MEZZO-.15,MEZZO+.1,0)}else m(x,e,MEZZO-.15,MEZZO+.1,0);x=u+1.6}}
+ // davanti: pilastri a V, spalle delle porte, panchine, cestini, dissuasori
+ for(let x=-36;x<=36;x+=12)add(x,29.9,.4,.4);for(const p of PORTE)for(const s of [-1,1])add(p+s*2.3,27.4,.14,.82,T)
+ for(const x of [-30,-11,11,30]){add(x,35,1.2,.27);add(x+2.2,35,.24,.24)}for(let x=-40;x<=40;x+=2.5)add(x,48.6,.1,.1)
  // arrivi: nastri, carrelli, dogana
  for(const [x,z] of NASTRI)add(x,z,4.55,1.6,T,0);m(-4,0,-3,-2,0);m(30,38,-20.6,-19.4,0);for(const x of [-34,0,34])for(const z of [-14,-4])add(x,z,.35,.35,T,0)
  // piano di sopra: balaustra, tornelli, controlli, negozio, bar, varchi
@@ -84,10 +87,16 @@ export function campoSolids(box,agg){
  for(const [a,b,c,d] of RECINTO)R(Math.min(a,c)-.12,Math.max(a,c)+.12,Math.min(b,d)-.12,Math.max(b,d)+.12)
  {const h=HANGAR,w=h.w/2,d=h.d/2;R(h.x-w-.2,h.x-w+.2,h.z-d,h.z+d,'muro');R(h.x+w-.2,h.x+w+.2,h.z-d,h.z+d,'muro');R(h.x-w,h.x+w,h.z-d-.2,h.z-d+.2,'muro')}
  R(TORRE.x-7,TORRE.x+7,TORRE.z-5,TORRE.z+5,'muro');agg('muro',box(VIA.x+14.4,820,1.2,1.2))
+ // mezzi di rampa col giro del modello, sostegni dei pontili, ante dell'hangar, pilastri dei cancelli
+ for(const [x,z,g,l,w] of RAMPA){const b=box(x,z,l/2,w/2),c=Math.abs(Math.cos(g)),s=Math.abs(Math.sin(g));b.a=-g;b.ex=b.hw*c+b.hl*s;b.ez=b.hw*s+b.hl*c;agg('metallo',b)}
+ for(const p of PIAZZOLE)if(p.varco)for(const [x,z] of [[-287,10.5],[-285.8,12],[-279.85,4.45],[-278.65,5.85]])agg('metallo',box(x,p.z+z,.36,.36))
+ for(const s of [-1,1])R(HANGAR.x+s*18.8-3,HANGAR.x+s*18.8+3,815.05,815.65,'metallo');for(const x of [-360.8,-383.2])agg('metallo',box(x,820.05,.28,.28))
  for(const [k,,x,z] of AUTO)agg('muro',box(x,z,1.02,k==='urus'?2.55:2.25))
  for(const [x,z] of LAMPIONI)agg('palo',box(x,z,.16,.16));for(const [x,z] of FARI)agg('palo',box(x,z,.4,.4))
  for(const p of PIAZZOLE)if(p.varco){const x=-286.3,z=p.z+12.6;agg('muro',box(x,z,1,1,'car'))}
 }
+/** trattorini coi carrelli e scalette fermi sul piazzale: [x, z, giro, lunghezza, larghezza] in metri di città; li usa anche il disegno */
+export const RAMPA=[[-287,822,.4,7.8,1.9],[-262,742,-Math.PI*.45,7.8,1.9],[-222,688,Math.PI*.3,7.8,1.9],[-300,812,Math.PI/2,5.4,1.8],[-262,866,Math.PI,5.4,1.8]]
 /** recinzione: tratti [x,z,x,z] */
 export const RECINTO=[[-656,820,-622.4,820],[-577.6,820,-384.4,820],[-359.6,820,-337.4,820],[-337.4,792.6,-337.4,820],[-337.4,660,-337.4,707.4],[-337.4,660,-33,660]]
 export const LAMPIONI=[...[660,690,720,750,780,806].flatMap(z=>[[VIA.x-13.4,z],[VIA.x+13.4,z]]),...[-500,-460,-420].flatMap(x=>[684,722,760].map(z=>[x,z]))]

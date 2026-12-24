@@ -917,7 +917,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    // si china in avanti, mani sulle ginocchia, e si tira su
    const k=style.rise;point('Spine','Spine1',V3(.85,1,0),k*.85);point('Neck','Head',V3(-.05,1,0),k*.6);for(const s of ['Left','Right']){const o=s==='Left'?-1:1;point(s+'Arm',s+'ForeArm',V3(.35,-1,o*.22),k);point(s+'ForeArm',s+'Hand',V3(.75,-.65,-o*.05),k)}
   }
-  if(style.auto){const A=style.auto;point('Spine','Spine1',V3(A.f*.6,1,A.r*.6),1);point('Spine1','Spine2',V3(A.f,1,A.r),1);point('Neck','Head',V3(A.f*.42+.04,1,A.r*.3),.8)}
+  if(style.auto){const A=style.auto;point('Spine','Spine1',V3(A.f*.6,1,A.r*.6),1);point('Spine1','Spine2',V3(A.f,1,A.r),1);point('Neck','Head',V3(A.f*.42+.04-(A.su||0),1,A.r*.3),.8)}
   if(style.swing>.01){
    // la gamba passa sopra la sella, busto in avanti e mani sul manubrio
    const k=style.swing,s=style.swingLeft?'Left':'Right',o=style.swingLeft?-1:1;point(s+'UpLeg',s+'Leg',V3(-.75,-.2+.35*k,o*.75),k);point(s+'Leg',s+'Foot',V3(-.6,-.35,o*.55),k);point('Spine','Spine1',V3(.6,1,0),k*.8);point('Neck','Head',V3(.1,1,0),k*.5)

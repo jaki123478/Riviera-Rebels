@@ -77,5 +77,5 @@ export function mercatoSolids(add){
  for(const x of CASSE)add(x,ZC,.5,1.32,T);for(const x of AUTO)add(x,ZA,.64,.32,T);for(const [x,z] of COLONNINE)add(x,z,.3,.3,T)
  add(-15.15,1.5,1.05,1.5,T);add(-5.1,.6,.05,1.85,T);add(8.7,-1,.05,1.86,T);add(12.4,ZA+.42,3.3,.05,T);for(const [x,z] of CESTINI)add(x,z,.3,.25,T);for(const s of [-1,1])add(M.porta+s*1.35,2.6,.07,.36,T)
  for(const x of COLONNE)add(x,6.9,.13,.13);add(RICOVERO.x-1.3,RICOVERO.z,.06,RICOVERO.d/2);add(RICOVERO.x+1.3,RICOVERO.z,.06,RICOVERO.d/2);add(RICOVERO.x,RICOVERO.z+1,.8,2)
- for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);add(...TOTEM,1.2,.25);for(const [x,z] of MERCATO.lamps)add(x,z,.22,.22);for(const x of [-1.5,1,3.5])add(x,8.3,.1,.42)
+ add(...TOTEM,1.2,.25);add(-8.2,-23.6,3.2,.58);for(const x of [-11.9,-6.1])add(x,6.2,.27,1.67);add(6.6,-23.6,.62,.5);for(const [x,z] of MERCATO.lamps)add(x,z,.22,.22);for(const x of [-1.5,1,3.5])add(x,8.3,.1,.42)
 }

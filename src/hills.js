@@ -212,7 +212,7 @@ export function posizioneCasello(){
 }
 export function countrySolids(box){
  const o=[]
- for(const p of plants)if(p.k<4||p.k>6)o.push({...box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s),mat:'albero'});else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
+ for(const p of plants)if(p.k<4||p.k>6)o.push({...box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s),mat:'albero'});else if(p.k===4){if(p.x>XL&&p.s>.3)o.push(box(p.x,p.z,.6*p.s,.6*p.s,'foot'))}else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
  for(const [x,z,w,d] of houses)o.push(box(x,z,w/2,d/2))
  {
   const p=posizioneCasello(),a=p.a

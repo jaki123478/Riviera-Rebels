@@ -36,7 +36,7 @@ export function monacoSolids(add){
   const a=g*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));for(const k of [-1.35,0,1.35])add(x+Math.sin(a)*k,z+Math.cos(a)*k,.95*c+.5*s,.95*s+.5*c)
  }
  // banco, parete col logo, teche, salottino del configuratore, scala
- add(-2.9,-10.9,2.8,.5);add(-3.3,-14.7,7.8,.25);for(const x of [6.3,8])add(x,-13.2,.4,.4);add(13.6,-16.5,6,.3);add(-18.4,-12.1,4.4,1)
+ add(-2.9,-10.9,2.8,.5);add(-3.3,-14.7,7.8,.25);for(const x of [6.3,8])add(x,-13.2,.4,.4);add(.5,-16.1,21.5,.75);add(24.6,-17.1,2.8,1.1);add(-18.4,-12.1,4.4,1)
  for(const [x,z] of [[10.6,-12.6],[16.4,-12.6]])add(x,z,.45,.45)
  for(const [x,z] of MONACO.lamps)add(x,z,.14,.14)
 }

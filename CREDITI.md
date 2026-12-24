@@ -167,6 +167,8 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Quercia leggera (`src/movimenti/quercia.js`): tronco, rami e chioma scritti da Qwen2.5-Coder 14B sulle misure di Claude; corteccia e foglie sono le fotografie già usate per gli altri alberi.
 - Pino marittimo (`src/movimenti/pino.js`): tronco, rami e chioma a ombrello di Qwen2.5-Coder 14B sulle misure di Claude. Ulivo (`src/movimenti/ulivo.js`): Qwen2.5-Coder 14B sulle misure di Claude. Corteccia e foglie sono le fotografie già usate per gli altri alberi.
 - Windsurf e boe davanti alla spiaggia (`src/spiaggiamare.js`): percorso e dondolio di GLM-4 9B sulle misure di Claude (`src/movimenti/windsurf.js`, `src/movimenti/boa.js`); tavola, vela, velista e montaggio di Claude.
+- Aquiloni, altalene, insegne al neon e cancello dell'Hotel Vesper (`src/moti.js`, `src/movimenti/`): movimenti di GLM-4 9B sulle misure di Claude; forme, suoni e montaggio di Claude; altalena di ferro disegnata da Qwen.
+- Piccioni delle piazze (`src/piccioni.js`, `src/stormopiazza.js`, `src/formapiccione.js`): forma, movimenti, stormo e suoni di Claude.
 - Passanti che si scansano (`src/movimenti/schiva.js`): regola di Qwen2.5-Coder 14B; collegamento ai passanti, precedenze e prove (`tools/prova_passanti.mjs`) di Claude.
 - Oggetti di strada, spiaggia e parco (`src/pezzi/`): disegnati in locale da Qwen (qwen2.5-coder), DeepSeek (deepseek-coder) e GLM (glm4), quelli difficili da ChatGPT Astra; misure, controlli e montaggio con `tools/turno/`.
 - Pioggia sul parabrezza vista da dentro: ritmo dei tergicristalli scritto da Qwen (modello locale) sulle misure di Claude, gocce e spazzole di Claude (`src/tergicristalli.js`).

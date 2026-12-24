@@ -80,8 +80,8 @@ export function discoSolids(add){
  {const p=PASSERELLA;b(p.x-p.w,p.x+p.w,p.z0,p.z1);for(const z of [p.z0,p.z1]){add(p.x,z,p.r*.93,p.r*.5,F);add(p.x,z,p.r*.5,p.r*.93,F)}}
  b(BARP.x-BARP.l/2,BARP.x+BARP.l/2,BARP.z-.38,BARP.z+.38);b(BARP.x-BARP.l/2,BARP.x+BARP.l/2,ZB,ZB+.6);for(const [u,v] of [[PA,BARP.x-BARP.l/2],[BARP.x+BARP.l/2,PB]])b(u,v,BARP.z-.06,BARP.z+.06)
  // portico, paletti, leggio, vasi, recinto del cortile
- for(const [x,z] of COLONNE)add(x,z,.85,1.1,'car');for(const [x,z] of PALETTI)add(x,z,.12,.12);for(const s of [-1,1])b(s*2.2-.04,s*2.2+.04,24.6,32.4,F);b(4.8,12.6,29.86,29.94,F);add(LEGGIO[0],LEGGIO[1],.34,.26)
- for(const s of [-1,1])add(s*43.4,-2,.1,41.5);add(0,-43.4,43.4,.1)
+ for(const [x,z] of COLONNE)add(x,z,.85,1.1);for(const [x,z] of PALETTI)add(x,z,.12,.12);for(const s of [-1,1])b(s*2.2-.04,s*2.2+.04,24.6,32.4,F);b(4.8,12.6,29.86,29.94,F);add(LEGGIO[0],LEGGIO[1],.34,.26)
+
  for(const [x,z] of DISCO.lamps)add(x,z,.2,.2);for(const [x,z,t] of DISCO.plants)add(x,z,t<3?.28:.36,t<3?.28:.36)
 }
 /** gruppi che non si possono vedere da dove si sta: non si disegnano e non si muovono */

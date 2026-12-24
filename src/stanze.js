@@ -46,7 +46,7 @@ function raggiunti(I,G,[a,b]){
  while(Q.length){const [x,z]=Q.pop(),k=Math.round((x-a)/P)+','+Math.round((z-b)/P);if(visti.has(k)||x<x0||x>x1||z<z0||z>z1||B.some(([X,Z,w,d])=>Math.abs(x-X)<w+.38&&Math.abs(z-Z)<d+.38))continue;visti.add(k);L.push([x,z]);Q.push([x+P,z],[x-P,z],[x,z+P],[x,z-P])}
  return (x,z,g)=>{let m=null,v=1.5;const s=-Math.sin(g*GR),c=-Math.cos(g*GR);for(const [u,w] of L){const e=u-x,f=w-z,r=Math.hypot(e,f);if(r>1.5)continue;const n=r+(e*s+f*c<-.1?.5:0);if(n<v){v=n;m=[u,w]}}return m}
 }
-/** ostacolo rotondo: tre rettangoli incrociati */
-export const tondo=(add,x,z,r,chi,lv)=>{for(const a of [.38,.785,1.19])add(x,z,r*Math.sin(a),r*Math.cos(a),chi,lv)}
+/** ostacolo rotondo: quelli piccoli con tre rettangoli incrociati, quelli grandi con otto girati (scarto dal cerchio sotto il 2%) */
+export const tondo=(add,x,z,r,chi,lv)=>{if(r>2)for(let i=0;i<8;i++)add(x,z,r,r*.199,chi,lv,i*Math.PI/8);else for(const a of [.38,.785,1.19])add(x,z,r*Math.sin(a),r*Math.cos(a),chi,lv)}
 /** cambia gli angoli di un arredo: f(gradi,posto) per le sedute, g(gradi) per le persone (i moduli non girano tutti dallo stesso verso) */
 export const girato=(d,f,g=f)=>({INGOMBRI:d.INGOMBRI,SEDUTE:d.SEDUTE.map(([x,z,a,h],i)=>[x,z,f(a,i),h]),GENTE:d.GENTE.map(([x,z,a,r],i)=>[x,z,g(a,i),r])})

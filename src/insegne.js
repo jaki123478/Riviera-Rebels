@@ -1,11 +1,14 @@
 // Facciate dei negozi in cui si entra: lesene, fascia con scritta in rilievo, tenda, luci e insegna a bandiera. Un disegno diverso per ogni attività.
 import * as T from 'three'
-import {cityGlow} from './light.js'
+import {cityGlow,skyUniforms} from './light.js'
+import {insegna as tremolio} from './movimenti/insegna.js'
 import {places} from './town.js'
 import {FACE} from './rooms.js'
 import {yard,rb,bx,cy,pl,std,tex,lettering} from './cantiere.js'
 import {materiali,righe,mantovana} from './fronti.js'
 
+/** ronzio del trasformatore al neon più vicino: main.js ci mette il suono */
+export const neon={suono:null}
 const H=Math.PI/2,SERIF='Georgia, serif',SANS='"Arial Narrow", Arial, sans-serif'
 /** fascia, scritta, muro ('pietra'|'marmo'|'noce'|'ferro'), finiture, tenda, insegna a bandiera, neon, carattere */
 const STILI={
@@ -28,9 +31,16 @@ const STILI={
  watches:{f:0x2a1c12,s:0xf0d49a,m:'marmo',r:'ottone',b:['OROLOGI'],bc:'#2a1c12',k:SERIF},
  bank:{f:0x1c2b3a,s:0xe8c98a,m:'marmo',r:'ottone',k:SERIF}
 }
+const cerchio=(x,y,r,n=14)=>Array.from({length:n+1},(_,i)=>[x+r*Math.sin(i/n*2*Math.PI),y+r*Math.cos(i/n*2*Math.PI)]),stella=(r,q)=>Array.from({length:11},(_,i)=>{const a=i*Math.PI/5,l=i%2?q:r;return [l*Math.sin(a),l*Math.cos(a)]})
+/** insegne di tubi: colore e linee [x,y] in metri dal centro del pannello */
+const NEON={
+ 'Club Aurora':[[0xff3fa8,[[-.32,.4],[.32,.4],[0,-.02],[-.32,.4]],[[0,-.02],[0,-.4]],[[-.18,-.42],[.18,-.42]]],[0x35d6ff,[[-.22,.27],[-.12,.3],[-.02,.26],[.1,.3],[.22,.27]],[[.04,.12],[.28,.5]]],[0x7dff5a,cerchio(.03,.17,.055)]],
+ 'Casinò Stella':[[0xffb52e,stella(.42,.17)],[0xff3b2a,stella(.27,.11)]],
+ 'Palestra Ferro':[[0xff4030,[[-.2,0],[.2,0]],[[-.21,-.24],[-.21,.24],[-.28,.24],[-.28,-.24],[-.21,-.24]],[[.21,-.24],[.21,.24],[.28,.24],[.28,-.24],[.21,-.24]]],[0xf4f1ec,[[-.36,-.13],[-.36,.13]],[[.36,-.13],[.36,.13]]]]
+}
 /** Costruisce le facciate; restituisce la funzione che accende le luci di sera */
 export function insegne(group){
- const B=yard(),M=materiali(),luci=[],acceso=(c,a,b)=>{const m=std(0xffffff,.4,0,{color:c,emissive:c});luci.push([m,a,b]);return m},bulbo=acceso(0xffdca6,.3,2.4)
+ const B=yard(),M=materiali(),luci=[],tubi=[],vetro=(c,p,guasta=0)=>{const m=std(0xffffff,.3,0,{color:c,emissive:c});tubi.push([m,tubi.length*2.7,guasta,p.sx+p.dir*FACE,p.z]);return m},acceso=(c,a,b)=>{const m=std(0xffffff,.4,0,{color:c,emissive:c});luci.push([m,a,b]);return m},bulbo=acceso(0xffdca6,.3,2.4)
  places.forEach((p,z)=>{
   const R=p.room;if(!R||R.hall||R.facade==='cafe')return
   const S=STILI[p.name]||STILI[R.type]||STILI.loft,ry=-p.dir*H,x0=p.sx+p.dir*(FACE+.06),Y=.265,muro=M[S.m],rif=M[S.r],P=(m,g,X,y,F=0,r=0,rx=0,rz=0)=>B.put(z,m,g,x0-p.dir*F,Y+y,p.z+p.dir*X,ry+r,rx,rz)
@@ -43,7 +53,9 @@ export function insegne(group){
   // scritta in rilievo, accesa di sera
   const nome=(p.sign||p.name).replace(/^T\s+/,'').toUpperCase(),t=lettering([nome],2048,150,'bold '+(S.k===SERIF?104:110)+'px '+S.k,S.k===SERIF?7:5,S.k===SERIF?1:2),faccia=std(S.s,.4,.05,{map:t,alphaTest:.4,emissive:S.s,emissiveMap:t}),costa=std(S.r==='ottone'?0x8a6630:0x6d7478,.4,.7,{map:t,alphaTest:.4});luci.push([faccia,.06,.95])
   B.relief(z,faccia,costa,11.4,.835,x0-p.dir*.27,Y+3.915,p.z,ry,.07,5)
-  if(S.neon){const n=acceso(S.neon,.5,2.6);P(n,bx(W-.3,.035,.03),0,3.425,.3);P(n,bx(W-.3,.03,.03),0,4.31,.29)}
+  if(S.neon){const n=vetro(S.neon,p);P(n,bx(W-.3,.035,.03),0,3.425,.3);P(n,bx(W-.3,.03,.03),0,4.31,.29)}
+  // insegna di tubi di vetro a bandiera, due facce; quella vecchia del Club Aurora ogni tanto si spegne
+  if(NEON[p.name]){P(M.ferro,rb(.1,1.12,.92,.03),8.3,2.72,.9);for(const y of [3.16,2.28])P(rif,cy(.016,.016,1.2,8),8.3,y,.72,0,H);NEON[p.name].forEach(([c,...linee])=>{const n=vetro(c,p,p.name==='Club Aurora'?1:0);for(const l of linee)for(const s of [-1,1]){const g=new T.TubeGeometry(new T.CatmullRomCurve3(l.map(([x,y])=>new T.Vector3(x,y,0)),false,'catmullrom',0),l.length*7,.0115,8);P(n,g,8.3+s*.085,2.72,.9,s*H)}})}
   if(S.lampade)for(const X of [-7,-3.6,0,3.6,7]){P(rif,cy(.014,.014,.62,8),X,4.3,.5,0,H-.35);P(M.ferro,cy(.05,.13,.14,14),X,4.16,.82,0,.5);P(bulbo,cy(.045,.045,.03,10),X,4.105,.8,0,.5)}
   if(S.t){ // tenda in due campate con i bracci, aperta sopra la porta
    for(const s of [-1,1]){const w=7.1,X=s*5.25,n=17,dz=1.15,dy=.42,l=Math.hypot(dz,dy);P(righe(S.t,n),pl(w,l),X,3.17,.3+dz/2,0,-Math.atan2(dz,dy));P(mantovana(S.t,n),pl(w,.2),X,2.86,.305+dz);P(M.cromo,cy(.028,.028,w,10),X,2.96,.3+dz,0,0,H);P(rif,bx(w+.06,.1,.14),X,3.38,.32)
@@ -55,5 +67,9 @@ export function insegne(group){
   }
  })
  for(const [,o] of B.close()){o.material.emissiveMap&&(o.castShadow=false);group.add(o)}
- return ()=>{const n=Math.min(1,cityGlow.value);for(const [m,a,b] of luci)m.emissiveIntensity=a+(b-a)*n}
+ let prima=0
+ return cam=>{const n=Math.min(1,cityGlow.value),t=skyUniforms.time.value,c=cam?.position;for(const [m,a,b] of luci)m.emissiveIntensity=a+(b-a)*n
+  // i tubi al neon tremano appena; il ronzio si sente solo da vicino
+  let r=0;for(const [m,s,g,x,z] of tubi){const q=tremolio(t+s,g);m.emissiveIntensity=(.5+2.1*n)*(n>.05?q.luce:1);if(c&&n>.3)r=Math.max(r,q.ronzio*n*(1-Math.hypot(c.x-x,c.y-3,c.z-z)/12))}
+  if(r!==prima)neon.suono?.(prima=r)}
 }

@@ -32,6 +32,8 @@ import {tuffabile,tuffo,appiglio,esciDallAcqua} from './nuoto.js'
 import {davanti,scavalca} from './scavalco.js'
 import {season,SEASONS} from './season.js'
 import {feste} from './vita.js'
+import {neon} from './insegne.js'
+import {colombi} from './piccioni.js'
 import {Share,COURSES} from './share.js'
 import {Voip,VOICE,VOICE_LABEL} from './voip.js'
 import {conto} from './conto.js'
@@ -1518,6 +1520,16 @@ function step(dt){
 function cielo(){return (weather.tipo==='sereno'&&(dayClock.t<.25||dayClock.t>.8)?'🌙':weather.icona())+' '+weather.nome()}
 let sentito=0
 feste.natanti=()=>[...(sim?.golfo||[]),...(sim?[{x:sim.x,z:sim.z,v:sim.v,hl:0}]:[])]
+neon.suono=k=>sound.natura?.ronzio(screen==='drive'?k:0)
+colombi.frullo=(d,tanti)=>{if(screen==='drive')sound.natura?.frullo(d,tanti)}
+colombi.tuba=d=>{if(screen==='drive')sound.natura?.tuba(d)}
+// chi spaventa i piccioni: tu, le auto, i passanti, gli spari e le esplosioni
+colombi.mondo=()=>{const s=sim,P=[];if(!s||screen==='title')return {pericoli:P,botti:[]}
+ if(s.inside<0||s.inside==null)P.push({x:s.x,z:s.z,v:Math.abs(s.parked?s.walk||0:s.v||0)})
+ for(const o of [...(s.traffic||[]),...(s.cops||[]).filter(c=>c.active!==false)])P.push({x:o.x,z:o.z,v:Math.abs(o.v||0)})
+ for(const o of [...(s.peds||[]),...(s.officers||[])])if(!o.down)P.push({x:o.x,z:o.z,v:o.scared>0?4:1.3})
+ for(const o of s.share?.players||[])P.push({x:o.px,z:o.pz,v:Math.abs(o.v||1.3)})
+ return {pericoli:P,botti:[...(s.shots||[]).map(q=>({x:q.x,z:q.z})),...(s.booms||[]).filter(q=>q.t<1)]}}
 feste.botto=metri=>{if(screen==='drive')sound.natura?.botto(metri)}
 weather.tuono=(metri,forte)=>{if(screen==='drive')sound.natura?.tuono(metri,forte)}
 /** suoni del posto: mare, città, verde, gente, ora, stagione e tempo decidono che cosa si sente */

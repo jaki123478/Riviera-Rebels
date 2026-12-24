@@ -43,7 +43,7 @@ export function piazzaSolids(add){
  // tavolini del caffè sotto il portico e davanti
  for(const i of [1,2,3,7,8,10,11])for(const [du,v] of [[0,1.65],[-1.23,4.94],[1.23,4.94]]){const u=LUCE(i)+du,x=-ALA+v;if(v<2&&Object.values(APERTE).some(q=>q[1]===i))continue;add(x,-5-u,.42,.42);for(const q of [-1,1])add(x,-5-u-q*.8,.22,.22)}
  // fontana, aiuole curve, panchine, dissuasori
- tondo(add,0,...FONTANA);for(let q=0;q<4;q++)for(let i=0;i<8;i++){const t=q*H+.205+(H-.41)*(i+.5)/8,[x,z]=polo(16,t);add(x,z,1.2,2.05,undefined,undefined,t)}
+ tondo(add,0,FONTANA[0],FONTANA[1]+.35);for(let q=0;q<4;q++)for(let i=0;i<8;i++){const t=q*H+.205+(H-.41)*(i+.5)/8,[x,z]=polo(16,t);add(x,z,1.2,2.05,undefined,undefined,t)}
  for(let i=0;i<8;i++){const t=i*Math.PI/4+Math.PI/8,[x,z]=polo(20.45,t);add(x,z,1.4,.35,undefined,undefined,t)}
  for(let i=-10;i<=10;i++)if(Math.abs(i)>1)add(i*4,43,.17,.17);for(const [x,z] of PIAZZA.lamps)add(x,z,.25,.25)
 }

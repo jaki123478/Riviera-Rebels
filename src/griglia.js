@@ -60,6 +60,6 @@ export function grigliaSolids(add){
  // veranda
  const V=VERANDA;add((V.x0+V.x1)/2,V.z1,(V.x1-V.x0)/2,.07);add(V.x1,(4+V.z1)/2,.07,(V.z1-4)/2);add(V.x0,9,.07,1.1);for(const [x,z] of V.tavoli){add(x,z,.42,.42);for(const [u,w] of [[-.82,0],[.82,0],[0,-.82],[0,.82]])add(x+u,z+w,.2,.2)}for(const [x,z] of V.stufe)add(x,z,.22,.22);for(const x of V.pali)add(x,7.3,.1,.1)
  // fuori: aiuole, insegna, cestino, vaso, armadio elettrico, cassonetto, lampioni, auto in sosta
- for(const [x,z,w,d] of AIUOLE)add(x,z,w/2,d/2);add(-18.6,-11.8,1.3,8);add(-14.4,6.9,.32,.32);add(-3.6,9.6,.4,.4);add(20.6,4.6,.75,.45);add(33.4,-2,1,1.7);add(37.6,-14,.12,14);add(35.5,-.0,2.2,.1)
+ add(-18.6,-11.8,1.3,8);add(-14.4,6.9,.32,.32);add(-3.6,9.6,.4,.4);add(20.6,4.6,.75,.45);add(33.4,-2,1,1.7);add(37.6,-14,.12,14);add(35.5,-.0,2.2,.1)
  for(const [x,z] of GRIGLIA.lamps)add(x,z,.22,.22)
 }

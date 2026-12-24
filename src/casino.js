@@ -50,7 +50,7 @@ export function casinoSolids(add){
  const wall=(x0,x1,z0,z1,w)=>add((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,w)
  for(const s of [-1,1]){
   const m=(a,b,z0,z1,w)=>wall(Math.min(s*a,s*b),Math.max(s*a,s*b),z0,z1,w)
-  m(24,42.6,-21.2,20.5);m(7,24,8,20.5);m(7,7.7,20.5,27.6)
+  m(24,42.6,-21.2,20.5);m(7,24,8,20.5);m(7,7.7,20.5,27.6);m(9.9,40.9,20.5,22.1)
   // facciata: porta aperta al centro, le due laterali chiuse
   m(1.3,7,11.7,12.3,'foot')
   // parapetto del vestibolo e ringhiere delle scale

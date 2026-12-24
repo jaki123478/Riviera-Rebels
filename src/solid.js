@@ -23,6 +23,7 @@ import {SOLIDI} from './luoghinuovi.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
+import {prati,terriccio} from './prati.js'
 import {TERRAZZA,terrazzaSolids} from './lungomare.js'
 import {portoSolids} from './porto.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
@@ -59,11 +60,11 @@ export const felled=new Map()
 export function moor(spots){anchored.length=0;for(const [x,z,k] of spots)anchored.push(box(x,z,2.2*k,2.2*k,'car'));grid=null}
 export function park(u,v,trees,giochi=[]){parks.set(u+','+v,Object.assign(trees.slice(),{giochi}));grid=null}
 function list(){
- const o=[],as=(mat,b)=>Object.assign(b,{mat}),pole=(x,z,r)=>{if(!taken(x,z))o.push(as(r>.2?'albero':'palo',box(x,z,r,r)))}
+ const o=[],as=(mat,b)=>Object.assign(b,{mat}),palme=p=>{for(const [X,Z,s=1] of p.palms||[]){const [a,c]=place(p,X,Z);if(!o.some(q=>Math.abs(q.x-a)<.05&&Math.abs(q.z-c)<.05))o.push(as('albero',box(a,c,.3*s,.3*s)))}},pole=(x,z,r)=>{if(!taken(x,z))o.push(as(r>.2?'albero':'palo',box(x,z,r,r)))}
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
-   if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids,mercato:mercatoSolids,ospedale:ospedaleSolids,casa:casaSolids,...SOLIDI}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv,giro)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;if(giro){b.a=-giro;const s=Math.abs(Math.sin(giro)),c=Math.abs(Math.cos(giro));b.ex=b.hw*c+b.hl*s;b.ez=b.hw*s+b.hl*c}o.push(b)},fuel);for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
+   if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids,mercato:mercatoSolids,ospedale:ospedaleSolids,casa:casaSolids,...SOLIDI}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv,giro)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;if(giro){b.a=-giro;const s=Math.abs(Math.sin(giro)),c=Math.abs(Math.cos(giro));b.ex=b.hw*c+b.hl*s;b.ez=b.hw*s+b.hl*c}o.push(b)},fuel);for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}palme(fuel)}
    else if(p){for(const {x,z,w,d} of p.giochi)o.push(as('ringhiera',box(u+15+x,v+9+z,w/2,d/2)));for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));for(const [X,Z,a,b] of OSTACOLI)o.push(box(u+X,v+Z,a,b))}else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
@@ -102,6 +103,8 @@ function list(){
         {...box(-582,845.75,.39,1.55),mat:'metallo'},
         {...box(-582,843.82,.48,.85),mat:'metallo'})
  o.push({...box(43,111.865,2.25,7.155),mat:'metallo'},{...box(48,114.8,1.47,3.71),mat:'metallo'})
+ // aiuole basse: cordolo solo per le auto (tronchi e cespugli li mette hills.js)
+ for(const c of prati())for(const q of c.letti)o.push(box(q.x,q.z,q.hw,q.hl,'car'))
  villaModernaSolids((x,z,hw,hl)=>o.push(as('muro',box(x,z,hw,hl))))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})
@@ -113,7 +116,7 @@ function list(){
  for(const q of ROTONDE)for(const a of [0,Math.PI/4])o.push(as('muro',{...box(q.x,q.z,3.1,3.1),a,ex:4.4,ez:4.4}))
  // a sud la ringhiera si apre sulla strada dell'aeroporto
  for(const [a,b] of [[XL-24,VIA.x-VIA.w],[VIA.x+VIA.w,24]])o.push(as('ringhiera',box((a+b)/2,S+17.74,(b-a)/2,3)))
- scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});campoSolids(box,(mat,b)=>o.push(as(mat,b)))
+ scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});palme(SCALO);campoSolids(box,(mat,b)=>o.push(as(mat,b)))
  for(const [i,p] of places.entries()){
   if(p.room){for(const q of roomSolids(p)){const b=box(q.x,q.z,q.hw,q.hl,'foot');b.thin=!!q.low;o.push(b)}continue}
   const mx=(p.x0+p.x1)/2,w=(p.x1-p.x0)/2,front=p.dir>0?p.x0:p.x1,back=p.dir>0?p.x1:p.x0
@@ -180,5 +183,5 @@ export function ground(x,z){
  const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28
  const e=12+dentro(x,z)
  if(e<11.8){for(const o of ROTONDE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.r)return Math.min(1,(o.r-d)/.35)*.14}return 0}
- return Math.min(1,(e-11.8)/.4)*.23+(e>12.5?.035:0)+(h&&e>16?Math.min(1,(e-16)/.3)*.105:0)
+ return terriccio(x,z)+Math.min(1,(e-11.8)/.4)*.23+(e>12.5?.035:0)+(h&&e>16?Math.min(1,(e-16)/.3)*.105:0)
 }

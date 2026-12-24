@@ -23,6 +23,9 @@ import {scogliera} from './scogliera.js'
 import {segnali as posaSegnali} from './segnali.js'
 import {affissioni} from './affissioni.js'
 import {insegne} from './insegne.js'
+import {altalene} from './altalene.js'
+import {aquiloni} from './aquiloni.js'
+import {piccioni} from './piccioni.js'
 import {palms,strewn} from './palms.js'
 import {furnish} from './furniture.js'
 import {country} from './country.js'
@@ -131,12 +134,8 @@ export function city(group,renderer){
            mesh.castShadow=k==='legno'
            giochi.add(mesh)
          }
-         for(const [k,g] of Object.entries(altalena)){
-           const mesh=new T.InstancedMesh(g,materiali[k],perni.length)
-           perni.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,z)))
-           mesh.receiveShadow=true
-           giochi.add(mesh)
-         }
+         // i sedili dell'altalena li muove altalene.js
+         group.userData.dondolo={perni,base:giochi.position.toArray(),mesh:Object.entries(altalena).map(([k,g])=>{const mesh=new T.InstancedMesh(g,materiali[k],perni.length);mesh.receiveShadow=true;giochi.add(mesh);return mesh})}
          group.add(giochi)
          openPark(u,v,own,solidi)
        }else openPark(u,v,own,ingombri(u,v))
@@ -363,9 +362,9 @@ export function city(group,renderer){
  montaVillaModerna(group)
  group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
- const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material),luna=lunapark(group),vita=marevivo(group);group.add(group.userData.boats=fleet(boats,true))
+ const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material),luna=lunapark(group),vita=marevivo(group),dondola=altalene(group),volano=aquiloni(group),beccano=piccioni(group);group.add(group.userData.boats=fleet(boats,true))
  return (time,collected,camera)=>{
-   fall();notte();mare(time,camera);luna(time,camera);vita(time,camera)
+   fall();notte();mare(time,camera);luna(time,camera);vita(time,camera);dondola(time,camera);volano(time,camera);beccano(time,camera)
    bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})
