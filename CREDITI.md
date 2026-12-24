@@ -161,6 +161,7 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Giardini sopra i negozi (`src/pensile.js`): ChatGPT (Astra), con misure e correzioni di Claude.
 - Giardini pubblici (`src/villa.js`), bocchettone e pistola del carburante (`src/bocchettone.js`), ritmo delle bracciate (`src/bracciate.js`): ChatGPT (Astra), con misure, collegamenti e correzioni di Claude.
 - Pizzeria Da Bud (`src/pizzeriabud.js`, `src/telebud.js`): disegno, insegne, bandi e manifesti originali di Claude, omaggio ai film western comici; nessuna immagine o marchio altrui. Forno, tavolate, botti, padella e pizza (`src/arredobud.js`) e buggy (`src/dunabuggy.js`): ChatGPT (Astra), con misure e correzioni di Claude.
+- Giostra dei cavalli e fontana monumentale (`src/dola_giostra.js`, `src/dola_fontana.js`): modelli di ChatGPT (Astra); movimenti (`src/movimenti/`) di Qwen2.5-Coder 14B; misure, prove, regole, luci e montaggio (`src/giostra.js`, `src/lunapark.js`) di Claude.
 - Oggetti di strada, spiaggia e parco (`src/pezzi/`): disegnati in locale da Qwen (qwen2.5-coder), DeepSeek (deepseek-coder) e GLM (glm4), quelli difficili da ChatGPT Astra; misure, controlli e montaggio con `tools/turno/`.
 - Arredi di Burger Riviera, Da Nino, Gelateria Azzurra, Moda Levante, Snack e Tabacchi, Riva Market e Commissariato (`src/cucina.js`, `src/arredonino.js`, `src/arredogelato.js`, `src/arredomoda.js`, `src/arredotabacchi.js`, `src/arredoquestura.js`): ChatGPT (Astra), con piante, misure, montaggio e correzioni di Claude (`src/arredi.js`, `src/rooms.js`).
 

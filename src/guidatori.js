@@ -8,12 +8,12 @@ const SEAT=.4
 /** auto → [avanti/indietro del sedile, statura, larghezza del sedile rispetto al centro]; negli altri casi si usano i valori medi */
 const CAB={cinquecento:[.12,.88,.3],sprinter:[-1.35,1,.5],classeg:[.02,1,.4],audiq7:[.02,1,.42],porsche:[.12,.95,.37],audir8:[-.12,.93,.4],pol_giulietta:[.08,1,.38],pol_carabinieri:[.08,1,.38]}
 const looks={}
-function freeze(kind,intero,guida=true){
+function freeze(kind,intero,guida=true,posa={}){
  const h=human(null,1,kind);let mesh=null,tries=0
  return ()=>{
   if(mesh)return mesh
   let ok=false;h.root.traverse(o=>{if(o.isSkinnedMesh)ok=true});if(!ok||tries++%6)return null
-  Object.assign(h.style,{sit:1,wheel:guida,seat:SEAT});for(let i=0;i<12;i++)h.pose(0,0,0,0,0,.1)
+  Object.assign(h.style,{sit:1,wheel:guida,seat:SEAT,...posa});for(let i=0;i<12;i++)h.pose(0,0,0,0,0,.1)
   h.root.updateMatrixWorld(true)
   mesh=new T.Group();const inv=h.root.matrixWorld.clone().invert(),p=new T.Vector3(),n=new T.Vector3(),q=new T.Vector3()
   h.root.traverse(o=>{
@@ -36,6 +36,11 @@ function freeze(kind,intero,guida=true){
 /** persona intera seduta, per le barche: il gruppo si riempie da solo appena il modello è pronto */
 export function marinaio(look,guida=true){
  const g=new T.Group(),get=looks[look+'+'+guida]??=freeze(look,true,guida);let fatto=false;g.userData.persona=1
+ g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
+}
+/** persona in sella a un cavallo della giostra: P = {z, seat, grips, peg} nel riferimento della sella */
+export function cavaliere(look,P){
+ const g=new T.Group(),get=looks[look+'+sella']??=freeze(look,true,false,{astride:1,lean:.06,seat:P.seat,grip:[.03,2.2,0],grips:P.grips.map(([x,y,z])=>[x,y,z-P.z]),peg:[P.peg[0],P.peg[1],P.peg[2]-P.z]});let fatto=false;g.userData.persona=1;g.position.z=P.z
  g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
 }
 /** Posto a sedere dentro un'auto: side −1 guida, 1 passeggero. Restituisce un gruppo che si riempie da solo appena i modelli sono pronti */

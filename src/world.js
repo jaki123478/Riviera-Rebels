@@ -5,7 +5,7 @@ import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
 import {DISEGNI,PARCHI,DIETRO,PORTONE} from './isolati.js'
 import {ALBERI} from './villadati.js'
-import {villa} from './villa.js'
+import {villa,bocce} from './villa.js'
 import {parcoGiochi} from './dola_parco_giochi.js'
 import {Shell,sagomaPalazzo,grounded,SHOP} from './facades.js'
 import {botteghe,dividi} from './botteghe.js'
@@ -34,6 +34,8 @@ import {jetty} from './rideshop.js'
 import {JETTY} from './rides.js'
 import {TERRAZZA,RUOTA} from './lungomare.js'
 import {terrazza,lungomare} from './salalungomare.js'
+import {lunapark} from './lunapark.js'
+import {ingombri,pratoPieno} from './giostra.js'
 import {EXITS,GAP,PORTA} from './hills.js'
 import {plazaAt,GATES,LAMPS,place} from './distributori.js'
 import {SCALO,VIA,QUOTA} from './aeroporto.js'
@@ -136,7 +138,7 @@ export function city(group,renderer){
          }
          group.add(giochi)
          openPark(u,v,own,solidi)
-       }else openPark(u,v,own)
+       }else openPark(u,v,own,ingombri(u,v))
      }else{
        const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m),seme=Math.abs(Math.round(u*3+v*5))
        for(const [cx,cz,hx,hz] of carve(u,v,43.5)){b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x8f897f)}
@@ -272,7 +274,7 @@ export function city(group,renderer){
  const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
  group.add(f.make(),muri.make(centri),body,floor,quay,bulbs)
  const pillar=new T.LatheGeometry([[.075,0],[.075,.05],[.05,.08],[.045,.13],[.085,.24],[.09,.31],[.06,.44],[.042,.53],[.05,.56],[.07,.6],[.07,.64]].map(p=>new T.Vector2(...p)),12)
- placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),botteghe(group,negozi),tetti(group,giardini,5.05),tetti(group,PARCHI,.37,villa),affissioni(group,angoli),insegne(group),...furnish(group)])
+ placeTrees(group,trees,[strewn(group,pillar,new T.MeshStandardMaterial({color:0xcfc4b0,roughness:.85}),turned,170),botteghe(group,negozi),tetti(group,giardini,5.05),tetti(group,PARCHI,.37,villa),tetti(group,PARCHI.filter(([u,v])=>!pratoPieno(u,v)),.37,bocce),affissioni(group,angoli),insegne(group),...furnish(group)])
  const signals=lights.map(a=>a.make());group.add(...signals)
  const coins=[]
  for(const [x,z] of stops){
@@ -360,9 +362,9 @@ export function city(group,renderer){
  montaVillaModerna(group)
  group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
- const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material);group.add(group.userData.boats=fleet(boats,true))
+ const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material),luna=lunapark(group);group.add(group.userData.boats=fleet(boats,true))
  return (time,collected,camera)=>{
-   fall();notte();mare(time,camera)
+   fall();notte();mare(time,camera);luna(time,camera)
    bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})

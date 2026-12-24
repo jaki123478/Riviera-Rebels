@@ -2,6 +2,7 @@
 import {places,stands,stations} from './town.js'
 import {SEGNI_NUOVI,TIPI_NUOVI} from './luoghinuovi.js'
 import {RUOTA} from './lungomare.js'
+import {GIOSTRA,FONTANA} from './giostra.js'
 /** tipo: [nome nella legenda, colore, disegno 24 x 24] */
 export const SEGNI={
  casa:['Casa tua','#5fe08f','M12 3 2.5 11.5H5V21h5v-6h4v6h5v-9.5h2.5z'],
@@ -26,12 +27,14 @@ export const SEGNI={
 }
 SEGNI.aereo=['Aeroporto','#8fd0ff','M21.500 14.500v-2L13.500 7.500V3.200a1.500 1.500 0 0 0-3 0V7.500l-8 5v2l8-2.500v5.200l-2.200 1.600V20.500l3.700-1 3.700 1v-1.700l-2.200-1.600V12z']
 SEGNI.ruota=['Ruota panoramica','#9fe8ff','M12 1.500a9 9 0 1 0 .01 0zM12 3.700a6.800 6.800 0 1 1-.01 0zM11.300 4.500h1.400v4.200h-1.400zM5.500 9.800h4.200v1.400H5.500zM14.300 9.800h4.200v1.400h-4.200zM12 8.700a1.800 1.800 0 1 0 .01 0zM11.200 13.200h1.600L16.500 23h-2.200L12 16.500 9.700 23H7.500z']
+SEGNI.giostra=['Giostra','#ffc46b','M12 1 21.500 8H20v1.500H4V8H2.500zM11.300 10h1.400v9h-1.400zM5 10h1.200v3.200l3 .3v3H8v2.500H6.800V16.500H6.200V19H5zM19 10h-1.200v3.200l-3 .3v3H16v2.500h1.200v-2.500h.6V19H19zM3 20h18v2H3z']
+SEGNI.fontana=['Fontana','#8fdcf0','M11.300 5h1.400v8h-1.400zM12 2c3 0 5 2 5 5h-1.500c0-2-1.500-3.500-3.500-3.500S8.500 5 8.500 7H7c0-3 2-5 5-5zM5 12.500h14l-1.500 3h-4.500V18h6v3H5v-3h6v-2.500H6.500z']
 Object.assign(SEGNI,SEGNI_NUOVI)
 const DI={...TIPI_NUOVI,scalo:'aereo',home:'casa',loft:'garage',bank:'banca',gym:'palestra',fitness:'palestra',market:'mercato',super:'mercato',hospital:'ospedale',osp:'ospedale',police:'polizia',gear:'armi',showroom:'auto',prestige:'auto',moto:'moto',fashion:'vestiti',watches:'orologi',jewels:'orologi',casino:'casino',chiesa:'chiesa',tuning:'officina',pizza:'cibo',burger:'cibo',pollo:'cibo',griglia:'cibo',gelato:'cibo',snack:'cibo',cafe:'cibo'}
 const NOMI={'Bar Corallo':'cibo','Garage 73':'officina','Club Aurora':'locale'}
 let elenco=null
 /** tutti i luoghi con un segno: {x,z,t,nome}; la banca ha il suo bancomat dentro, gli altri sportelli stanno per strada */
-export const luoghi=()=>elenco??=[{x:RUOTA.x-14,z:RUOTA.z,t:'ruota',nome:'Ruota panoramica'},...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
+export const luoghi=()=>elenco??=[{x:RUOTA.x-14,z:RUOTA.z,t:'ruota',nome:'Ruota panoramica'},{x:GIOSTRA.x,z:GIOSTRA.z,t:'giostra',nome:'Giostra dei cavalli'},{x:FONTANA.x,z:FONTANA.z,t:'fontana',nome:'Fontana monumentale'},...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
 const linee={}
 /** disegna il segno t centrato in x,y con raggio r */
 export function segno(c,t,x,y,r){

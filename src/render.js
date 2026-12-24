@@ -101,6 +101,7 @@ import {autoSporca} from './sporco.js'
 import {atmosphere,weather,cityGlow,soaked,dayClock} from './light.js'
 import {cabin} from './abitacolo.js'
 import {saddle} from './sella.js'
+import {inSella,daSella} from './lunapark.js'
 import {sea,waterUniforms} from './water.js'
 import {skyUniforms} from './light.js'
 const waterTime=skyUniforms.time
@@ -847,7 +848,9 @@ export function engine(canvas){
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
   const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn?act?.ballo?posaBallo(act):palestra.posa?palestra.posa(act,sim,dt):null:null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||(foot&&sim.pacco!=null&&!act?.ballo?IN_BRACCIO[sim.pacco]:null);avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
   if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
+  else if(act?.giostra&&!doorOn&&inSella(avatar,dt)){}
   else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
+  if(!act?.giostra)daSella(avatar,scene)
   // sportellino del serbatoio: si apre e si chiude con i gesti di chi fa benzina; se smette a metà si richiude da solo
   {const b=act?.bocca?.pezzo;if(b){if(serba&&serba.b!==b)serba.b.gruppo.visible=false;serba={b,k:act.sport[0],t:act.sport[1]}}else if(serba){serba.t=Math.max(0,serba.t-(dt||0)*3);if(!serba.t)serba.k=Math.max(0,serba.k-(dt||0)*2.5)}
    if(serba){serba.b.gruppo.visible=true;serba.b.apri(serba.k,serba.t);if(!b&&!serba.k){serba.b.gruppo.visible=false;serba=null}}}

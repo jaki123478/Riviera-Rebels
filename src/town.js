@@ -19,6 +19,7 @@ import {pompaVicina} from './rifornimento.js'
 import {suBanchina} from './porto.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 import {suTerrazza,postoRuota} from './lungomare.js'
+import {postoGiostra} from './giostra.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -92,7 +93,7 @@ export const spotHere=s=>{
  if(s.inside>=0)return spotNear(places[s.inside],s)
  {const f=puntoFurgone(s);if(f)return f}
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
- {const b=spotAperto(s)||postoRuota(s);if(b)return b}
+ {const b=spotAperto(s)||postoRuota(s)||postoGiostra(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }

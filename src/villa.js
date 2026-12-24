@@ -310,13 +310,7 @@ export function villa(P,D){
    D(viola,Y(.14,.025,.46+.2*C(i+j),6),x,2.53,z);
   }
  }
- // Bocce e tavoli da scacchi
- box(P,sabbia,17,.012,12,14,.024,3.5);
- for(let s of [-1,1]){
-  box(P,legno,17,.12,12+s*1.8,14.3,.24,.13);
-  box(P,legno,17+s*7.08,.12,12,.14,.24,3.7);
- }
- for(let j=0;j<7;j++)sfera(D,j===6?bianco:j%2?rosso:nero,20+1.7*S(j*4),.105,12+.95*C(j*3),j===6?.045:.085);
+ // Tavoli da scacchi
  for(let x of [13,20]){
   palo(P,pietra,x,19,0,.73,.2);
   box(P,pietra,x,.78,19,1.12,.12,1.12);
@@ -366,4 +360,14 @@ export function villa(P,D){
  asta(D,rame,[4.5,1.18,9],[4.5,1.18,9.28],.035);
  palo(D,rame,4.5,9.28,1.1,.1,.035);
  blocco(4.5,9.15,.4,.46);
+}
+/** campo da bocce: solo nei parchi col prato libero (altrove ci sono giostra, fontana o parco giochi) */
+export function bocce(P,D){
+ const box=(F,m,x,y,z,a,h,b,r=0)=>F(m,B(a,h,b),x,y,z,r),sfera=(F,m,x,y,z,r)=>F(m,O(r),x,y,z);
+ box(P,sabbia,17,.012,12,14,.024,3.5);
+ for(let s of [-1,1]){
+  box(P,legno,17,.12,12+s*1.8,14.3,.24,.13);
+  box(P,legno,17+s*7.08,.12,12,.14,.24,3.7);
+ }
+ for(let j=0;j<7;j++)sfera(D,j===6?bianco:j%2?rosso:nero,20+1.7*S(j*4),.105,12+.95*C(j*3),j===6?.045:.085);
 }
