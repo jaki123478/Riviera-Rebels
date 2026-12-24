@@ -318,6 +318,11 @@ for nome,base,s in(('wheel_lf','GEO_Rim_Base1_',1),('wheel_rf','GEO_Rim_Base_',-
         if o not in(T,D,A):bpy.data.objects.remove(o)
     w=unisci(parti,nome);w.location=C;W4.append(w)
 for m in('cerchio','nero_opaco'):V[m].use_backface_culling=False
+# INTERO=1: l'auto da guidare, tutta in un pezzo e senza interni (li fa il gioco), coi nomi dei materiali delle auto da strada
+INTERO=bool(os.environ.get('INTERO'))
+if INTERO:
+    for k in('interno','interno_chiaro','specchio'):
+        if k in G:bpy.data.objects.remove(G.pop(k))
 # ---------- meno poligoni dove non si vede, poi sportello e unione
 RID={'nero':.42,'riflettore':.3,'cromo':.5,'fanale':.6,'interno':.16,'interno_chiaro':.3,'nero_opaco':.6,'lente':.8,'vetro':.9}
 def tri(o):o.data.calc_loop_triangles();return len(o.data.loop_triangles)
@@ -325,7 +330,7 @@ def riduci(o,k):
     m=o.modifiers.new('d','DECIMATE');m.ratio=k;m.use_collapse_triangulate=True;bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='d')
 Zr,Yr=(.26,.45,.58,.77,1.0,1.06,1.38),(.352,.314,.302,.318,.393,.405,.485)
 porta=[]
-for k,o in G.items():
+for k,o in () if INTERO else G.items():
     c=np.array([p.center[:] for p in o.data.polygons]);yr=np.interp(c[:,2],Zr,Yr);xs=.66 if k.startswith('interno') else .5
     d=(c[:,0]>xs)&(c[:,1]>-.766)&(c[:,1]<yr)&(c[:,2]>.264)
     if k=='vernice':d&=(c[:,2]<np.interp(c[:,1],[-.77,-.73,-.70,.4],[.93,.95,1.0,1.03]))|(c[:,0]>.79)&(c[:,2]>.95)&(c[:,2]<1.15)
@@ -335,9 +340,16 @@ for k,o in G.items():
 for o in list(G.values())+porta:
     k=o.name.replace('p_','').split('.')[0]
     if k in RID and len(o.data.polygons)>200:riduci(o,RID[k])
-corpo=unisci(list(G.values())+extra,'car');P0=Vector((.84,-.745,0));dk=porta[0]
-door=unisci(porta,'door_l');door.data.transform(Matrix.Translation(-P0));door.location=P0
+if INTERO:
+    for w in W4:w.data.transform(Matrix.Translation(w.location));w.location=(0,0,0)
+    G['ruote']=unisci(W4,'ruote');W4=[]
+corpo=unisci(list(G.values())+extra,'car');P0=Vector((.84,-.745,0));dk=0
+door=corpo if INTERO else unisci(porta,'door_l')
+if INTERO:P0=Vector((0,0,0))
+door.data.transform(Matrix.Translation(-P0));door.location=P0
 # faccia interna dello sportello, scura
+if INTERO:
+    door=scatola('finta',(0,0,.5),(.01,.01,.01),'vernice',.001,1);door.data.attributes.new('nrm','FLOAT_VECTOR','CORNER')
 bm=bmesh.new();bm.from_mesh(door.data);vi=[i for i,m in enumerate(door.data.materials) if m.name=='vernice'][0];g=bmesh.ops.duplicate(bm,geom=[f for f in bm.faces if f.material_index==vi and f.calc_center_median().z<.95]);nf=[x for x in g['geom'] if isinstance(x,bmesh.types.BMFace)];nv=[x for x in g['geom'] if isinstance(x,bmesh.types.BMVert)]
 bmesh.ops.reverse_faces(bm,faces=nf);door.data.materials.append(V['interno']) if 'interno' not in [m.name for m in door.data.materials] else None;ii=[m.name for m in door.data.materials].index('interno');nl=bm.loops.layers.float_vector.get('nrm')
 for f in nf:
@@ -349,7 +361,9 @@ def renorm(o):
     t=o.data.attributes.get('nrm')
     if not t:return
     v=np.empty(len(o.data.loops)*3,np.float32);t.data.foreach_get('vector',v);v=v.reshape(-1,3);l=np.linalg.norm(v,axis=1,keepdims=True);v=np.where(l>1e-4,v/np.maximum(l,1e-6),[0,0,1]);o.data.attributes.remove(t);o.data.normals_split_custom_set(v.tolist())
-tutti=[corpo,door]+W4+lampi
+tutti=[corpo]+([] if INTERO else [door])+W4+lampi
+if INTERO:
+    for k,n in(('vetro','glass'),('gomma','tire'),('cerchio','rim'),('fanale','taillight'),('faro','headlight'),('nero','plastic'),('cromo','chrome')):V[k].name=n
 for o in tutti:
     if o not in lampi:renorm(o)
     u={p.material_index for p in o.data.polygons}
@@ -358,6 +372,6 @@ for o in tutti:
 for o in list(bpy.data.objects):
     if o not in tutti:bpy.data.objects.remove(o)
 bpy.ops.export_scene.gltf(filepath=DST,export_format='GLB',export_animations=False,export_image_format='WEBP',export_image_quality=88,export_draco_mesh_compression_enable=True,export_draco_position_quantization=14,export_draco_normal_quantization=10,export_draco_texcoord_quantization=14)
-P=pts(corpo.data);print('P giulietta',{o.name:tri(o) for o in tutti},'totale',sum(tri(o) for o in tutti),os.path.getsize(DST)//1024,'KB','ingombro',P.min(0).round(2),P.max(0).round(2),'ruota',[round(v,3) for v in W4[0].location],'barra',round(zt+.09,3),YB)
+P=pts(corpo.data);print('P giulietta',{o.name:tri(o) for o in tutti},'totale',sum(tri(o) for o in tutti),os.path.getsize(DST)//1024,'KB','ingombro',P.min(0).round(2),P.max(0).round(2),'ruota',[round(v,3) for v in W4[0].location] if W4 else '-','barra',round(zt+.09,3),YB)
 if len(a)>2:
     atlante.filepath_raw=a[2]+'/atlante.png';atlante.file_format='PNG';atlante.save()

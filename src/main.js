@@ -4,6 +4,7 @@ import {tocca,RITMI} from './ritmo.js'
 import {nomeDi} from './strada.js'
 import {FLEET} from './crash.js'
 import {engine} from './render.js'
+import {sirena} from './brandcar.js'
 import {skinUrl} from './pilot.js'
 import {ROTONDE} from './incroci.js'
 import {roads,along,roadAt,inCountry,LAKE,EXITS,ROTATORIE,contorno,sulPonte,WEST,TOP,BOTTOM,VILLAGE} from './hills.js'
@@ -632,6 +633,7 @@ function end(){
 let clacsonAlle=0
 /** il clacson montato sul mezzo di chi gioca; uno lungo non si accavalla */
 function clacson(){
+ if(sim?.ride?.kind==='giulia'){sim.sirena=!sim.sirena;return}
  const n=sim&&!sim.ride&&officina.montaggio(data.chosen).cl||0,t=performance.now()/1000;if(n&&t<clacsonAlle)return
  clacsonAlle=t+officina.durata(n);sound.effect('horn'+(n||''))
 }
@@ -1384,8 +1386,8 @@ function dashboard(){
  hint.hidden=sim.time>hintUntil
  if(!hint.hidden){
   const text=sim.act?.vola==='pilota'?(volo.m&&TIPI[volo.m.k].eli?(padActive?key(7)+' Sali|'+key(6)+' Scendi di quota|L↑ Avanti|L← Gira|'+key(5)+' Visuale|'+key(3)+' Scendi':'W Sali di quota|S Scendi di quota|↑ Avanti|↓ Indietro|A/D Gira|C Visuale|E Scendi'):(padActive?key(7)+' Più motore|'+key(6)+' Meno motore e freni|L↓ Alza il muso|L← Vira|'+key(5)+' Visuale|'+key(3)+' Scendi':'W Più motore|S Meno motore e freni|↓ Alza il muso|↑ Abbassa il muso|A/D Vira|C Visuale|E Scendi')):sim.parked?(padActive?key(6)+' Mira|'+key(7)+' Spara|'+key(13)+' Arma|'+key(15)+' Ricarica|'+key(0)+' Corri|'+key(3)+' Sali|'+key(14)+' Radio|'+key(12)+' Telefono':'WASD Muovi|DESTRO Mira|Q Spara|1-4 Arma|R Ricarica|E Sali|SHIFT Corri')+(data.watch!=null?'|'+(padActive?key(5):'O')+' Orologio':'')
-   :padActive?(city?key(7)+' Gas|'+key(6)+' Freno|'+(sim.vtype==='moto'?'L↓ Impenna':key(2)+' Freno a mano')+'|'+key(3)+' Scendi|'+key(5)+' Visuale|'+key(14)+' Radio|'+key(15)+' Fari|'+key(12)+' Telefono':key(7)+' Gas|'+key(6)+' Freno|'+key(2)+' Drift|'+key(0)+' Nitro|'+key(5)+' Visuale|'+key(14)+' Radio')
-   :city?'WASD Guida|E Scendi|'+(sim.vtype==='moto'?'X Impenna':'B Clacson')+'|H Fari|N Radio|P Telefono':'↑ Gas|←→ Sterza|SPAZIO Drift|SHIFT Nitro'
+   :padActive?(city?key(7)+' Gas|'+key(6)+' Freno|'+(sim.vtype==='moto'?'L↓ Impenna':key(2)+' Freno a mano')+'|'+key(3)+' Scendi|'+key(5)+' Visuale|'+key(14)+' Radio|'+(sim.ride?.kind==='giulia'?key(10)+' Sirena|':'')+key(15)+' Fari|'+key(12)+' Telefono':key(7)+' Gas|'+key(6)+' Freno|'+key(2)+' Drift|'+key(0)+' Nitro|'+key(5)+' Visuale|'+key(14)+' Radio')
+   :city?'WASD Guida|E Scendi|'+(sim.vtype==='moto'?'X Impenna':sim.ride?.kind==='giulia'?'B Sirena':'B Clacson')+'|H Fari|N Radio|P Telefono':'↑ Gas|←→ Sterza|SPAZIO Drift|SHIFT Nitro'
   if(hint.dataset.tip!==text){
    hint.dataset.tip=text
    hint.innerHTML=text.split('|').map(v=>'<span>'+v.replace(/^(\S+)/,'<kbd>$1</kbd>')+'</span>').join('')
@@ -1496,7 +1498,7 @@ function step(dt){
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
  romba(sound,run?null:sim,dt,still||!drive||!!run)
- sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
+ sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return
  const view=preview?'garage':giocata.vista?'drive':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen

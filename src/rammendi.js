@@ -97,6 +97,7 @@ const LAVORI={
  // sotto il lunotto mancavano motore e vetro: si vedeva l'asfalto
  c8(s){s.passaruota();s.scatola(NERO,1.02,.02,.8,0,.7,1.14).scatola(NERO,.56,.14,.6,0,.78,1.16);for(let i=0;i<9;i++)s.scatola(SATIN,.4,.014,.022,0,.857,.92+i*.055);for(const x of [-.235,.235])s.scatola(ROSSO,.05,.03,.52,x,.858,1.16)
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.27,1.07,.94,-.27,.972,1.46,.27,1.07,.94,.27,1.07,.94,-.27,.972,1.46,.27,.972,1.46],3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));g.computeVertexNormals();s.metti(s.vetro()||NERO,g)},
+ giulia(s){s.orienta(/^vernice$/);s.passaruota();s.lastra(NERO,[[-.3,.3],[.3,.3],[.32,.74],[-.32,.74]],-2.05).scatola(NERO,1.2,.012,.13,0,.955,-1.06)},
  giulietta(s){s.orienta(/^vernice$/);s.passaruota();s.lastra(NERO,[[-.3,.3],[.3,.3],[.32,.74],[-.32,.74]],-2.05).scatola(NERO,1.2,.012,.13,0,.955,-1.06)}
 }
 /** aggiusta il modello k appena caricato: root è già in metri. Da chiamare dopo la finitura dei materiali */

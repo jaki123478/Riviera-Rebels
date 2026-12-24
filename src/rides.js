@@ -68,7 +68,7 @@ export function board(s,q){
  Object.assign(s,{x:q.x,z:q.z,a:q.a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
  s.tell((q.ride.name||RIDES[q.ride.kind]?.name||'Al volante').toUpperCase(),q.ride.famosa?2.6:1.6)
  // la prima volta è un furto; dopo è il mezzo con cui giri
- if(!q.ride.preso){q.ride.preso=true;if(q.ride.type==='moto'||q.ride.famosa)q.ride.rubata=s.time+.01;if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO');else if(q.ride.famosa){s.antifurto=9;s.accuse(1,'FURTO D\'AUTO')}}
+ if(!q.ride.preso){q.ride.preso=true;if(q.ride.type==='moto'||q.ride.famosa)q.ride.rubata=s.time+.01;if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO');else if(q.ride.famosa){s.antifurto=9;q.ride.kind==='giulia'?s.accuse(2,'FURTO DI UN\'AUTO DEI CARABINIERI'):s.accuse(1,'FURTO D\'AUTO')}}
 }
 /** punto dove mettere i piedi scendendo da una moto o da una barca; null se sei in mezzo al mare */
 export function stepOff(s,walkable){

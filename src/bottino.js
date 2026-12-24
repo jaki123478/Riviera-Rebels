@@ -43,7 +43,7 @@ const POSTI=[
  ['urus',0x1b1d21,-2*D-10.9,456,PI],['gt500',0x1f49a8,-3*D-10.9,92,PI],['gt3rs',0x2f8f4e,-4*D-10.9,-158,PI],['delta',0xb3161b,-4*D-10.9,214,PI],
  ['r34',0x2a5fd0,-2*D-10.9,-92,PI],['nsx',0xc9ccd1,-D-10.9,320,PI],['p930',0x30343a,-1262,156.6,PI/2],['miata',0x1e6b52,10.9,300,0],
  ['enzo',0xc20d14,-5*D-10.9,-214,PI],['countach',0xe9ebee,-D-10.9,-150,PI],['lp400',0xd8a51e,-3*D-10.9,330,PI],['sl300',0xb9bec6,-4*D-10.9,92,PI],['stratos',0,-5*D-10.9,92,PI],
- ['ghost',0x1a1f2b,-2*D-10.9,-216,PI],['granturismo',0x16305e,-6*D-10.9,-92,PI],['c8',0xf2c100,-D-10.9,92,PI],['m4cs',0x2f8f4e,-5*D-10.9,330,PI],['rs6',0x7d8288,-6*D-10.9,330,PI]
+ ['giulia',0,-3*D+10.9,-176,0],['ghost',0x1a1f2b,-2*D-10.9,-216,PI],['granturismo',0x16305e,-6*D-10.9,-92,PI],['c8',0xf2c100,-D-10.9,92,PI],['m4cs',0x2f8f4e,-5*D-10.9,330,PI],['rs6',0x7d8288,-6*D-10.9,330,PI]
 ]
 // furgoni dei corrieri, col portellone da aprire: [modello, colore o numero, x, z, direzione]
 export const FURGONI_FERMI=[['ducato',0xf1f1ec,10.9,-96,0],['sprinter',7003,-D-10.9,26,PI],['ducato',0xd8a51e,-3*D-10.9,204,PI],['sprinter',7004,-5*D-10.9,-28,PI]]

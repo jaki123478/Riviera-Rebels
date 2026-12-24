@@ -21,7 +21,8 @@ export const STRADA={
  lp400:{nome:'Lamborghini Countach LP400',mis:[1.89,4.14,1100],f:[[.62,.52,.15,.05],[.6,.62,.2,.055]],b:[-1.1,.72,.89],prezzo:69000,sport:1,ferma:1,s:'cuoio'},
  countach:{nome:'Lamborghini Countach LPI 800-4',mis:[2.03,4.87,1600],f:[[.74,.61,.18,.05],[.7,.79,.24,.035]],b:[-1.19,.78,1.02],prezzo:94000,sport:1,ferma:1,s:'rosso'},
  enzo:{nome:'Ferrari Enzo',mis:[2.03,4.7,1380],f:[[.74,.6,.14,.1],[.7,.79,.17,.06]],b:[-1.12,.77,.98],prezzo:98000,sport:1,ferma:1,s:'rosso'},
- stratos:{nome:'Lancia Stratos HF',mis:[1.75,3.71,900],f:[[.42,.55,.12,.1],[.56,.62,.13,.07]],b:[-.78,.78,.83],prezzo:62000,sport:1,ferma:1,s:'sport',tinta:false}
+ stratos:{nome:'Lancia Stratos HF',mis:[1.75,3.71,900],f:[[.42,.55,.12,.1],[.56,.62,.13,.07]],b:[-.78,.78,.83],prezzo:62000,sport:1,ferma:1,s:'sport',tinta:false},
+ giulia:{nome:'Alfa Romeo dei Carabinieri',mis:[1.8,4.35,1540],f:[[.66,.7,.13,.1],[.6,.91,.17,.07]],b:[-.94,1.02,.88],prezzo:26500,sport:1,ferma:1,s:'sport',tinta:false}
 }
 export const nomeDi=k=>STRADA[k]?.nome||NOMI[k]||''
 const NOMI={punto:'Fiat Punto GT',mercedes_e:'Mercedes Classe E',cinquecento:'Fiat 500',audiq7:'Audi Q7',m3e30:'BMW M3 E30',sprinter:'Mercedes Sprinter',logan:'Dacia Logan',porsche:'Porsche 911',evoque:'Range Rover Evoque',mustang:'Ford Mustang',classeg:'Mercedes Classe G',e36:'BMW M3 E36',dodge:'Dodge Challenger',audir8:'Audi R8'}

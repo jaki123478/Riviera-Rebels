@@ -142,17 +142,20 @@ function tintMask(kind,o){
 const TINT={huayra:0,delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,sprinter:0,mustang:.4}
 
 /** own: è l'auto che guidi, con quattro ruote che sterzano; nel traffico girano solo i due assi */
+/** sirena e lampeggianti dell'auto dei Carabinieri quando la guidi tu: si accendono col clacson */
+export const sirena={on:false}
 export function brandCar(kind,paint,own=false){
- const root=new T.Group(),body=new T.Group(),wheels=[],turn=motion(body,wheels,1);let axle=null,ang=0;root.add(body)
+ const root=new T.Group(),body=new T.Group(),wheels=[],turn=motion(body,wheels,1);let axle=null,ang=0,lampi=[];root.add(body)
  const roll=v=>{if(axle)for(const g of axle)g.rotation.x=-(ang/g.userData.r)}
  const attach=()=>{
   root.userData.attesa=false;const m=protos[kind].clone(true)
   if(paint!=null)m.traverse(o=>{if(o.isMesh&&isPaint(kind,o.material?.name))o.material=painted(kind,o.material,paint)})
   if(own)wheels.push(...fourWheels(m));else axle=['asse_f','asse_r'].map(n=>m.getObjectByName(n)).filter(Boolean)
+  lampi=['lampo_l','lampo_r'].map(n=>m.getObjectByName(n)).filter(Boolean);for(const l of lampi)l.visible=l.castShadow=false
   body.add(m)
  }
  if(protos[kind])attach();else{root.userData.attesa=true;waiting[kind].push(attach);carica(kind)}
  /** fa girare le ruote: v in m/s */
  root.userData.roll=(v,dt)=>{ang=(ang+v*dt)%200;roll()}
- return {root,drive(v,t,drift,brake,nitro,dt,g){if(own)turn(v,t,drift,brake,nitro,dt,g);else root.userData.roll(v,dt)}}
+ return {root,drive(v,t,drift,brake,nitro,dt,g){if(own&&lampi.length){const f=performance.now()*.0021%1,q=f%.5<.13||f%.5>.2&&f%.5<.33;lampi.forEach((l,i)=>l.visible=sirena.on&&q&&(f<.5)===!i)}if(own)turn(v,t,drift,brake,nitro,dt,g);else root.userData.roll(v,dt)}}
 }
