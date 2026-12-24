@@ -15,6 +15,7 @@ import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
 import {ANGOLO,ROTONDE,SPIGOLO,tonda,strisce,semaforo,cedente} from './incroci.js'
 import {lastra,spicchio,asfalto,spigoli} from './bordi.js'
 import {rotonde} from './rotonde.js'
+import {faro} from './dola_faro.js'
 import {montaVillaModerna} from './montavilla.js'
 import {scogliera} from './scogliera.js'
 import {segnali as posaSegnali} from './segnali.js'
@@ -230,6 +231,28 @@ export function city(group,renderer){
  }
  scogliera(group)
  rotonde(group,ROTONDE,false,()=>[0,Math.PI/2,Math.PI,Math.PI*1.5])
+ {
+  const f=faro(),isola=new T.Group()
+  isola.position.set(114,0,310)
+  const materiali={
+   bianco:0xf1ead7,rosso:0xb72d24,pietra:0xa69b87,vetro:0x79afbe,
+   ferro:0x343d40,legno:0x805034,tegole:0xa34930,roccia:0x746e63,
+   ottone:0xc79542,lampada:0xffe6a0
+  }
+  for(const [k,color] of Object.entries(materiali)){
+   const lente=k==='ottone'||k==='lampada'
+   const g=lente?f.lente[k==='lampada'?'vetro':k]:f[k]
+   const m=new T.MeshStandardMaterial({color,roughness:k==='vetro'?.16:.78,metalness:k==='ferro'||k==='ottone'?.65:0})
+   if(k==='vetro'){m.transparent=true;m.opacity=.32;m.depthWrite=false}
+   if(k==='lampada'){m.emissive.setHex(0xffcb65);m.emissiveIntensity=3}
+   const mesh=new T.Mesh(g,m)
+   if(lente)mesh.position.set(...f.posLente)
+   mesh.receiveShadow=true
+   mesh.castShadow=k==='bianco'
+   isola.add(mesh)
+  }
+  group.add(isola)
+ }
  montaVillaModerna(group)
  group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])

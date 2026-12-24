@@ -74,6 +74,17 @@ function list(){
    }
   }
  }
+ // Faro sull'isolotto al largo
+ for(const [x,z,w,d,mat] of [
+  [0,0,6.68,6.68,'muro'],
+  [-9,-1,10.24,7.24,'muro'],
+  [-9,3.45,3.54,1.96,'muro'],
+  [-15.53,.1,.38,12.3,'metallo'],
+  [-9.57,-6.05,12.3,.38,'metallo'],
+  [-13.02,6.15,5.4,.38,'metallo'],
+  [-5.47,6.15,4.52,.38,'metallo'],
+  [-3.39,4.85,.38,2.94,'metallo']
+ ])o.push({...box(114+x,310+z,w/2,d/2),mat})
  // ringhiere tutto intorno
  // sul lungomare c'è un varco: di lì si va a piedi sul pontile
  for(const [a,b] of [[N-24,BZ0],[BZ1,TERRAZZA.z0],[TERRAZZA.z1,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2)))
