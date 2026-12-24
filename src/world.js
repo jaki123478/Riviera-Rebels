@@ -15,6 +15,7 @@ import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
 import {ANGOLO,ROTONDE,SPIGOLO,tonda,strisce,semaforo,cedente} from './incroci.js'
 import {lastra,spicchio,asfalto,spigoli} from './bordi.js'
 import {rotonde} from './rotonde.js'
+import {gruPorto,container} from './dola_gru_porto.js'
 import {bancarella} from './dola_mercatino.js'
 import {faro} from './dola_faro.js'
 import {montaVillaModerna} from './montavilla.js'
@@ -198,6 +199,39 @@ export function city(group,renderer){
  // la balaustra si apre davanti al pontile delle barche
  for(const [z0,z1] of [...tagliati(NC,TERRAZZA.varco[0]),...tagliati(TERRAZZA.varco[1],JETTY.z-3),[JETTY.z+3,SC]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
  jetty(b,iron);terrazza(b,pave,wall,turned,{stone,iron})
+ {
+  const x=33,z=-350,y=.24
+  wall.box(31,-1.88,z,26,4.2,29,0x787e80)
+  pave.box(31,.23,z,26,.02,29,0x999d9c)
+  const gru=gruPorto(),pezzi=[]
+  const colori={rosso:0xc7472d,grigio:0x89949c,nero:0x252c32,cemento:0x96948c,vetro:0x387585,giallo:0xf5b52b,lamiera:0x236b89,telaio:0x174863,acciaio:0xb8bec1}
+  function aggiungi(parti,h=0,d=0){
+   for(const [k,g] of Object.entries(parti)){
+    const c=new T.Color(colori[k]),a=new Float32Array(g.attributes.position.count*3)
+    for(let i=0;i<a.length;i+=3)c.toArray(a,i)
+    g.setAttribute('color',new T.BufferAttribute(a,3))
+    g.translate(0,h,d)
+    pezzi.push(g)
+   }
+  }
+  aggiungi(gru.fissa)
+  aggiungi(gru.carrello,gru.quota,4)
+  aggiungi(gru.spreader,9.59,4)
+  aggiungi(container(),7,4)
+  for(const s of [-1,1])for(const t of [-1,1]){
+   const g=new T.BoxGeometry(.045,gru.quota-10.34,.045)
+   g.translate(s*1.42,(gru.quota+10.34)/2,t*.78)
+   aggiungi({nero:g.toNonIndexed()},0,4)
+   g.dispose()
+  }
+  const modello=new T.Mesh(unisciBarche(pezzi,false),new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.18}))
+  modello.position.set(x,y,z)
+  modello.rotation.y=Math.PI/2
+  modello.receiveShadow=true
+  modello.castShadow=false
+  group.add(modello)
+  for(const g of pezzi)g.dispose()
+ }
  // lato ovest: muretto interrotto dalle tre strade che escono dalla città
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
  {let z=NC;for(const e of [...EXITS,null]){const q=e==null?SC:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
@@ -212,7 +246,7 @@ export function city(group,renderer){
    const retta=z>NC+1&&z<SC-1
    if(retta&&!varco(z,1)){b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)}
    if(retta&&z+6<SC+1&&Math.abs(z+3-JETTY.z)>1&&!varco(z+3,0))for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
-   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&Math.abs(z-RUOTA.z)>34&&!(z<-380))boats.push(q)}
+   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&Math.abs(z-RUOTA.z)>34&&!(z<-380)&&(Math.abs(z+350)>18||q[0]>48))boats.push(q)}
  }
  for(const q of YACHT)boats.push(q)
  {

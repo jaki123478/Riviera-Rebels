@@ -94,6 +94,8 @@ function list(){
  baiaSolids((x,z,w,d)=>o.push(box(x,z,w,d,'foot')));ristoroSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(RISTORO,X,Z),hz,hx,only);b.lv=lv;o.push(b)})
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(107,-650,4.35,21),mat:'metallo'})
  terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
+ o.push(as('muro',box(31,-350,13,14.5)))
+ for(const s of [-1,1])for(const t of [-1,1])o.push(as('metallo',box(33+s*6.5,-350+t*7,.65,1.8)))
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
  o.push({...box(-582,850,1.22,2.95),mat:'metallo'},
         {...box(-582,845.75,.39,1.55),mat:'metallo'},
