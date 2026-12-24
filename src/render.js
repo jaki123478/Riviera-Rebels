@@ -1,6 +1,7 @@
 import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
+import {bilico} from './dola_bilico.js'
 import {tram} from './dola_tram.js'
 import {autobus} from './dola_autobus.js'
 
@@ -290,6 +291,48 @@ export function engine(canvas){
  const street=[0xe9ebee,0x15171b,0x9aa0a8,0x1d3a6e,0x8f1a1f,0x4d545c,0xc9c2b0,0x24503c,0x2f7fb8,0xd8a51e]
  const trafficCars=new Map()
  const autobusTraffico=new Map()
+ const partiBilico=bilico()
+ const materialiBilico=Object.fromEntries(Object.entries({
+  carrozzeria:0xb72822,vetro:0x233d50,nero:0x181b20,cromo:0xbac3c9,
+  grigio:0x636b73,luci:0xffe6b0,interno:0x303238,telo:0xd9dfe4,ruota:0x242528
+ }).map(([k,color])=>[k,new T.MeshStandardMaterial({color,roughness:k==='vetro'?.2:k==='cromo'?.29:.74,metalness:k==='cromo'?.78:.12})]))
+ for(const id of [126,143]){
+  const root=new T.Group(),corpo=new T.Group(),ruote=[]
+  const {motrice,rimorchio,ruota,assiMotrice,assiRimorchio,ralla}=partiBilico
+  corpo.rotation.y=Math.PI
+  root.add(corpo)
+  function sezione(geometrie,assi,z){
+   const gruppo=new T.Group()
+   gruppo.position.z=z
+   corpo.add(gruppo)
+   for(const [nome,geo] of Object.entries(geometrie)){
+    const mesh=new T.Mesh(geo,materialiBilico[nome])
+    mesh.castShadow=false
+    mesh.receiveShadow=true
+    gruppo.add(mesh)
+   }
+   for(const asse of assi){
+    for(let i=0;i<(asse.gemella?2:1);i++){
+     const g=new T.Mesh(ruota,materialiBilico.ruota)
+     g.position.set(asse.x-Math.sign(asse.x)*i*.335,.5,asse.z)
+     if(asse.x<0)g.rotation.y=Math.PI
+     g.castShadow=false
+     gruppo.add(g)
+     ruote.push(g)
+    }
+   }
+  }
+  sezione(motrice,assiMotrice,5.38)
+  sezione(rimorchio,assiRimorchio,5.38+ralla.zMotrice-ralla.zRimorchio)
+  root.userData.roll=(v,dt)=>{for(const g of ruote)g.rotation.x+=Math.sign(g.position.x)*v*dt*2}
+  root.userData.seat=new T.Group()
+  root.userData.fill=()=>{}
+  root.userData.lamps={set(){}}
+  root.visible=false
+  others.add(root)
+  autobusTraffico.set(id,root)
+  trafficCars.set(id,root)
+ }
  for(const id of [29,69,109]){
   const m=montaAutobus()
   m.visible=false
@@ -304,7 +347,7 @@ export function engine(canvas){
   trafficCars.set(id,m)
  }
  function trafficCar(t){
-  if(t.autobus&&autobusTraffico.has(t.id)){
+  if((t.autobus||t.bilico)&&autobusTraffico.has(t.id)){
    const m=autobusTraffico.get(t.id)
    if(m.parent!==others)others.add(m)
    trafficCars.set(t.id,m)

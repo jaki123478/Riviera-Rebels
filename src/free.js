@@ -71,7 +71,10 @@ export class Drive{
   // auto che girano sulla provinciale e sulla via del lago, fuori città
   for(let n=0;n<34;n++){
    const path=roads[0],sign=n%2?1:-1,t={path,sign,s:path.len*n/34,off:2.85,v:15+n*7%6,throttle:1,id:this.traffic.length}
-   t.kind=modello(t.id);const [,w,l,m]=FLEET[t.kind];t.hw=w/2;t.hl=l/2;t.m=m;this.traffic.push(Object.assign(t,trafficPos(t)))
+   t.kind=modello(t.id);t.bilico=n===6||n===23
+   const [,w,l,m]=t.bilico?['bilico',2.62,16.75,24000]:FLEET[t.kind]
+   if(t.bilico)t.v=13
+   t.hw=w/2;t.hl=l/2;t.m=m;this.traffic.push(Object.assign(t,trafficPos(t)))
   }
   // 16 distinct civilian pedestrians patrolling nearby sidewalks & promenade
   this.peds=Array.from({length:16},(_,i)=>({
