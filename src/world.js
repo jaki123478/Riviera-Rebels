@@ -35,7 +35,8 @@ import {TERRAZZA,RUOTA} from './lungomare.js'
 import {terrazza,lungomare} from './salalungomare.js'
 import {EXITS,GAP,PORTA} from './hills.js'
 import {plazaAt,GATES,LAMPS,place} from './distributori.js'
-import {SCALO,VIA} from './aeroporto.js'
+import {SCALO,VIA,QUOTA} from './aeroporto.js'
+import {elicottero} from './dola_elicottero.js'
 import {felled,park as openPark,ground,taken,carve,roomsIn} from './solid.js'
 
 const black=0x25272a,cream=0xffe6bc
@@ -253,6 +254,29 @@ export function city(group,renderer){
  }
  scogliera(group)
  rotonde(group,ROTONDE,false,()=>[0,Math.PI/2,Math.PI,Math.PI*1.5])
+ {
+  const e=elicottero(),parti=[]
+  const colori={scafo:0x174c83,fascia:0xf1f3ed,vetro:0x173344,nero:0x161b22,grigio:0x87939b,interno:0x39434b,luci:0xffe6a1}
+  function pezzo(g,k,p){
+   if(p)g.translate(...p)
+   const c=new T.Color(colori[k]),n=g.attributes.position.count,v=new Float32Array(n*3)
+   for(let i=0;i<n;i++)c.toArray(v,i*3)
+   g.setAttribute('color',new T.BufferAttribute(v,3))
+   parti.push(g)
+  }
+  for(const k of Object.keys(colori))pezzo(e[k],k)
+  for(const k of ['nero','grigio']){
+   pezzo(e.rotore[k],k,e.posRotore)
+   pezzo(e.rotoreCoda[k],k,e.posCoda)
+  }
+  const mezzo=new T.Mesh(unisciBarche(parti),new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.24,side:T.DoubleSide}))
+  mezzo.name='Elicottero della polizia'
+  mezzo.position.set(-582,QUOTA+.45,848)
+  mezzo.castShadow=true
+  mezzo.receiveShadow=true
+  group.add(mezzo)
+  for(const g of parti)g.dispose()
+ }
  {
   const parti=bancarella(0)
   const colori={legno:0x986039,telo:0xc74732,acciaio:0x899397,cassette:0xc18a4d,merce1:0xe7462d,merce2:0xf4b629,merce3:0x71a439,nero:0x272528,luci:0xffe6a4}
