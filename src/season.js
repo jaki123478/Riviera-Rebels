@@ -1,6 +1,8 @@
 // Stagioni: neve che si posa su tutto ciò che guarda in alto (con le tracce delle ruote sulla strada), foglie d'autunno, erba secca d'estate.
 import * as T from 'three'
 import {seeded} from './rnd.js'
+import {cambia} from './gemelli.js'
+const neve=m=>{m.defines={...m.defines,SNOW:1};m.needsUpdate=true}
 export const SEASONS=['Primavera','Estate','Autunno','Inverno']
 /** choice: 'auto' = come il calendario, oppure 0..3; cover = neve a terra 0..1 */
 export const season={choice:'auto',now:0,cover:0,ready:false}
@@ -38,7 +40,7 @@ T.ShaderChunk.normal_fragment_maps+=BODY
 for(const k of ['standard','physical'])T.ShaderLib[k].uniforms.snowK={value:K}
 /** prepara i materiali del paesaggio (anche quelli che arrivano dopo): da qui in poi prendono neve e colori di stagione; userData.asciutto = al coperto, niente neve */
 export function dress(group){
- group.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.isMeshStandardMaterial&&!m.defines?.SNOW&&!m.userData.asciutto){m.defines={...m.defines,SNOW:1};m.needsUpdate=true}})
+ group.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.isMeshStandardMaterial&&!m.defines?.SNOW&&!m.userData.asciutto)cambia(m,o,'neve',neve)})
 }
 /** fiocchi: seguono la telecamera e scendono ondeggiando */
 export function flakes(scene){

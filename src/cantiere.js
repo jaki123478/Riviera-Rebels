@@ -114,10 +114,13 @@ export const walnut=(dark=1)=>once('noce'+dark,()=>tex(512,512,(c,W,H)=>{const r
 /** metallo spazzolato: righe sottili */
 export const brushed=()=>once('spazzolato',()=>tex(512,256,(c,W,H)=>{c.fillStyle='#b9b9b9';c.fillRect(0,0,W,H);const r=dice(71);for(let i=0;i<1400;i++){c.fillStyle='rgba('+(r()<.5?'0,0,0,':'255,255,255,')+r()*.05+')';c.fillRect(r()*W-60,r()*H,60+r()*400,1)}},1))
 /** una carrozzeria ferma: tutti i pezzi con lo stesso materiale diventano una mesh sola */
+/** numeri di un attributo in una fila nuova, copiati in blocco quando si può */
+const copia=(s,n)=>{const z=s.itemSize,F=new Float32Array(n*z);if(!s.isInterleavedBufferAttribute&&!s.normalized){F.set(s.array.subarray(0,n*z));return F}for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=s.getComponent(i,j);return F}
+const fila=(g,n)=>{const F=new Uint32Array(g.index?g.index.count:n);if(g.index)F.set(g.index.array.subarray(0,F.length));else for(let i=0;i<n;i++)F[i]=i;return new T.BufferAttribute(F,1)}
 export function still(car,shade){
  const root=car.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map();let sagoma=null
- root.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return;if(o.userData.sagoma){sagoma=o;return}const g=new T.BufferGeometry(),a=o.geometry.attributes,n=a.position.count;for(const k of ['position','normal','uv','color']){const s=a[k];if(!s||k==='color'&&!o.material.vertexColors)continue;const z=s.itemSize,F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=s.getComponent(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
-  if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)})
+ root.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return;if(o.userData.sagoma){sagoma=o;return}const g=new T.BufferGeometry(),a=o.geometry.attributes,n=a.position.count;for(const k of ['position','normal','uv','color']){const s=a[k];if(!s||k==='color'&&!o.material.vertexColors)continue;g.setAttribute(k,new T.BufferAttribute(copia(s,n),s.itemSize))}
+  if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.setIndex(fila(o.geometry,n));g.applyMatrix4(inv.clone().multiply(o.matrixWorld));(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)})
  if(sagoma)inv.clone().multiply(sagoma.matrixWorld).decompose(sagoma.position,sagoma.quaternion,sagoma.scale)
  root.clear();if(sagoma&&shade)root.add(sagoma)
  for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;const o=new T.Mesh(g,m);o.castShadow=shade&&!m.transparent&&!sagoma;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;root.add(o)}
@@ -146,10 +149,10 @@ export function fuso(car,shade,passo=.016){
  root.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return
   const m=o.material,a=o.geometry.attributes,n=a.position.count,solo=!m.map&&!m.transparent&&!m.normalMap&&m.isMeshStandardMaterial&&!(m.emissiveIntensity>0&&m.emissive&&m.emissive.r+m.emissive.g+m.emissive.b>.01),g=new T.BufferGeometry()
   const put=(k,z,f)=>{const F=new Float32Array(n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)F[i*z+j]=f(i,j);g.setAttribute(k,new T.BufferAttribute(F,z))}
-  put('position',3,(i,j)=>a.position.getComponent(i,j));put('normal',3,(i,j)=>a.normal.getComponent(i,j))
+  for(const k of ['position','normal'])g.setAttribute(k,new T.BufferAttribute(copia(a[k],n),3))
   if(solo){const c=m.color||W,r=[m.roughness,m.metalness,m.clearcoat||0],k=['r','g','b'];put('color',3,(i,j)=>c[k[j]]*(a.color&&m.vertexColors?a.color.getComponent(i,j):1));put('rm',3,(i,j)=>r[j])}
   else{put('uv',2,(i,j)=>a.uv?a.uv.getComponent(i,j):0);if(a.color&&m.vertexColors)put('color',3,(i,j)=>a.color.getComponent(i,j))}
-  g.setIndex(o.geometry.index?[...o.geometry.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));const M=solo?smalto():m;(by.get(M)||by.set(M,[]).get(M)).push(g)})
+  g.setIndex(fila(o.geometry,n));g.applyMatrix4(inv.clone().multiply(o.matrixWorld));const M=solo?smalto():m;(by.get(M)||by.set(M,[]).get(M)).push(g)})
  const vicino=new T.Group(),lontano=new T.Group();for(const [m,l] of by){const g=mergeGeometries(l);if(!g)continue;for(const [to,q] of [[vicino,g],[lontano,sfoltita(g,passo)]]){const o=new T.Mesh(q,m);o.castShadow=shade&&!m.transparent;o.receiveShadow=true;if(m.transparent)o.userData.noAO=true;o.matrixAutoUpdate=false;to.add(o)}}
  if(car.kind)fusi.set(car.kind,[vicino,lontano].map(g=>g.children.map(o=>[o.geometry,o.material])))
  lontano.visible=false;return {vicino,lontano}

@@ -67,6 +67,10 @@ function carica(k){
  },undefined,e=>console.warn('auto non caricata',k,e))
 }
 for(const k in SPEC)if(!STRADA[k])carica(k)
+/** promessa: il modello è arrivato e le copie già chieste sono montate */
+export const pronta=k=>protos[k]?Promise.resolve():new Promise(ok=>{waiting[k].push(ok);carica(k)})
+/** le auto da strada hanno questo modello? */
+export const daStrada=k=>!!SPEC[k]
 export const caricaAuto=k=>{if(SPEC[k])carica(k)}
 
 // LC-GT3 guidabile: stessa interfaccia di realCar(), con ruote che girano e sterzano

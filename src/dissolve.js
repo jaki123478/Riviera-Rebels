@@ -1,4 +1,5 @@
 // Comparsa graduale in lontananza: invece di spuntare di colpo, un oggetto si forma puntino per puntino negli ultimi metri.
+import {cambia} from './gemelli.js'
 /** far = distanza a cui sparisce del tutto, band = metri in cui si dissolve */
 export function dissolve(m,far,band){
  if(!m||m.userData.dissolve||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))return m
@@ -11,5 +12,5 @@ const seen=new WeakMap()
 /** La stessa cosa per un modello intero, una volta sola, quando i suoi pezzi sono arrivati */
 export function dissolveAll(root,far,band){
  const n=root.children.length+(root.children[0]?.children.length||0);if(seen.get(root)===n)return
- seen.set(root,n);root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)for(const m of [].concat(o.material))dissolve(m,far,band)})
+ seen.set(root,n);root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)for(const m of [].concat(o.material))if(m&&!m.userData.dissolve&&m.isMeshStandardMaterial)cambia(m,o,'puntini',q=>{dissolve(q,far,band)})})
 }

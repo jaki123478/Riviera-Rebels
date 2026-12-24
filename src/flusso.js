@@ -7,6 +7,7 @@ import {ritmo} from './ritmo.js'
 import {tessere,USI} from './tessere.js'
 import {addormenta,sveglia,richiudi,resta,libero} from './sonno.js'
 import {alleggerisci} from './lontano.js'
+import {officina,registro} from './gemelli.js'
 const VIA=0,vuota=new T.BufferGeometry();vuota.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));vuota.boundingSphere=new T.Sphere(new T.Vector3(),0)
 /** divide in riquadri di `lato` metri le geometrie fisse più grandi di `raggio`; i vertici restano condivisi */
 export function spezza(root,{lato=124,raggio=90,minimo=3000}={}){
@@ -40,6 +41,12 @@ export function flusso(renderer,scene,camera,bersaglio){
  const cfg={dettaglio:1,ombra:62},props=renderer.properties,visto=new WeakMap(),fermi=new WeakMap(),stato=new WeakMap(),liste=new Map(),c=new T.Vector3(),pv=new T.Matrix4(),vista=new T.Frustum(),palla=new T.Sphere()
  const attesa=new Map();let turno=0,radici=[],ora=0,compila=0,pronti=0,pulito=0
  const strette=renderer.strette=tessere(renderer)
+ // i gruppi di copie rimasti vuoti (nessun albero, arredo o attrezzo qui vicino) costano come se fossero pieni: dopo il primo giro di riscaldamento si saltano
+ const disegna=renderer.renderBufferDirect,caldi=new WeakMap();cfg.vuoti=false
+ renderer.renderBufferDirect=(cam,sc,g,m,o,gr)=>{
+  if(o.isInstancedMesh&&!o.count&&!cfg.vuoti){let l=caldi.get(o);if(!l)caldi.set(o,l=new WeakMap());if(l.get(m)===m.version)return;l.set(m,m.version)}
+  disegna.call(renderer,cam,sc,g,m,o,gr)
+ }
  // prima tutti gli oggetti con lo stesso programma, poi con lo stesso materiale: cambiare programma è la cosa che costa di più al processore. m.turno lo scrive guarda()
  renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.material.turno|0)-(b.material.turno|0)||a.material.id-b.material.id||a.z-b.z||a.id-b.id)
  const TEX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','transmissionMap','lightMap','specularIntensityMap','specularColorMap','sheenColorMap','sheenRoughnessMap']
@@ -54,6 +61,12 @@ export function flusso(renderer,scene,camera,bersaglio){
  // Firefox non prepara i programmi in parallelo: il primo uso di ognuno blocca tutto. Si scaldano uno alla volta, tanti dietro il caricamento e pochi giocando
  const parallelo=!!renderer.getContext().getExtension('KHR_parallel_shader_compile'),scaldati=new WeakSet(),daScaldare=new Set();let calma=0
  const scalda=ms=>{const t0=performance.now();if(t0<calma)return;for(const pr of daScaldare){daScaldare.delete(pr);try{pr.getUniforms()}catch{}scaldati.add(pr);const t=performance.now();if(t-t0>=ms){if(ms<50)calma=t+Math.min(600,(t-t0)*1.5);break}}}
+ // materiali già in uso che cambiano: il programma nuovo si prepara su un gemello, poi si scambia (gemelli.js)
+ const gemelli=registro({firma,usato:m=>props.has(m)&&!!props.get(m).currentProgram,
+  chiedi(l){const rt=renderer.getRenderTarget();renderer.setRenderTarget(bersaglio());renderer.compile({traverse:f=>l.forEach(f),traverseVisible(){}},camera,scene);renderer.setRenderTarget(rt)},
+  pronto(g){let ok=true;for(const pr of props.get(g).programs?.values()||[])if(!parallelo){if(!scaldati.has(pr)){daScaldare.add(pr);ok=false}}else if(pr.isReady&&!pr.isReady())ok=false;return ok},
+  fatto(m,firme){let f=fatti.get(m);if(!f)fatti.set(m,f=new Map());for(const k of firme)f.set(k,m.version)}})
+ officina.prendi=gemelli.prendi
  /** mancano immagini o programma? */
  const manca=o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||!m.visible)continue;if(!pronto(m,o))return 2;for(const t of immagini(m))if(!caricata(t)){if(!t.source.data)sveglia(t);return 1}}return 0}
  const l0=o=>o.children.length>0||o.isSkinnedMesh,quieto=o=>{const p=o.position,q=o.quaternion,k=o.scale,f=fermi.get(o);if(!f){if(o.matrixAutoUpdate)fermi.set(o,[p.x,p.y,p.z,q.x,q.y,q.z,q.w,k.x,k.y,k.z,ora]);return}
@@ -117,11 +130,13 @@ export function flusso(renderer,scene,camera,bersaglio){
     if(!caricata(t)&&lontano){const e=o.matrixWorld.elements;if(Math.hypot(e[12]-camera.position.x,e[14]-camera.position.z)<lontano)continue}
     if(!addormenta(t,k,o.isSkinnedMesh,ora)&&!t.source.mai&&!libero())coda.push([t,k,o.isSkinnedMesh])}}})
  }
- return {cfg,attesa,conta,parallelo,riposa(time){ora=time;riposa(80)},
+ return {cfg,attesa,conta,parallelo,gemelli,riposa(time){ora=time;riposa(80)},
   /** prima passata intera, dietro la schermata di caricamento: torna vero quando ciò che si vede è pronto */
   primo(time){ora=time;const K=.0028*Math.tan(camera.fov*Math.PI/360)/.51;for(const a of scene.children)guarda(a,a.visible,K);for(const [o,d] of attesa)if(d>=1000)attesa.delete(o);prepara(14);riposa(80);if(!parallelo)scalda(220);return !attesa.size},
   /** quanto si può aspettare al massimo dietro il caricamento */
   get pazienza(){return parallelo?14000:45000},
+  /** per le prove: perché un oggetto è già in vista */
+  perche(o){return [].concat(o.material).map(m=>({chiesto:chiesto(m,o),firma:firma(o),fatti:[...(fatti.get(m)||[])].join('/'),v:m.version,visto:visto.has(o.geometry),attesa:attesa.has(o),sempre:!!o.userData.sempre}))},
   /** tutto subito, senza aspettare: al primo caricamento e nei cambi di luogo */
   tutto(){scene.traverse(o=>{if(o.layers.mask===VIA&&!o.userData.contenitore)o.layers.mask=1})},
   giro(time,ms=2.5){
@@ -131,7 +146,7 @@ export function flusso(renderer,scene,camera,bersaglio){
 const K=.0028*cfg.dettaglio*Math.tan(camera.fov*Math.PI/360)/.51
    if(turno===0){radici=[];for(const a of scene.children){if(!a.visible)continue;if(a.children.length>12&&!a.isMesh)for(const b of a.children)radici.push(b);else radici.push(a)}}
    const passo=Math.ceil(radici.length/5);for(let i=turno*passo;i<Math.min(radici.length,(turno+1)*passo);i++){const o=radici[i];guarda(o,o.visible&&o.parent?.visible!==false,K)}
-   turno=(turno+1)%5;prepara(ms);if(!parallelo)scalda(cfg.forte?220:1);pulisci();riposa()
+   turno=(turno+1)%5;gemelli.giro(time);prepara(ms);if(!parallelo)scalda(cfg.forte?220:1);pulisci();riposa()
   }}
 }
 const arrivi=[]

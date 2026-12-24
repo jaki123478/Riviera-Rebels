@@ -1,5 +1,6 @@
 // Un luogo della città (palazzo, albergo, piazza): monta zone, porte, pezzi che si muovono, pavimenti e luci. Ogni edificio scrive solo la sua costruzione.
 import {ferma} from './lussi.js'
+import {gemello} from './gemelli.js'
 import * as T from 'three'
 import {place} from './distributori.js'
 import {cityGlow} from './light.js'
@@ -37,6 +38,8 @@ export function luogo(p,costruisci,o={}){
   const metti=(n,to)=>{const g=Z[n]=new T.Group();g.name=(p.kind||'luogo')+'-'+n;g.position.set(p.u,0,p.z);g.rotation.y=-p.dir*H;to.add(g);return g}
   metti('esterno',open);metti('fini',open);for(const n of ['interno','terra','porte','buio','auto','mobili'])metti(n,dry)
   for(const [z,u] of B.close(1)){if(u.material.transparent)u.userData.noAO=true;if(z!=='esterno'&&z!=='fini'&&z!=='mobili')u.castShadow=false;(Z[z]||metti(z,dry)).add(u)}
+  // il piazzale è all'aperto e prende la neve; se un suo materiale serve anche dentro, fuori ne usa una copia
+  {const al=new Set();for(const n of ['interno','mobili','porte'])Z[n].traverse(u=>u.isMesh&&al.add(u.material));Z.terra.traverse(u=>{if(u.isMesh&&al.has(u.material))u.material=gemello(u.material)});open.add(Z.terra)}
   for(const u of pav){Z.interno.add(u);specchio.floors.push(u)}for(const [z,u] of vivi)(Z[z]||metti(z,dry)).add(u)
   indoorAll(Z.interno,indoorEnv(renderer),o.luce??.62,o.cielo??.16)
   if(o.buio){const m=std(0x16110d,.95);for(const [x,y,z,w,h,a=0] of o.buio){const b=new T.Mesh(pl(w,h),m);b.position.set(x,Y+y,z);b.rotation.y=a;Z.buio.add(b)}}

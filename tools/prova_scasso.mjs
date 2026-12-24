@@ -3,8 +3,11 @@ import {Drive} from '../src/free.js'
 import {near as solids} from '../src/solid.js'
 import {interact as toggle} from '../src/town.js'
 import {boardable} from '../src/rides.js'
+import {existsSync} from 'node:fs'
 let male=0;const no=t=>{male++;console.log('NO',t)},s=new Drive(()=>{});s.fx=()=>{};const L=s.fleet.filter(q=>q.posa),dt=1/60
 console.log('auto ferme davanti ai locali:',L.length)
+// ogni auto ferma ha davvero il suo modello, altrimenti nel gioco il posto resta vuoto
+for(const q of s.fleet){const k=q.ride.kind;if(q.ride.famosa&&!['shop','strada','city'].some(d=>existsSync(new URL('../src/assets/cars/'+d+'/'+k+'.glb',import.meta.url))))no((q.posa||'strada')+' '+k+' senza modello')}
 const urta=(x,z,r)=>solids(x,z,r,'car').some(o=>{const c=Math.cos(o.a||0),n=Math.sin(o.a||0),X=x-o.x,Z=z-o.z,u=Math.abs(X*c+Z*n)-o.hw,v=Math.abs(-X*n+Z*c)-o.hl;return Math.hypot(Math.max(0,u),Math.max(0,v))<r})
 for(const q of L){
  const w=q.ride.size;let tocca=0;for(const f of [-1,-.5,0,.5,1])if(urta(q.x+Math.sin(q.a)*f*(w.hl-w.hw),q.z-Math.cos(q.a)*f*(w.hl-w.hw),w.hw*.9))tocca++;if(tocca)no(q.posa+' '+q.ride.name+' sta dentro un ostacolo')

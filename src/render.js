@@ -77,7 +77,7 @@ function montaTram(){
  const root=new TramThree.Group()
  root.add(prototipoTram.clone(true))
  root.userData.roll=()=>{}
- root.userData.seat=new TramThree.Group()
+ root.userData.seat=new TramThree.Group();root.userData.seat.userData.fill=()=>{}
  root.userData.lamps={set(){}}
  return root
 }
@@ -334,7 +334,7 @@ export function engine(canvas){
   sezione(rimorchio,assiRimorchio,5.38+ralla.zMotrice-ralla.zRimorchio)
   root.userData.roll=(v,dt)=>{for(const g of ruote)g.rotation.x+=Math.sign(g.position.x)*v*dt*2}
   root.userData.seat=new T.Group()
-  root.userData.fill=()=>{}
+  root.userData.seat.userData.fill=()=>{}
   root.userData.lamps={set(){}}
   root.visible=false
   others.add(root)

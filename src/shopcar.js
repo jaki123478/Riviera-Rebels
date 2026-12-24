@@ -2,7 +2,7 @@ import {ombraUnica} from './ombraauto.js'
 import * as T from 'three'
 import {glb} from './draco.js'
 import {motion} from './realcar.js'
-import {painted,PAINT} from './brandcar.js'
+import {painted,PAINT,brandCar,pronta,daStrada} from './brandcar.js'
 import {vehicleFinish} from './pbr.js'
 import {rimBacks} from './ruote.js'
 import {rammenda} from './rammendi.js'
@@ -42,10 +42,14 @@ const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s
 const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});vehicleFinish(g.scene,k,PAINT[k]);rimBacks(g.scene);rammenda(g.scene,k);ombraUnica(g.scene);return g.scene})
 // seat: altezza del sedile e grandezza del pilota dove l'abitacolo si vede; negli altri i vetri sono scuri
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
+// le auto pronte nello stesso momento (un parcheggio intero) entrano una alla volta: montarle tutte insieme fermava il gioco
+let coda=Promise.resolve();const turno=p=>coda=coda.then(()=>new Promise(ok=>setTimeout(()=>ok(p),25)))
 export function shopCar(kind,paint,ready){
+ // i modelli del traffico e delle supercar da strada stanno in brandcar.js: stesso oggetto anche per loro
+ if(!URL[kind]&&daStrada(kind)){const c=brandCar(kind,paint),car={root:c.root,kind,paint,door:null,seat:null,drive:c.drive};car.ready=pronta(kind).then(turno).then(()=>{car.door=c.root.getObjectByName('door_l')||null});return car}
  const root=new T.Group(),body=new T.Group(),wheels=[];root.add(body)
  const car={root,kind,paint,door:null,seat:SEAT[kind]||null,drive:motion(body,wheels,-1)}
- car.ready=load(kind).then(p=>{
+ car.ready=load(kind).then(turno).then(p=>{
   const m=p.clone(true)
   if(paint!=null)m.traverse(o=>{if(o.isMesh){grezzi.set(o,o.material);o.material=painted(kind,o.material,new T.Color(paint).getHex())}})
   car.door=m.getObjectByName('door_l')

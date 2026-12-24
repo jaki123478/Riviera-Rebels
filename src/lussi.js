@@ -9,9 +9,11 @@ import {GRIGLIA,SOSTE as GRILL} from './griglia.js'
 import {MERCATO,SOSTE as SPESA} from './mercato.js'
 import {OSPEDALE,SOSTE as CURE} from './ospedale.js'
 import {MASSAGGI,SOSTEM} from './massaggi.js'
+import {BUD,SOSTEB} from './bud.js'
+import {DISCO,SOSTED} from './disco.js'
 /** davanti a Maison Vesper: [modello, colore, X, Z, giro in gradi] */
-export const SOSTEV=[['revuelto',0xf0b400,-24.6,21,-150],['aventador',0x2f9a2a,-19.6,14.6,-150],['gt3rs',0x9ea2a6,-2.4,16.6,160],['urus',0x17181a,-3.4,22.8,-120]]
-const LUOGHI=()=>[[VESPER,SOSTEV],[CROISETTE,SOSTEC],[PRINCIPE,SOSTEP],[RISTORO,SOSTER],[CASA,CASE],[FITNESS,PALESTRA],[GRIGLIA,GRILL],[MERCATO,SPESA],[OSPEDALE,CURE],[MASSAGGI,SOSTEM]]
+export const SOSTEV=[['sian',0xf0b400,-24.6,21,-150],['aventador',0x2f9a2a,-19.6,14.6,-150],['gt3rs',0x9ea2a6,-2.4,16.6,160],['urus',0x17181a,-3.4,22.8,-120]]
+const LUOGHI=()=>[[VESPER,SOSTEV],[CROISETTE,SOSTEC],[PRINCIPE,SOSTEP],[RISTORO,SOSTER],[CASA,CASE],[FITNESS,PALESTRA],[GRIGLIA,GRILL],[MERCATO,SPESA],[OSPEDALE,CURE],[MASSAGGI,SOSTEM],[BUD,SOSTEB],[DISCO,SOSTED]]
 const via=new Set(),mesh={}
 /** il luogo consegna il modello fermo di una sua auto */
 export const ferma=(kind,i,root)=>{(mesh[kind+i]??=[]).push(root);root.visible=!via.has(kind+i)}
