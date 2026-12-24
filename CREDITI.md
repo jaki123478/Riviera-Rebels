@@ -212,3 +212,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 ## Lungomare e casello
 - Ruota panoramica, lampioni, fili di luci e casello: disegnati via codice con ChatGPT Astra, montati da noi (`ruotapanoramica.js`, `lampionemare.js`, `casellomodello.js`).
 - Trailer: girato fotogramma per fotogramma dentro il gioco; titoli animati e finitura audio di ChatGPT (Astra), musica originale, rumori e montaggio di Claude.
+
+## Soccorsi
+- Ambulanza del 118 e autopompa dei Vigili del Fuoco: modelli disegnati via codice da ChatGPT Astra (`dola_ambulanza.js`, `dola_autopompa.js`), movimenti di soccorso e getto d'acqua di Qwen (`src/movimenti/`), guida, regole e montaggio di Claude. Sirene sintetizzate dal gioco.

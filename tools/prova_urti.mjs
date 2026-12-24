@@ -38,8 +38,10 @@ const E=(d,t)=>.5*1450*(d.v**2+d.vx**2)+.5*t.m*((t.free?.vx||0)**2+(t.free?.vz||
 // guida a caso con polizia
 {const d=new Drive(()=>{});let r=1;const R=()=>(r=r*16807%2147483647)/2147483647;let st=0,crash=0;d.fx=n=>{if(n==='crash')crash++};for(let i=0;i<120*240;i++){if(i%60===0)st=R()*2-1;if(i===2000)d.escalate(4,'x',true);d.carHp=1e9;d.step(1/120,{gas:1,steer:st*.6});if(!isFinite(d.x+d.z+d.v+d.a)||into({x:d.x,z:d.z,a:d.a,...PLAYER})>.12){ok('guida a caso',false,i);break}}ok('guida a caso 4 min',isFinite(d.x),'urti '+crash+' v '+d.v.toFixed(1)+' auto coinvolte '+d.traffic.filter(t=>t.free).length)}
 // pedone
-{const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;d.x=3;d.z=12;d.v=15;let y=0,dn=0;for(let i=0;i<200;i++){d.step(1/120,{steer:0});y=Math.max(y,p.y||0);dn=Math.max(dn,p.down||0)}const una=!d.report;d.insiste(2,45,'INVESTIMENTO PEDONI');ok('un incidente non è un reato, due sì',una&&!!d.report);ok('pedone investito',dn>3&&y>.2,'alto '+y.toFixed(2)+' stelle '+d.stars)
+{const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;p.grave=false;d.x=3;d.z=12;d.v=15;let y=0,dn=0;for(let i=0;i<200;i++){d.step(1/120,{steer:0});y=Math.max(y,p.y||0);dn=Math.max(dn,p.down||0)}const una=!d.report;d.insiste(2,45,'INVESTIMENTO PEDONI');ok('un incidente non è un reato, due sì',una&&!!d.report);ok('pedone investito',dn>3&&y>.2,'alto '+y.toFixed(2)+' stelle '+d.stars)
  for(let i=0;i<120*9;i++)d.step(1/120,{steer:0,brake:1});ok('si rialza',!p.down&&!p.y)}
+// chi è ferito gravemente invece resta a terra ad aspettare l'ambulanza
+{const d=new Drive(()=>{});d.traffic=[];const p=d.peds[0];for(const q of d.peds)q.placed=true;p.x=3;p.z=0;p.grave=true;d.x=3;d.z=12;d.v=15;for(let i=0;i<120*11;i++)d.step(1/120,{steer:0,brake:i>200?1:0});ok('il ferito grave aspetta i soccorsi',p.down>0)}
 // contro gli oggetti fissi: palma, lampione, semaforo, negozio, palazzo, pompa, ringhiera, a 140 km/h
 for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Math.PI,42],['semaforo',-12.42,34,0,13],['negozio',-12.5,40,0,20.2],['pompa',-43.4,-272,0,-291.6],['ringhiera',3,30,Math.PI/2,14.74]]){
  const d=mk();d.traffic=[];d.x=x;d.z=z;d.a=a;d.v=39;let deep=0

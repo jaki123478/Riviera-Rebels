@@ -96,6 +96,7 @@ import {city,course} from './world.js'
 import {realCar} from './realcar.js'
 import {Drive} from './free.js'
 import {CC} from './carabinieri.js'
+import {soccorsi3d} from './soccorsi3d.js'
 import {ray,ground} from './solid.js'
 import {autoSporca} from './sporco.js'
 import {atmosphere,weather,cityGlow,soaked,dayClock} from './light.js'
@@ -332,7 +333,7 @@ export function engine(canvas){
   }
   sezione(motrice,assiMotrice,5.38)
   sezione(rimorchio,assiRimorchio,5.38+ralla.zMotrice-ralla.zRimorchio)
-  root.userData.roll=(v,dt)=>{for(const g of ruote)g.rotation.x+=Math.sign(g.position.x)*v*dt*2}
+  root.userData.roll=(v,dt)=>{for(const g of ruote)g.rotation.x+=v*dt*2}
   root.userData.seat=new T.Group()
   root.userData.seat.userData.fill=()=>{}
   root.userData.lamps={set(){}}
@@ -403,7 +404,7 @@ export function engine(canvas){
  let shotT=0,fumeT=0,wheelT=0,idleT=0
  function wrecks(sim,dt){
   const c=sim.parked||sim,hp=sim.carHp??100;fumeT-=dt
-  if(hp<38&&fumeT<=0){
+  if(hp<38&&fumeT<=0&&!sim.spenta){
    fumeT=sim.burn>0?.05:hp<25?.1:.3
    const x=c.x+Math.sin(c.a)*1.5+(Math.random()-.5)*.8,z=c.z-Math.cos(c.a)*1.5+(Math.random()-.5)*.8,y=ground(x,z)
    if(sim.burn>0&&Math.random()<.65)fx.puff('fire',x,y+.85,z);else fx.puff(hp<25?'black':'engine',x,y+.95,z,0,.8,0,hp<25?.6:1)
@@ -412,7 +413,7 @@ export function engine(canvas){
   // fumo e fiamme delle auto colpite dagli spari
   if((shotT-=dt)<=0){shotT=.09
    for(const t of [...sim.traffic||[],...sim.cops||[]]){
-    const life=t.hp??100;if(!(life<45||t.burn>0||t.burnt)||t.active===false||Math.hypot(t.x-sim.x,t.z-sim.z)>120)continue
+    const life=t.hp??100;if(!(life<45||t.burn>0||t.burnt)||t.spento||t.active===false||Math.hypot(t.x-sim.x,t.z-sim.z)>120)continue
     const h=(t.hl||2.13)*.66,x=t.x+Math.sin(t.a)*h+(Math.random()-.5)*.8,z=t.z-Math.cos(t.a)*h+(Math.random()-.5)*.8,y=ground(x,z)
     if(t.burn>0){fx.puff('fire',x,y+.85,z,0,.6,0,.9);if(Math.random()<.5)fx.puff('black',x,y+1.2,z,0,1,0,.7)}else if(Math.random()<(t.burnt?.35:life<15?.9:.5))fx.puff(life<15?'black':'engine',x,y+.95,z,0,.8,0,.7)
    }
@@ -460,6 +461,7 @@ export function engine(canvas){
   // in campagna l'auto si inclina anche di lato
   const c=Math.cos(a)*.8,n=Math.sin(a)*.8;return [(f+b)/2,Math.atan2(f-b,2.7),Math.atan2(ground(x+c,z+n)-ground(x-c,z-n),1.6)]}
  const seat=(root,x,z,a)=>{const [y,p,r]=slope(x,z,a);root.position.set(x,.012+y,z);root.rotation.set(p,-a,r,'YXZ')}
+ const soccorsiVivi=soccorsi3d(business,{seat,fx})
  // il controllo errori degli shader ferma il gioco ad ogni nuovo materiale
  renderer.debug.checkShaderErrors=false
  const mates={}
@@ -704,7 +706,7 @@ export function engine(canvas){
     for(const k in bodies)bodies[k].root.visible=false
     sim.peds.forEach((p,i)=>{
      const w=walker(p.look)
-     w.style.fall=p.down>1?1:0;harm(w.style,p)
+     w.style.fall=p.down>1?1:0;w.style.composto=p.composto||0;harm(w.style,p)
      // chi finisce tra la telecamera e te non copre la vista
      w.root.visible=!foot||Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>1.5
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
@@ -752,7 +754,7 @@ export function engine(canvas){
      if(o.bag){const y=ground(o.x,o.z),fall=o.down>0||o.hands;brief.visible=true;brief.position.set(o.x+Math.cos(o.a)*(fall?.6:.3),y+(fall?.18:.66),o.z+Math.sin(o.a)*(fall?.6:.3));brief.rotation.y=-o.a}
      const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;f.material.rotation=Math.random()*6.28;if(!m.muzzle(f.position))f.position.set(o.x,ground(o.x,o.z)+1.35,o.z)}
     })
-    wrecks(sim,dt)
+    wrecks(sim,dt);soccorsiVivi(sim,time,dt)
     const arr=tracerGeo.attributes.position.array;let k=0
     for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,ground(s.x,s.z)+s.y,s.z,s.tx,ground(s.tx,s.tz)+(s.ty??1.1),s.tz],k);k+=6}
     arr.fill(0,k);tracerGeo.attributes.position.needsUpdate=true;tracerGeo.setDrawRange(0,k/3)

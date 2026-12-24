@@ -955,6 +955,8 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
     point(s+'UpLeg',s+'Leg',V3(.55*k*now.dir+.06,-1,o*(.1+.22*e*m)),Math.max(k*.8,e));point(s+'Leg',s+'Foot',V3(-.7*k-.02,-1,o*(.02-.3*e*m)),Math.max(k*.8,e))
     point(s+'Arm',s+'ForeArm',V3(.1*k,-.75+.55*e*m,o*(.35+.6*e)),e);point(s+'ForeArm',s+'Hand',V3(.12*k,-.35+.8*e*m,o*(.7-.3*e*m)),e)}
    point('Neck','Head',V3(0,1,.35*e),e)
+   // sulla barella: braccia lungo i fianchi e gambe unite
+   if(style.composto>0)for(const s of ['Left','Right']){const o=s==='Left'?-1:1,q=style.composto;point(s+'UpLeg',s+'Leg',V3(0,-1,o*.05),q);point(s+'Leg',s+'Foot',V3(0,-1,0),q);point(s+'Arm',s+'ForeArm',V3(.05,-1,o*.14),q);point(s+'ForeArm',s+'Hand',V3(.16,-1,-o*.1),q)}
   }
   // chi è fermo e libero fa i suoi gesti: ogni mossa finisce prima di passare alla successiva
   {const l=style.mosse,io=l&&sp<.05&&(free||now.talk>.02)&&!style.talk&&!style.sit&&!style.gesto;now.libero=(now.libero||0)+((io?1:0)-(now.libero||0))*Math.min(1,dt*4)

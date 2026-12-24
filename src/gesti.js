@@ -38,6 +38,9 @@ export const GESTI={
  // furgoni: l'anta si tiene per il bordo e si accompagna; il pacco si porta con due mani, si appoggia, si spinge in fondo
  anta:{cosa:null,via:[[0,PETTO],[.2,'meta'],[.52,'meta'],[.84,PETTO],[1,PETTO]],guarda:1},
  antachiude:{cosa:null,via:[[0,PETTO],[.16,'meta'],[.87,'meta'],[1,PETTO]],guarda:1},
+ // soccorsi: ci si china sul ferito con due mani; la lancia dei pompieri si tiene al fianco
+ cura:{cosa:null,due:1,china:1,giu:1,largo:.13,da:0,a:9,tiene:'dopo',via:[[0,[-.06,.3,-.62]],[.3,[.08,.36,-.6]],[.6,[-.02,.28,-.66]],[1,[-.06,.3,-.62]]],guarda:1},
+ lancia:{cosa:null,due:1,giu:1,largo:.07,da:0,a:9,fermo:1,via:[[0,[.06,1.06,-.44]],[1,[.06,1.06,-.44]]]},
  portapacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:0,a:9,fermo:1,via:[[0,PACCO],[1,PACCO]]},
  posapacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:0,a:.62,tiene:'prima',via:[[0,PACCO],[.5,'meta'],[.68,'meta'],[1,[0,1.05,-.4]]],guarda:1},
  prendepacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:.34,a:9,tiene:'dopo',via:[[0,[0,1.05,-.4]],[.3,'meta'],[.46,'meta'],[1,PACCO]],guarda:1},

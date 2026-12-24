@@ -175,8 +175,8 @@ export function autopompa(){
     const x=s*1.192;
     for(let j=0;j<14;j++){
       const a=j*pi/14,b=(j+1)*pi/14,m=(a+b)/2;
-      box(K,x,.5+.607*Math.sin(m),z+.607*Math.cos(m),.176,.092,.148,0,m-pi/2);
-      box(R,s*1.222,.5+.667*Math.sin(m),z+.667*Math.cos(m),.101,.075,.16,0,m-pi/2);
+      box(K,x,.5+.607*Math.sin(m),z+.607*Math.cos(m),.176,.092,.152,0,pi/2-m);
+      box(R,s*1.222,.5+.667*Math.sin(m),z+.667*Math.cos(m),.101,.075,.166,0,pi/2-m);
     }
     box(K,s*1.111,.385,z-.635,.277,.371,.045);
   }

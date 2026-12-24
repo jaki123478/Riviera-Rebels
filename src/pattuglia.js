@@ -23,7 +23,7 @@ export function arrive(s,c,i,allowed){
   const d=dist(s,p.x,p.z)
   if(d<62||d>300||!allowed(p.x,p.z)||s.sees(p.x,p.z)||solids(p.x,p.z,2.6,'car').length)continue
   if([...s.cops,...s.traffic].some(o=>o!==c&&o.active!==false&&dist(o,p.x,p.z)<11))continue
-  Object.assign(c,p,{v:13,yaw:0,turn:0,active:true,leave:false,hp:null,broken:false,burnt:false,burn:0,flat:false,ko:false,kx:0,kz:0,kw:0,stuck:0,back:0,routeT:0,eyeT:0,eye:false});return true
+  Object.assign(c,p,{v:13,yaw:0,turn:0,active:true,leave:false,hp:null,broken:false,burnt:false,spento:false,burn:0,flat:false,ko:false,kx:0,kz:0,kw:0,stuck:0,back:0,routeT:0,eyeT:0,eye:false});return true
  }
  return false
 }

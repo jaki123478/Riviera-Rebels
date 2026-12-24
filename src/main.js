@@ -65,6 +65,8 @@ import {monta as montaGiostra} from './giostra.js'
 import {sali as saliFunivia,STAZIONI as FERMATE,funivia,TRATTA} from './funivia.js'
 import {posti as cavalliGiostra,libero as cavalloLibero} from './lunapark.js'
 import {romba} from './rombo.js'
+import {sirene} from './sirene.js'
+import {chiama as chiamaSoccorsi} from './soccorsi.js'
 import {TESSERA} from './fitness.js'
 import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
 import {FARMACI,CURA,VISITA} from './ospedale.js'
@@ -1507,7 +1509,7 @@ function step(dt){
  if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
- romba(sound,run?null:sim,dt,still||!drive||!!run)
+ romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run)
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return
@@ -1654,7 +1656,15 @@ function dial(id){
  }
  else if(id==='mamma')say(sim.stars?'Ma sono sirene quelle che sento? Cosa hai combinato?!':sim.hp<50?'Hai una voce… vai subito all’ospedale o mangia qualcosa!':'Che bello sentirti! Tutto bene? Mangi abbastanza?','Quando passi a trovarmi?')
  else if(id==='banca')say('Ecco il suo saldo: '+Math.floor(data.bank||0)+' crediti.','Può versare e prelevare in filiale e a tutti i bancomat.')
- else if(id==='polizia'){if(sim.stars)say('Sappiamo benissimo dove sei. Costituisciti!');else if(sim.hp<60){if(pay(200)){sim.hp=100;say('Restare in linea… i soccorsi sono arrivati. Ora sta meglio.');sound.effect('lap');save()}}else say('Questo numero è solo per le emergenze. Non lo chiami per scherzo.')}
+ else if(id==='polizia'){if(sim.stars)say('Sappiamo benissimo dove sei. Costituisciti!');else{
+  // il centralino manda davvero un mezzo: l'autopompa se brucia qualcosa, l'ambulanza se stai male
+  const fuoco=run||sim.inside>=0?'niente':chiamaSoccorsi(sim,'pompieri'),male=sim.hp<85
+  if(!fuoco)say('Vigili del Fuoco, abbiamo la sua posizione. Si allontani dalle fiamme, arriviamo.')
+  else if(!male)say(fuoco==='occupati'?'La squadra è già in viaggio, resti a distanza.':'Questo numero è solo per le emergenze. Non lo chiami per scherzo.')
+  else if(run||sim.inside>=0)say('Deve uscire in strada, altrimenti l’ambulanza non la trova.')
+  else if(sim.soccorsi.some(u=>u.tipo==='ambulanza'&&u.fase!=='libera'))say('L’ambulanza è già in viaggio, resti dov’è.')
+  else if(pay(60)){const no=chiamaSoccorsi(sim,'ambulanza');if(no){data.credits+=60;say('Lì l’ambulanza non arriva. Si avvicini a una strada e richiami.')}else say('118, ho localizzato la chiamata. L’ambulanza è partita: resti vicino alla strada.');save()}
+ }}
 }
 /** ogni passo: suoneria, chiamate, consegna della pizza, incarichi in corso */
 function phoneTick(dt){
