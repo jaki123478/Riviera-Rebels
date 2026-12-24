@@ -5,6 +5,8 @@ import {delfino} from './movimenti/delfini.js'
 import {scintilla} from './movimenti/fuochi.js'
 import {VITA,RAZZI,spettacolo,feste,immergi,quotaDelfino} from './vita.js'
 import {SEA,swellAt} from './water.js'
+import {YACHT,PANFILO} from './baia.js'
+import {spiaggiamare} from './spiaggiamare.js'
 import {cityGlow,dayClock,skyUniforms} from './light.js'
 const TINTE=[[2.6,1.7,.55],[2.6,.42,.36],[.5,2.3,.7],[.45,.9,2.8],[1.9,.55,2.6],[2.3,2.3,2.4]]
 
@@ -47,6 +49,8 @@ function grani(n,somma){
  let k=0
  return {m,apri(){k=0},metti(x,y,z,r,v,b,a,l){if(k>=n)return;pos.setXYZ(k,x,y,z);tinta.setXYZW(k,r,v,b,a);lato.setX(k++,l)},chiudi(){m.visible=k>0;g.setDrawRange(0,k);if(k)for(const q of [pos,tinta,lato]){q.clearUpdateRanges();q.addUpdateRange(0,k*q.itemSize);q.needsUpdate=true}}}
 }
+// anche sotto i velieri all'ancora i delfini passano in profondità
+const FERME=YACHT.map(([x,z,k])=>({x,z,v:0,hl:5.75*k})).concat({...PANFILO,v:0})
 /** monta tutto nel gruppo del paesaggio; restituisce l'aggiornamento per fotogramma (tempo, telecamera) */
 export function marevivo(group){
  const pelle=(r,extra)=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:r,metalness:0,side:T.DoubleSide,...extra});m.userData.asciutto=true;return m}
@@ -59,7 +63,7 @@ export function marevivo(group){
  const nd=VITA.delfini,coda=new T.InstancedBufferAttribute(new Float32Array(nd),1).setUsage(T.DynamicDrawUsage),gD=formaDelfino(),mD=pelle(.22,{envMapIntensity:1.3});gD.setAttribute('coda',coda)
  mD.onBeforeCompile=q=>{q.vertexShader='attribute float coda;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float d=max(position.z+.1,0.),e=max(-position.z-.3,0.);transformed.y+=coda*(d*d*.34+e*e*.16);}')}
  const branco=new T.InstancedMesh(gD,mD,nd);branco.frustumCulled=false;branco.instanceMatrix.setUsage(T.DynamicDrawUsage);branco.castShadow=false;group.add(branco)
- const GOCCE=40,sotto=new Float32Array(nd),schizzi=grani(nd*2*GOCCE,false),stelle=grani(4*3*120+20,true);group.add(schizzi.m,stelle.m)
+ const GOCCE=40,sotto=new Float32Array(nd),schizzi=grani(nd*2*GOCCE,false),stelle=grani(4*3*120+40,true),spiaggia=spiaggiamare(group);group.add(schizzi.m,stelle.m)
  let vivi=1,prima=null,sentiti=-1
  return (time,cam)=>{
   const dt=prima==null?0:Math.min(.1,Math.max(0,time-prima));prima=time
@@ -74,7 +78,7 @@ export function marevivo(group){
   // delfini: posizione di Qwen, pelo dell'acqua vero, spruzzi quando escono e quando rientrano
   const d0=delfino(0,time);branco.visible=Math.hypot(d0.x-cx,d0.z-cz)<VITA.vista.delfini;schizzi.apri()
   if(branco.visible){
-   const barche=feste.natanti?.()||[]
+   const barche=[...(feste.natanti?.()||[]),...FERME]
    for(let i=0;i<nd;i++){
     const q=delfino(i,time),h=swellAt(q.x,q.z,skyUniforms.time.value),giu=sotto[i]=immergi(sotto[i],q.x,q.z,barche,dt);O.position.set(q.x,SEA+h+quotaDelfino(q.y,giu),q.z);O.rotation.set(q.pitch*(1-giu),-q.a,0);O.scale.setScalar(1);O.updateMatrix();branco.setMatrixAt(i,O.matrix)
     const s=(time+i*1.1)%9;coda.setX(i,s<1.6?-.55*Math.sin(s/1.6*Math.PI):.4*Math.sin(time*5+i))
@@ -87,7 +91,7 @@ export function marevivo(group){
   }
   schizzi.chiudi()
   // fuochi: li comanda l'orologio del gioco, così tutti gli amici collegati vedono gli stessi
-  const t=spettacolo(dayClock.t);stelle.apri()
+  const t=spettacolo(dayClock.t);stelle.apri();spiaggia(time,dt,cam,notte,stelle)
   if(t>0&&t<RAZZI*VITA.razzo+4.3){
    const [fx,fz]=VITA.fuochi
    for(let n=Math.max(0,Math.ceil((t-4.2)/VITA.razzo));n<RAZZI&&n*VITA.razzo<=t;n++){

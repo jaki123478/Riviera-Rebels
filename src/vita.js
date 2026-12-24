@@ -1,6 +1,11 @@
 // Vita sul mare: dove stanno stormi, delfini e fuochi, e a che ora. Solo numeri: le forme stanno in marevivo.js, i movimenti di Qwen in movimenti/.
+import {windsurf} from './movimenti/windsurf.js'
 /** centro degli stormi, quanti animali, dove scoppiano i fuochi, orario dello spettacolo (ore), secondi di un giorno di gioco, un razzo ogni tot secondi, distanze oltre cui non si disegna */
 export const VITA={stormi:[[60,-338],[74,70]],uccelli:14,delfini:4,fuochi:[215,-40],largo:2.1,basso:.8,schiva:15,ore:[22,24],giorno:480,razzo:1.7,vista:{uccelli:420,delfini:330}}
+/** windsurf davanti alla spiaggia: angolo del percorso, quanti, secondi di un giro intero, distanza oltre cui non si disegnano */
+export const SURF={x:111,z:-590,quanti:4,giro:(320+14*Math.PI)/6.5,vista:420}
+/** posizione del windsurf k: tutti alla stessa velocità e ben distanziati, così non si toccano mai */
+export const surfista=(k,t)=>windsurf(0,t+k*SURF.giro/SURF.quanti)
 /** quanti razzi partono in tutto */
 export const RAZZI=Math.floor((VITA.ore[1]-VITA.ore[0])/24*VITA.giorno/VITA.razzo)
 /** secondi dall'inizio dello spettacolo (t = giorno di gioco, 0..1); dopo mezzanotte finiscono le ultime scintille. Fuori orario è negativo o oltre la fine */

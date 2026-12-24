@@ -18,7 +18,7 @@ import {ospedaleSolids} from './ospedale.js'
 import {casaSolids} from './casa.js'
 import {SCALO,VIA,QUOTA,suScalo,scaloSolids,campoSolids} from './aeroporto.js'
 import {piede,livello} from './livelli.js'
-import {suBaia,quotaBaia,guado,fondale,tagliati,baiaSolids,ristoroSolids,RISTORO,VARCHI,Z0 as BZ0,Z1 as BZ1} from './baia.js'
+import {PANFILO,suBaia,quotaBaia,guado,fondale,tagliati,baiaSolids,ristoroSolids,RISTORO,VARCHI,Z0 as BZ0,Z1 as BZ1} from './baia.js'
 import {SOLIDI} from './luoghinuovi.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
@@ -93,7 +93,7 @@ function list(){
  // davanti al ristorante della spiaggia la barriera delle auto si apre sul varco e gira attorno al piazzale
  for(const [a,b] of [[BZ0,PIAZZALE[0]],[PIAZZALE[1],BZ1]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2,'car')));for(const z of PIAZZALE)o.push(as('ringhiera',box(22,z,4.6,.3,'car')));for(const [a,b] of [[PIAZZALE[0],-433],[-409,PIAZZALE[1]]])o.push(as('ringhiera',box(15,(a+b)/2,.3,(b-a)/2,'car')));o.push(as('ringhiera',box(26.4,(PIAZZALE[0]+PIAZZALE[1])/2,.3,(PIAZZALE[1]-PIAZZALE[0])/2,'car')));for(const [a,b] of tagliati(BZ0-3,BZ1+3))o.push(box(15,(a+b)/2,.28,(b-a)/2,'foot'));for(const [a,b] of VARCHI)for(const z of [a,b])o.push(box(15,z,.32,.32,'foot'))
  baiaSolids((x,z,w,d)=>o.push(box(x,z,w,d,'foot')));ristoroSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(RISTORO,X,Z),hz,hx,only);b.lv=lv;o.push(b)})
- o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(107,-650,4.35,21),mat:'metallo'})
+ o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(PANFILO.x,PANFILO.z,4.35,21),mat:'metallo'})
  terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
  o.push(as('muro',box(31,-350,13,14.5)))
  for(const s of [-1,1])for(const t of [-1,1])o.push(as('metallo',box(33+s*6.5,-350+t*7,.65,1.8)))

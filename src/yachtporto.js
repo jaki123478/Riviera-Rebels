@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {yacht} from './yacht.js'
 import {SEA,swellAt} from './water.js'
+import {PANFILO} from './baia.js'
 import {cityGlow} from './light.js'
 
 export function yachtporto(flotta){
- const x=107,z=-650,g=new T.Group(),forme=yacht()
+ const {x,z}=PANFILO,g=new T.Group(),forme=yacht()
  const materiale=(color,roughness,metalness=0,emissive=0)=>new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:0,side:T.DoubleSide})
  const vetro=materiale(0x193747,.16,.38,0xffcb83)
  const luci=materiale(0xffefd2,.26,0,0xffda98)

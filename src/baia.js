@@ -27,7 +27,9 @@ export const VARCHI=[[-673,-667],[-613,-607],[-553,-547],[-499,-493],[-433,-409]
 export function tagliati(a,b){const o=[];for(const [p,q] of VARCHI)if(q>a&&p<b){if(p>a)o.push([a,p]);a=q}if(b>a)o.push([a,b]);return o}
 /** palme della passeggiata e barche all'ancora nella baia [x,z,scala] */
 export const PALMEB=[-730,-718,-706,-694,-682,-660,-648,-636,-624,-598,-586,-574,-562,-538,-526,-514,-484,-472,-460].map((z,i)=>[20.6,z,.92+.09*(i*7%3)]).concat([[-20.6,0],[20.6,0]].map(([w])=>[24,-420+w,.95]),[[59.6,-437,.9],[59.6,-403,.95]])
-export const YACHT=[[132,-690,1.25],[158,-655,1.1],[140,-612,1.35],[176,-590,1.2],[149,-548,1.05],[134,-506,1.3],[170,-478,1.1],[104,-590,.8],[112,-560,.75]]
+/** lo yacht grande alla fonda: centro, mezza lunghezza (lungo z) e mezza larghezza */
+export const PANFILO={x:212,z:-600,hl:24,hw:5}
+export const YACHT=[[132,-690,1.25],[158,-655,1.1],[140,-612,1.35],[176,-590,1.2],[149,-548,1.05],[143,-506,1.3],[170,-478,1.1],[193,-640,.8],[164,-524,.75]]
 
 // ---- ristorante Riviera ----
 export const FR=13.7,PEDANA=.4,ALTANA=4.4,SCALAR=[14.4,16,-4,6]
