@@ -27,6 +27,7 @@ import {LOTS,HALFP,local,gateway} from './distributori.js'
 import {suScalo} from './aeroporto.js'
 import {circuits,place,nearest,toBend,bendSpeed,light,cede,rallenta} from './traffico.js'
 import {scansa,scarto,semaforo} from './incroci.js'
+import {schiva} from './movimenti/schiva.js'
 export const D=124,XL=-7*D,N=-6*D,S=5*D
 export const stops=[[6,-D],[-D,-3*D],[-3*D,-3*D],[-4*D,-5*D],[-6*D,-5*D],[-6*D,-D],[-3*D,0],[-D,2*D],[-3*D,4*D],[-6*D,3*D],[-6*D,5*D],[3,4*D],[-1290,-20],[-1600,-260],[-1230,150],[-1560,82],[-1200,-610],[-1935,160]]
 export function allowed(x,z){
@@ -497,7 +498,7 @@ export class Drive{
     }
    }
    // il passo cresce e cala come quello di una persona, e parte solo dopo essersi girato
-   const want=p.axis?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?Math.PI:0),off=Math.abs(delta(want,p.a)),pick=spd*(off>1.9?.12:off>1?.5:1)
+   const want=p.axis?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?Math.PI:0),off=Math.abs(delta(want,p.a)),pick=spd*(off>1.9?.12:off>1?.5:1)*(1-.85*(p.scared>0?0:p.freno||0))
    p.curSpeed=(p.curSpeed||0)+clamp(pick-(p.curSpeed||0),-dt*(p.scared>0?9:3.2),dt*(p.scared>0?8:2.4))
    if(p.curSpeed<.02)p.curSpeed=0
    const x0=p.x,z0=p.z
@@ -523,13 +524,21 @@ export class Drive{
   const ax=p.axis,mid=Math.round((ax?p.z:p.x)/D)*D,side=Math.sign((p.base??0)-mid)||1
   let want=(p.base??(ax?p.z:p.x))+(p.rural?0:side*scarto(ax,mid,pos))
   const list=solids(p.x,p.z,5,'car');if(this.spare)list.push({x:this.spare.x,z:this.spare.z,hw:2.3,hl:2.3});if(this.parked){list.push({x:this.parked.x,z:this.parked.z,hw:2.3,hl:2.3});if(Math.abs(this.x-p.x)+Math.abs(this.z-p.z)<6)list.push({x:this.x,z:this.z,hw:.2,hl:.2})}
-  for(const o of this.peds)if(o!==p&&o.id<p.id&&Math.abs(o.x-p.x)+Math.abs(o.z-p.z)<4&&!o.down)list.push({x:o.x,z:o.z,hw:.15,hl:.15})
+  // le altre persone: chi si incrocia tiene la destra, chi è fermo si aggira, dietro a uno più lento si rallenta (movimento di Qwen)
+  const gente=[];for(const o of this.peds)if(o!==p&&o.placed&&!(o.down>0)&&Math.abs(o.x-p.x)+Math.abs(o.z-p.z)<4.6){const c=(o.curSpeed||0)>.3?1:0;gente.push({id:o.id,x:o.x,z:o.z,dx:Math.sin(o.a)*c,dz:-Math.cos(o.a)*c})}
+  let {lato,freno}=gente.length?schiva(p.x,p.z,ax?p.dir:0,ax?0:p.dir,gente):{lato:0,freno:0}
+  // spalla contro spalla (uno svolta l'angolo, due vanno insieme): si allargano, e chi ha l'altro davanti lo lascia andare
+  for(const o of gente){const rx=o.x-p.x,rz=o.z-p.z,d=Math.hypot(rx,rz);if(d>.75)continue;const dx=ax?p.dir:0,dz=ax?0:p.dir,destra=rz*dx-rx*dz,avanti=rx*dx+rz*dz,k=1-d/.75;lato=clamp(lato+(destra>0?-1:1)*k*1.6,-1,1);if(avanti>.1&&o.id<p.id&&(o.dx||o.dz))freno=Math.max(freno,k)}
+  p.freno=freno
   for(const o of list){
    const c=ax?o.x:o.z,h=ax?o.hw:o.hl,l=ax?o.z:o.x,w=ax?o.hl:o.hw,ahead=(c-pos)*p.dir
    if(ahead<-h-.6||ahead>h+3.6||Math.abs(l-want)>w+.42)continue
    want=l-side*(w+.5)
   }
-  const k=ax?'z':'x';p[k]+=clamp(want-p[k],-1.5*dt,1.5*dt);this.keepOut(p,.26)
+  // il fianco verso cui si scansa resta entro un metro dalla sua linea: mai in mezzo alla strada
+  const k=ax?'z':'x',via=(ax?p.dir:-p.dir)*lato,forte=Math.min(1,Math.abs(lato)*5),torna=1.5*(1-forte)*dt
+  p[k]+=clamp(want-p[k],-torna,torna);if(via&&Math.abs(p[k]+via*1.15*dt-want)<1)p[k]+=via*1.15*dt
+  this.keepOut(p,.26)
  }
  updatePolice(dt){
   const others=[...this.traffic.filter(t=>Math.abs(t.x-this.x)<190&&Math.abs(t.z-this.z)<190),...(this.parked?[{x:this.parked.x,z:this.parked.z,hl:2}]:[]),...this.peds.filter(p=>!p.down)]

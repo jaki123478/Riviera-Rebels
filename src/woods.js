@@ -52,8 +52,10 @@ function portraits(renderer,bake){
 function silhouettes(group,tex){
  const n=KINDS.length,mat=std({map:tex,roughness:.9,alphaTest:.3,alphaToCoverage:true,side:T.DoubleSide,color:0xd8d8d8}),far=[]
  mat.onBeforeCompile=q=>{
-  q.vertexShader='attribute float kind,nearD;\n'+q.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=vec2((uv.x+kind)/'+n+'.,uv.y);').replace('#include <project_vertex>','#include <project_vertex>\nif(distance((instanceMatrix*vec4(0.,0.,0.,1.)).xz,cameraPosition.xz)<nearD)gl_Position=vec4(0.,0.,2.,0.);')
+  // la luce e la neve cadono su una chioma tonda, non su tre cartoni piatti: sopra bianca, sotto verde come da vicino
+  q.vertexShader='attribute float kind,nearD;\nvarying vec4 vChioma;\n'+q.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=vec2((uv.x+kind)/'+n+'.,uv.y);').replace('#include <project_vertex>','#include <project_vertex>\nvChioma=vec4((modelViewMatrix*instanceMatrix*vec4(0.,.56,0.,1.)).xyz,length(instanceMatrix[1].xyz)*.46);\nif(distance((instanceMatrix*vec4(0.,0.,0.,1.)).xz,cameraPosition.xz)<nearD)gl_Position=vec4(0.,0.,2.,0.);')
   twoSided(q)
+  q.fragmentShader='varying vec4 vChioma;\n'+q.fragmentShader.replace('#include <normal_fragment_maps>','{vec3 r=(-vViewPosition-vChioma.xyz)/vChioma.w;float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));normal=normalize(vec3(r.x*.75,r.y*1.05+.34+(l-.1)*1.6,.5));}\n#include <normal_fragment_maps>')
  }
  const base=new T.BufferGeometry(),p=[],u=[],N=[],ix=[]
  for(let i=0;i<3;i++){
