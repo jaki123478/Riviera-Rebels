@@ -95,6 +95,7 @@ function list(){
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(107,-650,4.35,21),mat:'metallo'})
  terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
+ o.push({...box(43,111.865,2.25,7.155),mat:'metallo'},{...box(48,114.8,1.47,3.71),mat:'metallo'})
  villaModernaSolids((x,z,hw,hl)=>o.push(as('muro',box(x,z,hw,hl))))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})

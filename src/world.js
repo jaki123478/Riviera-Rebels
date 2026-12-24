@@ -26,6 +26,9 @@ import {palms,strewn} from './palms.js'
 import {furnish} from './furniture.js'
 import {country} from './country.js'
 import {fleet} from './boats.js'
+import {barcaVela,gommone} from './dola_barca_vela.js'
+import {mergeGeometries as unisciBarche} from 'three/addons/utils/BufferGeometryUtils.js'
+import {SEA as livelloOrmeggio} from './water.js'
 import {jetty} from './rideshop.js'
 import {JETTY} from './rides.js'
 import {TERRAZZA,RUOTA} from './lungomare.js'
@@ -211,6 +214,24 @@ export function city(group,renderer){
    if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&Math.abs(z-RUOTA.z)>34&&!(z<-380))boats.push(q)}
  }
  for(const q of YACHT)boats.push(q)
+ {
+  const colori={bianco:0xf2f1e9,teak:0xad7545,vetro:0x284959,acciaio:0xb6c1ca,vela:0xfff8df,corda:0xc9ae82,nero:0x20262c,rosso:0xb52c27,tubolari:0x87969c,sedile:0xd9cbb5}
+  const materiale=new T.MeshStandardMaterial({vertexColors:true,roughness:.58,metalness:.08,side:T.DoubleSide})
+  for(const [forme,x,z] of [[barcaVela(),43,112],[gommone(),48,115]]){
+   const parti=Object.entries(forme).map(([nome,geo])=>{
+    const c=new T.Color(colori[nome]),n=geo.attributes.position.count,rgb=new Float32Array(n*3)
+    for(let i=0;i<n;i++)c.toArray(rgb,i*3)
+    geo.setAttribute('color',new T.BufferAttribute(rgb,3))
+    return geo
+   })
+   const barca=new T.Mesh(unisciBarche(parti,false),materiale)
+   barca.position.set(x,livelloOrmeggio,z)
+   barca.castShadow=true
+   barca.receiveShadow=true
+   group.add(barca)
+   for(const geo of parti)geo.dispose()
+  }
+ }
  for(const [x,z,s] of PALMEB)trees.push([x,quotaBaia(x,z),z,s,x*3.1+z])
  const solidMat=()=>grounded('muro_d',3,.27),bulbs=led.make(new T.MeshStandardMaterial({vertexColors:true,emissive:0xffd9a0,emissiveIntensity:0}))
  const body=b.make(solidMat()),floor=pave.make(grounded('marciapiede_d',4.6,.2)),quay=wall.make(grounded('lastre_d',2.4,.24));floor.receiveShadow=body.receiveShadow=body.castShadow=true
