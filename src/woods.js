@@ -8,6 +8,8 @@ import {file,leafFile,model,std} from './landkit.js'
 import {alVento,chioma} from './meteo.js'
 import {Tree} from './vendor/eztree/tree.js'
 import {quercia} from './movimenti/quercia.js'
+import {pino} from './movimenti/pino.js'
+import {ulivo} from './movimenti/ulivo.js'
 import {cespuglio} from './dola_cespugli.js'
 import TreeOptions from './vendor/eztree/options.js'
 import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE} from './hills.js'
@@ -16,18 +18,20 @@ const UP={direction:{x:0,y:1,z:0}}
 const PINE={type:'evergreen',bark:{type:'pine'},branch:{levels:1,angle:{1:108},children:{0:64},force:{...UP,strength:-.003},gnarliness:{0:.05,1:.08},length:{0:50,1:21},radius:{0:1,1:.3},sections:{0:7,1:4},segments:{0:7,1:3},start:{1:.2},taper:{0:.7,1:.7},twist:{0:0,1:0}},leaves:{type:'pine',billboard:'double',angle:39,count:17,start:.06,size:2.5,sizeVariance:.25}}
 export const OAK={type:'deciduous',bark:{type:'oak',textureScale:{x:1,y:6}},branch:{levels:3,angle:{1:54,2:58,3:32},children:{0:6,1:4,2:3},force:{...UP,strength:-.01},gnarliness:{0:.03,1:-.1,2:-.15,3:.09},length:{0:33,1:12,2:12.4,3:7.2},radius:{0:1.4,1:.9,2:.69,3:1.1},sections:{0:7,1:4,2:3,3:1},segments:{0:7,1:4,2:3,3:3},start:{1:.4,2:.06,3:.12},taper:{0:.73,1:.42,2:.69,3:.75},twist:{0:-.23,1:.42,2:0,3:0}},leaves:{type:'oak',billboard:'double',angle:42,count:13,start:.1,size:3.6,sizeVariance:.6}}
 export const make=(o,x)=>{const j=structuredClone(o);for(const [k,v] of Object.entries(x)){let q=j;const p=k.split('.');for(const n of p.slice(0,-1))q=q[n];q[p.at(-1)]=v}return j}
-// h = altezza in metri, color = tinta delle foglie
+// h = altezza in metri, color = tinta delle foglie; id = numero in plants.k quando non è la posizione in lista (5 e 6 sono i sassi); fatto = albero leggero disegnato da Qwen
 const KINDS=[
  {o:make(PINE,{seed:13977}),h:15,bark:'pine',leaf:'pine',color:0xa9b98f},
- {o:make(OAK,{seed:35729}),h:10.5,bark:'oak',leaf:'oak',color:0xa8b878},
+ {o:OAK,fatto:quercia,h:10.5,bark:'oak',leaf:'oak',color:0xa8b878},
  {o:make(OAK,{seed:4411,'branch.length.0':40,'branch.angle.1':40,'branch.children.0':7,'leaves.size':3.2}),h:11.5,bark:'oak',leaf:'ash',color:0xb4c07c},
  {o:make(PINE,{seed:77,'branch.children.0':96,'branch.length.1':7.5,'branch.angle.1':48,'branch.start.1':.05,'leaves.size':2.6,'leaves.count':9}),h:11,bark:'pine',leaf:'pine',color:0x71875c},
- {o:make(OAK,{seed:812,'branch.levels':2,'branch.length.0':.6,'branch.length.1':9,'branch.length.2':7,'branch.children.0':7,'branch.children.1':5,'branch.start.1':.1,'branch.angle.1':42,'branch.radius.0':.6,'leaves.count':12,'leaves.size':2.6}),h:1.5,bark:'oak',leaf:'ash',color:0x98a868}
-]
+ {o:make(OAK,{seed:812,'branch.levels':2,'branch.length.0':.6,'branch.length.1':9,'branch.length.2':7,'branch.children.0':7,'branch.children.1':5,'branch.start.1':.1,'branch.angle.1':42,'branch.radius.0':.6,'leaves.count':12,'leaves.size':2.6}),h:1.5,bark:'oak',leaf:'ash',color:0x98a868},
+ {id:7,fatto:pino,h:12,bark:'pine',leaf:'pine',color:0x8fa66c},
+ {id:8,fatto:ulivo,h:5.2,bark:'oak',leaf:'ash',color:0xa3ae92}
+],COLONNA=Object.fromEntries(KINDS.map((K,c)=>[K.id??c,c]))
 // quanto si piega la cima (m), quanto tremano le foglie (m), con che ritmo: il pino è rigido, il frassino leggero, il cipresso oscilla tutto
-const ELASTICO=[[.5,.02,1.1],[.18,.045,1.7],[.38,.08,2.7],[.75,.016,.8],[.07,.045,3.2]]
+const ELASTICO=[[.5,.02,1.1],[.18,.045,1.7],[.38,.08,2.7],[.75,.016,.8],[.07,.045,3.2],[.3,.02,1.2],[.12,.05,2.3]]
 // distanza a cui si passa al modello vero e numero massimo di modelli veri, per tipo (vedi hills.js: plants.k)
-const NEAR=[70,70,70,85,55,170,170].map(v=>v*PC.verde),CAP=[150,110,110,40,90,90,90]
+const NEAR=[70,70,70,85,55,170,170,95,60].map(v=>v*PC.verde),CAP=[150,110,110,40,90,90,90,90,90]
 // le foglie hanno la stessa luce sui due lati
 const twoSided=q=>{q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(!gl_FrontFacing)normal=-normal;')}
 
@@ -65,11 +69,11 @@ function silhouettes(group,tex){
  }
  base.setAttribute('position',new T.Float32BufferAttribute(p,3));base.setAttribute('uv',new T.Float32BufferAttribute(u,2));base.setAttribute('normal',new T.Float32BufferAttribute(N,3));base.setIndex(ix)
  const zones=new Map(),m4=new T.Matrix4(),col=new T.Color()
- for(const q of plants)if(q.k<n){const z=Math.floor(q.x/310)+','+Math.floor(q.z/310);(zones.get(z)||zones.set(z,[]).get(z)).push(q)}
+ for(const q of plants)if(q.k in COLONNA){const z=Math.floor(q.x/310)+','+Math.floor(q.z/310);(zones.get(z)||zones.set(z,[]).get(z)).push(q)}
  for(const list of zones.values()){
   const g=base.clone(),m=new T.InstancedMesh(g,mat,list.length)
-  g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(list.map(q=>q.k)),1));g.setAttribute('nearD',new T.InstancedBufferAttribute(new Float32Array(list.map(q=>NEAR[q.k]-2)),1))
-  list.forEach((q,i)=>{const K=KINDS[q.k];m.setMatrixAt(i,m4.copy(q.m).multiply(new T.Matrix4().makeScale(K.w,K.top,K.w)));m.setColorAt(i,col.setScalar(.82+(q.a%1)*.3))})
+  g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(list.map(q=>COLONNA[q.k])),1));g.setAttribute('nearD',new T.InstancedBufferAttribute(new Float32Array(list.map(q=>NEAR[q.k]-2)),1))
+  list.forEach((q,i)=>{const K=KINDS[COLONNA[q.k]];m.setMatrixAt(i,m4.copy(q.m).multiply(new T.Matrix4().makeScale(K.w,K.top,K.w)));m.setColorAt(i,col.setScalar(.82+(q.a%1)*.3))})
   m.computeBoundingSphere();m.userData.noAO=true;group.add(m);far.push(m)
  }
  return far
@@ -77,11 +81,10 @@ function silhouettes(group,tex){
 export function woods(group,renderer){
  const loader=new T.TextureLoader(),wait=[],near=[],bake=[],d=new T.Object3D();let last=null,far=[]
  const pic=(u,m,rep)=>new Promise(ok=>loader.load(u,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;m.map=t;m.needsUpdate=true;ok()},undefined,ok))
- KINDS.forEach((K,k)=>{
-  const opt=new TreeOptions();opt.copy(K.o);const t=new Tree(opt);t.generate()
-  let geo=[t.branchesMesh.geometry,t.leavesMesh.geometry],med=false
-  // la quercia leggera di Qwen: 1600 triangoli invece di 10 mila, con la corteccia e le foglie fotografate
-  if(k===1){const q=quercia(7);geo.forEach(g=>g.dispose());geo=[q.legno,q.foglie].map(o=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(o.u,2));g.setIndex(o.i);return g})}
+ KINDS.forEach((K,c)=>{
+  const k=K.id??c;let geo,med=false;if(!K.fatto){const opt=new TreeOptions();opt.copy(K.o);const t=new Tree(opt);t.generate();geo=[t.branchesMesh.geometry,t.leavesMesh.geometry]}
+  // gli alberi leggeri di Qwen: 1300-1600 triangoli invece di 10 mila, con la corteccia e le foglie fotografate
+  if(K.fatto){const q=K.fatto(7);geo=[q.legno,q.foglie].map(o=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(o.u,2));g.setIndex(o.i);return g})}
   if(k===4){
    const {legno,foglie}=cespuglio(0,0),candidate=[legno,foglie]
    const peso=gs=>gs.reduce((n,g)=>n+(g.index?g.index.count:g.attributes.position.count),0)
@@ -91,16 +94,16 @@ export function woods(group,renderer){
   geo[1].computeBoundingBox();const s=K.h/geo[1].boundingBox.max.y
   for(const g of geo)g.scale(s,s,s)
   // normali della chioma verso l'esterno: ombre morbide invece di tante foglie piatte
-  const P=geo[1].attributes.position,N=geo[1].attributes.normal,cy=K.h*(k===0||k===3?.35:.55),v=new T.Vector3()
+  const P=geo[1].attributes.position,N=geo[1].attributes.normal,cy=K.h*(k===0||k===3?.35:k===7?.72:.55),v=new T.Vector3()
   for(let i=0;i<P.count;i++){v.set(P.getX(i),(P.getY(i)-cy)*.6+K.h*.16,P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y,v.z)}
   geo[1].computeBoundingBox();const {min,max}=geo[1].boundingBox;K.w=Math.max(-min.x,-min.z,max.x,max.z);K.top=max.y
   const bark=std({roughness:.95,color:0xb0a89c}),leaf=std({roughness:.8,color:K.color,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true}),mats=[bark,leaf]
-  leaf.onBeforeCompile=twoSided;const elastica=[...ELASTICO[k],K.h];chioma(bark,elastica,false);chioma(leaf,elastica,true)
+  leaf.onBeforeCompile=twoSided;const elastica=[...ELASTICO[c],K.h];chioma(bark,elastica,false);chioma(leaf,elastica,true)
   if(med){
-   bark.vertexColors=leaf.vertexColors=true
-   bark.color.setHex(0xffffff);leaf.color.setHex(0xffffff)
-   leaf.alphaTest=0;leaf.alphaToCoverage=false
-  }else wait.push(pic(file('corteccia_'+K.bark),bark,true),pic(leafFile('foglie_'+K.leaf),leaf))
+   // i vertici del cespuglio portano solo le ombre in grigio: il verde e le foglie vengono dal materiale, come per gli alberi
+   bark.vertexColors=leaf.vertexColors=true;bark.color.setHex(0x9a7f66);leaf.color.setHex(0xdcecb4)
+  }
+  wait.push(pic(file('corteccia_'+K.bark),bark,true),pic(leafFile('foglie_'+K.leaf),leaf))
   near[k]=geo.map((g,i)=>{const m=new T.InstancedMesh(g,mats[i],CAP[k]);m.frustumCulled=false;m.castShadow=!med||i===1;m.receiveShadow=!i;m.count=0;m.visible=false;m.userData.noAO=!!i;group.add(m);return m})
   bake.push({geo,mats})
  })

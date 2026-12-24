@@ -176,13 +176,13 @@ for(const p of LOTS)for(const [X,Z,k,s,y=.38] of p.plants||[]){const [x,z]=place
 // pini e siepi nelle aiuole delle stazioni di servizio
 for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plants.push({x,z,y:.38,s,a:++i*2.4,k})};for(const X of [-38,-27,-9,9,22,33])q(X,-41.4,i%3?1:0,.62+i%4*.09);for(let X=-41;X<42;X+=4.6)q(X,-42.6,4,.62);q(-40.6,24,1,.5);for(const Z of [21,25,29])q(-37.6,Z,4,.42);q(42.2,40,4,.6);q(42.2,29,4,.5);q(42.2,35,3,.42)}
 {
- const r=seeded(5150),add=(x,z,k,s)=>plants.push({x,z,y:hill(x,z)-(k>4?.25*s:.12),s,a:r()*6.28,k})
+ const r=seeded(5150),add=(x,z,k,s)=>plants.push({x,z,y:hill(x,z)-(k===5||k===6?.25*s:.12),s,a:r()*6.28,k})
  for(let x=WEST-20;x<EDGE-9;x+=10.5)for(let z=TOP-60;z<BOTTOM+60;z+=10.5){
   const u=x+(r()-.5)*9,v=z+(r()-.5)*9,q=r(),k=r(),big=r(),road=roadAt(u,v)
   if(confine(u,v)<-38||ROTATORIE.some(o=>Math.hypot(u-o.x,v-o.z)<o.R+3)||road&&road.d<10.5||Math.hypot(u-LAKE.x,v-LAKE.z)<LAKE.r+4||inVillage(u,v)||u>EDGE-8||FLATS.some(([fx,fz,hw,hl])=>Math.abs(u-fx)<hw+3&&Math.abs(v-fz)<hl+3))continue
   const h=terrain(u,v),grade=Math.hypot(terrain(u+3,v)-terrain(u-3,v),terrain(u,v+3)-terrain(u,v-3))/6
   const wood=smooth(.4,.58,fbm(u*.011+3,v*.011+80))
-  if(q<wood*.62&&grade<.95)add(u,v,h>30+20*(k-.5)?(k<.9?0:2):k<.5?1:k<.8?2:0,.72+big*.55)
+  if(q<wood*.62&&grade<.95)add(u,v,h>30+20*(k-.5)?(k<.9?0:2):k<.5?1:k<.66?2:k<.8?8:7,.72+big*.55)
   else if(q>.93)add(u,v,4,.7+big*.8)
   else if(q>.905-grade*.09)add(u,v,big<.5?5:6,.5+k*1.5)
  }
@@ -212,7 +212,7 @@ export function posizioneCasello(){
 }
 export function countrySolids(box){
  const o=[]
- for(const p of plants)if(p.k<4)o.push({...box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s),mat:'albero'});else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
+ for(const p of plants)if(p.k<4||p.k>6)o.push({...box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s),mat:'albero'});else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
  for(const [x,z,w,d] of houses)o.push(box(x,z,w/2,d/2))
  {
   const p=posizioneCasello(),a=p.a
