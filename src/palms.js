@@ -3,6 +3,7 @@ import * as T from 'three'
 import {dissolve} from './dissolve.js'
 import {seeded,texture} from './geo.js'
 import {alVento} from './meteo.js'
+import {palma} from './dola_palma.js'
 // il tronco si flette con le raffiche, le fronde sventolano una per una e si piegano sottovento
 const PIEGA='vec2 vp=instanceMatrix[3].xz;float vg=raffica(vp);vec2 vw=(vD*vg*1.05+vec2(sin(vT*1.3+vp.x),cos(vT*1.1+vp.y))*(.02+.07*vF))*',TRONCO=PIEGA+'position.y*position.y/121.;transformed+=inLocale(vec3(vw.x,0.,vw.y),instanceMatrix);'
 const FRONDE=PIEGA+'1.;vec2 vc=position.xz-vec2(1.15,0.);float vr=length(vc),va=atan(vc.y,vc.x);vec2 vs=(instanceMatrix*vec4(vc.x,0.,vc.y,0.)).xz/max(.01,vr);float vl=sin(vT*2.7+va*7.+vp.x*.7)*.6+sin(vT*4.9+va*13.+vr*1.7+vp.y)*.4;vw+=vD*vg*vr*vr*.05+vec2(-vs.y,vs.x)*vl*vr*vr*(.004+.02*vF);transformed+=inLocale(vec3(vw.x,vl*vr*vr*(.006+.03*vF)+vg*vr*(.16*dot(vs,vD)-.05*vr),vw.y),instanceMatrix);'
@@ -36,12 +37,17 @@ function build(){
  }
  const crown=new T.BufferGeometry();crown.setAttribute('position',new T.Float32BufferAttribute(p,3));crown.setAttribute('normal',new T.Float32BufferAttribute(n,3));crown.setAttribute('uv',new T.Float32BufferAttribute(u,2));crown.setAttribute('color',new T.Float32BufferAttribute(col,3));crown.setIndex(q)
  const m=new T.MeshStandardMaterial({map:leaf,vertexColors:true,alphaTest:.42,side:T.DoubleSide,roughness:.72})
- return parts=[trunk,new T.MeshStandardMaterial({map:bark,roughness:.95}),crown,m]
+ const {tronco,fronde}=palma(0,2)
+ const uv=fronde.getAttribute('uv')
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i))
+ trunk.dispose()
+ crown.dispose()
+ return parts=[tronco,new T.MeshStandardMaterial({map:bark,roughness:.95}),fronde,m]
 }
 /** Palme istanziate: trees = [x,y,z,scala,angolo]. Restituisce la funzione che tiene solo quelle in vista */
 export function palms(group,trees){
  const [tg,tm,cg,cm]=parts||build(),make=(g,m)=>{const o=new T.InstancedMesh(g.clone(),m,Math.max(1,trees.length));o.frustumCulled=false;o.castShadow=o.receiveShadow=true;group.add(o);return o}
- const A=make(tg,dissolve(alVento(tm.clone(),TRONCO),318,42)),B=make(cg,dissolve(alVento(cm.clone(),FRONDE),318,42));B.userData.noAO=true
+ const A=make(tg,dissolve(alVento(tm.clone(),TRONCO),318,42)),B=make(cg,dissolve(alVento(cm.clone(),FRONDE),318,42));A.castShadow=false;B.userData.noAO=true
  // anche l'ombra si muove
  A.customDepthMaterial=alVento(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),TRONCO);B.customDepthMaterial=alVento(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:cm.map,alphaTest:.42,side:T.DoubleSide}),FRONDE)
  const o=new T.Object3D(),M=trees.map(([x,y,z,s,a])=>{o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(s);o.updateMatrix();return o.matrix.clone()}),d=new T.Vector3()
