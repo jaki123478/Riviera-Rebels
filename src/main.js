@@ -55,6 +55,7 @@ import {PARCHI} from './isolati.js'
 import {sporca} from './sporco.js'
 import {SCALO,PIATTA,VIA,PISTA,RACC,RACCORDI,CORSIA,HANGAR,suScalo,FR as FRONTE,VOLI,imbarco} from './aeroporto.js'
 import {volo,pilota,accanto,parti,TIPI,suolo as sottoAereo} from './vola.js'
+import {sali} from './lungomare.js'
 import {romba} from './rombo.js'
 import {TESSERA} from './fitness.js'
 import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
@@ -560,6 +561,8 @@ function useSpot(q){
  case 'parla':{const n=(sim.detti??=new Map()),i=(n.get(q)??-1)+1;n.set(q,i);sim.lines.push({who:q.chi,text:q.testi[i%q.testi.length],t:4});break}
  case 'compra':if(pay(q.costo)){(data.ricordi??={})[q.cosa]=(data.ricordi?.[q.cosa]||0)+1;bodyOf(data).energia=Math.min(100,bodyOf(data).energia+(q.energia||0));sound.effect('lap');save();sim.tell(q.cosa.toUpperCase()+' · -'+q.costo+' CR',2.6)}break
  case 'multa':{if(!sim.stars){sim.lines.push({who:'Polizia Locale',text:'Nessuna multa a suo nome. Continui così.',t:3.6});break}if(sim.stars>2){sim.lines.push({who:'Polizia Locale',text:'Qui non bastano i soldi. Deve andare in questura.',t:4});break}const c=300*sim.stars;if(pay(c)){sim.stars=0;sim.cool=0;sim.report=null;sim.crime='';sound.effect('lap');save();sim.tell('MULTA PAGATA · -'+c+' CR · NON SEI PIÙ RICERCATO',3)}break}
+ case 'ruota':if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
+  closePhone();save();sound.effect('click');sali(sim,{nap,dopo:intero=>sim.tell(intero?'GIRO FINITO · CHE VISTA!':'SEI SCESO DALLA RUOTA',2.4)});sim.tell('GUARDATI INTORNO · '+key(1,'E')+' PER SCENDERE',4);break
  case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell(q.dice||'TI SEGNI CON L’ACQUA SANTA',2);break
  case 'organo':{const t=suonaOrgano(sound);sim.tell(t?'ORGANO · '+t.toUpperCase():'ACCENDI L’AUDIO PER SENTIRE L’ORGANO',3.2);break}
  case 'campane':sim.tell(suonaCampane(sound)?'SUONANO LE CAMPANE DI SAN NICOLA':'LE CAMPANE STANNO GIÀ SUONANDO',2.6);break

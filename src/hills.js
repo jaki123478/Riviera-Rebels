@@ -196,17 +196,30 @@ for(const [ri,r] of roads.entries())for(let i=0;i<r.p.length-1;i++)for(const e o
 export const sponde=[]
 for(const [ri,r] of roads.entries())if(r.ponte){const [a,b]=r.ponte,n=Math.round((b-a)/5),l=(b-a)/n;for(let i=0;i<n;i++)for(const e of [-1,1]){const c=along(r,a+(i+.5)*l);sponde.push([c.x+Math.cos(c.a)*7.45*e,c.z+Math.sin(c.a)*7.45*e,c.a,l/2+.25])}}
 /** ostacoli solidi della campagna, nel formato di solid.js */
+export function posizioneCasello(){
+ const r=roads.find(q=>q.mare),s=roadAt(-950,-780).s
+ const p=along(r,s)
+ return {...p,inclinazione:Math.atan2(along(r,s+6).y-along(r,s-6).y,12),quota:.012+roads.indexOf(r)*.004}
+}
 export function countrySolids(box){
  const o=[]
  for(const p of plants)if(p.k<4)o.push({...box(p.x,p.z,p.k===1?.42*p.s:.3*p.s,p.k===1?.42*p.s:.3*p.s),mat:'albero'});else if(p.k>4&&p.s>.8)o.push({...box(p.x,p.z,.72*p.s,.72*p.s),thin:true})
  for(const [x,z,w,d] of houses)o.push(box(x,z,w/2,d/2))
+ {
+  const p=posizioneCasello(),a=p.a
+  for(const k of [-4.08,0,4.08]){
+   const x=p.x+Math.cos(a)*k,z=p.z+Math.sin(a)*k
+   o.push({...box(x,z,.525,6.45),a,mat:'muro'})
+   o.push({...box(x,z,.425,1.15),a,mat:'muro'})
+  }
+ }
  o.push(box(CHURCH.x,CHURCH.z,CHURCH.w/2,CHURCH.d/2),box(CHURCH.x+8,CHURCH.z+5,2.4,2.4))
  for(const [x,z,a] of rails)o.push({...box(x,z,.12,3.1),a,thin:true,mat:'guardrail'})
  for(const [x,z,w,l] of parapet)o.push({...box(x,z,w,l),thin:true,mat:'ringhiera'})
  // confini, muretto della città interrotto ai varchi
  // il bordo segue la costa con pannelli girati; dove passa una strada resta aperto
  {const L=contorno(3.5,13);L.unshift([EDGE+4,L[0][1]]);L.push([EDGE+4,L.at(-1)[1]]);for(let i=1;i<L.length;i++){const [a,b]=L[i-1],[c,d]=L[i],x=(a+c)/2,z=(b+d)/2,l=Math.hypot(c-a,d-b);if(roadAt(x,z)?.d<l/2+HALFROAD+2)continue;o.push({...box(x,z,3,l/2+1.2),a:Math.atan2(c-a,b-d),mat:'albero'})}}
- for(const q of sponde)o.push({...box(q[0],q[1],.22,q[3]),a:q[2],thin:true,mat:'guardrail'})
+ for(const q of sponde)o.push({...box(q[0],q[1],.22,q[3]),a:q[2],thin:true,sopra:1,mat:'guardrail'})
  // isole delle rotatorie: si sbatte solo sulle pietre al centro
  for(const q of ROTATORIE)for(const a of [0,Math.PI/4])o.push({...box(q.x,q.z,3.1,3.1),a,mat:'muro'})
  let z=N-24;for(const e of [...EXITS,null]){const q=e==null?S+24:e-GAP;o.push(box(XL-15.2,(z+q)/2,.35,(q-z)/2));z=e+GAP}

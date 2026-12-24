@@ -8,7 +8,7 @@ import {threat,heist} from './crime.js'
 import {ARMS,freshArms} from './arms.js'
 import {MATERIALI,travolgi,volano} from './urti.js'
 import {FLEET,modello,PLAYER,COP,contact,collide,slide,pushOut,comeBack} from './crash.js'
-import {roads,along,roadAt,open,shore,hill,inCountry,sulPonte,ROTATORIE,VILLAGE} from './hills.js'
+import {roads,along,roadAt,open,shore,hill,inCountry,sulPonte,sotto,ROTATORIE,VILLAGE} from './hills.js'
 import {route} from './gps.js'
 import {sail} from './rides.js'
 import {parcheggio,antifurto} from './bottino.js'
@@ -40,6 +40,10 @@ export function trafficPos(t){
  const p=along(t.path,t.s),a=p.a+(t.sign>0?0:Math.PI);let off=t.off,g=0
  // nelle rotatorie la corsia si allarga attorno all'isola
  for(const o of giri()){let d=t.s-o.s;d-=Math.round(d/t.path.len)*t.path.len;if(Math.abs(d)<20){const k=scansa(t.off,10.6,d,20);off=k[0];g=k[1]*t.sign}}
+ if(t.path.mare){
+  const d=Math.hypot(p.x+950,p.z+780),k=Math.max(0,Math.min(1,(45-d)/30))
+  off+=(2.05-off)*k*k*(3-2*k)
+ }
  return {x:p.x+Math.cos(a)*off,z:p.z+Math.sin(a)*off,a:a+g}
 }
 /** a che distanza lungo la Provinciale stanno le rotatorie */
@@ -709,7 +713,7 @@ export class Drive{
   this.boost=boost
   this.nitro=clamp(this.nitro+dt*(boost?-.25/(this.spec?.nitro||1):((this.v>7?.036:0)+(this.drift?.23:0))),0,1)
   if(this.nitro===0)this.lock=1.1
-  if(afloat)sail(this,dt,{gas,brake:+brake||0,boost})
+  if(afloat){sotto.v=true;sail(this,dt,{gas,brake:+brake||0,boost});sotto.v=false}
   else{
   // sul bagnato si frena e si sterza meno
   const wet=Math.min(1,(this.rain||0)+(this.parked?0:this.wearTyres(dt,brake)))
@@ -841,7 +845,7 @@ export class Drive{
   }
   this.crashes(near,cops)
   if(this.parked){
-   if(!passoScavalco(this,dt,input)&&!nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)})){walking(this,dt,input);this.keepOut(this)}
+   {const via=passoScavalco(this,dt,input);sotto.v=!via&&!!this.nuoto;const acqua=!via&&nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)});sotto.v=false;if(!via&&!acqua){walking(this,dt,input);this.keepOut(this)}}
    // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
    this.bruise=Math.max(0,(this.bruise||0)-dt)
    if(this.jump<1.1){

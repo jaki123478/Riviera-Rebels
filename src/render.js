@@ -447,7 +447,7 @@ export function engine(canvas){
   const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
   const driver=show?parade:sim
   if(show)parade.step(dt,{steer:0})
-  change(driver.time,driver.collected)
+  change(driver.time,driver.collected,camera)
   let {v,turn,drift,boost,shock}=driver
   let pos,angle,pitch=0,fov=54,aim,cam
   if(show){
@@ -694,7 +694,7 @@ export function engine(canvas){
     avatar.style.scavalca=foot?sim.scavalca:null;avatar.style.scala=sim.jump||sim.nuoto||sim.scavalca?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    // l'angolo girato in auto (o al tavolo da gioco) passa allo sguardo: la visuale resta dov'era e si cammina dove si guarda
-   if(!giocata.vista){if(eraVista)orbit=orbitY=0;else if(orbit||orbitY){sim.look=delta((sim.look??sim.a)+orbit,0);sim.tilt=clamp((sim.tilt||0)+orbitY,-.61,1.3);orbit=orbitY=0}}eraVista=!!giocata.vista
+   if(!giocata.vista||giocata.occhio){if(eraVista&&!giocata.occhio)orbit=orbitY=0;else if(orbit||orbitY){sim.look=delta((sim.look??sim.a)+orbit,0);sim.tilt=clamp((sim.tilt||0)+orbitY,-.61,1.3);orbit=orbitY=0}}eraVista=!!giocata.vista
    const a=(sim.look??sim.a)+orbit+(back?Math.PI:0),nuo=sim.nuoto,pelo=nuo?nuo.w.sup(sim.x,sim.z):-99,gy=quotaAcqua(nuo?Math.max(nuo.y-.95,pelo-1.02):sim.scavalca?sim.scavalca.y0+(sim.scavalca.y-sim.scavalca.y0)*.8:ground(sim.x,sim.z),!!nuo||!!sim.scavalca,dt)
    if(!back)sim.aimA=a
    aimCam+=((sim.armed>0?.3+.7*(sim.raise||0):sim.talk!=null?.6:0)-aimCam)*Math.min(1,dt*9);zoomIn+=((sim.aiming?1:0)*(sim.raise||0)-zoomIn)*Math.min(1,dt*10)
@@ -710,7 +710,7 @@ export function engine(canvas){
    if(nuo)cam.y=Math.max(cam.y,pelo+.34)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
    if(inRoom){const q=sottoscala(cx,cz);cam.y=q?Math.max(cam.y,q+.75):Math.min(cam.y,tetto(cx,cz,gy)-.3)}
-   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
+   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(giocata.occhio){const l=sim.look??sim.a,t=clamp(sim.tilt||0,-.9,.9);aim.set(cam.x+Math.sin(l),cam.y-t,cam.z-Math.cos(l))}else if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
@@ -827,7 +827,7 @@ export function engine(canvas){
   {const night=cityGlow.value,c=sim?.parked||pos;pool.own(c.x,c.z,c.a??driver.a,(sim?.body?.hl||2.2)-.1,!area&&!show&&player.on&&player.type!=='boat'?.4+night*(pos.x<-880?7:3.4):0)
    const list=[];if(night>.35&&!area&&!show&&sim)for(const t of [...sim.cops.filter(c=>c.active&&!c.burnt&&!c.broken).map(c=>({x:c.x,z:c.z,a:c.a,l:2.1})),...driver.traffic.filter(t=>!t.ko&&!t.burnt&&t.x>-880&&Math.hypot(t.x-pos.x,t.z-pos.z)<130).sort((p,q)=>Math.hypot(p.x-pos.x,p.z-pos.z)-Math.hypot(q.x-pos.x,q.z-pos.z)).slice(0,12).map(t=>({x:t.x,z:t.z,a:t.a,l:t.hl-.1}))])list.push(t)
    pool.traffic(list,night>.35?3.4*night:0)}
- scenery.userData.cull(camera,inside&&!!player.cabin);if(!area)scenery.userData.land?.(camera,time)
+ scenery.userData.cull(camera,inside&&!!player.cabin);if(!area)scenery.userData.land?.(camera,time,sim,driver,dt)
   scenery.userData.boats?.userData.float(time);ocean.position.x=cam.x;ocean.position.z=cam.z;const hall=!area&&sim?.inside>=0&&places[sim.inside].room?.hall;ocean.visible=(sim?.inside??-1)<0||!!hall||insideShop(cam.x,cam.z)<0
   waterUniforms.keyColor.value.copy(atmosphere.key.color).multiplyScalar(atmosphere.key.intensity)
   // primo disegno: tutti gli shader si compilano insieme in parallelo, poi si disegna

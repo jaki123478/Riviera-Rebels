@@ -24,6 +24,8 @@ import {country} from './country.js'
 import {fleet} from './boats.js'
 import {jetty} from './rideshop.js'
 import {JETTY} from './rides.js'
+import {TERRAZZA,RUOTA} from './lungomare.js'
+import {terrazza,lungomare} from './salalungomare.js'
 import {EXITS,GAP,PORTA} from './hills.js'
 import {plazaAt,GATES,LAMPS,place} from './distributori.js'
 import {SCALO,VIA} from './aeroporto.js'
@@ -166,8 +168,8 @@ export function city(group,renderer){
  wall.box(15,-1.62,(SC+NC)/2,6,3.67,SC-NC,0xb5ab9b)
  pave.box(14.9,.225,(SC+NC)/2,5.9,.03,SC-NC,0xc2b8a6);spigoli(b,pave,turned,{stone,iron,terra:0x7d7670})
  // la balaustra si apre davanti al pontile delle barche
- for(const [z0,z1] of [...tagliati(NC,JETTY.z-3),[JETTY.z+3,SC]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
- jetty(b,iron)
+ for(const [z0,z1] of [...tagliati(NC,TERRAZZA.varco[0]),...tagliati(TERRAZZA.varco[1],JETTY.z-3),[JETTY.z+3,SC]]){const z=(z0+z1)/2,l=z1-z0;b.box(15,.33,z,.42,.2,l,stone);b.box(15,1.16,z,.44,.12,l,stone);b.box(15,1.07,z,.32,.07,l,stone)}
+ jetty(b,iron);terrazza(b,pave,wall,turned,{stone,iron})
  // lato ovest: muretto interrotto dalle tre strade che escono dalla città
  const gate=z=>EXITS.some(e=>Math.abs(z-e)<GAP)
  {let z=NC;for(const e of [...EXITS,null]){const q=e==null?SC:e-GAP,l=q-z,m=(z+q)/2;b.box(XL-15,-1.62,m,6,3.67,l,0x7d7670);b.box(XL-15,1,m,.28,.16,l,iron);if(e!=null){b.box(XL-15,.6,e-GAP,.6,1.2,.6,stone);b.box(XL-15,.6,e+GAP,.6,1.2,.6,stone)}z=e+GAP}}
@@ -177,12 +179,12 @@ export function city(group,renderer){
  for(const [z,a,c] of [[N-15,XL+8,PORTA.x-PORTA.w+.6],[N-15,PORTA.x+PORTA.w-.6,-8],[S+15,XL+8,VIA.x-VIA.w],[S+15,VIA.x+VIA.w,-8]])b.box((a+c)/2,-1.4,z,c-a,3.23,6,0x7d7670)
  for(const [X,Z,s,y=.3] of SCALO.palms){const [a,c]=place(SCALO,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
  // davanti alla baia si apre sulle passerelle e sul ristorante
- const varco=(z,m)=>VARCHI.some(([p,q])=>z>p+m&&z<q-m)
+ const varco=(z,m)=>[...VARCHI,TERRAZZA.varco].some(([p,q])=>z>p+m&&z<q-m)
  for(let z=N-13;z<S+16;z+=6){
    const retta=z>NC+1&&z<SC-1
    if(retta&&!varco(z,1)){b.box(15,.72,z,.56,1.02,.56,stone);b.box(15,1.27,z,.68,.1,.68,stone);b.box(15,1.36,z,.5,.1,.5,stone)}
    if(retta&&z+6<SC+1&&Math.abs(z+3-JETTY.z)>1&&!varco(z+3,0))for(let j=1;j<14;j++)turned.push([15,.43,z+j*6/14,0,1])
-   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&!(z<-380))boats.push(q)}
+   if(r()<.14){const q=[32+r()*55,z,.75+r()*.5];if(Math.abs(z-JETTY.z)>30&&Math.abs(z-RUOTA.z)>34&&!(z<-380))boats.push(q)}
  }
  for(const q of YACHT)boats.push(q)
  for(const [x,z,s] of PALMEB)trees.push([x,quotaBaia(x,z),z,s,x*3.1+z])
@@ -208,9 +210,9 @@ export function city(group,renderer){
  rotonde(group,ROTONDE,false,()=>[0,Math.PI/2,Math.PI,Math.PI*1.5])
  group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
- const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow);group.add(group.userData.boats=fleet(boats,true))
- return (time,collected)=>{
-   fall();notte()
+ const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material);group.add(group.userData.boats=fleet(boats,true))
+ return (time,collected,camera)=>{
+   fall();notte();mare(time,camera)
    bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})

@@ -15,7 +15,7 @@ import {contact,PLAYER} from '../src/crash.js'
 import {spinti} from '../src/urti.js'
 import {street} from '../src/street.js'
 import {spinSlot,spinRoulette,deal,playHand,handValue,at,spotNear} from '../src/rooms.js'
-import {roads,along,roadAt,rails,confine,ROTATORIE,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
+import {posizioneCasello,roads,along,roadAt,rails,confine,ROTATORIE,LAKE,VILLAGE,WEST,TOP,BOTTOM} from '../src/hills.js'
 import {piede,segui,superficie,trovaEdificio} from '../src/livelli.js'
 const rampaSopra=(x,z)=>{const e=trovaEdificio(x,z);return !!e&&superficie(e,x,z,9)>.32}
 const into=(b,who='car')=>Math.max(0,...near(b.x,b.z,3,who).map(o=>contact(b,o)?.depth||0))
@@ -198,7 +198,9 @@ for(const [n,x,z,a,goal] of [['palma',13.8,60,Math.PI,74],['lampione',12.6,20,Ma
  move(a,1e12);move(a,-50);ok('banca dal telefono',a.credits===50&&a.bank===50+e.pay);ok('mete del taxi',RIDES.every(n=>{const p=places.find(p=>p.name===n);return p&&!near(...at(p,-3.4,0),.36,'foot').length}))}
 // ---- campagna fuori città ----
 {const sampl=(r,g=9)=>Array.from({length:Math.floor(r.len/g)},(_,i)=>along(r,i*g)),ROADS=roads.map(r=>sampl(r))
- const isola=(x,z,m=0)=>ROTATORIE.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+m),hit=ROADS.flat().filter(p=>!isola(p.x,p.z)&&near(p.x,p.z,3,'car').some(o=>contact({x:p.x,z:p.z,a:p.a,...{hw:PLAYER.hw,hl:PLAYER.hl}},o)));ok('strade di campagna libere',!hit.length,hit.length+' '+JSON.stringify(hit[0]||''))
+ const cs=posizioneCasello(),isola=(x,z,m=0)=>ROTATORIE.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+m)||Math.hypot(x-cs.x,z-cs.z)<11,hit=ROADS.flat().filter(p=>!isola(p.x,p.z)&&near(p.x,p.z,3,'car').some(o=>contact({x:p.x,z:p.z,a:p.a,...{hw:PLAYER.hw,hl:PLAYER.hl}},o)));ok('strade di campagna libere',!hit.length,hit.length+' '+JSON.stringify(hit[0]||''))
+ // al casello si passa nelle due corsie, non sull'isola di mezzo
+ {const r=roads.find(q=>q.mare),s0=roadAt(cs.x,cs.z).s,b=[];for(let s=s0-22;s<=s0+22;s+=1)for(const k of [-2.05,2.05]){const p=along(r,s),x=p.x+Math.cos(p.a)*k,z=p.z+Math.sin(p.a)*k;if(near(x,z,3,'car').some(o=>contact({x,z,a:p.a,hw:PLAYER.hw,hl:PLAYER.hl},o)))b.push(s.toFixed()+' '+k)}ok('corsie del casello libere',!b.length,b.join())}
  // ogni luogo si raggiunge col navigatore da due punti della città, su strada
  let off=0,mx=0;for(const [x,z] of [[-1230,150],[-1600,-250],[-1560,82],[-1200,-610],[-1000,-60]])for(const [a,b] of [[5,48],[-372,-620],[-744,372]])for(const q of [route(a,b,x,z),route(x,z,a,b)]){mx=Math.max(mx,length(q));for(const p of q.slice(1,-1))if(p[0]<-890&&!(roadAt(p[0],p[1])?.d<6)&&!isola(p[0],p[1],6))off++}
  ok('navigatore fuori città',!off&&mx<5000&&mx>800,off+' punti fuori strada, max '+mx.toFixed(0)+' m')

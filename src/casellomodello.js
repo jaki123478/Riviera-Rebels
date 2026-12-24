@@ -38,7 +38,7 @@ function officina(nomi){
   return {aggiungi,box,tubo,finisci};
 }
 
-export function casello(){
+export function casello(ridotto=false){
   const {aggiungi,box,tubo,finisci}=officina([
     'bianco','cemento','acciaio','verde','giallo','nero','vetro','luci'
   ]);
@@ -153,6 +153,7 @@ export function casello(){
   // Due corsie per senso. Il verso indica il segno dell'asse X
   // lungo cui si estende il braccio chiuso.
   for(let i=0;i<corsie.length;i++){
+    if(ridotto&&(i===0||i===3))continue;
     const c=corsie[i];
     const verso=i%2===0?-1:1;
     const x=i<2?-4.08:4.08;
@@ -195,6 +196,7 @@ export function casello(){
   for(const s of lati){
     box('acciaio',0,5.405,s*3.4,18.8,.01,.065);
     for(const c of corsie){
+      if(ridotto&&Math.abs(c)>4)continue;
       // Plafoniere incassate e cornice sottile.
       box('acciaio',c,5.397,s*2.15,1.42,.022,.47);
       box('nero',c,5.384,s*2.15,1.345,.012,.397);

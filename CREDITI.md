@@ -197,3 +197,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 - Nome, insegne e testi sono di fantasia. Chi lavora e chi balla nel locale è adulto e vestito.
 
 - **meshoptimizer** (Arseny Kapoulkine), licenza MIT: calcola le forme leggere usate da lontano. https://github.com/zeux/meshoptimizer
+
+## Lungomare e casello
+- Ruota panoramica, lampioni, fili di luci e casello: disegnati via codice con ChatGPT Astra, montati da noi (`ruotapanoramica.js`, `lampionemare.js`, `casellomodello.js`).

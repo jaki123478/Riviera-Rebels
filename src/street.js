@@ -5,8 +5,9 @@ import {gateway,PLAZAS,CAFE,place} from './distributori.js'
 import {DISEGNI} from './pezzi/tutti.js'
 import {POSTI} from './pezzi/posti.js'
 import {altrove} from './altrove.js'
+import {ingresso} from './lungomare.js'
 let list=null
-const free=(x,z,r)=>!gateway(x,z)&&!stands.some(q=>Math.hypot(q.x-x,q.z-z)<r)&&!places.some(p=>Math.abs(z-p.z)<(p.room?2.6:8)&&Math.abs(x-p.sx-p.dir*14)<4)
+const free=(x,z,r)=>!gateway(x,z)&&!ingresso(x,z)&&!stands.some(q=>Math.hypot(q.x-x,q.z-z)<r)&&!places.some(p=>Math.abs(z-p.z)<(p.room?2.6:8)&&Math.abs(x-p.sx-p.dir*14)<4)
 /** posti di un oggetto a mezzo isolato che non toccano niente di quello che c'è già in o */
 export function fila(o,m,[k,bordo,ogni,scarto,hw,hl]){
  const F=[];for(let r=0;r>=-7;r--)for(let z=N;z<S;z+=D)for(const s of [-1,1]){
@@ -23,8 +24,8 @@ export function street(){
  if(list)return list
  const o=list=[]
  const cross=z=>Math.abs(z-Math.round(z/D)*D)<19
- // panchine del lungomare rivolte al mare e lampioni antichi
- for(let z=N+22,i=0;z<S;z+=15.5,i++){if(cross(z)||!free(14.1,z,5))continue;if(i%2)o.push({m:PANCA,x:14.05,z,a:Math.PI/2,hw:.32,hl:.95});else o.push({m:'street_lamp_01',x:14.35,z,a:0,hw:.14,hl:.14})}
+ // panchine del lungomare rivolte al mare (i lampioni stanno sulla balaustra: lungomare.js)
+ for(let z=N+22,i=0;z<S;z+=15.5,i++){if(cross(z)||!free(14.1,z,5))continue;if(i%2)o.push({m:PANCA,x:14.05,z,a:Math.PI/2,hw:.32,hl:.95})}
  // panchine contro i palazzi e tombini
  for(let r=0;r>=-7;r--)for(let z=N;z<S;z+=D){
   for(const s of [-1,1]){if(r===0&&s>0||r===-7&&s<0)continue;for(const k of [49,86]){const x=r*D+s*16.6;if(free(x,z+k,6)&&!places.some(p=>p.sx===r*D&&p.dir===s&&Math.abs(p.z-z-k)<11))o.push({m:PANCA,x,z:z+k,a:-s*Math.PI/2,hw:.32,hl:.95})}}

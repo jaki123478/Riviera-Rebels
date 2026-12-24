@@ -166,11 +166,13 @@ function borgo(group){
 }
 
 /** Aggiunge la campagna alla scena; restituisce l'aggiornamento per fotogramma (telecamera, tempo) */
+import {caselloFuori} from './casellofuori.js'
 export function country(group,renderer){
  const all=new T.Group();group.add(all);land(all);tarmac(all)
  // rotatorie: i bracci sono le strade che entrano nel disco
  rotonde(all,ROTATORIE,true,o=>roads.flatMap(r=>{const A=[];for(let i=1;i<r.p.length;i++){const d=p=>Math.hypot(p[0]-o.x,p[1]-o.z)-o.R;if(d(r.p[i-1])*d(r.p[i])<0){const q=d(r.p[i])>0?r.p[i]:r.p[i-1];A.push(Math.atan2(q[0]-o.x,o.z-q[1]))}}return A}))
  const pl=ponti(all),water=lakeWater(),b=borgo(all),c=woods(all,renderer),e=grass(all)
  all.add(water);group.userData.lake=water
- return (cam,t)=>{b();pl();const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
+ const aggiornaCasello=caselloFuori(all)
+ return (cam,t,sim,driver,dt)=>{b();pl();aggiornaCasello(sim,driver,dt);const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
 }

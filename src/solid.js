@@ -22,10 +22,11 @@ import {SOLIDI} from './luoghinuovi.js'
 import {casinoSolids,rialzo} from './casino.js'
 import {plazaAt,plazaSolids,gateway,place,LAMPS} from './distributori.js'
 import {JETTY} from './rides.js'
+import {TERRAZZA,terrazzaSolids} from './lungomare.js'
 import {portoSolids} from './porto.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {paliCartelli} from './cartelli.js'
-import {countrySolids,hill,sulPonte,PORTA,EXITS,GAP} from './hills.js'
+import {countrySolids,hill,sulPonte,sotto,PORTA,EXITS,GAP} from './hills.js'
 import {dentro,oltre,quarto,SPIGOLI,SPIGOLO,ROTONDE} from './incroci.js'
 import {PESI,spinti} from './urti.js'
 const parks=new Map(),CELL=16
@@ -74,12 +75,13 @@ function list(){
  }
  // ringhiere tutto intorno
  // sul lungomare c'è un varco: di lì si va a piedi sul pontile
- for(const [a,b] of [[N-24,BZ0],[BZ1,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2)))
+ for(const [a,b] of [[N-24,BZ0],[BZ1,TERRAZZA.z0],[TERRAZZA.z1,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2)))
  // davanti alla baia le auto si fermano alla balaustra, a piedi si passa dai varchi
  // davanti al ristorante della spiaggia la barriera delle auto si apre sul varco e gira attorno al piazzale
  for(const [a,b] of [[BZ0,PIAZZALE[0]],[PIAZZALE[1],BZ1]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2,'car')));for(const z of PIAZZALE)o.push(as('ringhiera',box(22,z,4.6,.3,'car')));for(const [a,b] of [[PIAZZALE[0],-433],[-409,PIAZZALE[1]]])o.push(as('ringhiera',box(15,(a+b)/2,.3,(b-a)/2,'car')));o.push(as('ringhiera',box(26.4,(PIAZZALE[0]+PIAZZALE[1])/2,.3,(PIAZZALE[1]-PIAZZALE[0])/2,'car')));for(const [a,b] of tagliati(BZ0-3,BZ1+3))o.push(box(15,(a+b)/2,.28,(b-a)/2,'foot'));for(const [a,b] of VARCHI)for(const z of [a,b])o.push(box(15,z,.32,.32,'foot'))
  baiaSolids((x,z,w,d)=>o.push(box(x,z,w,d,'foot')));ristoroSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(RISTORO,X,Z),hz,hx,only);b.lv=lv;o.push(b)})
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(107,-650,4.35,21),mat:'metallo'})
+ terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})
@@ -119,7 +121,7 @@ export function near(x,z,r,who){
  if(!grid)build()
  const out=[]
  for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)
-  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&(o.lv==null||o.lv===piede.lv)&&!(o.lamp&&felled.has(o.lamp))&&!(o.prop&&spinti.has(o.prop))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
+  for(const o of grid.get(i*4096+j)||[])if((!o.only||o.only===who)&&(o.lv==null||o.lv===piede.lv)&&!(o.sopra&&sotto.v)&&!(o.lamp&&felled.has(o.lamp))&&!(o.prop&&spinti.has(o.prop))&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r&&!out.includes(o))out.push(o)
  for(const o of mobili)if((!o.only||o.only===who)&&Math.abs(o.x-x)<(o.ex??o.hw)+r&&Math.abs(o.z-z)<(o.ez??o.hl)+r)out.push(o)
  return out
 }

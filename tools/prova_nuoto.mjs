@@ -38,5 +38,9 @@ const avanti={gas:1},corri={gas:1,boost:true}
 {s.nuoto=null;board(s,{ride:rideFor('motoscafo'),x:120,z:300,a:0});interact(s);ok('Barca: si scende in acqua',!!s.nuoto&&!!s.parked,s.nuoto?.fase);vai(1.5);const d=Math.hypot(s.x-s.parked.x,s.z-s.parked.z);interact(s);ok('Barca: si risale dall’acqua',!s.nuoto&&!s.parked,'distanza '+d.toFixed(1))}
 // 9. lago
 {s.ride=null;s.parked={x:0,z:0,a:0,v:0,turn:0,vx:0};metti(lago.dentro?-1480+128:0,275,-Math.PI/2);vai(14,corri,()=>!!s.nuoto);ok('Lago: si entra e si nuota',!!s.nuoto,'x '+s.x.toFixed(1));vai(2,avanti);s.a=s.look=Math.PI/2;vai(20,corri,()=>!s.nuoto&&!s.guado);ok('Lago: si torna a riva',!s.nuoto&&!s.guado,'x '+s.x.toFixed(1))}
+// 10. sotto l'impalcato del ponte sul lago si passa a nuoto
+{const {roads,along}=await import('../src/hills.js'),r=roads.find(q=>q.ponte&&!q.mare),p=along(r,(r.ponte[0]+r.ponte[1])/2-10),c=Math.cos(p.a),n=Math.sin(p.a),oltre=()=>(s.x-p.x)*c+(s.z-p.z)*n
+ s.parked={x:0,z:0,a:0,v:0,turn:0,vx:0};metti(p.x-c*15,p.z-n*15,Math.atan2(c,-n));vai(1.5);const su=!!s.nuoto;let alto=-9,fuori=0;vai(18,corri,()=>{if(s.nuoto)alto=Math.max(alto,s.nuoto.y);else fuori++;return oltre()>11})
+ ok('Ponte sul lago: ci si passa sotto a nuoto',su&&oltre()>11&&!fuori&&alto<p.y-5,'oltre '+oltre().toFixed(1)+' acqua '+alto.toFixed(1)+' ponte '+p.y.toFixed(1)+' fuori '+fuori)}
 ok('nessuno scatto in altezza',!(vai.scatto>.2),(vai.scatto||0).toFixed(2))
 console.log(male?male+' PROVE NON PASSATE':'TUTTO OK');process.exit(male?1:0)

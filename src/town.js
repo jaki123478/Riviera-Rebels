@@ -17,6 +17,7 @@ import {BANCA,BANCOMAT} from './banca.js'
 import {pompaVicina} from './rifornimento.js'
 import {suBanchina} from './porto.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
+import {suTerrazza,postoRuota} from './lungomare.js'
 const D=124
 import {clamp,mod} from './race.js'
 
@@ -89,7 +90,7 @@ export const spotHere=s=>{
  if(!s.parked)return null
  if(s.inside>=0)return spotNear(places[s.inside],s)
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
- {const b=spotAperto(s);if(b)return b}
+ {const b=spotAperto(s)||postoRuota(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }
@@ -114,7 +115,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:oltre(x,z)<=2.5)
+ return onJetty(x,z)||suTerrazza(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:oltre(x,z)<=2.5)
 }
 
 export const jobs=[
