@@ -56,14 +56,14 @@ const PIAZZALE=[-441.5,-398.5]
 export const felled=new Map()
 /** barche a vela all'ancora [x,z,grandezza]: chi naviga ci sbatte */
 export function moor(spots){anchored.length=0;for(const [x,z,k] of spots)anchored.push(box(x,z,2.2*k,2.2*k,'car'));grid=null}
-export function park(u,v,trees){parks.set(u+','+v,trees);grid=null}
+export function park(u,v,trees,giochi=[]){parks.set(u+','+v,Object.assign(trees.slice(),{giochi}));grid=null}
 function list(){
  const o=[],as=(mat,b)=>Object.assign(b,{mat}),pole=(x,z,r)=>{if(!taken(x,z))o.push(as(r>.2?'albero':'palo',box(x,z,r,r)))}
  for(let x=XL;x<=0;x+=D)for(let z=N;z<=S;z+=D){
   if(x<0&&z<S){
    const u=x+D/2,v=z+D/2,p=parks.get(u+','+v),fuel=plazaAt(u,v)
    if(fuel){({officina:officinaSolids,monaco:monacoSolids,casino:casinoSolids,riviera:rivieraSolids,chiesa:chiesaSolids,banca:bancaSolids,pollo:kfcSolids,griglia:grigliaSolids,fitness:fitnessSolids,mercato:mercatoSolids,ospedale:ospedaleSolids,casa:casaSolids,...SOLIDI}[fuel.kind]||plazaSolids)((X,Z,hx,hz,only,lv,giro)=>{const b=box(...place(fuel,X,Z),hz,hx,only);b.lv=lv;if(giro){b.a=-giro;const s=Math.abs(Math.sin(giro)),c=Math.abs(Math.cos(giro));b.ex=b.hw*c+b.hl*s;b.ez=b.hw*s+b.hl*c}o.push(b)},fuel);for(const [X,Z] of fuel.lamps||LAMPS){const [a,c]=place(fuel,X,Z);for(const q of o)if(q.x===a&&q.z===c)q.lamp=Math.round(a*10)+','+Math.round(c*10)}}
-   else if(p){for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));for(const [X,Z,a,b] of OSTACOLI)o.push(box(u+X,v+Z,a,b))}else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
+   else if(p){for(const {x,z,w,d} of p.giochi)o.push(as('ringhiera',box(u+15+x,v+9+z,w/2,d/2)));for(const [tx,tz,r] of p)o.push(as('albero',box(tx,tz,r,r)));for(const [X,Z,a,b] of OSTACOLI)o.push(box(u+X,v+Z,a,b))}else if(roomsIn(u,v).length){o.push(box(u,v,44.9,44.9,'car'));for(const q of carve(u,v,44.9))o.push(box(...q,'foot'))}else o.push(box(u,v,44.9,44.9))
   }
   for(let axis=0;axis<2;axis++){
    if(axis?x===0:z===S)continue

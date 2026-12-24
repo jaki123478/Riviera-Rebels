@@ -6,6 +6,7 @@ import {clamp} from './race.js'
 import {DISEGNI,PARCHI,DIETRO,PORTONE} from './isolati.js'
 import {ALBERI} from './villadati.js'
 import {villa} from './villa.js'
+import {parcoGiochi} from './dola_parco_giochi.js'
 import {Shell,sagomaPalazzo,grounded,SHOP} from './facades.js'
 import {botteghe,dividi} from './botteghe.js'
 import {tetti,PALME} from './tetti.js'
@@ -108,7 +109,27 @@ export function city(group,renderer){
        b.box(u,.24,v,92,.14,92,0x3b4a26)
        const own=[]
        for(const [x,z,k,s] of ALBERI)if(!k){trees.push([u+x,.34,v+z,s,x+z*2]);own.push([u+x,v+z,.25*s])}for(let j=0;j<64;j++)r()
-       openPark(u,v,own)
+       if(u===-310&&v===-682){
+         const {altalena,perni,solidi,...parti}=parcoGiochi()
+         const colori={gomma:0x438e78,legno:0xb97942,acciaio:0xb8c3cc,giallo:0xffc329,blu:0x2679ce,rosso:0xe54736,corda:0xdfba81,nero:0x292d32}
+         const materiali={},giochi=new T.Group()
+         giochi.position.set(u+15,.37,v+9)
+         for(const [k,color] of Object.entries(colori))materiali[k]=new T.MeshStandardMaterial({color,roughness:k==='acciaio'?.35:.78,metalness:k==='acciaio'?.65:0})
+         for(const [k,g] of Object.entries(parti)){
+           const mesh=new T.Mesh(g,materiali[k])
+           mesh.receiveShadow=true
+           mesh.castShadow=k==='legno'
+           giochi.add(mesh)
+         }
+         for(const [k,g] of Object.entries(altalena)){
+           const mesh=new T.InstancedMesh(g,materiali[k],perni.length)
+           perni.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,z)))
+           mesh.receiveShadow=true
+           giochi.add(mesh)
+         }
+         group.add(giochi)
+         openPark(u,v,own,solidi)
+       }else openPark(u,v,own)
      }else{
        const halls=roomsIn(u,v),free=(side,z,m)=>!halls.some(p=>p.dir===-side&&Math.abs(z-p.z)<9.4+m),seme=Math.abs(Math.round(u*3+v*5))
        for(const [cx,cz,hx,hz] of carve(u,v,43.5)){b.box(cx,2.58,cz,hx*2,4.7,hz*2,0x8f897f)}
