@@ -7,6 +7,7 @@ import {glb} from './draco.js'
 import {file,leafFile,model,std} from './landkit.js'
 import {alVento,chioma} from './meteo.js'
 import {Tree} from './vendor/eztree/tree.js'
+import {albero} from './dola_alberi_mediterranei.js'
 import TreeOptions from './vendor/eztree/options.js'
 import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE} from './hills.js'
 
@@ -75,7 +76,14 @@ export function woods(group,renderer){
  const pic=(u,m,rep)=>new Promise(ok=>loader.load(u,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;m.map=t;m.needsUpdate=true;ok()},undefined,ok))
  KINDS.forEach((K,k)=>{
   const opt=new TreeOptions();opt.copy(K.o);const t=new Tree(opt);t.generate()
-  const geo=[t.branchesMesh.geometry,t.leavesMesh.geometry];geo[1].computeBoundingBox();const s=K.h/geo[1].boundingBox.max.y
+  let geo=[t.branchesMesh.geometry,t.leavesMesh.geometry],med=false
+  if(k===1){
+   const {legno,foglie}=albero(4,0),candidate=[legno,foglie]
+   const peso=gs=>gs.reduce((n,g)=>n+(g.index?g.index.count:g.attributes.position.count),0)
+   if(peso(candidate)<peso(geo)){geo.forEach(g=>g.dispose());geo=candidate;med=true}
+   else candidate.forEach(g=>g.dispose())
+  }
+  geo[1].computeBoundingBox();const s=K.h/geo[1].boundingBox.max.y
   for(const g of geo)g.scale(s,s,s)
   // normali della chioma verso l'esterno: ombre morbide invece di tante foglie piatte
   const P=geo[1].attributes.position,N=geo[1].attributes.normal,cy=K.h*(k===0||k===3?.35:.55),v=new T.Vector3()
@@ -83,8 +91,13 @@ export function woods(group,renderer){
   geo[1].computeBoundingBox();const {min,max}=geo[1].boundingBox;K.w=Math.max(-min.x,-min.z,max.x,max.z);K.top=max.y
   const bark=std({roughness:.95,color:0xb0a89c}),leaf=std({roughness:.8,color:K.color,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true}),mats=[bark,leaf]
   leaf.onBeforeCompile=twoSided;const elastica=[...ELASTICO[k],K.h];chioma(bark,elastica,false);chioma(leaf,elastica,true)
-  wait.push(pic(file('corteccia_'+K.bark),bark,true),pic(leafFile('foglie_'+K.leaf),leaf))
-  near[k]=geo.map((g,i)=>{const m=new T.InstancedMesh(g,mats[i],CAP[k]);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=!i;m.count=0;m.visible=false;m.userData.noAO=!!i;group.add(m);return m})
+  if(med){
+   bark.vertexColors=leaf.vertexColors=true
+   bark.color.setHex(0x806044)
+   leaf.color.setHex(0x68834a)
+   leaf.alphaTest=0;leaf.alphaToCoverage=false
+  }else wait.push(pic(file('corteccia_'+K.bark),bark,true),pic(leafFile('foglie_'+K.leaf),leaf))
+  near[k]=geo.map((g,i)=>{const m=new T.InstancedMesh(g,mats[i],CAP[k]);m.frustumCulled=false;m.castShadow=!med||i===1;m.receiveShadow=!i;m.count=0;m.visible=false;m.userData.noAO=!!i;group.add(m);return m})
   bake.push({geo,mats})
  })
  for(const [k,n] of [[5,'rock_07'],[6,'rock_09']])glb.load(model(n),s=>{s.scene.updateMatrixWorld(true);s.scene.traverse(o=>{if(!o.isMesh)return;const m=new T.InstancedMesh(o.geometry.clone().applyMatrix4(o.matrixWorld),o.material,CAP[k]);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.count=0;near[k]=[m]});if(near[k])group.add(near[k][0]);last=null})
