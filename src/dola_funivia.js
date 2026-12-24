@@ -72,7 +72,7 @@ function kit(names,limit){
     return a;
   }
 
-  function loft(k,levels,s=5,caps=true,x=0,z=0){
+  function loft(k,levels,s=5,caps=true,x=0,z=0,salta=-1){
     const rings=levels.map(([y,w,d,r])=>ring(w,d,r,s));
     const a=groups[k],N=rings[0].length;
     const verts=[],norms=[],uvs=[];
@@ -97,11 +97,12 @@ function kit(names,limit){
       a.p.push(...verts[j][i]);a.n.push(...norms[j][i]);a.u.push(...uvs[j][i]);
     }
     for(let j=0;j<levels.length-1;j++)for(let i=0;i<N;i++){
+      if(i===salta)continue;
       put(j,i);put(j+1,i);put(j+1,i+1);
       put(j,i);put(j+1,i+1);put(j,i+1);
       count+=2;
     }
-    if(caps)for(const j of [0,levels.length-1]){
+    if(caps)for(const j of caps==='sotto'?[0]:[0,levels.length-1]){
       const sign=j===0?-1:1;
       for(let i=0;i<N;i++){
         const A=verts[j][i],B=verts[j][i+1];
@@ -125,6 +126,18 @@ function kit(names,limit){
     ],s,true,x,z);
   }
 
+  /** striscia di fianco verso -x: segue il profilo dei livelli tra due z (null = fin dove comincia la curva) */
+  function fianco(k,levels,zA,zB,fuori=0){
+    const a=groups[k],q=([y,w,d,r],z)=>[-w/2-fuori,y,z??0];
+    for(let j=0;j<levels.length-1;j++){
+      const L=levels[j],H=levels[j+1],za=l=>zA??-(l[2]/2-l[3]),zb=l=>zB??l[2]/2-l[3];
+      const A=q(L,za(L)),B=q(L,zb(L)),C=q(H,zb(H)),D=q(H,za(H));
+      const s=(H[1]-L[1])/2/(H[0]-L[0]),m=Math.hypot(1,s),n=[-1/m,-s/m,0];
+      for(const p of [A,B,C,A,C,D]){a.p.push(...p);a.n.push(...n);a.u.push(p[2],p[1])}
+      count+=2;
+    }
+  }
+
   function finish(){
     if(count>limit)throw new RangeError(`Triangle budget ${count}/${limit}`);
     const out={};
@@ -139,26 +152,59 @@ function kit(names,limit){
     return out;
   }
 
-  return {box,rod,beam,wheel,loft,rounded,finish};
+  return {box,rod,beam,wheel,loft,rounded,fianco,finish};
 }
 
 // Cabina panoramica
+const SOTTO=[
+    [0,2.00,2.78,.40],[.035,2.12,2.90,.43],
+    [.13,2.26,3.06,.49],[.27,2.36,3.16,.52],
+    [.52,2.40,3.20,.54],[.73,2.40,3.20,.54],
+    [.78,2.38,3.18,.53]
+  ],SOPRA=[
+    [.81,2.378,3.178,.53],[1.12,2.396,3.196,.54],
+    [1.73,2.382,3.182,.54],[2.04,2.33,3.13,.52],
+    [2.19,2.26,3.06,.49]
+  ],PORTA=.56;
+/** anta scorrevole della porta: metà verso +z, chiusa da 0 a ${PORTA}; l'altra è la stessa specchiata */
+export function anta(){
+  const {box,rod,beam,fianco,finish}=kit("scocca vetro nero acciaio",900),f=.022;
+  fianco("scocca",[[.30,2.3636,3.16,.52],...SOTTO.slice(4)],.02,PORTA-.01,f);
+  fianco("vetro",SOPRA,.035,PORTA-.03,f);
+  const X=y=>-1.2-f+(y>1.73?(y-1.73)*.13:0);
+  for(const z of [.018,PORTA-.018]){
+    beam("nero",[X(.3),.30,z],[X(1.7),1.72,z],.05,.036);
+    beam("nero",[X(1.7),1.72,z],[X(2.17),2.17,z],.05,.036);
+  }
+  for(const y of [.31,.795,2.165])box("nero",X(y),y,PORTA/2,.05,.036,PORTA);
+  rod("acciaio",[X(1.1)-.035,.98,.085],[X(1.1)-.035,1.30,.085],.013,8);
+  for(const y of [.98,1.30])rod("acciaio",[X(1.1),y,.085],[X(1.1)-.035,y,.085],.012,6);
+  return finish();
+}
 export function cabina(){
-  const {box,rod,beam,wheel,loft,rounded,finish}=kit("scocca vetro nero acciaio sedili luci",9000);
+  const {box,rod,beam,wheel,loft,rounded,fianco,finish}=kit("scocca vetro nero acciaio sedili luci",9000);
   const S="scocca",G="vetro",N="nero",A="acciaio",D="sedili",L="luci";
+  // fianco della porta: soglia, montanti pieni ai lati e finestrini fissi
+  fianco(S,[...SOTTO.slice(0,3),[.26,2.353,3.153,.519]],null,null);
+  for(const [a,b] of [[null,-PORTA],[PORTA,null]]){
+    fianco(S,[[.26,2.353,3.153,.519],...SOTTO.slice(3)],a,b);
+    fianco(G,SOPRA,a,b);
+  }
+  box(N,-1.15,.272,0,.12,.03,2*PORTA);
 
   loft(S,[
     [0,2.00,2.78,.40],[.035,2.12,2.90,.43],
     [.13,2.26,3.06,.49],[.27,2.36,3.16,.52],
     [.52,2.40,3.20,.54],[.73,2.40,3.20,.54],
     [.78,2.38,3.18,.53]
-  ],7);
-  loft(N,[[.745,2.406,3.206,.543],[.815,2.406,3.206,.543]],7,false);
+  ],7,'sotto',0,0,15);
+  loft(N,[[.745,2.406,3.206,.543],[.815,2.406,3.206,.543]],7,false,0,0,15);
+  for(const e of [-1,1])box(N,-1.203,.78,e*(PORTA+1.06)/2,.012,.07,1.06-PORTA);
   loft(G,[
     [.81,2.378,3.178,.53],[1.12,2.396,3.196,.54],
     [1.73,2.382,3.182,.54],[2.04,2.33,3.13,.52],
     [2.19,2.26,3.06,.49]
-  ],9,false);
+  ],9,false,0,0,19);
   loft(N,[[2.15,2.292,3.092,.50],[2.22,2.282,3.082,.50]],7,false);
   loft(S,[
     [2.205,2.30,3.10,.51],[2.25,2.34,3.14,.52],
@@ -170,7 +216,7 @@ export function cabina(){
   box(A,0,.33,0,2.10,.018,2.88);
 
   for(const side of [-1,1]){
-    for(const z of [-1.04,-.48,.48,1.04]){
+    for(const z of side<0?[-1.04,-PORTA-.02,PORTA+.02,1.04]:[-1.04,-.48,.48,1.04]){
       beam(N,[side*1.193,.79,z],[side*1.139,2.20,z*.97],.052,.065);
       beam(A,[side*1.204,.81,z],[side*1.15,2.18,z*.97],.016,.031);
     }
@@ -181,12 +227,13 @@ export function cabina(){
       const x=side*1.035,z=sign*1.435;
       beam(N,[x,.79,z],[x*.95,2.2,z*.96],.064,.065);
     }
+    if(side>0){
     box(N,side*1.202,.505,0,.018,.49,.022);
     box(N,side*1.202,.505,-.48,.018,.49,.021);
     box(N,side*1.202,.505,.48,.018,.49,.021);
     beam(N,[side*1.205,.79,0],[side*1.15,2.2,0],.035,.035);
-    box(A,side*1.185,.31,0,.13,.055,1.02);
-    for(const z of [-.075,.075]){
+    }
+    if(side>0)for(const z of [-.075,.075]){
       rod(A,[side*1.222,.96,z],[side*1.222,1.26,z],.014,8);
       for(const y of [.96,1.26])rod(A,[side*1.181,y,z],[side*1.222,y,z],.014,6);
     }
@@ -201,9 +248,9 @@ export function cabina(){
       box(D,x,.675,side*1.25,.84,.095,.43);
       box(D,x,.92,side*1.435,.84,.47,.085,side*.105);
     }
-    rod(A,[side*.67,1.98,-1.12],[side*.67,1.98,1.12],.019,8);
+    rod(A,[side*.80,2.06,-1.12],[side*.80,2.06,1.12],.017,8);
     for(const z of [-1.12,0,1.12]){
-      rod(A,[side*.67,1.98,z],[side*.67,2.22,z],.016,6);
+      rod(A,[side*.80,2.06,z],[side*.80,2.22,z],.014,6);
     }
     box(L,side*.48,2.195,0,.075,.025,1.66);
     box(L,side*.62,.55,side*1.592,.22,.065,.028);
@@ -217,16 +264,16 @@ export function cabina(){
     rod(N,[e*.135,2.91,0],[e*.19,2.91,0],.105,12);
   }
   rod(A,[-.20,2.91,0],[.20,2.91,0],.066,12);
-  beam(A,[0,2.91,0],[0,3.66,-.16],.155,.19);
-  beam(A,[0,3.66,-.16],[0,3.885,-.03],.15,.18);
-  rounded(N,0,3.94,0,.29,.21,.76,.045,2);
+  // braccio a gomito: sta tutto verso l’esterno, così sui piloni passa accanto ai rulli
+  beam(A,[0,2.91,0],[.47,3.12,0],.14,.19);
+  beam(A,[.47,3.07,0],[.47,4.17,0],.12,.19);
+  beam(A,[.50,4.15,0],[.03,4.15,0],.10,.20);
+  rounded(N,.02,4.135,0,.17,.12,.72,.04,2);
   for(const z of [-.27,.27]){
-    rod(A,[0,4.015,z-.12],[0,4.015,z+.12],.112,12);
-    rod(N,[0,4.045,z-.125],[0,4.045,z+.125],.066,12);
-    box(A,.13,3.975,z,.08,.11,.14);
-    rod(A,[.13,3.93,z],[.13,4.05,z],.025,6);
+    rod(A,[0,4.045,z-.12],[0,4.045,z+.12],.062,12);
+    box(A,.085,4.09,z,.07,.10,.14);
+    rod(A,[.085,4.05,z],[.085,4.21,z],.02,6);
   }
-  rod(A,[-.14,3.905,-.27],[-.14,3.905,.27],.032,8);
   return {...finish(),morsa:[0,4.045,0]};
 }
 
@@ -235,7 +282,7 @@ export function pilone(h=22){
   const {box,rod,beam,wheel,loft,finish}=kit("acciaio grigio cemento rulli",9000);
   const A="acciaio",G="grigio",C="cemento",R="rulli";
   h=Math.max(5,h);
-  loft(C,[[0,3.15,3.15,.17],[.48,3.15,3.15,.17],[.65,2.85,2.85,.13]],3);
+  loft(C,[[-2.4,3.15,3.15,.17],[.48,3.15,3.15,.17],[.65,2.85,2.85,.13]],3);
   box(C,0,.80,0,2.13,.30,2.13);
   rod(G,[0,.95,0],[0,1.065,0],1.02,24);
   rod(G,[0,1.065,0],[0,h-.84,0],.80,24,.39);
@@ -279,18 +326,18 @@ export function pilone(h=22){
     if(h>4.5)beam(A,[x,3.1,ladderZ(3.1)+dz],[x,h-1.15,ladderZ(h-1.15)+dz],.023,.023);
   }
 
-  box(G,0,h-.88,0,7.15,.40,.56);
-  box(A,0,h-.655,0,7.25,.055,.65);
-  box(A,0,h-1.105,0,7.25,.055,.65);
+  box(G,0,h-.88,0,5.36,.40,.56);
+  box(A,0,h-.655,0,5.46,.055,.65);
+  box(A,0,h-1.105,0,5.46,.055,.65);
   box(G,0,h-1.25,0,.96,.46,.91);
   for(const side of [-1,1]){
-    beam(G,[side*.31,h-2.85,0],[side*2.88,h-1.07,0],.24,.26);
+    beam(G,[side*.31,h-2.85,0],[side*2.40,h-1.07,0],.24,.26);
     for(const z of [-.24,.24]){
-      beam(A,[side*.40,h-2.55,z],[side*2.53,h-1.075,z],.065,.075);
+      beam(A,[side*.40,h-2.55,z],[side*2.05,h-1.075,z],.065,.075);
     }
     const x=side*3;
-    box(G,x,h-.48,0,.43,.42,.50);
-    rod(A,[x-.35,h-.40,0],[x+.35,h-.40,0],.094,12);
+    box(G,side*2.60,h-.50,0,.24,.46,.50);
+    rod(A,[side*2.50,h-.38,0],[side*3.20,h-.38,0],.085,12);
     for(const e of [-1,1]){
       const X=x+e*.175;
       beam(G,[X,h-.38,-1.32],[X,h-.38,1.32],.092,.13);
@@ -309,15 +356,15 @@ export function pilone(h=22){
         rod(A,[x+e*.132,y,z],[x+e*.152,y,z],.078,8);
       }
     }
-    box(A,side*2.26,h-1.19,.71,1.43,.075,.82);
-    for(const X of [side*1.60,side*2.92]){
+    box(A,side*1.95,h-1.19,.71,1.16,.075,.82);
+    for(const X of [side*1.42,side*2.48]){
       rod(A,[X,h-1.15,1.08],[X,h-.17,1.08],.024,6);
     }
     for(const y of [h-.65,h-.17]){
-      beam(A,[side*1.60,y,1.08],[side*2.92,y,1.08],.035,.035);
+      beam(A,[side*1.42,y,1.08],[side*2.48,y,1.08],.035,.035);
     }
     beam(G,[side*1.62,h-1.15,.9],[side*1.62,h-.93,.12],.065,.065);
-    beam(G,[side*2.88,h-1.15,.9],[side*2.88,h-.93,.12],.065,.065);
+    beam(G,[side*2.44,h-1.15,.9],[side*2.44,h-.93,.12],.065,.065);
   }
   return finish();
 }
@@ -345,13 +392,13 @@ export function stazioneFunivia(){
   for(let i=-10;i<=8;i++)box(C,0,.666,i,11.85,.003,.009);
   for(const side of [-1,1]){
     box(C,side*5.87,.33,-.85,.15,.66,19.61);
-    for(let i=0;i<4;i++){
+    if(side>0)for(let i=0;i<4;i++){
       const H=(i+1)*.16625,z=10.65-i*.49;
-      box(C,side*2.3,H/2,z,4.58,H,.50);
-      box(P,side*2.3,H-.014,z+.012,4.59,.028,.51);
-      box(A,side*2.3,H+.002,z+.237,4.56,.014,.025);
+      box(C,0,H/2,z,3.50,H,.50);
+      box(P,0,H-.014,z+.012,3.51,.028,.51);
+      box(A,0,H+.002,z+.237,3.48,.014,.025);
     }
-    for(const x of [side*4.48,side*.07]){
+    for(const x of [side*1.70]){
       for(let i=0;i<4;i++){
         const z=10.65-i*.49,y=(i+1)*.16625;
         post(x,z,y,y+.94);
@@ -360,8 +407,12 @@ export function stazioneFunivia(){
       rod(A,[x,1.605,9.18],[x,1.605,8.65],.035,10);
       post(x,8.65,.665,1.605);
     }
-    rail(side*4.55,8.91,side*5.84,8.91,.665,2);
+    rail(side*4.45,8.91,side*5.84,8.91,.665,2);
     rail(side*5.83,8.91,side*5.83,6.12,.665,3);
+    // aiuola recintata sotto le cabine che escono: nessuno ci passa sotto finché sono basse
+    for(const x of [side*1.78,side*4.62]){for(let i=0;i<=4;i++)post(x,9.0+i,0,.95);for(const Y of [.5,.95])rod(A,[x,Y,9.0],[x,Y,13.0],.026,8)}
+    for(const Y of [.5])rod(A,[side*1.78,Y,13.0],[side*4.62,Y,13.0],.026,8);
+    box(C,side*3.2,.06,11.0,2.9,.24,4.1);
   }
 
   for(const side of [-1,1]){
@@ -436,17 +487,13 @@ export function stazioneFunivia(){
         box(C,x+e*.735,.699,-1.43+j*.40,.095,.012,.22);
       }
     }
-    rail(side*4.06,-6.8,side*4.06,-1.7,.665,5);
-    rail(side*4.06,2.40,side*4.06,5.68,.665,3);
-    rail(side*1.90,-1.70,side*1.90,4.12,.665,5);
-    solid(side*4.06,-4.25,.08,5.1);
-    solid(side*4.06,4.04,.08,3.28);
-    solid(side*1.90,1.21,.08,5.82);
+    rail(side*4.36,-1.7,side*4.36,8.6,.665,9);
+    rail(side*1.68,-1.70,side*1.68,1.78,.665,3);
+    rail(side*1.68,3.42,side*1.68,8.65,.665,5);
   }
-  rail(-1.90,-1.70,1.90,-1.70,.665,4);
-  solid(0,-1.7,3.8,.08);
+  rail(-1.68,-1.70,1.68,-1.70,.665,3);
 
-  for(let i=0;i<5;i++){
+  for(let i=1;i<4;i++){
     const x=-2.56+i*1.28,z=6.38;
     rounded(A,x,1.17,z,.32,1.01,1.24,.09,3);
     box(B,x,1.45,z,.335,.30,1.09);
@@ -455,7 +502,7 @@ export function stazioneFunivia(){
     box(F,x,1.709,z-.30,.15,.019,.086);
     box(A,x,.72,z,.41,.11,1.34);
     solid(x,z,.39,1.31);
-    if(i<4){
+    if(i<3){
       const X=x+.20;
       rod(A,[x+.14,1.23,z],[X+.13,1.23,z],.105,12);
       for(let j=0;j<3;j++){
@@ -464,10 +511,6 @@ export function stazioneFunivia(){
           [X+.70,1.23+.40*Math.cos(f),z+.40*Math.sin(f)],.027,8);
       }
     }
-  }
-  for(const side of [-1,1]){
-    rail(side*2.76,6.38,side*5.10,6.38,.665,3);
-    solid(side*3.93,6.38,2.34,.08);
   }
 
   function bench(x,z,sign){
@@ -485,8 +528,7 @@ export function stazioneFunivia(){
     }
     solid(x,z,.61,2.02);
   }
-  for(const side of [-1,1])for(const z of [-6.65,-3.18,1.04,3.73])
-    bench(side*4.69,z,side);
+  for(const side of [-1,1])bench(side*.36,-.42,side*-1);
 
   const cx=0,cy=4.78,cz=-4.85;
   box(C,0,.925,cz,2.08,.52,2.08);

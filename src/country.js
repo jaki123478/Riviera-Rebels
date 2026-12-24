@@ -10,6 +10,7 @@ import {lakeWater} from './water.js'
 import {heights,hill,roads,along,rails,houses,parapet,fbm,CHURCH,LAKE,VILLAGE,FLATS,CELL,GX,GZ,NX,NZ,EDGE,HALFROAD,ROTATORIE,sospeso} from './hills.js'
 import {rotonde} from './rotonde.js'
 import {ponti} from './ponti.js'
+import {salaFunivia} from './salafunivia.js'
 
 // ---- superfici con texture a misura reale ----
 class Skin{
@@ -147,7 +148,7 @@ function borgo(group){
  // selciato ai lati della via, sagrato e piazzale del belvedere
  const pave=new Skin(),slab=(x0,x1,z0,z1,y)=>pave.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],1.5),yv=VILLAGE.y+.005,V=FLATS[1]
  slab(VILLAGE.x0+5,VILLAGE.x1-5,VILLAGE.z-14.8,VILLAGE.z-6.3,yv);slab(VILLAGE.x0+5,VILLAGE.x1-5,VILLAGE.z+6.3,VILLAGE.z+14.8,yv)
- slab(CHURCH.x-9,CHURCH.x+13,CHURCH.z+CHURCH.d/2,VILLAGE.z-14.8,yv);slab(V[0]-V[2]+.5,V[0]+13,V[1]-14,V[1]+V[3],80);{const g=FLATS[2];slab(g[0]-6,g[0]+g[2]-1,g[1]-g[3]+1,g[1]+g[3]-1,g[4]+.03)}
+ slab(CHURCH.x-9,CHURCH.x+13,CHURCH.z+CHURCH.d/2,VILLAGE.z-14.8,yv);slab(V[0]-V[2]+.5,V[0]+13,V[1]-14,V[1]+V[3],80);slab(V[0]+13,V[0]+V[2]-1,V[1]-13,V[1]+V[3],80);{const g=FLATS[2];slab(g[0]-6,g[0]+g[2]-1,g[1]-g[3]+1,g[1]+g[3]-1,g[4]+.03)}
  for(const [x,z,w,l] of parapet){stone.box(x,80.35,z,w*2,.9,l*2,2);stone.box(x,80.85,z,w*2+.14,.12,l*2+.14,2)}
  const N=n=>photo(n+'_n',false),rock=o=>std({map:photo('pietra_d'),normalMap:N('pietra'),...o})
  const tint=[0xd9a86a,0xc98a72,0xffffff,0xe6d6b4];wall.forEach((w,i)=>group.add(w.mesh(i===2?rock({}):std({map:photo('intonaco_d'),color:tint[i]}))))
@@ -173,6 +174,6 @@ export function country(group,renderer){
  rotonde(all,ROTATORIE,true,o=>roads.flatMap(r=>{const A=[];for(let i=1;i<r.p.length;i++){const d=p=>Math.hypot(p[0]-o.x,p[1]-o.z)-o.R;if(d(r.p[i-1])*d(r.p[i])<0){const q=d(r.p[i])>0?r.p[i]:r.p[i-1];A.push(Math.atan2(q[0]-o.x,o.z-q[1]))}}return A}))
  const pl=ponti(all),water=lakeWater(),b=borgo(all),c=woods(all,renderer),e=grass(all)
  all.add(water);group.userData.lake=water
- const aggiornaCasello=caselloFuori(all)
- return (cam,t,sim,driver,dt)=>{b();pl();aggiornaCasello(sim,driver,dt);const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
+ const aggiornaCasello=caselloFuori(all),fv=salaFunivia(all)
+ return (cam,t,sim,driver,dt)=>{b();pl();aggiornaCasello(sim,driver,dt);fv(cam,t,sim,dt);const out=cam.position.x<EDGE+45;c(cam,out);e(cam,out)}
 }

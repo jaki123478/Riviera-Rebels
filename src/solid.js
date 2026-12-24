@@ -27,6 +27,7 @@ import {TERRAZZA,terrazzaSolids} from './lungomare.js'
 import {portoSolids} from './porto.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {paliCartelli} from './cartelli.js'
+import {ingombriFunivia,piano as pianoFunivia} from './funivia.js'
 import {countrySolids,hill,sulPonte,sotto,PORTA,EXITS,GAP} from './hills.js'
 import {dentro,oltre,quarto,SPIGOLI,SPIGOLO,ROTONDE} from './incroci.js'
 import {PESI,spinti} from './urti.js'
@@ -104,7 +105,7 @@ function list(){
  villaModernaSolids((x,z,hw,hl)=>o.push(as('muro',box(x,z,hw,hl))))
  // a ovest il muretto ha tre varchi verso la campagna: segnati in hills.js con alberi, case e guardrail
  for(const [x,z,r] of paliCartelli())o.push({...box(x,z,r,r),mat:'palo'})
- for(const q of countrySolids(box)){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
+ for(const q of [...countrySolids(box),...ingombriFunivia(box)]){if(q.a){const s=Math.abs(Math.sin(q.a)),c=Math.abs(Math.cos(q.a));q.ex=q.hw*c+q.hl*s;q.ez=q.hw*s+q.hl*c}o.push(q)}
  // a nord il parapetto si apre dove parte il ponte
  for(const [a,b] of [[XL-24,PORTA.x-PORTA.w],[PORTA.x+PORTA.w,24]])o.push(as('ringhiera',box((a+b)/2,N-17.74,(b-a)/2,3)))
  // spigoli tondi della città e pietre in mezzo alle rotatorie
@@ -165,7 +166,7 @@ export const prato=(x,z)=>grass(x,z)
 const grass=(x,z)=>parks.has((Math.floor(x/D)*D+D/2)+','+(Math.floor(z/D)*D+D/2))
 /** altezza del suolo: strada 0, marciapiede, parco; il cordolo è una piccola rampa */
 export function ground(x,z){
- if(x<XL-11.8&&(x<XL-18||EXITS.some(e=>Math.abs(z-e)<GAP)))return hill(x,z)
+ if(x<XL-11.8&&(x<XL-18||EXITS.some(e=>Math.abs(z-e)<GAP)))return pianoFunivia(x,z)??hill(x,z)
  if(z>S+11.8&&suScalo(x,z)){
   const q=livello(x,z);if(q!=null)return q
   // la strada d'accesso è bassa come le altre, con il suo cordolo; in fondo sale sul piazzale

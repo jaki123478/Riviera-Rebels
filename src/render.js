@@ -111,6 +111,7 @@ const NUO={};let qAcqua=null,qTempo=0
 const quotaAcqua=(q,dentro,dt)=>{qTempo=dentro?1.2:Math.max(0,qTempo-(dt||0));if(qTempo<=0||qAcqua==null||Math.abs(q-qAcqua)>6){qAcqua=q;return q}qAcqua+=(q-qAcqua)*(1-Math.exp(-(dt||.016)*(dentro?5:7)));return qAcqua}
 import {LAKE} from './hills.js'
 import {guestWorld} from './guests.js'
+import {passeggero} from './funivia.js'
 import {season,dress} from './season.js'
 import {effects,flashMap} from './effects.js'
 import {marks} from './segni.js'
@@ -925,7 +926,7 @@ export function engine(canvas){
     const home=!peer.foot&&open?o.mesh.bank||o.car:network;if(o.actor.root.parent!==home)home.add(o.actor.root)
     if(!peer.foot&&open){const st=o.actor.style;st.sit=1;st.astride=siede(o.mesh.kind)?0:1;st.casco=st.astride&&o.mesh.kind!=='acqua'?1:0;st.lean=o.mesh.lean||0;st.grip=o.mesh.grip;st.peg=o.mesh.peg;st.wheel=!st.astride;st.seat=open[1];o.actor.pose(open[0],open[2],0,0,0,dt)}else o.actor.style.wheel=false
     {const w=peer.foot&&peer.jump<0?acquaAltrui(peer.px,peer.pz):null;if(w){const st=o.actor.style,n=st.nuoto||(st.nuoto={h:0,t:0,becco:0,e:.8,esce:null,fondo:null}),k=-Math.round(peer.jump);n.stile=['rana','crawl','galla','rana'][k-1]||'galla';n.t+=(dt||0)*RITMO[n.stile];n.h+=((k===3?0:1)-n.h)*Math.min(1,(dt||0)*3);n.y=w.sup(peer.px,peer.pz)-.5+.39*n.h}else o.actor.style.nuoto=null}
-    if(peer.foot)o.actor.pose(peer.px,peer.pz,peer.pa,peer.walk,Math.max(0,peer.jump),dt,false)
+    if(peer.foot){const q=passeggero(peer.px,peer.pz,peer.n,peer.walk);o.actor.pose(q?q.x:peer.px,q?q.z:peer.pz,peer.pa,q?0:peer.walk,q?0:Math.max(0,peer.jump),dt,false);if(q)o.actor.root.position.y=q.y}
    }
    while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}
    guestTick(sim,time,dt,camera.position,cityGlow.value)

@@ -14,6 +14,9 @@ export const HALFROAD=6
 export const LAKE={x:-1480,z:275,r:122,y:7.2}
 /** spianate [x,z,semix,semiz,quota]: borgo, belvedere e benzinaio */
 export const FLATS=[[-1230,150,125,44,8],[-1622,-238,24,22,80],[-988,-60,14,16,5],[-1050,-37,23,20,7]]
+/** funivia: stazione bassa vicino alla riva del lago, stazione alta sul belvedere [x,z] e quote dei due basamenti */
+export const FUNIVIA={A:[-1368,160],B:[-1610,-233],quote:[8.3,79.95]}
+const FV=(()=>{const {A,B}=FUNIVIA,l=Math.hypot(B[0]-A[0],B[1]-A[1]),a=(B[0]-A[0])/l,b=(B[1]-A[1])/l;return (x,z)=>({u:(x-A[0])*a+(z-A[1])*b,v:(x-A[0])*b-(z-A[1])*a,l})})()
 export const VILLAGE={x0:-1335,x1:-1125,z:150,y:8}
 export const VIEW={x:-1624,z:-236}
 /** rotatorie dove le uscite della città incontrano la Provinciale: centro, quota, raggio dell'asfalto e dell'isola */
@@ -123,6 +126,8 @@ export function heights(){
   // oltre i confini il monte scende fino al mare
   // rotatorie: un disco in piano sotto l'asfalto
   for(const o of ROTATORIE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.R+26)h=mix(o.y-.32,h,smooth(o.R+3,o.R+26,d))}
+  // stazione bassa della funivia: piazzale in piano
+  {const q=FV(x,z),d=Math.hypot(Math.max(0,Math.abs(q.u)-13),Math.max(0,Math.abs(q.v)-7));if(d<7)h=mix(FUNIVIA.quote[0]-.05,h,smooth(0,7,d))}
   const out=-confine(x,z);h=mix(h,-7,smooth(30,104,out+14*(fbm(x*.02+3,z*.02)-.5)))
   grid[j*NX+i]=h
  }
@@ -184,6 +189,10 @@ for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plan
  // cipressi lungo la via che porta al borgo
  const via=roads[5];for(let s=50;s<via.len;s+=15)for(const e of [-1,1]){const p=along(via,s);if(inVillage(p.x,p.z)||s>520)continue;const x=p.x+Math.cos(p.a)*9.4*e,z=p.z+Math.sin(p.a)*9.4*e,q=roadAt(x,z);if(q.d>8.5)add(x,z,3,.85+r()*.25)}
 }
+// sotto la funivia il bosco è tagliato, attorno alla stazione bassa c'è il piazzale
+{const via=p=>{const q=FV(p.x,p.z);return q.u>-15&&q.u<26&&q.v>-19&&q.v<10||q.u>0&&q.u<q.l+14&&Math.abs(q.v)<8.2};for(let i=plants.length-1;i>=0;i--)if(via(plants[i]))plants.splice(i,1)
+ // cespugli bassi nelle aiuole recintate davanti alle due stazioni
+ const {A,B,quote}=FUNIVIA,l=FV(0,0).l,dx=(B[0]-A[0])/l,dz=(B[1]-A[1])/l;for(const [c,q,y] of [[A,1,quote[0]],[B,-1,quote[1]]])for(const e of [-1,1])for(const [u,v,s] of [[10.1,2.6,.26],[10.3,3.8,.24],[11.4,3.1,.33],[12.4,2.5,.4],[12.3,3.9,.42]])plants.push({x:c[0]+(dx*u+dz*v*e)*q,z:c[1]+(dz*u-dx*v*e)*q,y:y+.1,s,a:u*2.4+v,k:4})}
 /** guardrail [x,z,direzione,quota] ogni 6 m dove a lato della strada c'è il vuoto */
 export const rails=[]
 for(const [ri,r] of roads.entries())for(let i=0;i<r.p.length-1;i++)for(const e of [-1,1]){

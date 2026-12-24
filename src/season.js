@@ -36,9 +36,9 @@ float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i)
 T.ShaderChunk.normal_pars_fragment+=HEAD
 T.ShaderChunk.normal_fragment_maps+=BODY
 for(const k of ['standard','physical'])T.ShaderLib[k].uniforms.snowK={value:K}
-/** prepara i materiali del paesaggio (anche quelli che arrivano dopo): da qui in poi prendono neve e colori di stagione */
+/** prepara i materiali del paesaggio (anche quelli che arrivano dopo): da qui in poi prendono neve e colori di stagione; userData.asciutto = al coperto, niente neve */
 export function dress(group){
- group.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.isMeshStandardMaterial&&!m.defines?.SNOW){m.defines={...m.defines,SNOW:1};m.needsUpdate=true}})
+ group.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.isMeshStandardMaterial&&!m.defines?.SNOW&&!m.userData.asciutto){m.defines={...m.defines,SNOW:1};m.needsUpdate=true}})
 }
 /** fiocchi: seguono la telecamera e scendono ondeggiando */
 export function flakes(scene){

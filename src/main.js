@@ -59,6 +59,7 @@ import {SCALO,PIATTA,VIA,PISTA,RACC,RACCORDI,CORSIA,HANGAR,suScalo,FR as FRONTE,
 import {volo,pilota,accanto,parti,TIPI,suolo as sottoAereo} from './vola.js'
 import {sali} from './lungomare.js'
 import {monta as montaGiostra} from './giostra.js'
+import {sali as saliFunivia,STAZIONI as FERMATE,funivia,TRATTA} from './funivia.js'
 import {posti as cavalliGiostra,libero as cavalloLibero} from './lunapark.js'
 import {romba} from './rombo.js'
 import {TESSERA} from './fitness.js'
@@ -569,6 +570,8 @@ function useSpot(q){
   closePhone();save();sound.effect('click');sali(sim,{nap,dopo:intero=>sim.tell(intero?'GIRO FINITO · CHE VISTA!':'SEI SCESO DALLA RUOTA',2.4)});sim.tell('GUARDATI INTORNO · '+key(1,'E')+' PER SCENDERE',4);break
  case 'giostra':if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
   closePhone();save();sound.effect('click');montaGiostra(sim,cavalliGiostra,{nap,liberi:cavalloLibero,dopo:intero=>sim.tell(intero?'GIRO FINITO · BRAVO CAVALLERIZZO!':'SEI SCESO DALLA GIOSTRA',2.4)});sim.tell('SI PARTE! · '+key(1,'E')+' PER SCENDERE',4);break
+ case 'funivia':{if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
+  closePhone();save();sound.effect('click');saliFunivia(sim,q.i,{nap,insieme:!!sim.share,dillo:t=>sim.tell(t,2.4),dopo:(k,arrivato)=>sim.tell(arrivato?'SEI ARRIVATO · '+FERMATE[k].nome.toUpperCase():'SEI SCESO DALLA CABINA',3)});sim.tell('SI PARTE PER '+FERMATE[1-q.i].nome.toUpperCase()+' · GUARDATI INTORNO',4);break}
  case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell(q.dice||'TI SEGNI CON L’ACQUA SANTA',2);break
  case 'organo':{const t=suonaOrgano(sound);sim.tell(t?'ORGANO · '+t.toUpperCase():'ACCENDI L’AUDIO PER SENTIRE L’ORGANO',3.2);break}
  case 'campane':sim.tell(suonaCampane(sound)?'SUONANO LE CAMPANE DI SAN NICOLA':'LE CAMPANE STANNO GIÀ SUONANDO',2.6);break

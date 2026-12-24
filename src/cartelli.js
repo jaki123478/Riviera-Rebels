@@ -50,7 +50,7 @@ export function cartelli(){
   }})
  // ingresso in città, borgo, belvedere, ponti
  for(const e of EXITS){su({x:-893,z:e+8,y:.4,t:hill(-893,e+8),a:PI/2,p:{tipo:'citta',righe:['Riva Nova']},w:2.6,h:.75});su({x:-890,z:e+8,y:.4,t:hill(-890,e+8),a:PI/2,tipi:['limite50']});su({x:-896,z:e-8,y:.4,t:hill(-896,e-8),a:-PI/2,tipi:['limite90']})}
- for(const [x,z,a,p,w,h] of [[-1119,140.2,-PI/2,{tipo:'citta',righe:['Borgo Pineta']},2.6,.75],[-1344,159,PI/2,{tipo:'citta',righe:['Borgo Pineta']},2.6,.75],[-1586,-229,-PI/2+.6,{tipo:'turistico',righe:['Belvedere']},2.4,.7]]){const y=hill(x,z);su({x,z,y,t:y,a,p,w,h})}
+ for(const [x,z,a,p,w,h] of [[-1119,140.2,-PI/2,{tipo:'citta',righe:['Borgo Pineta']},2.6,.75],[-1344,159,PI/2,{tipo:'citta',righe:['Borgo Pineta']},2.6,.75],[-1586,-229,-PI/2+.6,{tipo:'turistico',righe:['Belvedere']},2.4,.7],[-1349,131,PI/2+.5,{tipo:'turistico',righe:['Funivia']},2.2,.7],[-1396,118,-PI/2+.5,{tipo:'turistico',righe:['Funivia']},2.2,.7]]){const y=hill(x,z);su({x,z,y,t:y,a,p,w,h})}
  roads.forEach((r,ri)=>{if(!r.ponte)return;for(const v of r.mare?[-1]:[1,-1]){const s=v>0?r.ponte[0]-9:r.ponte[1]+9;if(dentro(ri,s))su({...posto(ri,s,v),p:{tipo:'turistico',righe:[r.name]},w:2.8,h:.75})}})
  return fatto={segni:segni.filter(q=>q.x<EDGE+10),portali}
 }
