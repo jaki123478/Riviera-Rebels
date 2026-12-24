@@ -200,3 +200,4 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Lungomare e casello
 - Ruota panoramica, lampioni, fili di luci e casello: disegnati via codice con ChatGPT Astra, montati da noi (`ruotapanoramica.js`, `lampionemare.js`, `casellomodello.js`).
+- Trailer: girato fotogramma per fotogramma dentro il gioco; titoli animati e finitura audio di ChatGPT (Astra), musica originale, rumori e montaggio di Claude.

@@ -598,7 +598,7 @@ export function engine(canvas){
      m.root.visible=!!h?.active
      if(m.root.visible)m.update(time+i,h.x,h.y+ground(sim.x,sim.z),h.z,-h.a,h.tx,ground(sim.x,sim.z),h.tz,cityGlow.value)
     })
-    const h=sim.helis[0];search.intensity=h.active&&cityGlow.value>.3?Math.min(620,((h.x-h.tx)**2+h.y**2+(h.z-h.tz)**2)**.55*4.2):0; // stesso chiarore a ogni quota: da vicino non sbianca l'asfalto
+    const h=sim.helis[0];search.intensity=h.active&&cityGlow.value>.3?Math.min(620,((h.x-h.tx)**2+h.y**2+(h.z-h.tz)**2)**.55*2.4):0; // stesso chiarore a ogni quota: da vicino non sbianca l'asfalto
     if(h.active){search.position.set(h.x,h.y,h.z);search.target.position.set(h.tx,0,h.tz)}
     blockade(sim.roadblock,ground)
    }
