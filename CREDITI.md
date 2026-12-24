@@ -215,3 +215,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Soccorsi
 - Ambulanza del 118 e autopompa dei Vigili del Fuoco: modelli disegnati via codice da ChatGPT Astra (`dola_ambulanza.js`, `dola_autopompa.js`), movimenti di soccorso e getto d'acqua di Qwen (`src/movimenti/`), guida, regole e montaggio di Claude. Sirene sintetizzate dal gioco.
+
+## Montagne russe
+- "La Mareggiata", giostra di fantasia sul mare: tracciato, stazione, treni, luci e giro in prima persona di Claude; calcolo della velocità in discesa di Qwen (`src/movimenti/discesa.js`). Suoni generati dal gioco.

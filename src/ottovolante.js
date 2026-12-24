@@ -26,7 +26,7 @@ export function linea(){
  return R={P,T,S,U,V,O,B,n,L,ds,cima,freno,giro:O[n]+GIRO.sosta}
 }
 /** stato comune con la grafica: orologio e treno del giocatore (-1 nessuno) */
-export const treni={t:0,k:-1,act:null,condivisa:false}
+export const treni={t:0,k:-1,act:null,condivisa:false,rete:false}
 /** metri percorsi dal treno k (0 o 1) e velocità; ferma = in stazione. I due treni stanno a mezzo giro l'uno dall'altro */
 export function treno(k,t=treni.t){
  const r=linea(),u=(((t+k*r.giro/2)%r.giro)+r.giro)%r.giro;if(u<GIRO.sosta)return {s:0,v:0,ferma:true,u}
@@ -70,9 +70,9 @@ export function sali(s,{nap=()=>{},dopo=()=>{},dillo=()=>{}}={}){
   passo(dt){act.t+=dt;segui();const q=treno(k);act.v=0;act.corsa=q.v;if(!q.ferma)partito=true;else if(partito)giu(true)}}
  segui();s.look=s.a;s.tilt=.04;return act
 }
-/** occhio e direzione di chi è a bordo, inclinati con il treno; `look` e `tilt` sono quelli del giocatore */
-export function occhio(k,look,tilt){
- const q=vagone(k,0),h=Math.atan2(q.T[0],-q.T[2]),g=Math.max(-2.6,Math.min(2.6,Math.atan2(Math.sin(look-h),Math.cos(look-h)))),t=Math.max(-1,Math.min(1,tilt||0)),c=Math.cos(t),E=[0,1,2].map(i=>q.p[i]+q.S[i]*LATO+q.U[i]*(GIRO.piano+1.13)+q.T[i]*.02)
+/** occhio e direzione di chi è a bordo, inclinati con il treno; `look` e `tilt` sono quelli del giocatore, `h` la direzione del treno quando lo sguardo è stato aggiornato */
+export function occhio(k,look,tilt,h=look){
+ const q=vagone(k,0),g=Math.max(-2.6,Math.min(2.6,Math.atan2(Math.sin(look-h),Math.cos(look-h)))),t=Math.max(-1,Math.min(1,tilt||0)),c=Math.cos(t),E=[0,1,2].map(i=>q.p[i]+q.S[i]*LATO+q.U[i]*(GIRO.piano+1.13)+q.T[i]*.02)
  return {E,A:[0,1,2].map(i=>E[i]+q.T[i]*Math.cos(g)*c+q.S[i]*Math.sin(g)*c-q.U[i]*Math.sin(t)),U:q.U}
 }
 /** un altro giocatore seduto sul treno: il suo posto {x,y,z}, altrimenti null */
@@ -83,7 +83,7 @@ export function passeggeroTreno(x,z,n=0){
 }
 // ---- sostegni e ingombri ----
 let PALI=null
-/** sostegni: {x,z,y = quota in cima, gamba:[x,z] piede del puntone o null}; saltano dove sotto passa un altro tratto */
+/** sostegni: {x,z,y = quota in cima, gamba:[x,z] piede del puntone a pelo d'acqua, o niente}; saltano dove sotto passa un altro tratto */
 export function pali(){
  if(PALI)return PALI
  const r=linea(),liberi=(x,z,y0,y1,j)=>r.P.every((p,i)=>{const d=Math.min(Math.abs(i-j),r.n-Math.abs(i-j));return d<6||p[1]<y0-1.4||p[1]>y1+1.2||Math.hypot(p[0]-x,p[2]-z)>1.75})
@@ -93,7 +93,7 @@ export function pali(){
   let q=null;for(const e of [0,2,-2,4,-4]){const i=(j+e+r.n)%r.n,c=r.P[i].map((v,a)=>v-r.U[i][a]*.62);if(liberi(c[0],c[2],-6,c[1],i)){q={j:i,x:c[0],y:c[1],z:c[2]};break}}
   if(!q)continue
   // i sostegni alti hanno un puntone verso l'esterno
-  if(q.y>7){const h=r.S[q.j],l=Math.hypot(h[0],h[2]),ap=(q.y+4)*.24;for(const s of [1,-1]){const X=q.x+h[0]/l*ap*s,Z=q.z+h[2]/l*ap*s;if(X<20)continue;let ok=true;for(let k=0;k<=1;k+=.1)if(!liberi(q.x+(X-q.x)*k,q.z+(Z-q.z)*k,q.y-(q.y+4)*k-.6,q.y-(q.y+4)*k+.6,q.j))ok=false;if(ok){q.gamba=[X,Z];break}}}
+  if(q.y>7){const h=r.S[q.j],l=Math.hypot(h[0],h[2]),ap=(q.y+1.4)*.24;for(const s of [1,-1]){const X=q.x+h[0]/l*ap*s,Z=q.z+h[2]/l*ap*s;if(X<20)continue;let ok=true;for(let k=0;k<=1;k+=.1)if(!liberi(q.x+(X-q.x)*k,q.z+(Z-q.z)*k,q.y-(q.y+1.4)*k-.6,q.y-(q.y+1.4)*k+.6,q.j))ok=false;if(ok){q.gamba=[X,Z];break}}}
   PALI.push(q)
  }
  return PALI

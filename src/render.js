@@ -113,6 +113,7 @@ const quotaAcqua=(q,dentro,dt)=>{qTempo=dentro?1.2:Math.max(0,qTempo-(dt||0));if
 import {LAKE} from './hills.js'
 import {guestWorld} from './guests.js'
 import {passeggero} from './funivia.js'
+import {passeggeroTreno} from './ottovolante.js'
 import {season,dress} from './season.js'
 import {effects,flashMap} from './effects.js'
 import {marks} from './segni.js'
@@ -882,7 +883,7 @@ export function engine(canvas){
    if(nuo)cam.y=Math.max(cam.y,pelo+.34)
    aim.set(sim.x,gy+1.15+sim.jump*.5,sim.z)
    if(inRoom){const q=sottoscala(cx,cz);cam.y=q?Math.max(cam.y,q+.75):Math.min(cam.y,tetto(cx,cz,gy)-.3)}
-   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(giocata.occhio){const l=sim.look??sim.a,t=clamp(sim.tilt||0,-.9,.9);aim.set(cam.x+Math.sin(l),cam.y-t,cam.z-Math.cos(l))}else if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
+   if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(giocata.occhio&&giocata.vista.mira);else if(giocata.occhio){const l=sim.look??sim.a,t=clamp(sim.tilt||0,-.9,.9);aim.set(cam.x+Math.sin(l),cam.y-t,cam.z-Math.cos(l))}else if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
    if(aimCam>.01&&!giocata.vista)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
@@ -928,7 +929,7 @@ export function engine(canvas){
     const home=!peer.foot&&open?o.mesh.bank||o.car:network;if(o.actor.root.parent!==home)home.add(o.actor.root)
     if(!peer.foot&&open){const st=o.actor.style;st.sit=1;st.astride=siede(o.mesh.kind)?0:1;st.casco=st.astride&&o.mesh.kind!=='acqua'?1:0;st.lean=o.mesh.lean||0;st.grip=o.mesh.grip;st.peg=o.mesh.peg;st.wheel=!st.astride;st.seat=open[1];o.actor.pose(open[0],open[2],0,0,0,dt)}else o.actor.style.wheel=false
     {const w=peer.foot&&peer.jump<0?acquaAltrui(peer.px,peer.pz):null;if(w){const st=o.actor.style,n=st.nuoto||(st.nuoto={h:0,t:0,becco:0,e:.8,esce:null,fondo:null}),k=-Math.round(peer.jump);n.stile=['rana','crawl','galla','rana'][k-1]||'galla';n.t+=(dt||0)*RITMO[n.stile];n.h+=((k===3?0:1)-n.h)*Math.min(1,(dt||0)*3);n.y=w.sup(peer.px,peer.pz)-.5+.39*n.h}else o.actor.style.nuoto=null}
-    if(peer.foot){const q=passeggero(peer.px,peer.pz,peer.n,peer.walk);o.actor.pose(q?q.x:peer.px,q?q.z:peer.pz,peer.pa,q?0:peer.walk,q?0:Math.max(0,peer.jump),dt,false);if(q)o.actor.root.position.y=q.y}
+    if(peer.foot){const q=passeggero(peer.px,peer.pz,peer.n,peer.walk)||passeggeroTreno(peer.px,peer.pz,peer.n);o.actor.pose(q?q.x:peer.px,q?q.z:peer.pz,peer.pa,q?0:peer.walk,q?0:Math.max(0,peer.jump),dt,false);if(q)o.actor.root.position.y=q.y}
    }
    while(n<peers.length){const o=peers[n++];o.car.visible=o.actor.root.visible=false}
    guestTick(sim,time,dt,camera.position,cityGlow.value)

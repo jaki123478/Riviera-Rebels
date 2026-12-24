@@ -38,6 +38,11 @@ export function marinaio(look,guida=true){
  const g=new T.Group(),get=looks[look+'+'+guida]??=freeze(look,true,guida);let fatto=false;g.userData.persona=1
  g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
 }
+/** passeggero di una giostra, seduto con le mani sulla barra oppure con le braccia in alto */
+export function passeggeroSeduto(look,su=false){
+ const g=new T.Group(),get=looks[look+'+giostra'+su]??=freeze(look,true,!su,su?{hands:1}:{});let fatto=false;g.userData.persona=1
+ g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
+}
 /** persona in sella a un cavallo della giostra: P = {z, seat, grips, peg} nel riferimento della sella */
 export function cavaliere(look,P){
  const g=new T.Group(),get=looks[look+'+sella']??=freeze(look,true,false,{astride:1,lean:.06,seat:P.seat,grip:[.03,2.2,0],grips:P.grips.map(([x,y,z])=>[x,y,z-P.z]),peg:[P.peg[0],P.peg[1],P.peg[2]-P.z]});let fatto=false;g.userData.persona=1;g.position.z=P.z

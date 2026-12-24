@@ -66,6 +66,8 @@ import {sali as saliFunivia,STAZIONI as FERMATE,funivia,TRATTA} from './funivia.
 import {posti as cavalliGiostra,libero as cavalloLibero} from './lunapark.js'
 import {romba} from './rombo.js'
 import {sirene} from './sirene.js'
+import {suonoTreno} from './suonotreno.js'
+import {sali as saliTreno} from './ottovolante.js'
 import {chiama as chiamaSoccorsi} from './soccorsi.js'
 import {TESSERA} from './fitness.js'
 import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
@@ -575,6 +577,8 @@ function useSpot(q){
   closePhone();save();sound.effect('click');sali(sim,{nap,dopo:intero=>sim.tell(intero?'GIRO FINITO · CHE VISTA!':'SEI SCESO DALLA RUOTA',2.4)});sim.tell('GUARDATI INTORNO · '+key(1,'E')+' PER SCENDERE',4);break
  case 'giostra':if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
   closePhone();save();sound.effect('click');montaGiostra(sim,cavalliGiostra,{nap,liberi:cavalloLibero,dopo:intero=>sim.tell(intero?'GIRO FINITO · BRAVO CAVALLERIZZO!':'SEI SCESO DALLA GIOSTRA',2.4)});sim.tell('SI PARTE! · '+key(1,'E')+' PER SCENDERE',4);break
+ case 'montagne':{if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
+  closePhone();save();sound.effect('click');saliTreno(sim,{nap,dillo:t=>sim.tell(t,1.8),dopo:giro=>sim.tell(giro?'CHE DISCESA! · SETTANTA ALL’ORA SUL MARE':'SEI SCESO PRIMA DI PARTIRE',2.6)});sim.tell('BARRA CHIUSA, SI PARTE · GUARDA DOVE VUOI',3.4);break}
  case 'funivia':{if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
   closePhone();save();sound.effect('click');saliFunivia(sim,q.i,{nap,insieme:!!sim.share,dillo:t=>sim.tell(t,2.4),dopo:(k,arrivato)=>sim.tell(arrivato?'SEI ARRIVATO · '+FERMATE[k].nome.toUpperCase():'SEI SCESO DALLA CABINA',3)});sim.tell('SI PARTE PER '+FERMATE[1-q.i].nome.toUpperCase()+' · GUARDATI INTORNO',4);break}
  case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell(q.dice||'TI SEGNI CON L’ACQUA SANTA',2);break
@@ -1509,7 +1513,7 @@ function step(dt){
  if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
- romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run)
+ romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run)
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return
