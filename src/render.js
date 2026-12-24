@@ -484,9 +484,9 @@ export function engine(canvas){
  const pool=headPool(scene,ground)
  const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,85,.34,1,1.25);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
  // auto rubate: stesso modello e colore che avevano nel traffico
- const rides=new Map(),look=(kind,id,k,own)=>brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(id*7+k*3)%street.length],own)
+ const rides=new Map(),tinta=(kind,id)=>/audir8|evoque|dodge/.test(kind)?null:street[(id*7+FLEET.findIndex(f=>f[0]===kind)*3)%street.length],look=(kind,id,own)=>brandCar(kind,tinta(kind,id),own)
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,FLEET.findIndex(f=>f[0]===r.kind),true),{kind:'street',seat:null,door:null}))
+  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,true),{kind:'street',seat:null,door:null}))
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
@@ -902,13 +902,20 @@ export function engine(canvas){
     smooth(peer,dt)
     if(Math.hypot(peer.x-sim.x,peer.z-sim.z)>270&&Math.hypot(peer.px-sim.x,peer.pz-sim.z)>130)continue
     if(!peers[n])peers.push({actor:null,car:null})
-    const o=peers[n++],who=peer.look==null?'pilota':heroOf(peer.look),g=sim.share?.guests.get(peer.n),ride=g?.rk||(peer.model??'')+'/'+peer.paint
+    const o=peers[n++],who=peer.look==null?'pilota':heroOf(peer.look),g=sim.share?.guests.get(peer.n),ride=(g?.rk||(peer.model??'')+'/'+peer.paint)+'|'+who
     if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
     if(o.ride!==ride){
      if(o.car){network.add(o.actor.root);network.remove(o.car)}
-     o.ride=ride;o.mesh=null;const two=k=>(o.mesh=rideMesh(k)).root;o.paint=peer.paint;const mine=models[peer.model];o.car=g?.ride?g.ride.famosa?(STRADA[g.ride.kind]?brandCar:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.fleet?two(g.ride.kind):brandCar(g.ride.kind,/audir8|evoque|dodge/.test(g.ride.kind)?null:street[g.ride.id*7%street.length]).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     o.ride=ride;o.mesh=null;o.glow=null;o.lampi=null;const two=k=>(o.mesh=rideMesh(k)).root,strada=(k,c)=>{const m=brandCar(k,c);o.lampi=m.lampeggia;return m};o.paint=peer.paint;const mine=models[peer.model];o.kind=g?.ride?.kind||mine?.kind||['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6];o.car=g?.ride?g.ride.famosa?(STRADA[g.ride.kind]?strada:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.type?two(g.ride.kind):strada(g.ride.kind,tinta(g.ride.kind,g.ride.look)).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     // al volante si vede l'amico, col suo aspetto
+     o.posto=o.mesh||who==='pilota'?null:occupant(o.car,o.kind,g?.ride?.size?.hw||.93,who)
     }
-    o.car.visible=true;if(o.mesh){settle(o.mesh,peer.X,peer.Z,peer.A,!!peer.foot);if(!peer.foot)o.mesh.drive?.(peer.v,peer.turn,false,false,false,dt)}else seat(o.car,peer.X,peer.Z,peer.A)
+    o.car.visible=true;if(o.mesh){settle(o.mesh,peer.X,peer.Z,peer.A,!!peer.foot);if(!peer.foot)o.mesh.drive?.(peer.v,peer.turn,false,false,false,dt)}else{
+     seat(o.car,peer.X,peer.Z,peer.A);o.car.userData.roll?.(peer.foot?0:peer.v,dt)
+     // di notte si vedono i fari e gli stop degli amici, e la sirena della Giulia presa ai Carabinieri
+     const buio=cityGlow.value>.35,v=peer.foot?0:peer.v;(o.glow??=lamps(o.car,o.kind)).set({head:!peer.foot&&buio?.9:0,tail:!peer.foot&&buio?1:0,brake:!peer.foot&&v<(o.prima??0)-.05});o.prima=mix(o.prima??v,v,Math.min(1,dt*8));o.lampi?.(!!g?.sirena)
+     if(o.posto){o.posto.visible=!peer.foot&&Math.hypot(peer.X-camera.position.x,peer.Z-camera.position.z)<60;if(o.posto.visible)o.posto.userData.fill()}
+    }
     // chi guida una moto o una barca si vede in sella
     const open=o.mesh?.rider
     o.actor.root.visible=!!peer.foot||!!open;Object.assign(o.actor.style,{sit:0,astride:0,casco:0,armed:g?.gun&&peer.foot?1:0,aim:g?.gun&&peer.foot?1:0,gun:g?.gun||'beretta',fall:g?.dead?1:0})

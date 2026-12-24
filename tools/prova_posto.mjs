@@ -1,5 +1,5 @@
 // Posto di controllo dei Carabinieri senza finestra: si apre sul lato giusto, controlla chi si ferma, insegue chi forza, lascia andare chi è in regola.
-import {CC,UNITA,PALETTA,VALORI,piano,apri,controllo,dove} from '../src/carabinieri.js'
+import {CC,UNITA,PALETTA,VALORI,piano,apri,controllo,dove,occupato} from '../src/carabinieri.js'
 let bene=0;const D=124,vero=(k,t)=>{if(!k)throw Error('NO: '+t);bene++}
 const sim=(q={})=>{const s={x:-D+3.1,z:10,a:0,v:18,time:100,stars:0,lines:[],detti:[],fleet:[],traffic:[],carHp:100,dirty:0,ride:null,parked:null,inside:-1,body:{hw:.9},dead:0,ora:.5,
  cops:Array.from({length:8},(_,id)=>({id,active:false})),officers:Array.from({length:16},(_,i)=>({id:i,car:i>>1,active:false,down:0})),tell(t){this.detti.push(t)},fx(){},escalate(n,p){this.stars+=n;this.perche=p},...q};return s}
@@ -26,4 +26,14 @@ const arriva=(q,ferma=true)=>{const s=sim(q),p=piano(s,libero);apri(s,p);let t=0
 {const s=sim({attesaControllo:0,stars:2});controllo(s,.05);vero(!s.controllo,'aperto con le stelle')}
 {const s=sim({attesaControllo:0,story:{}});controllo(s,.05);vero(!s.controllo,'aperto in missione')}
 {const s=sim(),p=piano(s,libero);apri(s,p);s.stars=1;controllo(s,.05);vero(!s.controllo&&!s.cops[UNITA].ferma,'resta aperto con le stelle')}
+// 4. online: niente doppioni con gli amici, e un militare colpito da un altro non è colpa tua
+const rete=(me,guests=[],players=[])=>({me:()=>me,guests:new Map(guests.map(g=>[g.n,{cops:[],officers:[],...g}])),players})
+{const s=sim(),p=piano(s,libero),q={x:p.uomo.x+4,z:p.uomo.z+3}
+ vero(!occupato(s,p),'da soli il posto è libero');s.share=rete(1);vero(!occupato(s,p),'nessun amico vicino')
+ s.share=rete(1,[{n:0,officers:[{...q,segno:1}]}]);vero(occupato(s,p),'c’è già il posto di un amico')
+ s.share=rete(1,[{n:0,cops:[{x:q.x+400,z:q.z}]}],[{px:q.x+300,pz:q.z}]);vero(!occupato(s,p),'amico lontano')
+ s.share=rete(1,[],[{px:q.x+30,pz:q.z}]);vero(occupato(s,p),'comparirebbe davanti a un amico')
+ for(const [me,resta] of [[0,true],[2,false]]){const t=sim({share:rete(me,[{n:1,officers:[{...q,segno:1}]}])});apri(t,p);controllo(t,.05);vero(!!t.controllo===resta,'doppione con numero '+me);vero(t.cops[UNITA].active===resta,'la Giulia del doppione')}
+}
+for(const [daAltri,stelle] of [[true,0],[false,2]]){const s=sim(),p=piano(s,libero);apri(s,p);Object.assign(s.officers[PALETTA],{down:6,daAltri});controllo(s,.05);vero(s.stars===stelle&&!s.controllo,'militare a terra, da altri: '+daAltri)}
 vero(CC.has(UNITA)&&CC.size===3,'volanti dei Carabinieri');console.log('posto di controllo ok',bene)

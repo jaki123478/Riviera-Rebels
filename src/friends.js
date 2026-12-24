@@ -7,7 +7,7 @@ import {conto} from './conto.js'
 const max=8
 function snapshot(s,prefs){
  const car=s.parked||s
- return [car.x,car.z,mod(car.a,Math.PI*2),car.v,car.turn,+car.boost,+car.drift,0,prefs.paint,s.collected.size,+!!s.parked,s.x,s.z,mod(s.a,Math.PI*2),s.walk||0,s.jump||0].map(v=>Math.round(v*1000)/1000)
+ return [car.x,car.z,mod(car.a,Math.PI*2),car.v,car.turn,+car.boost,+car.drift,0,prefs.paint,s.collected.size,+!!s.parked,s.x,s.z,mod(s.a,Math.PI*2),s.walk||0,s.nuoto?-1-Math.max(0,['rana','crawl','galla','tuffo'].indexOf(s.nuoto.stile)):s.jump||0].map(v=>Math.round(v*1000)/1000)
 }
 function apply(sim,n,row){
  const prior=sim.people.get(n)

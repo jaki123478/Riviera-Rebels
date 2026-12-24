@@ -2,7 +2,6 @@
 // Solo logica (niente grafica), così si può provare con tools/prova_urti.mjs.
 import {places,insideShop,cr} from './town.js'
 import {FLEET} from './crash.js'
-import {clamp} from './race.js'
 import {clerkSpot} from './rooms.js'
 import {TILL_NUOVI} from './luoghinuovi.js'
 
@@ -126,10 +125,8 @@ export function stealable(s){
  return best
 }
 import {leaveBehind} from './rides.js'
-import {parcheggio} from './bottino.js'
-import {STRADA,nomeDi} from './strada.js'
-const rideOf=t=>{const [kind,w,l,m]=FLEET[t.kind],sport=STRADA[kind]?!!STRADA[kind].sport:/porsche|mustang|m3e30|e36|dodge|audir8/.test(kind)
- return {kind,look:t.id,name:nomeDi(kind),size:{hw:w/2,hl:l/2,m},spec:{accel:sport?1.1:clamp(1250/m,.6,.95),max:sport?66:/sprinter|ducato/.test(kind)?44:52,turn:sport?1.05:.92}}}
+import {parcheggio,comune} from './bottino.js'
+const rideOf=t=>comune(FLEET[t.kind][0],t.id)
 const enter=(s,x,z,a)=>{
  s.doorAnim=s.vtype==='car'?{t:0,dur:9,in:true,fretta:1,fx:s.x,fz:s.z,fa:s.a}:null
  Object.assign(s,{x,z,a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})

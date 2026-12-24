@@ -37,7 +37,7 @@ export class Share{
   return !this.players.some(p=>{const d=Math.hypot(t.x-p.px,t.z-p.pz)-(t.net?.n===p.n?18:0);return d<b||d===b&&p.n<this.me()})
  }
  pack(){
-  const s=this.sim,m={t:'w',k:this.nick(),s:s.stars,g:s.armed>0?s.arms.gun:0,d:+(s.dead>0||s.tumble>0),l:s.ride?[s.ride.kind,s.ride.fleet?1:0,s.ride.id??s.ride.look]:0}
+  const s=this.sim,m={t:'w',k:this.nick(),s:s.stars,g:s.armed>0?s.arms.gun:0,d:+(s.dead>0||s.tumble>0),l:s.ride?[s.ride.kind,s.ride.fleet?1:0,s.ride.id??s.ride.look,+(!!s.sirena&&s.ride.kind==='giulia'&&!s.parked)]:0}
   m.p=s.peds.filter(p=>p.placed&&Math.abs(p.x)<4000).map(p=>[p.id,p.look,r2(p.x),r2(p.z),r2(p.a),r1(p.down>0?0:p.curSpeed??p.speed),+(p.down>1),r2(p.y||0),+(p.hands>0)])
   m.c=s.cops.filter(c=>c.active).map(c=>[c.id,r2(c.x),r2(c.z),r2(c.a),r1(c.v)])
   m.o=s.officers.filter(o=>o.active).map(o=>[o.id,r2(o.x),r2(o.z),r2(o.a),r1(o.walk),+(o.down>0),o.paletta||(o.guardia?4:0)])
@@ -132,8 +132,8 @@ export class Share{
   const s=this.sim,n=m?.n;if(!m||!Number.isInteger(n)||n<0||n>64||n===this.me())return false
   if(m.k&&m.t!=='w'){if(this.seen.has(m.k))return true;this.seen.add(m.k);if(this.seen.size>400)this.seen.delete(this.seen.values().next().value)}
   if(m.t==='w'){
-   const fresh=!this.guests.has(n),g=this.guest(n);g.age=0;g.nick=clean(m.k,16)||g.nick;g.stars=num(m.s);g.dead=!!m.d;g.gun=typeof m.g==='string'?m.g:0
-   if(Array.isArray(m.l)){const k=m.l[0]+'/'+m.l[2];if(g.rk!==k){g.rk=k;g.ride=m.l[1]?fromLook(m.l[0],k):{kind:String(m.l[0]),id:num(m.l[2]),size:{hw:.9,hl:2.2,m:1400}}}}else{g.ride=null;g.rk=''}
+   const fresh=!this.guests.has(n),g=this.guest(n);g.age=0;g.nick=clean(m.k,16)||g.nick;g.stars=num(m.s);g.dead=!!m.d;g.sirena=Array.isArray(m.l)&&!!m.l[3];g.gun=typeof m.g==='string'?m.g:0
+   if(Array.isArray(m.l)){const k=m.l[0]+'/'+m.l[2];if(g.rk!==k){g.rk=k;g.ride=fromLook(m.l[0],k)}}else{g.ride=null;g.rk=''}
    const P=(r,x)=>({id:num(r[0]),n,tx0:num(r[x]),tz0:num(r[x+1]),ta:num(r[x+2])})
    g.peds=this.list(g.peds,rows(m.p,16,9),r=>({...P(r,2),ghost:'p',look:Math.abs(num(r[1])|0),walk:num(r[5]),down:num(r[6]),y:num(r[7]),hands:num(r[8])}))
    g.cops=this.list(g.cops,rows(m.c,8,5),r=>({...P(r,1),v:num(r[4])}))
@@ -159,7 +159,7 @@ export class Share{
    if(m.to!==this.me())return true
    const d=Math.min(60,Math.max(0,num(m.d))),fx=Math.max(-12,Math.min(12,num(m.x))),fz=Math.max(-12,Math.min(12,num(m.z)))
    if(m.w==='p'){const p=s.peds[m.i];if(p&&!p.down)Object.assign(p,{down:14,kx:fx*1.6,kz:fz*1.6,up:Math.hypot(fx,fz)>2?3:.6,y:.02})}
-   else if(m.w==='o'){const o=s.officers[m.i];if(o?.active&&!(o.down>0)&&(o.hp-=d)<=0)o.down=6}
+   else if(m.w==='o'){const o=s.officers[m.i];if(o?.active&&!(o.down>0)&&(o.hp-=d)<=0){o.down=6;o.daAltri=true}}
    else if(s.parked&&s.inside<0){s.damage(d*9);s.tell('COLPITO DA '+this.guest(n).nick.toUpperCase(),1.4)}
    return true
   }
@@ -167,7 +167,7 @@ export class Share{
   if(m.t==='took'){s.fleet=s.fleet.filter(q=>q.ride.look!==m.i);this.fleet.delete(m.i);return true}
   if(m.t==='left'||m.t==='fleet'){
    if(m.t==='fleet'){if(m.to!==this.me())return true;s.fleet=[]}
-   for(const r of rows(m.l,64,5)){const ride=fromLook(r[0],r[1]);if(!ride||s.ride?.look===r[1])continue;s.fleet=s.fleet.filter(q=>q.ride.look!==r[1]);s.fleet.push({ride,x:num(r[2]),z:num(r[3]),a:num(r[4]),hp:100})}
+   for(const r of rows(m.l,240,5)){const ride=fromLook(r[0],r[1]);if(!ride||s.ride?.look===r[1])continue;s.fleet=s.fleet.filter(q=>q.ride.look!==r[1]);s.fleet.push({ride,x:num(r[2]),z:num(r[3]),a:num(r[4]),hp:100})}
    this.fleet=new Map(s.fleet.map(q=>[q.ride.look,q]));return true
   }
   if(m.t==='race'){if(!this.race&&COURSES[m.c]){this.invite={id:m.i,n,c:m.c,t:12,nick:this.guest(n).nick}}return true}

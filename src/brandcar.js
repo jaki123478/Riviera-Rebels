@@ -157,5 +157,7 @@ export function brandCar(kind,paint,own=false){
  if(protos[kind])attach();else{root.userData.attesa=true;waiting[kind].push(attach);carica(kind)}
  /** fa girare le ruote: v in m/s */
  root.userData.roll=(v,dt)=>{ang=(ang+v*dt)%200;roll()}
- return {root,drive(v,t,drift,brake,nitro,dt,g){if(own&&lampi.length){const f=performance.now()*.0021%1,q=f%.5<.13||f%.5>.2&&f%.5<.33;lampi.forEach((l,i)=>l.visible=sirena.on&&q&&(f<.5)===!i)}if(own)turn(v,t,drift,brake,nitro,dt,g);else root.userData.roll(v,dt)}}
+ /** doppio lampo blu alternato, da chiamare a ogni immagine */
+ const lampeggia=on=>{if(lampi.length){const f=performance.now()*.0021%1,q=f%.5<.13||f%.5>.2&&f%.5<.33;lampi.forEach((l,i)=>l.visible=on&&q&&(f<.5)===!i)}}
+ return {root,lampeggia,drive(v,t,drift,brake,nitro,dt,g){if(own)lampeggia(sirena.on);if(own)turn(v,t,drift,brake,nitro,dt,g);else root.userData.roll(v,dt)}}
 }

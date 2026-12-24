@@ -7,7 +7,7 @@ export const CC=new Set([2,4,7])
 /** la volante che fa i posti di controllo e i suoi due militari (paletta e copertura) */
 export const UNITA=2,PALETTA=UNITA*2,COPERTURA=UNITA*2+1
 /** valori del posto di controllo: attese in secondi, distanze in metri, multa in crediti */
-export const VALORI={prima:75,pausa:[170,300],riprova:14,lontano:[138,300],vede:74,ferma:[-32,8],oltre:13,chiude:150,bordo:10.7,uomo:9.75,multa:90,denuncia:60,guasta:45}
+export const VALORI={prima:75,pausa:[170,300],riprova:14,lontano:[138,300],vede:74,altri:[60,90],ferma:[-32,8],oltre:13,chiude:150,bordo:10.7,uomo:9.75,multa:90,denuncia:60,guasta:45}
 const FRASI={
  ciao:['Carabinieri. Patente e libretto, prego.','controllo di routine. Documenti, per favore.','spenga il motore e mi dia patente e libretto.','posso vedere patente e assicurazione?'],
  ok:['Tutto in regola. Buon viaggio e prudenza.','A posto così, può andare. Allacci la cintura.','Nessun problema. Vada piano, c’è gente in giro.','Documenti in ordine, può procedere.'],
@@ -37,9 +37,17 @@ export function piano(s,ostacoli=solids){
 }
 /** dove sei rispetto al militare con la paletta: u lungo la via (negativo = devi ancora arrivare), w dal centro della carreggiata */
 export const dove=(s,p)=>({u:(s.x-p.uomo.x)*p.f[0]+(s.z-p.uomo.z)*p.f[1],w:(s.x-p.uomo.x)*p.r[0]+(s.z-p.uomo.z)*p.r[1]+VALORI.uomo})
+/** online: lì c'è già il posto di un amico, oppure un altro giocatore se lo vedrebbe comparire davanti */
+export function occupato(s,p){
+ const q=s.share;if(!q)return false
+ for(const g of q.guests.values())if([...g.cops,...g.officers].some(o=>dist(o,p.auto.x,p.auto.z)<VALORI.altri[0]))return true
+ return q.players.some(o=>dist({x:o.px,z:o.pz},p.auto.x,p.auto.z)<VALORI.altri[1])
+}
+/** due amici affiancati possono aprirlo nello stesso istante nello stesso posto: resta quello di chi ha il numero più basso */
+const doppione=(s,p)=>!!s.share&&[...s.share.guests.values()].some(g=>g.n<s.share.me()&&g.officers.some(o=>o.segno&&dist(o,p.uomo.x,p.uomo.z)<VALORI.altri[0]))
 /** apre il posto di controllo nel punto p */
 export function apri(s,p){
- const c=s.cops[UNITA],a=s.officers[PALETTA],b=s.officers[COPERTURA],uomo={active:true,down:0,hp:3,lame:0,bleed:0,hitT:0,wound:null,fire:0,walk:0,home:false,lost:false}
+ const c=s.cops[UNITA],a=s.officers[PALETTA],b=s.officers[COPERTURA],uomo={active:true,down:0,hp:3,lame:0,bleed:0,hitT:0,wound:null,fire:0,walk:0,home:false,lost:false,daAltri:false}
  Object.assign(c,{x:p.auto.x,z:p.auto.z,a:p.a,v:0,yaw:0,turn:0,active:true,leave:false,hp:null,broken:false,burnt:false,burn:0,flat:false,ko:false,empty:false,kx:0,kz:0,kw:0,stuck:0,back:0,caccia:false,ferma:true})
  Object.assign(a,uomo,p.uomo,{a:p.a+Math.PI,paletta:1});Object.assign(b,uomo,p.guardia,{a:p.a+Math.PI,paletta:0,guardia:true})
  return s.controllo={...p,t:0,fase:'attesa',visto:false}
@@ -66,13 +74,15 @@ export function controllo(s,dt){
  if(!p){
   s.attesaControllo=(s.attesaControllo??VALORI.prima)-(libero(s)&&Math.abs(s.v)>4?dt:0)
   if(s.attesaControllo>0||!libero(s)||s.cops.some(c=>c.active))return
-  const q=piano(s);if(q)apri(s,q);else s.attesaControllo=VALORI.riprova*Math.random();return
+  const q=piano(s);if(q&&!occupato(s,q))apri(s,q);else s.attesaControllo=VALORI.riprova*Math.random();return
  }
  p.t+=dt
  const c=s.cops[UNITA],o=s.officers[PALETTA],b=s.officers[COPERTURA],lontano=dist(s,p.uomo.x,p.uomo.z)
  // un reato, un militare colpito o l'auto urtata forte: il controllo finisce lì
  if(s.stars||s.presa)return chiudi(s,lontano<170)
- if(o.down>0||b.down>0)return forzato(s,'AGENTE FERITO',2)
+ if(p.fase==='attesa'&&!p.visto&&doppione(s,p)){for(const m of [c,o,b])m.active=false;chiudi(s);s.attesaControllo=VALORI.riprova;return}
+ // se l'ha colpito un altro giocatore la ricerca è sua: il tuo controllo si chiude e basta
+ if(o.down>0||b.down>0)return (o.down>0?o:b).daAltri?chiudi(s):forzato(s,'AGENTE FERITO',2)
  if(lontano>VALORI.chiude&&(p.visto||p.t>70)||lontano>VALORI.lontano[1]+60||s.story)return chiudi(s)
  // l'auto ferma si sposta solo se la urti
  const k=Math.exp(-dt*3);c.v*=Math.exp(-dt*4);c.x+=(c.kx||0)*dt+Math.sin(c.a)*c.v*dt;c.z+=(c.kz||0)*dt-Math.cos(c.a)*c.v*dt;c.a+=(c.kw||0)*dt;c.kx=(c.kx||0)*k;c.kz=(c.kz||0)*k;c.kw=clamp((c.kw||0)*k,-3,3)

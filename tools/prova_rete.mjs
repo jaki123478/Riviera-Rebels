@@ -1,6 +1,10 @@
 // Due giocatori collegati da una rete finta: traffico, passanti, polizia, colpi, chat e gara devono coincidere.
 import {Drive} from '../src/free.js'
 import {Share,COURSES} from '../src/share.js'
+import {UNITA,PALETTA,COPERTURA,piano,apri} from '../src/carabinieri.js'
+import {valid} from '../server/src/row.js'
+import {veicolo,comune} from '../src/bottino.js'
+import {FLEET} from '../src/crash.js'
 let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok ':'NO ',n,x)}
 const sims=[0,1].map(()=>{const d=new Drive(()=>{});d.people=new Map();d.updateOfficers??=()=>{};return d}),wire=[]
 const env={get:()=>[.5,0,0,99,3],set(e){env.got=e}}
@@ -19,6 +23,16 @@ ok('nome sopra la testa',b.guests.get(0).nick==='P0'&&a.guests.get(1).nick==='P1
 // B abbatte un passante di A
 {const p=A.peds.find(p=>p.placed&&!p.down),o=b.guests.get(0).peds.find(o=>o.id===p.id);b.hit(o,3,1,0);run(.3);ok('colpo al passante di un altro',p.down>0)}
 {const c=A.cops[0];A.stars=2;Object.assign(c,{active:true,x:12,z:40});run(.5);ok('stesse volanti',b.guests.get(0).cops.length>0&&b.guests.get(0).stars===2);A.stars=0;A.cops.forEach(c=>c.active=false)}
+// posto di controllo di A visto da B: Giulia, paletta, militari disarmati; se B investe il militare la colpa è di B
+{Object.assign(A,{x:-120.9,z:10,a:0,v:18,stars:0});const p=piano(A,()=>[]);apri(A,p);A.v=0;run(.6);const g=b.guests.get(0),o=g.officers.find(o=>o.id===PALETTA),u=g.officers.find(o=>o.id===COPERTURA),c=g.cops.find(c=>c.id===UNITA)
+ ok('posto di controllo visto dagli altri',!!c&&Math.hypot(c.x-p.auto.x,c.z-p.auto.z)<.3&&o?.segno===1&&u?.segno===4,[c?.id,o?.segno,u?.segno])
+ B.x=o.x;B.z=o.z;b.hit(o,9,1,0);run(.4);ok('militare investito da un altro: niente stelle a chi non c\'entra',A.stars===0&&!A.controllo,A.stars+' stelle')
+ A.officers.forEach(o=>{o.active=false;o.down=0});A.cops.forEach(c=>c.active=false);Object.assign(A,{x:5,z:48,a:0,v:0});Object.assign(B,{x:5,z:20,a:0,v:0,stars:0});run(.5)}
+{A.ride={kind:'giulia',look:'giulia@0#21',famosa:true,fleet:true};A.sirena=true;run(.4);const g=b.guests.get(0);ok('sirena della Giulia presa da un amico',g.ride?.kind==='giulia'&&g.sirena===true,g.ride?.kind);A.sirena=false;run(.4);ok('sirena spenta',!g.sirena);A.ride=null;run(.3)}
+ok('chi nuota passa il controllo del server',[-1,-2,-3,-4,0,1.2].every(j=>valid([5,40,1,0,0,0,0,0,1,0,1,-800,100,1,.5,j]))&&!valid([5,40,1,0,0,0,0,0,1,0,1,-800,100,1,.5,-9]))
+{const m=A.fleet.filter(q=>{const p=veicolo(q.ride.kind,q.ride.look),g=veicolo(q.ride.kind,q.ride.kind+'/'+q.ride.look);return !p||!g||p.kind!==q.ride.kind||p.look!==q.ride.look||p.size.hl!==q.ride.size.hl||p.colore!==q.ride.colore||g.colore!==q.ride.colore});ok('ogni mezzo parcheggiato rinasce uguale',!m.length,m.map(q=>q.ride.kind+' '+q.ride.look).join(', '))}
+{const prima=A.fleet.length;B.fleet=[];b.receive(JSON.parse(JSON.stringify({t:'fleet',n:0,to:1,l:A.fleet.map(q=>[q.ride.kind,q.ride.look,q.x,q.z,q.a])})));ok('chi entra trova tutti i mezzi parcheggiati',prima>80&&B.fleet.length===prima,B.fleet.length+' su '+prima)}
+{const t=A.traffic.find(t=>!t.autobus&&!t.tram&&!t.bilico),r=comune(FLEET[t.kind][0],t.id);A.ride=r;run(.4);const g=b.guests.get(0);ok('auto rubata dal traffico vista dagli altri',g.ride?.kind===r.kind&&g.ride.look===t.id&&!g.ride.type,r.kind);A.ride=null;A.fleet.push({ride:r,x:40,z:60,a:0,hp:100});run(1);ok('e resta dove la lascia',B.fleet.some(q=>q.ride.kind===r.kind&&q.ride.look===t.id));A.fleet=A.fleet.filter(q=>q.ride!==r);run(1)}
 {const k=A.fleet[0].ride.look;A.fleet=A.fleet.slice(1);run(1);ok('moto presa sparisce per tutti',!B.fleet.some(q=>q.ride.look===k))}
 b.say('ciao <b>');run(1.2);ok('chat senza doppioni',a.chat.filter(c=>c.who==='P1'&&c.text==='ciao b').length===1)
 // gara intera

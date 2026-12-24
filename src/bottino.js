@@ -2,7 +2,9 @@
 // Solo dati e logica: il modello 3D lo mette render.js. Moto e barche ferme sono in rides.js.
 import {models} from './town.js'
 import {startFleet,fromLook} from './rides.js'
-import {STRADA} from './strada.js'
+import {STRADA,nomeDi} from './strada.js'
+import {FLEET} from './crash.js'
+import {clamp} from './race.js'
 import {lusso} from './lussi.js'
 import {PILE} from './furgone.js'
 const D=124,PI=Math.PI
@@ -26,8 +28,15 @@ export function famosa(kind,colore,id){
  return {kind,look:kind+'@'+(colore|0).toString(16)+'#'+id,name:q[0],famosa:true,colore:LIVREA.has(kind)?null:colore|0,fleet:true,size:{hw:q[1],hl:q[2],m:q[3]},spec:{accel:m.accel,max:m.max,turn:m.turn}}
 }
 /** qualsiasi veicolo che può stare fermo in giro, dal tipo e dalla sigla (anche arrivata dalla rete); null se non esiste */
+/** auto del traffico numero id, da guidare; null se quel modello non gira in città */
+export function comune(kind,id){
+ const f=FLEET.find(f=>f[0]===kind);if(!f)return null
+ const [,w,l,m]=f,sport=STRADA[kind]?!!STRADA[kind].sport:/porsche|mustang|m3e30|e36|dodge|audir8/.test(kind)
+ return {kind,look:id,name:nomeDi(kind),size:{hw:w/2,hl:l/2,m},spec:{accel:sport?1.1:clamp(1250/m,.6,.95),max:sport?66:/sprinter|ducato/.test(kind)?44:52,turn:sport?1.05:.92}}
+}
 export function veicolo(kind,look=''){
  const s=String(look).slice(0,40),q=/(?:^|\/)[a-z0-9]+@([0-9a-f]{1,6})#(.+)$/.exec(s)
+ const n=/(?:^|\/)(\d{1,5})$/.exec(s),c=n&&comune(kind,+n[1]);if(c)return {...c,fleet:true}
  return SCHEDE[kind]&&(q||!STRADA[kind])?famosa(kind,q?parseInt(q[1],16):0xb01016,q?q[2]:s||'x'):fromLook(kind,s)
 }
 /** quanto paga Rocco un veicolo rubato e consegnato a Garage 73 */
