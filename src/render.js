@@ -2,6 +2,48 @@ import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
 import {tram} from './dola_tram.js'
+import {autobus} from './dola_autobus.js'
+
+let partiAutobus,materialiAutobus
+function montaAutobus(){
+ if(!partiAutobus){
+  partiAutobus=autobus()
+  materialiAutobus={}
+  const colori={carrozzeria:0xeee9da,fascia:0x087d82,vetro:0x294653,nero:0x181b1e,grigio:0x81898d,sedili:0x28698a,corrimano:0xffbb27,fariBianchi:0xfff4d8,fariRossi:0xd52219,frecce:0xff8a12,display:0x171b18,ruota:0x252629}
+  for(const [k,color] of Object.entries(colori)){
+   const mat=new T.MeshStandardMaterial({color,roughness:k==='vetro'?.18:k==='ruota'?.86:.52,metalness:k==='grigio'?.55:.07,side:T.DoubleSide})
+   if(k==='vetro'){mat.transparent=true;mat.opacity=.68;mat.depthWrite=false}
+   if(k==='fariBianchi'||k==='fariRossi'||k==='frecce'){mat.emissive.setHex(color);mat.emissiveIntensity=.32}
+   materialiAutobus[k]=mat
+  }
+ }
+ const root=new T.Group(),corpo=new T.Group(),ruote=[]
+ corpo.rotation.y=Math.PI
+ root.add(corpo)
+ for(const [k,geo] of Object.entries(partiAutobus)){
+  if(k==='assi'||k==='ruota'||!geo.attributes.position.count)continue
+  const mesh=new T.Mesh(geo,materialiAutobus[k])
+  mesh.castShadow=k==='carrozzeria'
+  mesh.receiveShadow=true
+  corpo.add(mesh)
+ }
+ for(const {x,z} of partiAutobus.assi){
+  const perno=new T.Group(),gomma=new T.Mesh(partiAutobus.ruota,materialiAutobus.ruota)
+  perno.position.set(x,.48,z)
+  if(x<0)gomma.rotation.y=Math.PI
+  perno.add(gomma)
+  corpo.add(perno)
+  ruote.push(perno)
+ }
+ root.userData.roll=(v,dt)=>{
+  for(const r of ruote)r.rotation.x+=v*dt/.48
+ }
+ const posto=new T.Group()
+ posto.userData.fill=()=>{}
+ root.userData.seat=posto
+ root.userData.lamps={set(){}}
+ return root
+}
 import * as TramThree from 'three'
 
 let prototipoTram
@@ -247,6 +289,14 @@ export function engine(canvas){
  // colori di carrozzeria comuni per strada
  const street=[0xe9ebee,0x15171b,0x9aa0a8,0x1d3a6e,0x8f1a1f,0x4d545c,0xc9c2b0,0x24503c,0x2f7fb8,0xd8a51e]
  const trafficCars=new Map()
+ const autobusTraffico=new Map()
+ for(const id of [29,69,109]){
+  const m=montaAutobus()
+  m.visible=false
+  others.add(m)
+  autobusTraffico.set(id,m)
+  trafficCars.set(id,m)
+ }
  for(const id of [17,77]){
   const m=montaTram()
   m.visible=false
@@ -254,6 +304,12 @@ export function engine(canvas){
   trafficCars.set(id,m)
  }
  function trafficCar(t){
+  if(t.autobus&&autobusTraffico.has(t.id)){
+   const m=autobusTraffico.get(t.id)
+   if(m.parent!==others)others.add(m)
+   trafficCars.set(t.id,m)
+   return m
+  }
   if(!trafficCars.has(t.id)){
    const [kind]=FLEET[t.kind],m=brandCar(kind,/audir8|evoque|dodge/.test(kind)?null:street[(t.id*7+t.kind*3)%street.length]).root
    m.userData.seat=occupant(m,kind,t.hw,DRIVERS[t.id*7%DRIVERS.length]);m.userData.lamps=lamps(m,kind);m.visible=false;others.add(m);trafficCars.set(t.id,m)
