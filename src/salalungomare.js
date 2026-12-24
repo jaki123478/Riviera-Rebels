@@ -43,6 +43,13 @@ export function lungomare(group,alone){
  const mesh=(g,k,ombra=true)=>{const m=new T.Mesh(g,pelle[k]);m.castShadow=ombra&&k!=='vetro'&&k!=='luci';m.receiveShadow=k!=='vetro'&&k!=='luci';return m}
  for(const k in R.fissa)base.add(mesh(R.fissa[k],k))
  const giostra=new T.Group();giostra.position.y=R.asse;base.add(giostra);for(const k in R.gira)giostra.add(mesh(R.gira[k],k))
+ // lucine sul cerchio e sui raggi: di notte la ruota si vede da tutta la baia, con un'onda di colore che gira
+ const P=[],F=[];for(let i=0;i<72;i++)for(const z of [-1.25,1.25]){const a=i/72*Math.PI*2;P.push(Math.sin(a)*R.R,Math.cos(a)*R.R,z);F.push(i/72)}
+ for(let i=0;i<24;i++)for(let k=1;k<8;k++){const a=i/24*Math.PI*2,r=R.R*(.12+k*.11);P.push(Math.sin(a)*r,Math.cos(a)*r,k%2?.6:-.6);F.push(i/24+k*.05)}
+ const lucine=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3)).setAttribute('fase',new T.Float32BufferAttribute(F,1)),new T.ShaderMaterial({uniforms:{t:{value:0},notte:{value:0},alto:{value:1080}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:'attribute float fase;uniform float t,alto;varying vec3 vC;varying float vD;void main(){float w=.5+.5*sin(6.2832*(fase*3.-t*.12));vC=mix(vec3(1.,.72,.38),vec3(1.,.36,.24),w)*(.7+.5*w);vec4 p=modelViewMatrix*vec4(position,1.);vD=smoothstep(12.,70.,-p.z);gl_Position=projectionMatrix*p;gl_PointSize=clamp(alto*.62/-p.z,alto*.0036,alto*.02);}',
+  fragmentShader:'uniform float notte;varying vec3 vC;varying float vD;void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*4.5)*(1.-smoothstep(.8,1.,d));gl_FragColor=vec4(vC*a*notte*(.35+.9*vD),1.);}'}))
+ lucine.userData.noAO=true;lucine.frustumCulled=false;lucine.visible=false;giostra.add(lucine)
  // cabine: una matrice sola per tutti i materiali
  let comune=null;const cabine=Object.entries(R.cabina).map(([k,g])=>{const m=new T.InstancedMesh(g,pelle[k],NC);if(comune)m.instanceMatrix=comune;else{comune=m.instanceMatrix;comune.setUsage(T.DynamicDrawUsage)}m.castShadow=k==='bianco';m.receiveShadow=k!=='vetro';m.boundingSphere=new T.Sphere(V.set(0,R.asse,0).clone(),R.R+4);base.add(m);return m})
  const tav=new T.Mesh(new T.BoxGeometry(.09,.72,6.2),std(0xffffff,.6,0));{const f=insegna(),m=std(0xffffff,.6,0,{map:f,emissiveMap:f,emissive:0xffffff,emissiveIntensity:.1}),l=std(0x17324d,.6,.1);tav.material=[m,m,l,l,l,l]}tav.position.set(15,3.5,(TERRAZZA.varco[0]+TERRAZZA.varco[1])/2);tav.castShadow=true;group.add(tav)
@@ -65,7 +72,7 @@ export function lungomare(group,alone){
  scegli(-300);let prima=null
  return (time,camera)=>{
   const dt=prima==null?0:Math.min(.1,Math.max(0,time-prima));prima=time;gira(dt)
-  const notte=Math.max(0,cityGlow.value-.4);luci.emissiveIntensity=.05+notte*2.4;globo.emissiveIntensity=notte*2.6;lampada.emissiveIntensity=.1+notte*3;tav.material[0].emissiveIntensity=.08+notte*.8
+  const notte=Math.max(0,cityGlow.value-.4);lucine.visible=notte>.02;if(lucine.visible){const u=lucine.material.uniforms;u.t.value=time;u.notte.value=notte*2.6;u.alto.value=innerHeight*Math.min(2,devicePixelRatio)}luci.emissiveIntensity=.05+notte*2.4;globo.emissiveIntensity=notte*2.6;lampada.emissiveIntensity=.1+notte*3;tav.material[0].emissiveIntensity=.08+notte*.8
   const cx=camera?.position.x??0,cz=camera?.position.z??0;scegli(cz)
   if(corsa.k<0&&Math.hypot(cx-RUOTA.x,cz-RUOTA.z)>900)return
   giostra.rotation.z=corsa.phi

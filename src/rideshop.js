@@ -40,13 +40,17 @@ function divisa(){
  m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vL;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position;');s.fragmentShader='varying vec3 vL;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float l=1.02+smoothstep(.6,4.,vL.z)*.78;vec3 az=vec3(.012,.105,.38),bi=vec3(.86,.88,.9);float a=smoothstep(l-.006,l+.006,vL.y);vec3 q=mix(bi,az,a);if(vL.z>4.6&&vL.y>2.75)q=bi;if(vL.y<.44)q=vec3(.03);diffuseColor.rgb=q;}')}
  return m
 }
+/** fascio di luce nell'aria: pieno al centro, sfuma sui bordi e verso terra */
+const fascio=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+ vertexShader:'varying vec3 vN,vP;varying float vK;void main(){vK=-position.y;vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*p;}',
+ fragmentShader:'varying vec3 vN,vP;varying float vK;void main(){float e=abs(dot(normalize(vN),normalize(vP)));float a=pow(e,3.)*(.03+.2*exp(-vK*3.4))*smoothstep(1.,.55,vK)*smoothstep(1.2,9.,-vP.z);gl_FragColor=vec4(vec3(.8,.92,1.)*a,1.);}'})
 /** elicottero della polizia: rotori veri che girano, faro che ti segue e scritta sulle fiancate */
 export function policeHeli(){
  const root=new T.Group(),disc=new T.Mesh(new T.CircleGeometry(5.3,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x9ab0d0,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));let rotor=null,tail=null
  glb.loadAsync(eli).then(g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh){o.castShadow=true;if(o.material.name==='vetro'){o.material=new T.MeshPhysicalMaterial({name:'vetro',color:0x0c1218,roughness:.05,metalness:.2,transparent:true,opacity:.72,depthWrite:false,envMapIntensity:1.6})}else o.material=o.name==='corpo'||o.parent.name==='corpo'?divisa():new T.MeshStandardMaterial({color:0x1b1e22,roughness:.5,metalness:.4})}});m.updateMatrixWorld(true)
   letter(m,[[.9,1.4,-.55,0,Math.PI/2,0,2.7,.4,1.7,0],[-.9,1.4,-.55,0,-Math.PI/2,0,2.7,.4,1.7,0]]);rotor=m.getObjectByName('rotor');tail=m.getObjectByName('coda');disc.position.copy(rotor.position);root.add(m,disc)}).catch(e=>console.warn('elicottero',e))
  const strobe=new T.Sprite(new T.SpriteMaterial({map:glowMap(),color:0xff2233,blending:T.AdditiveBlending,depthWrite:false}));strobe.position.set(0,.5,-1.4);root.add(strobe)
- const cone=new T.Mesh(new T.ConeGeometry(1,1,28,1,true).translate(0,-.5,0),new T.MeshBasicMaterial({color:0xd8f0ff,transparent:true,opacity:.04,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));cone.userData.noAO=true;const lamp=new T.Group();lamp.add(cone);root.add(lamp)
+ const cone=new T.Mesh(new T.ConeGeometry(1,1,28,1,true).translate(0,-.5,0),fascio());cone.userData.noAO=true;const lamp=new T.Group();lamp.add(cone);root.add(lamp)
  const to=new T.Vector3(),down=new T.Vector3(0,-1,0)
  return {root,update(t,x,y,z,yaw,tx,ty,tz,night){
   root.position.set(x,y,z);root.rotation.set(-.07,yaw,Math.sin(t*1.3)*.05,'YXZ');if(rotor){rotor.rotation.y=t*34;tail.rotation.x=t*47}

@@ -598,7 +598,8 @@ export function engine(canvas){
      m.root.visible=!!h?.active
      if(m.root.visible)m.update(time+i,h.x,h.y+ground(sim.x,sim.z),h.z,-h.a,h.tx,ground(sim.x,sim.z),h.tz,cityGlow.value)
     })
-    const h=sim.helis[0];search.intensity=h.active&&cityGlow.value>.3?900:0;if(h.active){search.position.set(h.x,h.y,h.z);search.target.position.set(h.tx,0,h.tz)}
+    const h=sim.helis[0];search.intensity=h.active&&cityGlow.value>.3?Math.min(620,((h.x-h.tx)**2+h.y**2+(h.z-h.tz)**2)**.55*4.2):0; // stesso chiarore a ogni quota: da vicino non sbianca l'asfalto
+    if(h.active){search.position.set(h.x,h.y,h.z);search.target.position.set(h.tx,0,h.tz)}
     blockade(sim.roadblock,ground)
    }
   }
@@ -712,7 +713,7 @@ export function engine(canvas){
    if(inRoom){const q=sottoscala(cx,cz);cam.y=q?Math.max(cam.y,q+.75):Math.min(cam.y,tetto(cx,cz,gy)-.3)}
    if(giocata.vista){cam.set(...giocata.vista.cam);aim.set(...giocata.vista.aim);if(giocata.occhio){const l=sim.look??sim.a,t=clamp(sim.tilt||0,-.9,.9);aim.set(cam.x+Math.sin(l),cam.y-t,cam.z-Math.cos(l))}else if(!giocata.volo&&(orbit||orbitY)){const x=cam.x-aim.x,z=cam.z-aim.z,r=Math.hypot(x,z),g=Math.atan2(-x,z)+clamp(orbit,-1.3,1.3);cam.set(aim.x-Math.sin(g)*r,aim.y+clamp(cam.y-aim.y+orbitY*r*.4,-.25,r*1.4+.6),aim.z+Math.cos(g)*r)}avatar.root.visible=!!giocata.vista.io}
    // in mira guarda lontano davanti alla canna, con un piccolo colpo a ogni sparo
-   if(aimCam>.01)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
+   if(aimCam>.01&&!giocata.vista)aim.lerp(V(sim.x+Math.sin(a)*22+Math.cos(a)*.55,gy+1.45-(orbitY+(sim.tilt||0))*7+(sim.recoil||0)*.35,sim.z-Math.cos(a)*22+Math.sin(a)*.55),aimCam)
    if(player.type==='boat'){ride=float(player,sim.parked.x,sim.parked.z,sim.parked.a,clock0())-.01;pitch=nose=player.root.rotation.x;lean=player.root.rotation.z}
    else{const s=slope(sim.parked.x,sim.parked.z,sim.parked.a,player.type!=='moto');ride=s[0];pitch=nose=s[1];lean=s[2]}
    pos=V(sim.parked.x,.01+ride,sim.parked.z);angle=sim.parked.a;turn=0;v=0;fov=56+4*stretto-zoomIn*17
