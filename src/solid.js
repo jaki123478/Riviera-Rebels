@@ -113,6 +113,7 @@ function list(){
   o.push(box(mx,p.z,w,6.2,'car'),box(back,p.z,.15,6.2,'foot'),box(back-p.dir*1.45,i?p.z:p.z+3.4,.58,i?2.2:1.7,'foot'))
   for(const s of [-1,1])o.push(box(mx,p.z+s*6.2,w,.08,'foot'),box(front,p.z+s*4.25,.1,2,'foot'))
  }
+ o.push({...box(15.65,51,1,1.5),mat:'legno'})
  for(const q of street())if(q.hw){const b=box(q.x,q.z,q.hw,q.hl);if(PESI[q.m])b.prop=q;else b.mat='palo';o.push(b)}
  for(const s of stations){
   if(s.plaza)continue

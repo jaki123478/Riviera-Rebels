@@ -15,6 +15,7 @@ import {tagliati,VARCHI,PALMEB,YACHT,quotaBaia,suBaia} from './baia.js'
 import {ANGOLO,ROTONDE,SPIGOLO,tonda,strisce,semaforo,cedente} from './incroci.js'
 import {lastra,spicchio,asfalto,spigoli} from './bordi.js'
 import {rotonde} from './rotonde.js'
+import {bancarella} from './dola_mercatino.js'
 import {faro} from './dola_faro.js'
 import {montaVillaModerna} from './montavilla.js'
 import {scogliera} from './scogliera.js'
@@ -231,6 +232,30 @@ export function city(group,renderer){
  }
  scogliera(group)
  rotonde(group,ROTONDE,false,()=>[0,Math.PI/2,Math.PI,Math.PI*1.5])
+ {
+  const parti=bancarella(0)
+  const colori={legno:0x986039,telo:0xc74732,acciaio:0x899397,cassette:0xc18a4d,merce1:0xe7462d,merce2:0xf4b629,merce3:0x71a439,nero:0x272528,luci:0xffe6a4}
+  const pos=[],norm=[],col=[]
+  for(const [nome,g] of Object.entries(parti)){
+   const p=g.attributes.position,n=g.attributes.normal,c=new T.Color(colori[nome])
+   for(let i=0;i<p.count;i++){
+    pos.push(p.getX(i),p.getY(i),p.getZ(i))
+    norm.push(n.getX(i),n.getY(i),n.getZ(i))
+    col.push(c.r,c.g,c.b)
+   }
+   g.dispose()
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+  const banco=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.78,side:T.DoubleSide}))
+  banco.position.set(15.65,.24,51)
+  banco.rotation.y=-Math.PI/2
+  banco.castShadow=true
+  banco.receiveShadow=true
+  group.add(banco)
+ }
  {
   const f=faro(),isola=new T.Group()
   isola.position.set(114,0,310)
