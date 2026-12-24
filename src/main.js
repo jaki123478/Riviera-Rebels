@@ -67,6 +67,8 @@ import {posti as cavalliGiostra,libero as cavalloLibero} from './lunapark.js'
 import {romba} from './rombo.js'
 import {sirene} from './sirene.js'
 import {suonoTreno} from './suonotreno.js'
+import {suonoCamion} from './suonocamion.js'
+import {fai as faiCamion} from './camion.js'
 import {sali as saliTreno} from './ottovolante.js'
 import {chiama as chiamaSoccorsi} from './soccorsi.js'
 import {TESSERA} from './fitness.js'
@@ -506,6 +508,7 @@ function lavora(){
 function useSpot(q){
  const pay=n=>{const ok=paga(n,places[sim.inside]?.name);if(!ok)nonBasta(n);return ok}
  if(q.act==='pompa'){faiBenzina(q.g);return}
+ if(q.act==='camion'){faiCamion(sim,q);sound.effect('click');return}
  reparto=q.reparto||reparto;fai=q.fai||0;shop=sim.inside>=0?sim.inside:q.casa??-1;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
  const place=places[shop]
  if(place?.type==='tuning'&&q.act==='store'){lavora();return}
@@ -624,6 +627,7 @@ function start(track){
  quitLAN?.();quitLAN=null
  run=track
  sim=track?new Race(track,mode,prefs.level,sound.effect):new Drive(sound.effect)
+ sim.paga=n=>{data.credits+=n;sound.effect('cash');save()}
  officina.garage.tune=data.tune??={};sim.spec=officina.specOf(data.chosen)
  if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100);sim.sporco=u.sporco||0}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false
@@ -1513,7 +1517,7 @@ function step(dt){
  if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
- romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run)
+ romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run);suonoCamion(sound,run?null:sim,dt,still||!drive||!!run)
  sound.update(still?'pause':drive&&!sim.parked||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return

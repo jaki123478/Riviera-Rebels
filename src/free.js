@@ -13,6 +13,7 @@ import {route} from './gps.js'
 import {sail} from './rides.js'
 import {parcheggio,antifurto} from './bottino.js'
 import {passoFurgoni,intralci,ingombro,impaccio} from './furgone.js'
+import {rimorchiFermi,stepCamion,attaccato,fatica,ingombro as cassaRimorchio} from './camion.js'
 import {varo,naviga,scafi} from './mare.js'
 import {tick as roadblock} from './blocks.js'
 import {arrive,spots,drive as patrolDrive,crew,dismiss} from './pattuglia.js'
@@ -103,7 +104,7 @@ export class Drive{
   // armi possedute (condivise col salvataggio), salute dell'auto, incendio, esplosioni e personaggi della storia
   this.arms=freshArms();this.reloading=0;this.carHp=100;this.burn=0;this.booms=[];this.hotCar=null;this.actors=[];this.lines=[];this.task=''
   // moto parcheggiate e barche al pontile; tumble = secondi a terra dopo una caduta in moto
-  this.fleet=parcheggio();this.golfo=varo();this.tumble=0
+  this.fleet=parcheggio();this.golfo=varo();this.tumble=0;this.rimorchi=rimorchiFermi()
   // ammaccature da disegnare (render.js le consuma) e usura delle gomme: 0 = a terra
   this.dents=[];this.tyres=100
  }
@@ -322,6 +323,7 @@ export class Drive{
    const list=solids(b.x,b.z,Math.hypot(b.hl,b.hw),'car')
    if(this.spare)list.push({x:this.spare.x,z:this.spare.z,a:this.spare.a,...this.spareBody,...(this.spare.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:this.spare})
    for(const q of this.fleet)if(Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<14)list.push({x:q.x,z:q.z,a:q.a,...q.ride.size,...(q.free||{vx:0,vz:0,w:0}),mat:'veicolo',own:q})
+   if(!b.you&&!this.parked){const r=attaccato(this);if(r&&Math.abs(r.x-b.x)+Math.abs(r.z-b.z)<26)list.push({...cassaRimorchio(r),vx:Math.sin(r.a)*this.v,vz:-Math.cos(r.a)*this.v,rimorchio:undefined})}
    if(b.x>15)list.push(...scafi(this,b))
    if(b.gradino)list.push(b.gradino)
    for(const o of list){
@@ -738,7 +740,7 @@ export class Drive{
   const afloat=!this.parked&&this.vtype==='boat'
   if(afloat||this.parked)this.turn=mix(this.turn,steer,1-Math.exp(-dt*10))
   this.drift=!afloat&&!this.parked&&this.v>7&&(input.drift&&Math.abs(this.turn)>.2||(this.slide||0)>.45)
-  const boost=input.boost&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
+  this.braking=!!brake&&!this.parked;const boost=input.boost&&!this.ride?.camion&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
   if(boost&&!this.boost)this.fx('boost')
   this.boost=boost
   this.nitro=clamp(this.nitro+dt*(boost?-.25/(this.spec?.nitro||1):((this.v>7?.036:0)+(this.drift?.23:0))),0,1)
@@ -750,7 +752,7 @@ export class Drive{
   // col cerchio a terra si va piano e l'auto tira da una parte
   if(!this.tyres&&!this.parked){if(Math.abs(this.v)>17)this.v*=Math.exp(-dt*1.4);this.a+=Math.sin(this.time*7)*.02*Math.min(1,Math.abs(this.v)/8)*dt*8}
   if(this.parked)this.v=this.vx=this.yaw=this.ax=this.ay=this.slide=0
-  else wheels(this,dt,{gas:+gas||0,brake:+brake||0,steer:clamp(steer*(this.wheelie>.1?.6:1),-1,1),hand:!!input.drift,boost,wet,max:this.spec?.max})
+  else wheels(this,dt,{gas:(+gas||0)*fatica(this),brake:(+brake||0)*(this.v>.2?.5+.5*fatica(this):1),steer:clamp(steer*(this.wheelie>.1?.6:1),-1,1),hand:!!input.drift,boost,wet,max:this.spec?.max})
   // a sterzo lasciato l'auto si raddrizza sulla via (in città le strade sono dritte)
   this.mollo=!this.parked&&!steer?(this.mollo||0)+dt:0
   if(this.mollo>.2&&this.v>5&&!this.drift&&!inCountry(this.x)){const q=Math.round(this.a/(Math.PI/2))*Math.PI/2-this.a;if(Math.abs(q)<.075)this.a+=q*(1-Math.exp(-dt*1.6))}
@@ -787,6 +789,7 @@ export class Drive{
    }
   }
   }
+  stepCamion(this,dt)
   this.meters+=Math.abs(this.v)*dt
   if(this.grind>0)this.grind-=dt
   volano(dt,this.x,this.z,(x,z)=>solids(x,z,.3,'car').some(o=>!o.prop&&!o.thin));this.drift2(dt)
@@ -800,6 +803,7 @@ export class Drive{
   if(this.parked)seen.push({x:this.x,z:this.z,hl:.5,hw:.5})
   if(this.spare)seen.push({x:this.spare.x,z:this.spare.z,...this.spareBody})
   if(this.share)for(const o of this.share.movers())seen.push(o)
+  for(const r of this.rimorchi)if(Math.abs(r.x-this.x)<260&&Math.abs(r.z-this.z)<260){const b=cassaRimorchio(r);seen.push({x:b.x,z:b.z,a:b.a,hw:b.hw,hl:b.hl,sp:r.agg&&!this.parked?this.v:0})}
   for(const q of this.fleet)if(q.ride.type!=='boat')seen.push({x:q.x,z:q.z,...q.ride.size})
   // chi va con la sirena: volanti in caccia, ambulanza e pompieri che corrono
   const urgenti=[...(this.stars?cops:[]),...this.soccorsi.filter(u=>u.active&&u.sirena)]

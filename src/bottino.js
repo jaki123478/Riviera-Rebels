@@ -7,6 +7,7 @@ import {FLEET} from './crash.js'
 import {clamp} from './race.js'
 import {lusso} from './lussi.js'
 import {PILE} from './furgone.js'
+import {MOTRICI,motrice,camionFermi} from './camion.js'
 const D=124,PI=Math.PI
 /** nome vero, mezza larghezza, mezza lunghezza (m), massa (kg) */
 const SCHEDE={
@@ -36,6 +37,7 @@ export function comune(kind,id){
 }
 export function veicolo(kind,look=''){
  const s=String(look).slice(0,40),q=/(?:^|\/)[a-z0-9]+@([0-9a-f]{1,6})#(.+)$/.exec(s)
+ if(MOTRICI[kind])return motrice(kind,q?parseInt(q[1],16):null,q?q[2]:'x')
  const n=/(?:^|\/)(\d{1,5})$/.exec(s),c=n&&comune(kind,+n[1]);if(c)return {...c,fleet:true}
  return SCHEDE[kind]&&(q||!STRADA[kind])?famosa(kind,q?parseInt(q[1],16):0xb01016,q?q[2]:s||'x'):fromLook(kind,s)
 }
@@ -60,7 +62,7 @@ const furgone=([k,c,x,z,a],i)=>({ride:k==='sprinter'?{kind:k,look:c,name:'Merced
 // i pacchi aspettano sul marciapiede, dietro al furgone e dal lato dei palazzi
 for(const [,,x,z,a] of FURGONI_FERMI){const l=Math.cos(a),f=Math.cos(a);for(const [u,w] of [[2.5,3.3],[2.55,4.1]])PILE.push([x+l*u,z+f*w,a])}
 /** tutto quello che è fermo in città quando si comincia: moto, barche e auto famose */
-export const parcheggio=()=>[...startFleet(),...FURGONI_FERMI.map(furgone),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100})),...lusso(famosa)]
+export const parcheggio=()=>[...startFleet(),...FURGONI_FERMI.map(furgone),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100})),...lusso(famosa),...camionFermi()]
 /** antifurto: suona per qualche secondo dopo che hai portato via un'auto famosa */
 export function antifurto(s,dt){
  if(!(s.antifurto>0))return

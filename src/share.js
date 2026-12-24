@@ -4,6 +4,7 @@ import {key,pad} from './tasti.js'
 import {trafficPos} from './free.js'
 import {pushOut} from './crash.js'
 import {veicolo as fromLook} from './bottino.js'
+import {attaccato,RIMORCHI,ingombro} from './camion.js'
 const D=124,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100
 const near=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d}
 const clean=(s,n)=>String(s??'').replace(/[\u0000-\u001f<>&]/g,'').trim().slice(0,n)
@@ -37,7 +38,7 @@ export class Share{
   return !this.players.some(p=>{const d=Math.hypot(t.x-p.px,t.z-p.pz)-(t.net?.n===p.n?18:0);return d<b||d===b&&p.n<this.me()})
  }
  pack(){
-  const s=this.sim,m={t:'w',k:this.nick(),s:s.stars,g:s.armed>0?s.arms.gun:0,d:+(s.dead>0||s.tumble>0),l:s.ride?[s.ride.kind,s.ride.fleet?1:0,s.ride.id??s.ride.look,+(!!s.sirena&&s.ride.kind==='giulia'&&!s.parked)]:0}
+  const s=this.sim,m={t:'w',k:this.nick(),s:s.stars,g:s.armed>0?s.arms.gun:0,d:+(s.dead>0||s.tumble>0),l:s.ride?[s.ride.kind,s.ride.fleet?1:0,s.ride.id??s.ride.look,+(!!s.sirena&&s.ride.kind==='giulia'&&!s.parked)]:0},rim=attaccato(s);if(rim)m.R=[rim.tipo,r2(rim.x),r2(rim.z),r2(rim.a),+rim.pieno,r1(rim.t),r1(rim.v)]
   m.p=s.peds.filter(p=>p.placed&&Math.abs(p.x)<4000).map(p=>[p.id,p.look,r2(p.x),r2(p.z),r2(p.a),r1(p.down>0?0:p.curSpeed??p.speed),+(p.down>1),r2(p.y||0),+(p.hands>0)])
   m.c=s.cops.filter(c=>c.active).map(c=>[c.id,r2(c.x),r2(c.z),r2(c.a),r1(c.v)])
   m.o=s.officers.filter(o=>o.active).map(o=>[o.id,r2(o.x),r2(o.z),r2(o.a),r1(o.walk),+(o.down>0),o.paletta||(o.guardia?4:0)])
@@ -57,6 +58,7 @@ export class Share{
   const here=new Set(this.players.map(p=>p.n))
   for(const [n,g] of this.guests){
    if((g.age+=dt)>3||!here.has(n)){if(!here.has(n)||g.age>6)this.guests.delete(n);if(g.age>3){g.cops=[];g.officers=[];g.helis=[];g.peds=[];g.block=null}}
+   if(g.rim){const o=g.rim,f=o.v*dt,k=1-Math.exp(-dt*9);o.tx+=Math.sin(o.ta)*f;o.tz-=Math.cos(o.ta)*f;if(Math.hypot(o.tx-o.x,o.tz-o.z)>25){o.x=o.tx;o.z=o.tz}o.x+=(o.tx-o.x)*k;o.z+=(o.tz-o.z)*k;o.a+=near(o.a,o.ta)*k}
    for(const l of [g.cops,g.officers,g.peds,g.helis])for(const o of l){
     const f=(o.v??o.walk??0)*dt,k=1-Math.exp(-dt*9)
     o.tx0+=Math.sin(o.ta)*f;o.tz0-=Math.cos(o.ta)*f
@@ -82,6 +84,7 @@ export class Share{
   const s=this.sim,L=[]
   for(const p of this.players)if(Math.hypot(p.X-s.x,p.Z-s.z)<30){const g=this.guests.get(p.n),z=g?.ride?.size||{hw:.93,hl:2.13,m:1450};L.push({x:p.X,z:p.Z,a:p.A,...z,v:p.v,ref:p.body??={}})}
   for(const g of this.guests.values())for(const c of g.cops)if(Math.hypot(c.x-s.x,c.z-s.z)<30)L.push({x:c.x,z:c.z,a:c.a,hw:.93,hl:2.13,m:1750,v:c.v,ref:c.body??={}})
+  for(const g of this.guests.values())if(g.rim&&Math.hypot(g.rim.x-s.x,g.rim.z-s.z)<30){const b=ingombro(g.rim);L.push({x:b.x,z:b.z,a:b.a,hw:b.hw,hl:b.hl,m:b.m,v:g.rim.v,ref:g.rim.corpo??={}})}
   return L.map(o=>({...o,vx:Math.sin(o.a)*o.v,vz:-Math.cos(o.a)*o.v,w:0,cop:true,peer:true}))
  }
  /** persone che puoi colpire: passanti e agenti degli altri, e gli altri giocatori a piedi */
@@ -134,6 +137,7 @@ export class Share{
   if(m.t==='w'){
    const fresh=!this.guests.has(n),g=this.guest(n);g.age=0;g.nick=clean(m.k,16)||g.nick;g.stars=num(m.s);g.dead=!!m.d;g.sirena=Array.isArray(m.l)&&!!m.l[3];g.gun=typeof m.g==='string'?m.g:0
    if(Array.isArray(m.l)){const k=m.l[0]+'/'+m.l[2];if(g.rk!==k){g.rk=k;g.ride=fromLook(m.l[0],k)}}else{g.ride=null;g.rk=''}
+   if(Array.isArray(m.R)&&RIMORCHI[m.R[0]]){const [tipo,x,z,a,pieno,t,v]=m.R,o=g.rim;g.rim={tipo,tx:num(x),tz:num(z),ta:num(a),x:o?.x??num(x),z:o?.z??num(z),a:o?.a??num(a),rotola:o?.rotola||0,pieno:!!pieno,t:num(t)>=0&&pieno?num(t):-1,v:num(v),piedini:0,scarico:0}}else g.rim=null
    const P=(r,x)=>({id:num(r[0]),n,tx0:num(r[x]),tz0:num(r[x+1]),ta:num(r[x+2])})
    g.peds=this.list(g.peds,rows(m.p,16,9),r=>({...P(r,2),ghost:'p',look:Math.abs(num(r[1])|0),walk:num(r[5]),down:num(r[6]),y:num(r[7]),hands:num(r[8])}))
    g.cops=this.list(g.cops,rows(m.c,8,5),r=>({...P(r,1),v:num(r[4])}))

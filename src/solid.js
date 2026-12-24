@@ -17,6 +17,7 @@ import {mercatoSolids} from './mercato.js'
 import {ospedaleSolids} from './ospedale.js'
 import {casaSolids} from './casa.js'
 import {SCALO,VIA,QUOTA,suScalo,scaloSolids,campoSolids} from './aeroporto.js'
+import {autoportoSolids} from './camion.js'
 import {piede,livello} from './livelli.js'
 import {PANFILO,suBaia,quotaBaia,guado,fondale,tagliati,baiaSolids,ristoroSolids,RISTORO,VARCHI,Z0 as BZ0,Z1 as BZ1} from './baia.js'
 import {SOLIDI} from './luoghinuovi.js'
@@ -117,7 +118,7 @@ function list(){
  for(const q of ROTONDE)for(const a of [0,Math.PI/4])o.push(as('muro',{...box(q.x,q.z,3.1,3.1),a,ex:4.4,ez:4.4}))
  // a sud la ringhiera si apre sulla strada dell'aeroporto
  for(const [a,b] of [[XL-24,VIA.x-VIA.w],[VIA.x+VIA.w,24]])o.push(as('ringhiera',box((a+b)/2,S+17.74,(b-a)/2,3)))
- scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});palme(SCALO);campoSolids(box,(mat,b)=>o.push(as(mat,b)))
+ scaloSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(SCALO,X,Z),hz,hx,only);b.lv=lv;o.push(b)});palme(SCALO);campoSolids(box,(mat,b)=>o.push(as(mat,b)));autoportoSolids(box,(mat,b)=>o.push(as(mat,b)))
  for(const [i,p] of places.entries()){
   if(p.room){for(const q of roomSolids(p)){const b=box(q.x,q.z,q.hw,q.hl,'foot');b.thin=!!q.low;o.push(b)}continue}
   const mx=(p.x0+p.x1)/2,w=(p.x1-p.x0)/2,front=p.dir>0?p.x0:p.x1,back=p.dir>0?p.x1:p.x0

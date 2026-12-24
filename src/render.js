@@ -130,7 +130,7 @@ import {RIDES as VEHICLES,siede} from './rides.js'
 import {flotta} from './flotta.js'
 import {finish} from './finish.js'
 import {ARMS} from './arms.js'
-import {occupant,DRIVERS,PATROL} from './guidatori.js'
+import {occupant,DRIVERS,PATROL,marinaio} from './guidatori.js'
 import {pilot} from './pilot.js'
 import {heroOf} from './online.js'
 import {clerkAt} from './crime.js'
@@ -144,6 +144,10 @@ import {bancaIn} from './palazzo.js'
 import {kfcIn} from './kfc.js'
 import {grigliaIn} from './roadhouse.js'
 import {nuoviIn} from './nuovi.js'
+import {camion3d} from './camion3d.js'
+import {autoporto} from './salaautoporto.js'
+import {attaccato} from './camion.js'
+import {entraCamion,esceCamion,ai,TC} from './salitacamion.js'
 import {entra,esce,sella,specchio as gira,giro,cammino,davanti,TEMPI} from './salita.js'
 import {sedile} from './guidatori.js'
 import {fianco as misuraFianco,sportello} from './sportello.js'
@@ -453,7 +457,7 @@ export function engine(canvas){
  // Stazioni di servizio (stazione.js): qui la parte al coperto, dove non nevica
  const fuelGroup=new T.Group();scene.add(fuelGroup)
  let fuelTick=null
- let fianco=0,camY=NaN,camP=0,stringe=1,pronta=null,attesa0=null,giri=0,lustro=0,stretto=0,agio=3.05,dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
+ let convoglio=0,fianco=0,camY=NaN,camP=0,stringe=1,pronta=null,attesa0=null,giri=0,lustro=0,stretto=0,agio=3.05,dressT=0,warm=false,ride=0,nose=0,lean=0,aimCam=0,zoomIn=0,pull=0
  // altezza e beccheggio di un'auto con le ruote sul marciapiede
  const slope=(x,z,a,fine)=>{const s=Math.sin(a)*1.35,k=-Math.cos(a)*1.35;
   // in città chi guida ha quattro ruote vere: sale con quelle che toccano il marciapiede, di muso o di fianco
@@ -462,7 +466,7 @@ export function engine(canvas){
   // in campagna l'auto si inclina anche di lato
   const c=Math.cos(a)*.8,n=Math.sin(a)*.8;return [(f+b)/2,Math.atan2(f-b,2.7),Math.atan2(ground(x+c,z+n)-ground(x-c,z-n),1.6)]}
  const seat=(root,x,z,a)=>{const [y,p,r]=slope(x,z,a);root.position.set(x,.012+y,z);root.rotation.set(p,-a,r,'YXZ')}
- const soccorsiVivi=soccorsi3d(business,{seat,fx})
+ const soccorsiVivi=soccorsi3d(business,{seat,fx}),piazzaleCamion=autoporto(business,business)
  // il controllo errori degli shader ferma il gioco ad ogni nuovo materiale
  renderer.debug.checkShaderErrors=false
  const mates={}
@@ -491,7 +495,7 @@ export function engine(canvas){
  // auto rubate: stesso modello e colore che avevano nel traffico
  const rides=new Map(),tinta=(kind,id)=>/audir8|evoque|dodge/.test(kind)?null:street[(id*7+FLEET.findIndex(f=>f[0]===kind)*3)%street.length],look=(kind,id,own)=>brandCar(kind,tinta(kind,id),own)
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,true),{kind:'street',seat:null,door:null}))
+  if(!rides.has(r.look))rides.set(r.look,r.camion?Object.assign(camion3d(r.kind,r.colore),{lampade:1}):r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,true),{kind:'street',seat:null,door:null}))
   const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
@@ -501,7 +505,7 @@ export function engine(canvas){
  function fleetCars(s){
   for(const c of fleetSeen)if(c!==player)c.root.visible=false
   fleetSeen=[];if(!s?.fleet)return
-  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>(q.ride.famosa?125:190))continue;if(q.posa&&!mossa(q.posa)){if(q.free||Math.hypot(q.x-q.x0,q.z-q.z0)>.02)sposta(q.posa);else continue}const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
+  for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>(q.ride.famosa?125:190))continue;if(q.posa&&!mossa(q.posa)){if(q.free||Math.hypot(q.x-q.x0,q.z-q.z0)>.02)sposta(q.posa);else continue}const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);if(c.dettagli)c.dettagli.visible=Math.hypot(q.x-s.x,q.z-s.z)<45;fleetSeen.push(c)}
  }
  // cassoni dei furgoni aperti e pacchi per strada: il vano si prepara la prima volta che si apre
  const cassoni=new WeakMap(),IN_BRACCIO=PACCHI.map((_,i)=>({tipo:'portapacco',cosa:'pacco'+i,t:1,dur:1}));let scatole=null,scatoleKey=''
@@ -531,7 +535,7 @@ export function engine(canvas){
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
   for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,.75,-14)}
   if(!player.lights){
-   const car=player;if(!car.type)car.glow=lamps(car.root,ride?ride.kind:model?.kind||(model?.body===6?'gt3':'458'))
+   const car=player;if(!car.type)car.glow=car.fari||lamps(car.root,ride?ride.kind:model?.kind||(model?.body===6?'gt3':'458'))
    player.lights=on=>{beams.forEach(b=>b.intensity=on?60:0);player.on=on;if(player.lamps)player.lamps.emissiveIntensity=on?4:0}}
   playerKey=nextKey
   scene.add(player.root)
@@ -660,9 +664,10 @@ export function engine(canvas){
    pull+=((area||fixed?0:clamp((sim.ax||0)*.045,-.42,.5))-pull)*Math.min(1,dt*4)
    const a=lastCamera+orbit+(back?Math.PI:0)
    const hood=camMode===2&&!back
-   const far=player.kind==='motoscafo'?1.65:player.kind==='classico'?1.3:player.type==='boat'?.85:player.type?.68:1
+   {const w=player.camion&&sim?.ride?.camion?attaccato(sim)?2.35:1.75:0;convoglio=w&&dt?convoglio?convoglio+(w-convoglio)*Math.min(1,dt*1.6):w:w}
+   const far=convoglio?convoglio:player.kind==='motoscafo'?1.65:player.kind==='classico'?1.3:player.type==='boat'?.85:player.type?.68:1
    const dist=hood?-1.26:((camMode===1?10:8.37)+pull)*far
-   const h=hood?1.22:(camMode===1?4.18:2.22)*(far>1?1.5:1)+(sailing?.6:0)
+   const h=hood?1.22:(camMode===1?4.18:2.22)*(convoglio?.6+convoglio*.98:far>1?1.5:1)+(sailing?.6:0)
    const shake=fixed?0:shock*.12
    const focus=hood?21:camMode===1?9.5:7
    cam=base.clone().add(V(-Math.sin(a)*dist,h+orbitY-camP*dist*Math.cos(a-p.a),Math.cos(a)*dist))
@@ -756,6 +761,7 @@ export function engine(canvas){
      const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;f.material.rotation=Math.random()*6.28;if(!m.muzzle(f.position))f.position.set(o.x,ground(o.x,o.z)+1.35,o.z)}
     })
     wrecks(sim,dt);soccorsiVivi(sim,time,dt)
+  if(!area&&!show)piazzaleCamion(sim?.traffic?sim:null,time,dt||0,camera)
     const arr=tracerGeo.attributes.position.array;let k=0
     for(const s of (sim.shots||[]).slice(-48)){arr.set([s.x,ground(s.x,s.z)+s.y,s.z,s.tx,ground(s.tx,s.tz)+(s.ty??1.1),s.tz],k);k+=6}
     arr.fill(0,k);tracerGeo.attributes.position.needsUpdate=true;tracerGeo.setDrawRange(0,k/3)
@@ -798,7 +804,8 @@ export function engine(canvas){
    const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),st=avatar.style
    if(!da.q){
     const p=V(da.fx-car.x,0,da.fz-car.z).applyAxisAngle(V(0,1,0),car.a)
-    if(da.bike){const [,ry,rz]=player.rider||[0,.85,.2],hw=.42;da.q={ry,rz,hw,hl:1.05,seat:ry,k:1,lean:player.lean||0,grip:player.grip||[.33,1.02,rz-.5],peg:player.peg||[.22,.4,rz+.12]};da.lato=da.in?(p.x>.05?1:-1):da.lato||-1;da.mossa=da.in?TEMPI.sale:TEMPI.scende}
+    if(player.camion){const k=player.scala;da.lato=-1;da.q={camion:1,hw:k.W,hl:k.hl,sx:-fit.x,sz:fit.z,y0:k.y0,seat:fit.y,k:1};da.mossa=da.in?TC.entra:TC.esce}
+    else if(da.bike){const [,ry,rz]=player.rider||[0,.85,.2],hw=.42;da.q={ry,rz,hw,hl:1.05,seat:ry,k:1,lean:player.lean||0,grip:player.grip||[.33,1.02,rz-.5],peg:player.peg||[.22,.4,rz+.12]};da.lato=da.in?(p.x>.05?1:-1):da.lato||-1;da.mossa=da.in?TEMPI.sale:TEMPI.scende}
     else{
      const hw=player.larga??=misuraFianco(player.root,fit.z),k=fit.k||1,modello=sim.ride?.kind||player.kind,scheda=!!player.cabin?.riveste;da.lato=da.lato||-1
      if(!player.door||da.lato>0||scheda){const q={kind:modello,hw,sz:fit.z,tetto:Math.min(2.2,fit.tetto>3?1.25:fit.tetto),cintura:fit.y+.5,dietro:player.dietro,...(scheda?misurePorta(modello):{})};if(!player.door||scheda)player.door=sportello(player.root,q,-1)||player.door;if(da.lato>0)player.doorR||=sportello(player.root,q,1)}
@@ -806,13 +813,14 @@ export function engine(canvas){
      da.q={hw,hl:sim.ride?.size?.hl||2.2,sx:-fit.x,sz:fit.z,sy:fit.y,seat:fit.y,k,basso,soglia:clamp(fit.y-.02,.3,.52),cx:-hw+.04,cz,ap:D?.userData.moto,L:clamp(fit.z+.36-cz,.95,1.3),my:clamp(fit.y+.36,.62,1.02),by:clamp(fit.y+.56,.8,1.25)}
      da.mossa=(da.in?TEMPI.entra:TEMPI.esce)+(da.lato>0?TEMPI.scorre:0)
     }
-    const A=da.bike?sella(0,da.q):{x:davanti(da.q)[0],z:davanti(da.q)[1]};da.via=da.in?cammino(giro([p.x,p.z],[-da.lato*A.x,A.z],da.q.hw,da.q.hl),da.fretta):{T:0};da.walk=da.via.T;da.dur=da.walk+da.mossa;da.lock=true;da.dir=da.fa??car.a;da.x0=da.fx;da.z0=da.fz
+    const A=da.q.camion?{x:ai(da.q)[0],z:ai(da.q)[1]}:da.bike?sella(0,da.q):{x:davanti(da.q)[0],z:davanti(da.q)[1]};da.via=da.in?cammino(giro([p.x,p.z],[-da.lato*A.x,A.z],da.q.hw,da.q.hl),da.fretta):{T:0};da.walk=da.via.T;da.dur=da.walk+da.mossa;da.lock=true;da.dir=da.fa??car.a;da.x0=da.fx;da.z0=da.fz
    }
    da.t+=dt;const q=da.q,t=da.t-da.walk;let P=null,a=0,v=0
    if(t<0){const c=da.via.at(da.t);P={x:c.x,z:c.z};a=car.a+c.a;v=c.v;st.auto=null}
    else{
     const sc=da.lato>0&&!da.bike?TEMPI.scorre:0
-    if(da.bike)P=sella(da.in?t:TEMPI.sale*(1-t/TEMPI.scende),q)
+    if(q.camion)P=da.in?entraCamion(Math.min(t,TC.entra),q):esceCamion(t,q)
+    else if(da.bike)P=sella(da.in?t:TEMPI.sale*(1-t/TEMPI.scende),q)
     else if(da.in)P=entra(Math.min(t,TEMPI.entra),q);else P=esce(Math.max(0,t-sc),q)
     if(da.lato>0)P=gira(P)
     // dal lato del passeggero si scivola da un sedile all'altro
@@ -821,18 +829,19 @@ export function engine(canvas){
     if(!da.bike){if(!da.s1&&open>.06){da.s1=1;sim.fx?.('dooropen')}if(da.s1&&!da.s2&&open<.04&&t>1){da.s2=1;sim.fx?.('doorshut')}}
    }
    da.dir+=delta(a,da.dir)*(da.fermo?1:1-Math.exp(-dt*(t<.35?11:26)));doorOn=true;const w=put(P.x,P.z),gy=ground(w.x,w.z)
-   if(!da.in&&da.lock){const libero=da.bike?t>.98:t>TEMPI.libero+(da.lato>0?TEMPI.scorre:0);if(t>=da.mossa-.06||da.go&&libero){da.lock=false;sim.x=w.x;sim.z=w.z;sim.a=da.dir}else{const k=tr((t-.55)/.95);sim.x=mix(da.x0,w.x,k);sim.z=mix(da.z0,w.z,k)}}
-   if(da.in&&da.go&&t>(da.bike?1.08:TEMPI.pronto+(da.lato>0?TEMPI.scorre:0)))da.t=Math.max(da.t,da.dur)
+   if(!da.in&&da.lock){const libero=q.camion?t>TC.libero:da.bike?t>.98:t>TEMPI.libero+(da.lato>0?TEMPI.scorre:0);if(t>=da.mossa-.06||da.go&&libero){da.lock=false;sim.x=w.x;sim.z=w.z;sim.a=da.dir}else{const k=tr((t-.55)/(q.camion?2:.95));sim.x=mix(da.x0,w.x,k);sim.z=mix(da.z0,w.z,k)}}
+   if(da.in&&da.go&&t>(q.camion?TC.pronto:da.bike?1.08:TEMPI.pronto+(da.lato>0?TEMPI.scorre:0)))da.t=Math.max(da.t,da.dur)
    if(!da.in&&!da.lock)doorOn=false
    if(doorOn){
     still();avatar.root.visible=true;st.casco=da.bike&&(t>=0||da.casco)?1:0
-    if(t>=0){const mondo=p=>{const g=put(p[0],p[2]);return [g.x,gy+p[1],g.z]};st.auto={giu:P.giu,seat:q.seat+.012,f:P.f,r:P.r,piedi:P.piedi.map(mondo),mani:P.mani.map(mondo),km:P.km,piano:P.piano,polo:P.polo}}
-    avatar.root.scale.setScalar(t<0?1:mix(1,q.k,clamp(P.giu,0,1)));avatar.pose(w.x,w.z,da.dir,v,0,dt)
+    if(t>=0){const mondo=p=>{const g=put(p[0],p[2]);return [g.x,gy+p[1]-(P.y||0),g.z]};st.auto={giu:P.giu,seat:q.seat+.012,f:P.f,r:P.r,piedi:P.piedi.map(mondo),mani:P.mani.map(mondo),km:P.km,piano:P.piano,polo:P.polo}}
+    avatar.root.scale.setScalar(t<0?1:mix(1,q.k,clamp(P.giu,0,1)));avatar.pose(w.x,w.z,da.dir,v,0,dt);if(P.y)avatar.root.position.y+=P.y
    }
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false;if(da.bike)sim.fx?.('step')}
   }
   if(!doorOn){avatar.style.auto=null;avatar.style.casco=0;avatar.style.sit=0;avatar.style.reach=avatar.style.rise=avatar.style.swing=0;avatar.root.scale.setScalar(1)}
   if(da&&!da.done&&da.lato>0&&!da.bike){if(player.doorR)apriPorta(player.doorR,open,1);open=0}else if(player.doorR)apriPorta(player.doorR,0,1)
+  if(player.camion)player.apri(da&&!da.done?open:0)
   if(player.door)apriPorta(player.door,open,-1)
   // il rivestimento un lato alla volta, mentre ci si avvicina
   if(da&&!da.done&&!da.bike&&player.cabin?.riveste){const D=[[player.door,-1],[player.doorR,1]].find(([o])=>o?.userData.fatto&&!o.userData.rivestito);if(D)player.cabin.riveste(...D)}
@@ -913,9 +922,9 @@ export function engine(canvas){
     if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
     if(o.ride!==ride){
      if(o.car){network.add(o.actor.root);network.remove(o.car)}
-     o.ride=ride;o.mesh=null;o.glow=null;o.lampi=null;const two=k=>(o.mesh=rideMesh(k)).root,strada=(k,c)=>{const m=brandCar(k,c);o.lampi=m.lampeggia;return m};o.paint=peer.paint;const mine=models[peer.model];o.kind=g?.ride?.kind||mine?.kind||['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6];o.car=g?.ride?g.ride.famosa?(STRADA[g.ride.kind]?strada:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.type?two(g.ride.kind):strada(g.ride.kind,tinta(g.ride.kind,g.ride.look)).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     o.ride=ride;o.mesh=null;o.glow=null;o.lampi=null;const two=k=>(o.mesh=rideMesh(k)).root,strada=(k,c)=>{const m=brandCar(k,c);o.lampi=m.lampeggia;return m};o.paint=peer.paint;const mine=models[peer.model];o.kind=g?.ride?.kind||mine?.kind||['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6];const pesante=()=>{const m=camion3d(g.ride.kind,g.ride.colore),a=marinaio(who);o.glow=m.fari;a.position.set(-m.fit.x,0,m.fit.z);m.bank.add(a);o.posto=a;return m.root};o.car=g?.ride?g.ride.camion?pesante():g.ride.famosa?(STRADA[g.ride.kind]?strada:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.type?two(g.ride.kind):strada(g.ride.kind,tinta(g.ride.kind,g.ride.look)).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
      // al volante si vede l'amico, col suo aspetto
-     o.posto=o.mesh||who==='pilota'?null:occupant(o.car,o.kind,g?.ride?.size?.hw||.93,who)
+     if(!g?.ride?.camion)o.posto=o.mesh||who==='pilota'?null:occupant(o.car,o.kind,g?.ride?.size?.hw||.93,who)
     }
     o.car.visible=true;if(o.mesh){settle(o.mesh,peer.X,peer.Z,peer.A,!!peer.foot);if(!peer.foot)o.mesh.drive?.(peer.v,peer.turn,false,false,false,dt)}else{
      seat(o.car,peer.X,peer.Z,peer.A);o.car.userData.roll?.(peer.foot?0:peer.v,dt)

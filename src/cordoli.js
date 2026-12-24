@@ -10,7 +10,7 @@ export const LUCE={
  riviera:.12,rs07:.12,aventador:.12,agera:.1,miata:.135,p930:.12,m3gtr:.09,sc300:.14,delta:.14,r34:.14,rx7:.135,nsx:.135,testarossa:.13,s14:.135,xj220:.12,gallardo:.12,gtr:.11,sian:.11,
  gt3rs:.11,gt500:.13,laferrari:.11,huayra:.1,jesko:.1,f812:.125,pista:.115,chiron:.12,p1:.11,c8:.13,supra:.12,m4cs:.12,granturismo:.13,sl300:.135,lp400:.125,countach:.11,enzo:.1,stratos:.13,porsche:.12,audir8:.115,
  punto:.15,mercedes_e:.15,cinquecento:.16,m3e30:.145,logan:.165,mustang:.15,fastback:.15,e36:.145,dodge:.15,giulietta:.145,giulia:.145,golf:.15,rs6:.15,rs5:.145,model3:.145,challenger:.15,beetle:.16,ghost:.155,
- audiq7:.21,sprinter:.2,evoque:.21,classeg:.24,ducato:.19,trackhawk:.21,defender:.29,urus:.21
+ audiq7:.21,sprinter:.2,evoque:.21,classeg:.24,ducato:.19,trackhawk:.21,defender:.29,urus:.21,scaniar:.28,volvofh:.28,sway:.28
 }
 /** soglie: fino a BASSA il muso sbatte sul cordolo, da ALTA in su si sale senza danni; in mezzo si sale con un colpo */
 export const SOGLIE={BASSA:.14,ALTA:.18}

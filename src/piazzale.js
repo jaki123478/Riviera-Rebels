@@ -8,6 +8,7 @@ import {shopCar} from './shopcar.js'
 import {std,tex,rb,bx,cy,pl,tiled,yard,dice,grit,pane,lettering,specchio,still} from './cantiere.js'
 import {Y,H,SANS,qui,scatole,riga,alone} from './locali.js'
 import {SCALO,PIATTA,QUOTA,VIA,PISTA,RACC,CORSIA,RACCORDI,PIAZZOLE,AG,HANGAR,TORRE,SOSTA,FR,FO,LX,MEZZO,PIANO,PORTE,VARCHI,RECINTO,RAMPA,LAMPIONI,FARI,AUTO} from './aeroporto.js'
+import {AUTOPORTO as AP} from './camion.js'
 import * as SC from './scalo.js'
 import {salaScalo} from './salascalo.js'
 import {aereiIn} from './aerei.js'
@@ -50,12 +51,12 @@ function build(){
  // ---- terreno ----
  const PER={prato:6,cemento:15,asfalto:9,pista:9,lastre:2.4},A=PIATTA[0],W=PIATTA[1]
  for(const [m,x0,x1,z0,z1] of mosaico([['prato',A[0],A[1],636,W[2]],['prato',...W],['cemento',-338,-36,662,893.5],['cemento',-644,-338,832,893.5],['cemento',-624,-576,782,832],['asfalto',-862,358,893.5,916.5],...RACCORDI.map(x=>['asfalto',x-11,x+11,916.5,972]),['asfalto',PISTA.x0-8,PISTA.x1+8,972,1028],['pista',PISTA.x0,PISTA.x1,977.5,1022.5],
-  ['asfalto',SOSTA.x0,SOSTA.x1,SOSTA.z0,SOSTA.z1],['asfalto',SOSTA.x1,VIA.x-VIA.w,693,705],['asfalto',SOSTA.x1,VIA.x-VIA.w,741,753],['lastre',VIA.x+VIA.w,-336,684,818],['cemento',-336,-288,792,832],['lastre',-336,-288,696,708],['vuoto',VIA.x-VIA.w,VIA.x+VIA.w,636,832],['vuoto',-336,-288,708,792]])){
+  ['asfalto',SOSTA.x0,SOSTA.x1,SOSTA.z0,SOSTA.z1],['asfalto',SOSTA.x1,VIA.x-VIA.w,693,705],['asfalto',SOSTA.x1,VIA.x-VIA.w,741,753],['asfalto',AP.x0,AP.x1,AP.z0,AP.z1],['asfalto',AP.x1,VIA.x-VIA.w,...AP.via],['lastre',VIA.x+VIA.w,-336,684,818],['cemento',-336,-288,792,832],['lastre',-336,-288,696,708],['vuoto',VIA.x-VIA.w,VIA.x+VIA.w,636,832],['vuoto',-336,-288,708,792]])){
   if(m==='vuoto')continue;const g=pl(x1-x0,z1-z0).rotateX(-H),u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<4;i++)u.setXY(i,(p.getX(i)+(x0+x1)/2)/PER[m],(p.getZ(i)+(z0+z1)/2)/PER[m]);f(G[m],g,(x0+x1)/2,0,(z0+z1)/2)}
  // strada d'accesso: due carreggiate, cordoli, strisce pedonali, rampa finale verso il piazzale
  {const v=(m,x0,x1,z0,z1,y,p=8)=>{const g=pl(x1-x0,z1-z0).rotateX(-H),u=g.attributes.uv,s=g.attributes.position;for(let i=0;i<4;i++)u.setXY(i,(s.getX(i)+(x0+x1)/2)/p,(s.getZ(i)+(z0+z1)/2)/p);put('campo',m,g,(x0+x1)/2,y,(z0+z1)/2)},a=VIA.x-VIA.w,b=VIA.x+VIA.w,r=std(0xffffff,.93,0,{map:asfalto('#4a4b4f','110,108,104',43)})
   v(r,a,b,632.6,VIA.z1,.004);{const g=pl(VIA.w*2,Math.hypot(4,Q)).rotateX(-H).rotateX(-Math.atan(Q/4)),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,u.getX(i)*2.95,u.getY(i)*.5);put('campo',r,g,VIA.x,Q/2+.003,VIA.z1+2)}
-  for(const s of [-1,1]){const tagli=s<0?[[693,705],[741,753]]:[];let z=632.6;for(const [p,q] of [...tagli,[VIA.z1+2,0]]){put('campo',G.cordolo,tiled(.4,.3,p-z,[2,2]),VIA.x+s*(VIA.w+.2),.09,(p+z)/2);z=q}for(let z=640;z<812;z+=9)v(G.bianca,VIA.x+s*5.9-.07,VIA.x+s*5.9+.07,z,z+3.4,.012)}
+  for(const s of [-1,1]){const tagli=s<0?[AP.via,[693,705],[741,753]]:[];let z=632.6;for(const [p,q] of [...tagli,[VIA.z1+2,0]]){put('campo',G.cordolo,tiled(.4,.3,p-z,[2,2]),VIA.x+s*(VIA.w+.2),.09,(p+z)/2);z=q}for(let z=640;z<812;z+=9)v(G.bianca,VIA.x+s*5.9-.07,VIA.x+s*5.9+.07,z,z+3.4,.012)}
   for(const s of [-1,1])v(G.bianca,VIA.x+s*.22-.07,VIA.x+s*.22+.07,640,812,.012);for(const z of [728,750,772])for(let k=-5;k<=5;k++)v(G.bianca,VIA.x+k*2.05-.55,VIA.x+k*2.05+.55,z-2,z+2,.013)
   v(G.gialla,b-.5,b-.36,706,794,.013);for(let z=640;z<664;z+=6)v(G.bianca,VIA.x+.6,VIA.x+11,z,z+.3,.011)}
  // ---- segnaletica della pista ----

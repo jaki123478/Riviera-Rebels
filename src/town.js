@@ -20,6 +20,7 @@ import {suBanchina} from './porto.js'
 import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
 import {suTerrazza,postoRuota} from './lungomare.js'
 import {suMolo,postoTreno} from './ottovolante.js'
+import {postoCamion} from './camion.js'
 import {postoGiostra} from './giostra.js'
 import {postoFunivia} from './funivia.js'
 const D=124
@@ -95,7 +96,7 @@ export const spotHere=s=>{
  if(s.inside>=0)return spotNear(places[s.inside],s)
  {const f=puntoFurgone(s);if(f)return f}
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
- {const b=spotAperto(s)||postoRuota(s)||postoTreno(s)||postoGiostra(s)||postoFunivia(s);if(b)return b}
+ {const b=postoCamion(s)||spotAperto(s)||postoRuota(s)||postoTreno(s)||postoGiostra(s)||postoFunivia(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }
@@ -226,12 +227,12 @@ export function interact(s){
   s.look=s.a;s.tilt=0;s.heldJump=false
   const from=s.vtype==='moto'?saddle(s,false):null;let lato=-1
   if(off)Object.assign(s,off);else for(const side of [-1,1]){
-   const x=s.x+side*Math.cos(s.a)*1.52-Math.sin(s.a)*.74,z=s.z+side*Math.sin(s.a)*1.52+Math.cos(s.a)*.74
+   const C=s.ride?.camion,lx=C?s.body.hw+.66:1.52,lz=C?1.12-s.body.hl:.74,x=s.x+side*Math.cos(s.a)*lx-Math.sin(s.a)*lz,z=s.z+side*Math.sin(s.a)*lx+Math.cos(s.a)*lz
    if(footAllowed(x,z)&&ray(s.x,s.z,side*Math.cos(s.a),side*Math.sin(s.a),2.2)>2.1){s.x=x;s.z=z;lato=side;break}
   }
   s.v=0;s.turn=0;s.vx=0;s.boost=false;s.drift=false;s.walk=0;s.jump=0;s.up=0
   if(from){const p=s.parked;from.lato=(s.x-p.x)*Math.cos(p.a)+(s.z-p.z)*Math.sin(p.a)>0?1:-1}
-  s.doorAnim=from||(off?null:{t:0,dur:9,in:false,fx:s.x,fz:s.z,fa:s.a,lato})
+  s.doorAnim=from||(off?null:{t:0,dur:9,in:false,fx:s.x,fz:s.z,fa:s.a,lato:s.ride?.camion?-1:lato})
   s.tell('A PIEDI')
  }
 }

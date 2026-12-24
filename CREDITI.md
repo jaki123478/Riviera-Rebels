@@ -218,3 +218,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Montagne russe
 - "La Mareggiata", giostra di fantasia sul mare: tracciato, stazione, treni, luci e giro in prima persona di Claude; calcolo della velocità in discesa di Qwen (`src/movimenti/discesa.js`). Suoni generati dal gioco.
+
+## Trasporto pesante
+- Tre motrici (ispirate a Scania R, Volvo FH16 e Iveco S-Way), quattro rimorchi (cisterna, ribaltabile, carrellone con escavatore, furgonato rigido chiuso), interni, sportelli e autoporto: disegnati via codice da Claude. Movimento del cassone ribaltabile e del rimorchio che segue di Qwen (`src/movimenti/ribalta.js`, `traino.js`). Suoni generati dal gioco. Ditta "Riviera Trasporti" inventata.
