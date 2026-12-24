@@ -4,6 +4,7 @@ import {models} from './town.js'
 import {startFleet,fromLook} from './rides.js'
 import {STRADA} from './strada.js'
 import {lusso} from './lussi.js'
+import {PILE} from './furgone.js'
 const D=124,PI=Math.PI
 /** nome vero, mezza larghezza, mezza lunghezza (m), massa (kg) */
 const SCHEDE={
@@ -44,8 +45,13 @@ const POSTI=[
  ['enzo',0xc20d14,-5*D-10.9,-214,PI],['countach',0xe9ebee,-D-10.9,-150,PI],['lp400',0xd8a51e,-3*D-10.9,330,PI],['sl300',0xb9bec6,-4*D-10.9,92,PI],['stratos',0,-5*D-10.9,92,PI],
  ['ghost',0x1a1f2b,-2*D-10.9,-216,PI],['granturismo',0x16305e,-6*D-10.9,-92,PI],['c8',0xf2c100,-D-10.9,92,PI],['m4cs',0x2f8f4e,-5*D-10.9,330,PI],['rs6',0x7d8288,-6*D-10.9,330,PI]
 ]
+// furgoni dei corrieri, col portellone da aprire: [modello, colore o numero, x, z, direzione]
+export const FURGONI_FERMI=[['ducato',0xf1f1ec,10.9,-96,0],['sprinter',7003,-D-10.9,26,PI],['ducato',0xd8a51e,-3*D-10.9,204,PI],['sprinter',7004,-5*D-10.9,-28,PI]]
+const furgone=([k,c,x,z,a],i)=>({ride:k==='sprinter'?{kind:k,look:c,name:'Mercedes Sprinter',fleet:true,size:{hw:.99,hl:2.95,m:2300},spec:{accel:.6,max:44,turn:.92}}:famosa(k,c,'f'+i),x,z,a,hp:100})
+// i pacchi aspettano sul marciapiede, dietro al furgone e dal lato dei palazzi
+for(const [,,x,z,a] of FURGONI_FERMI){const l=Math.cos(a),f=Math.cos(a);for(const [u,w] of [[2.5,3.3],[2.55,4.1]])PILE.push([x+l*u,z+f*w,a])}
 /** tutto quello che è fermo in città quando si comincia: moto, barche e auto famose */
-export const parcheggio=()=>[...startFleet(),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100})),...lusso(famosa)]
+export const parcheggio=()=>[...startFleet(),...FURGONI_FERMI.map(furgone),...POSTI.map(([k,c,x,z,a],i)=>({ride:famosa(k,c,i),x,z,a,hp:100})),...lusso(famosa)]
 /** antifurto: suona per qualche secondo dopo che hai portato via un'auto famosa */
 export function antifurto(s,dt){
  if(!(s.antifurto>0))return

@@ -117,6 +117,9 @@ import {dissolveAll} from './dissolve.js'
 import {posto} from './posto.js'
 import {rideMesh,float,wake,policeHeli,barriers} from './rideshop.js'
 import {dent,mend} from './dents.js'
+import {cassone} from './cassone.js'
+import {mucchio} from './pacco.js'
+import {FURGONI,furgoni,PACCHI} from './furgone.js'
 import {headPool} from './fascio.js'
 import {RIDES as VEHICLES,siede} from './rides.js'
 import {flotta} from './flotta.js'
@@ -139,6 +142,8 @@ import {nuoviIn} from './nuovi.js'
 import {entra,esce,sella,specchio as gira,giro,cammino,davanti,TEMPI} from './salita.js'
 import {sedile} from './guidatori.js'
 import {fianco as misuraFianco,sportello} from './sportello.js'
+import {apri as apriPorta} from './portiere.js'
+import {misurePorta,seduta} from './cabine/sportelli.js'
 import {sanremoIn} from './sanremo.js'
 import {giocata,rialzo} from './casino.js'
 import {specchio,sopra,specchi,taglia} from './cantiere.js'
@@ -492,6 +497,15 @@ export function engine(canvas){
   fleetSeen=[];if(!s?.fleet)return
   for(const q of s.fleet){if(Math.hypot(q.x-s.x,q.z-s.z)>(q.ride.famosa?125:190))continue;if(q.posa&&!mossa(q.posa)){if(q.free||Math.hypot(q.x-q.x0,q.z-q.z0)>.02)sposta(q.posa);else continue}const c=rideCar(q.ride);if(c===player)continue;if(!c.root.parent)scene.add(c.root);c.root.visible=true;settle(c,q.x,q.z,q.a);fleetSeen.push(c)}
  }
+ // cassoni dei furgoni aperti e pacchi per strada: il vano si prepara la prima volta che si apre
+ const cassoni=new WeakMap(),IN_BRACCIO=PACCHI.map((_,i)=>({tipo:'portapacco',cosa:'pacco'+i,t:1,dur:1}));let scatole=null,scatoleKey=''
+ function corrieri(s){
+  const notte=cityGlow.value||0
+  if(s?.fleet){const L=furgoni(s).map(v=>v.ride);if(!s.parked&&FURGONI[s.ride?.kind])L.push(s.ride)
+   for(const r of L){const q=r.cassone;if(!q)continue;const c=rideCar(r);let k=cassoni.get(c);if(!k&&(q.vd||q.vs||q.dx||q.sx)&&(k=cassone(c.root,r.kind)))cassoni.set(c,k);k?.mostra(q,notte)}}
+  const P=s?.pacchi?.filter(p=>Math.abs(p.x-s.x)<90&&Math.abs(p.z-s.z)<90)||[],key=P.map(p=>p.t+','+p.x.toFixed(2)+','+p.z.toFixed(2)+','+p.y.toFixed(2)).join(';')
+  if(key!==scatoleKey){scatoleKey=key;if(!scatole&&P.length)scene.add((scatole=mucchio(40)).g);scatole?.metti(P.map(p=>({...p,y:p.y+ground(p.x,p.z)})))}
+ }
  // l'auto lasciata in giro resta dov'è
  let spareRoot=null
  function spareCar(s,settings){
@@ -588,7 +602,7 @@ export function engine(canvas){
   // vista interna: finché il personaggio sta salendo si guarda da fuori, poi si passa dentro (mai la telecamera nella sua testa)
   if(camMode===2&&sim?.doorAnim?.in&&!sim.doorAnim.done&&!sim.parked)camMode=0
   const inizio=performance.now()
-  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);golfo(!area&&sim?.golfo?sim:null,dt||.016,clock0(),camera.position);spareCar(!area&&sim?.traffic?sim:null,settings)
+  ensurePlayer(settings.paint??0,settings.model??0,!area&&sim?.traffic?sim.ride:null);fleetCars(!area&&sim?.traffic?sim:null);golfo(!area&&sim?.golfo?sim:null,dt||.016,clock0(),camera.position);spareCar(!area&&sim?.traffic?sim:null,settings);corrieri(!area&&sim?.traffic?sim:null)
   const show=view==='title'||view==='garage'||view==='film',intro=view==='film'
   const ratio=camera.aspect,wide=Math.min(1,ratio/1.6)
   const driver=show?parade:sim
@@ -705,7 +719,7 @@ export function engine(canvas){
      m.root.visible=!!c?.active
      if(!m.root.visible)return
      seat(m.root,c.x,c.z,c.a,c.v)
-     m.flash(time+i*.3,c.v,c.turn,dt,(sim.officers||[]).some(o=>o.car===i&&o.active))
+     m.flash(time+i*.3,c.v,c.turn,dt,!c.ferma&&(sim.officers||[]).some(o=>o.car===i&&o.active))
      char(m.root,c.burnt);(m.glow??=lamps(m.root,'pol_giulietta')).set({head:c.burnt||c.broken?0:cityGlow.value>.35?.9:.35,tail:!c.burnt&&!c.broken&&cityGlow.value>.35?1:0,brake:!c.burnt&&!c.broken&&(c.v<(m.lastV??0)-.03||Math.abs(c.v)<.3)});m.lastV=mix(m.lastV??c.v,c.v,Math.min(1,dt*8))
      // a bordo si vede chi non è ancora sceso
      m.crew.forEach((p,j)=>{const o=sim.officers?.[i*2+j];p.visible=!!o&&!o.active&&!o.lost;if(p.visible)p.userData.fill()})
@@ -715,7 +729,7 @@ export function engine(canvas){
     sim.officers.forEach((o,i)=>{
      const m=officerMeshes[i];m.root.visible=o.active
      if(!o.active){flashes[i<12?i:i+11].visible=false;return}
-     m.style.gun=sim.stars>3?(i%2?'mp5':'pompa'):'nove';m.style.fall=o.down>0?1:0;m.style.armed=1;m.style.aim=o.down>0||o.home||o.walk>3.4?0:1;m.style.recoil=Math.max(0,o.fire/.07);harm(m.style,o)
+     m.style.gun=sim.stars>3?(i%2?'mp5':'pompa'):'nove';m.style.fall=o.down>0?1:0;const calmo=!!(o.paletta||o.guardia);m.style.paletta=o.paletta||0;m.style.armed=calmo?0:1;m.style.aim=calmo||o.down>0||o.home||o.walk>3.4?0:1;m.style.recoil=Math.max(0,o.fire/.07);harm(m.style,o)
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
      const f=flashes[i<12?i:i+11];f.visible=o.fire>0;f.material.rotation=Math.random()*6.28
      if(f.visible&&!m.muzzle(f.position))f.position.set(o.x+Math.sin(o.a)*.7,ground(o.x,o.z)+1.35,o.z-Math.cos(o.a)*.7)
@@ -767,7 +781,7 @@ export function engine(canvas){
   if(player?.glow){player.glow.set({head:player.on?1:0,tail:player.on?1:0,brake:!foot&&!show&&!!brake});const f=player.glow.at?.f;if(f&&beams[0].userData.on!==player){beams[0].userData.on=player;beams.forEach((b,i)=>{b.position.set((i?1:-1)*f[0],f[1],f[2]-.12);b.target.position.set((i?1:-1)*1.2,.95,f[2]-12)})}}else beams[0].userData.on=null
   player?.lights?.(!!settings.lights||!!sim&&sim.x<-880&&cityGlow.value>.55) // fuori città, col buio, si accendono da soli
   // posto di guida misurato sul tetto vero dell'auto: vale per chi guida, per il passeggero e per la salita e la discesa
-  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(sim?.ride?.kind||player.kind||playerKey.split('/')[0]),...(sim?.ride&&!sim.ride.famosa&&sedile(sim.ride.kind,sim.ride.size?.hw||.9)||[.37,.22,.96]))}
+  if(player&&!player.type&&!player.fit&&!(player.prova>0)){player.prova=15;player.fit=posto(player.root,'io-'+(sim?.ride?.kind||player.kind||playerKey.split('/')[0]),...(seduta(sim?.ride?.kind||player.kind)||sim?.ride&&!sim.ride.famosa&&sedile(sim.ride.kind,sim.ride.size?.hw||.9)||[.37,.22,.96]))}
   if(player?.prova>0)player.prova--
   const fit=player?.fit||{x:.37,z:.25,y:.4,k:1,tetto:1.4},basso=clamp((1.52-fit.tetto)/.36,0,1),siedi=(h,x,k=1)=>{h.root.scale.setScalar(k);h.style.seat=fit.y/k}
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
@@ -780,10 +794,10 @@ export function engine(canvas){
     const p=V(da.fx-car.x,0,da.fz-car.z).applyAxisAngle(V(0,1,0),car.a)
     if(da.bike){const [,ry,rz]=player.rider||[0,.85,.2],hw=.42;da.q={ry,rz,hw,hl:1.05,seat:ry,k:1,lean:player.lean||0,grip:player.grip||[.33,1.02,rz-.5],peg:player.peg||[.22,.4,rz+.12]};da.lato=da.in?(p.x>.05?1:-1):da.lato||-1;da.mossa=da.in?TEMPI.sale:TEMPI.scende}
     else{
-     const hw=player.larga??=misuraFianco(player.root,fit.z),k=fit.k||1,vero=player.door&&!player.door.userData.fatto;da.lato=da.lato||-1
-     if(!player.door||da.lato>0){const q={hw,sz:fit.z,tetto:Math.min(2.2,fit.tetto>3?1.25:fit.tetto),cintura:fit.y+.5,dietro:player.dietro};if(!player.door)player.door=sportello(player.root,q,-1);if(da.lato>0)player.doorR||=sportello(player.root,q,1)}
-     const h=vero&&player.door.parent?player.door.getWorldPosition(V(0,0,0)).sub(player.root.position).applyAxisAngle(V(0,1,0),car.a):V(-hw+.04,0,fit.z-.84),cz=Math.abs(h.x)>.4&&h.z<fit.z-.3?h.z:fit.z-.84
-     da.q={hw,hl:sim.ride?.size?.hl||2.2,sx:-fit.x,sz:fit.z,sy:fit.y,seat:fit.y,k,basso,soglia:clamp(fit.y-.02,.3,.52),cx:-hw+.04,cz,L:clamp(fit.z+.36-cz,.95,1.3),my:clamp(fit.y+.36,.62,1.02),by:clamp(fit.y+.56,.8,1.25)}
+     const hw=player.larga??=misuraFianco(player.root,fit.z),k=fit.k||1,modello=sim.ride?.kind||player.kind,scheda=!!player.cabin?.riveste;da.lato=da.lato||-1
+     if(!player.door||da.lato>0||scheda){const q={kind:modello,hw,sz:fit.z,tetto:Math.min(2.2,fit.tetto>3?1.25:fit.tetto),cintura:fit.y+.5,dietro:player.dietro,...(scheda?misurePorta(modello):{})};if(!player.door||scheda)player.door=sportello(player.root,q,-1)||player.door;if(da.lato>0)player.doorR||=sportello(player.root,q,1)}
+     const D=da.lato>0?player.doorR:player.door,h=D?.userData.fatto?V(-hw+.04,0,D.userData.z0):player.door?.parent?player.door.getWorldPosition(V(0,0,0)).sub(player.root.position).applyAxisAngle(V(0,1,0),car.a):V(-hw+.04,0,fit.z-.84),cz=Math.abs(h.x)>.4&&h.z<fit.z-.3?h.z:fit.z-.84
+     da.q={hw,hl:sim.ride?.size?.hl||2.2,sx:-fit.x,sz:fit.z,sy:fit.y,seat:fit.y,k,basso,soglia:clamp(fit.y-.02,.3,.52),cx:-hw+.04,cz,ap:D?.userData.moto,L:clamp(fit.z+.36-cz,.95,1.3),my:clamp(fit.y+.36,.62,1.02),by:clamp(fit.y+.56,.8,1.25)}
      da.mossa=(da.in?TEMPI.entra:TEMPI.esce)+(da.lato>0?TEMPI.scorre:0)
     }
     const A=da.bike?sella(0,da.q):{x:davanti(da.q)[0],z:davanti(da.q)[1]};da.via=da.in?cammino(giro([p.x,p.z],[-da.lato*A.x,A.z],da.q.hw,da.q.hl),da.fretta):{T:0};da.walk=da.via.T;da.dur=da.walk+da.mossa;da.lock=true;da.dir=da.fa??car.a;da.x0=da.fx;da.z0=da.fz
@@ -812,8 +826,10 @@ export function engine(canvas){
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false;if(da.bike)sim.fx?.('step')}
   }
   if(!doorOn){avatar.style.auto=null;avatar.style.casco=0;avatar.style.sit=0;avatar.style.reach=avatar.style.rise=avatar.style.swing=0;avatar.root.scale.setScalar(1)}
-  if(da&&!da.done&&da.lato>0&&!da.bike){if(player.doorR)player.doorR.rotation.y=1.12*open;open=0}else if(player.doorR)player.doorR.rotation.y=0
-  if(player.door)player.door.rotation.y=-1.12*open
+  if(da&&!da.done&&da.lato>0&&!da.bike){if(player.doorR)apriPorta(player.doorR,open,1);open=0}else if(player.doorR)apriPorta(player.doorR,0,1)
+  if(player.door)apriPorta(player.door,open,-1)
+  // il rivestimento un lato alla volta, mentre ci si avvicina
+  if(da&&!da.done&&!da.bike&&player.cabin?.riveste){const D=[[player.door,-1],[player.doorR,1]].find(([o])=>o?.userData.fatto&&!o.userData.rivestito);if(D)player.cabin.riveste(...D)}
   // il pilota si vede seduto al volante quando guidi
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
   pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!!player.fit||!!player.rider)
@@ -828,7 +844,7 @@ export function engine(canvas){
     else{st.astride=0;if(player.rider){h.root.scale.setScalar(1);st.seat=player.rider[1]}else siedi(h,0,fit.k);{const q=VEHICLES[player.kind]?.amico;h.pose(player.rider?q[0]:fit.x,player.rider?q[2]:fit.z,0,0,0,dt)}}}}
   // muscoli del protagonista: crescono con l'allenamento
   {const b=settings.town?.body||sim?.bodyData,m=b?[b.petto/100,b.braccia/100,b.gambe/100]:[0,0,0];if(m.some(v=>v>.001)||avatar.big){avatar.big=pilotIn.big=true;avatar.muscle(...m);pilotIn.muscle(...m)}}
-  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn?act?.ballo?posaBallo(act):palestra.posa?palestra.posa(act,sim,dt):null:null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||null;avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
+  const act=foot?sim.act:null;avatar.style.sit=act?.kind==='relax'&&act.siede==null?1:act?.siede||0;avatar.style.seat=act?.kind==='bench'?.5:act?.alto||.47;avatar.style.sedia=act?.siede?1:0;serviti(act,ground);const inPalestra=foot&&!doorOn?act?.ballo?posaBallo(act):palestra.posa?palestra.posa(act,sim,dt):null:null;avatar.style.lift=act&&!inPalestra?.A&&act.kind!=='relax'&&act.kind!=='toast'&&act.kind!=='gesto'?act.posa||act.kind:null;avatar.style.gesto=act?.gesto||(foot&&sim.pacco!=null&&!act?.ballo?IN_BRACCIO[sim.pacco]:null);avatar.style.cesto=foot&&sim.cesto?.length?1:0;avatar.style.k=act?.k||0;if(avatar.style.lift)avatar.style.k=act.k
   if(inPalestra){const q=inPalestra;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0,eat:0,seat:act?.tappeto!=null?.13:.5});avatar.style.auto=q.A||null;avatar.pose(q.x,q.z,q.a,q.walk||0,q.alza||0,dt)}
   else if(act&&!doorOn){avatar.style.eat=act.kind==='toast'&&act.t>.6?2:0;Object.assign(avatar.style,{armed:0,aim:0,fall:0,phone:0,bag:0,talk:0});avatar.pose(act.x,act.z,act.a,act.kind==='gesto'?act.v:act.kind==='tapis'?2.4+Math.min(3.6,act.reps*.5+act.push*.6):0,act.kind==='tapis'?.17:0,dt)}
   // sportellino del serbatoio: si apre e si chiude con i gesti di chi fa benzina; se smette a metà si richiude da solo
@@ -838,7 +854,7 @@ export function engine(canvas){
   {const da=act?.tubo?.da,h=da&&avatar.stretta(hoseA);if(h){if(!hose)scene.add(hose=tubo());const g=ground(act.x,act.z);hose.visible=true;hose.aggiorna(hoseB.set(da[0],da[1]+.27,da[2]),h,g)}else if(hose)hose.visible=false}
   if(foot){
    if(!doorOn&&!act&&!inPalestra)
-   {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
+   {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead&&sim.pacco==null?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.pacco!=null?0:sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     {const n=foot?sim.nuoto:null;avatar.style.nuoto=n?Object.assign(NUO,{y:n.y,h:n.h,becco:n.becco,stile:n.stile,t:n.t,e:n.e,fondo:n.w.tipo==='mare'&&n.w.fondo(sim.x,sim.z)<-4?null:n.w.fondo(sim.x,sim.z),esce:n.fase==='esce'?n.k:null,bordo:n.bordo}):null;sim.quotaPiedi=n?n.y-.95:ground(sim.x,sim.z)}
     avatar.style.scavalca=foot?sim.scavalca:null;avatar.style.scala=sim.jump||sim.nuoto||sim.scavalca?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
@@ -916,6 +932,8 @@ export function engine(canvas){
   if(player.ready&&player.here===undefined){const c=player;c.here=false;c.ready.then(()=>c.here=true)}
   if(player.cabin===undefined&&player.type!=='boat'&&player.here!==false&&(cabinT-=dt||.016)<0){cabinT=.25;let full=false;player.root.traverse(o=>full||=o.isMesh&&!o.userData.noAO&&o.geometry.attributes.position.count>200);if(full)player.cabin=player.type==='moto'?saddle(player):cabin(player,player.gt3?'gt3':!area&&!show&&sim.ride&&!sim.ride.type?sim.ride.kind:player.kind)}
   if(sim)sim.cabin=inside&&!!player.cabin?.arms
+  // da vicino l'abitacolo si vede anche da fuori
+  player.cabin?.fuori?.(!inside&&(!!(da&&!da.done)||camera.position.distanceTo(player.root.position)<(quality>.6?11:5)))
   if(player.cabin&&!foot){const c=player.cabin,k=wear+'/'+(settings.sex||'m');if(c.worn!==k&&c.arms){c.worn=k;const f=settings.sex==='f';c.arms.dress(f?0xd09a78:0xc08763,OUTFITS[settings.outfit||0]?.[1]??0x17181c,f)};c.arms?.wear?.(settings.watch??null,dayClock.t*24)
    const go=!show&&!area?navpoint(sim):null;c.dentro=inside;c.tick({on:inside,steer:player.drive.steer??turn*.42/(1+Math.abs(v)/25),dt,sim:show?parade:sim,info:{gas:!show&&!!sim.gas,night:cityGlow.value,nav:go,bad:(sim?.carHp??100)<45,odo:12458,crash:shock>.5,near:!foot,lights:!!player.on,brake:!!brake,hand:!!drift}})}
   if(area){

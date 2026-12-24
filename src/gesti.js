@@ -1,7 +1,7 @@
 // Piccoli gesti di tutti i giorni: carta al lettore, banconote, caffè, bibita, snack, pistola della benzina. Qui i tempi e i percorsi della mano; niente grafica.
 const sm=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)},mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
 /** punti del corpo nel sistema di chi guarda avanti: [destra, alto, indietro]; BOCCA la misura human.js sulla testa vera */
-const TASCA=[.24,.93,.05],PETTO=[.12,1.2,-.32],LETTORE=[.08,1.18,-.5],VASS=[0,1.08,-.4],PIATTO=[.1,1.15,-.5],BOCCA='bocca'
+const TASCA=[.24,.93,.05],PETTO=[.12,1.2,-.32],LETTORE=[.08,1.18,-.5],VASS=[0,1.08,-.4],PIATTO=[.1,1.15,-.5],PACCO=[0,.98,-.42],BOCCA='bocca'
 /** percorsi: [istante 0..1, punto], cosa = oggetto in mano, da/a = quando si vede */
 export const GESTI={
  carta:{cosa:'carta',da:.16,a:.95,via:[[0,TASCA],[.16,TASCA],[.36,PETTO],[.52,'meta'],[.8,'meta'],[.9,PETTO],[1,TASCA]],guarda:1},
@@ -35,6 +35,13 @@ export const GESTI={
  piatto:{cosa:'piatto',due:1,da:0,a:9,fermo:1,via:[[0,VASS],[1,VASS]]},
  solleva:{cosa:null,due:1,da:.16,a:9,tiene:'dopo',via:[[0,[0,1.1,-.45]],[.16,'meta'],[.3,'meta'],[1,VASS]],guarda:1},
  posa:{cosa:null,due:1,da:0,a:.68,tiene:'prima',via:[[0,VASS],[.66,'meta'],[.76,'meta'],[1,[0,1.1,-.42]]],guarda:1},
+ // furgoni: l'anta si tiene per il bordo e si accompagna; il pacco si porta con due mani, si appoggia, si spinge in fondo
+ anta:{cosa:null,via:[[0,PETTO],[.2,'meta'],[.52,'meta'],[.84,PETTO],[1,PETTO]],guarda:1},
+ antachiude:{cosa:null,via:[[0,PETTO],[.16,'meta'],[.87,'meta'],[1,PETTO]],guarda:1},
+ portapacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:0,a:9,fermo:1,via:[[0,PACCO],[1,PACCO]]},
+ posapacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:0,a:.62,tiene:'prima',via:[[0,PACCO],[.5,'meta'],[.68,'meta'],[1,[0,1.05,-.4]]],guarda:1},
+ prendepacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:.34,a:9,tiene:'dopo',via:[[0,[0,1.05,-.4]],[.3,'meta'],[.46,'meta'],[1,PACCO]],guarda:1},
+ spintapacco:{cosa:null,due:1,china:1,largo:.13,via:[[0,[0,1.05,-.4]],[.3,'meta'],[.6,'meta2'],[1,[0,1.05,-.4]]],guarda:1},
  cono:{cosa:'cono',da:0,a:.96,via:[[0,PETTO],[.1,BOCCA],[.17,BOCCA],[.25,PETTO],[.35,PETTO],[.42,BOCCA],[.5,BOCCA],[.58,PETTO],[.68,PETTO],[.75,BOCCA],[.84,BOCCA],[.94,PETTO],[1,PETTO]]},
  trancio:{cosa:'trancio',da:.1,a:.92,via:[[0,PIATTO],[.1,PIATTO],[.22,PETTO],[.3,BOCCA],[.38,BOCCA],[.46,PETTO],[.56,PETTO],[.63,BOCCA],[.71,BOCCA],[.79,PETTO],[.85,BOCCA],[.92,BOCCA],[1,PETTO]]},
  patatina:{cosa:'patatina',da:.14,a:.86,via:[[0,PIATTO],[.14,PIATTO],[.32,BOCCA],[.42,BOCCA],[.56,PIATTO],[.64,PIATTO],[.8,BOCCA],[.88,BOCCA],[1,PETTO]]},
@@ -60,8 +67,8 @@ export const verso=(ax,az,bx,bz)=>Math.atan2(bx-ax,az-bz)
 export function esegui(s,passi,dopo,extra={}){
  const act={kind:'gesto',x:s.x,z:s.z,a:s.look??s.a,t:0,v:0,gesto:null,...extra};let i=-1,q=null,da=null
  const avanti=()=>{q=passi[++i];act.t=0;act.v=0;if(!q){if(s.act===act)s.act=null;s.walk=0;dopo?.();return false}
-  if(q.a!=null)act.verso=q.a;if(q.cammina){da=[act.x,act.z];const [x,z]=q.cammina;q.dur=Math.max(.05,Math.hypot(x-act.x,z-act.z)/(q.v||2));act.verso=Math.hypot(x-act.x,z-act.z)>.08?verso(act.x,act.z,x,z):act.verso}
-  act.gesto=q.tipo?{tipo:q.tipo,cosa:q.cosa,vuoto:q.vuoto,t:0,dur:q.dur,meta:q.meta,meta2:q.meta2,buco:q.buco,infila:q.infila?.(0)}:null;if(q.sposta)da=[act.x,act.z];if(q.alto)act.alto=q.alto;q.inizio?.();return true}
+  if(q.a!=null)act.verso=q.a;if(q.cammina){da=[act.x,act.z];const [x,z]=q.cammina;q.dur=Math.max(.05,Math.hypot(x-act.x,z-act.z)/(q.v||2));act.verso=!q.fisso&&Math.hypot(x-act.x,z-act.z)>.08?verso(act.x,act.z,x,z):act.verso}
+  act.gesto=q.tipo?{tipo:q.tipo,cosa:q.cosa,mancina:q.mancina,vuoto:q.vuoto,t:0,dur:q.dur,meta:q.meta,meta2:q.meta2,buco:q.buco,infila:q.infila?.(0)}:null;if(q.sposta)da=[act.x,act.z];if(q.alto)act.alto=q.alto;q.inizio?.();return true}
  act.passo=dt=>{
   if(i<0&&!avanti())return
   act.t+=dt;if(act.verso!=null){const d=Math.atan2(Math.sin(act.verso-act.a),Math.cos(act.verso-act.a));act.a+=d*Math.min(1,dt*9)}

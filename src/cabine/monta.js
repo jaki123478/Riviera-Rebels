@@ -1,12 +1,14 @@
 // Monta l'abitacolo di un modello dalla sua scheda: guscio, plancia, consolle, volante, comandi, porte, sedili, specchi.
 import * as T from 'three'
-import {Raccolta,fascia,consolle,palpebra,trave,telo,lastra,piastra,cornice,sagoma,rett,stringi,tornito} from './forme.js'
+import {Raccolta,unisci,fascia,consolle,palpebra,trave,telo,lastra,piastra,cornice,sagoma,rett,stringi,tornito} from './forme.js'
 import {materiali,foglio} from './materiali.js'
 import * as Z from './pezzi.js'
-import {misure,guscio,porte,sedile,dietro,gabbia,specchio,esterni} from './guscio.js'
+import {misure,guscio,porte,unisciDisegno,sedile,dietro,gabbia,specchio,esterni} from './guscio.js'
 import * as D from './pannelli.js'
 import {MISURE} from './misure.js'
 import {SCHEDE} from './schede.js'
+import {disegno} from './sportelli.js'
+import {apertura} from '../portiere.js'
 const {mov,su}=Z
 /** strumenti di lavoro passati a ogni scheda: p = punto della plancia (x da -1 a 1, y in metri), c = punto della consolle (u da -1 a 1, tratto) */
 class Banco{
@@ -56,15 +58,19 @@ class Banco{
 export function monta(kind,colore){
  const S=SCHEDE[kind],g=MISURE[kind];if(!S||!g)return null
  const d=misure(g,S.d),F=foglio(),R=new Raccolta(),B=new Banco(R,F,d,S),mt=materiali(S.m,colore,F),mat=n=>mt.mat(n),G=new T.Group(),ao=S.d?.buio??1
- guscio(R,d,S.g);S.f?.(B)
- if(S.porte!==null)porte(R,F,d,S.porte)
+ // quattro raccolte: porta sinistra, fisso, porta destra, specchi esterni. Vanno nella stessa maglia e si accende il tratto che serve
+ const P={[-1]:new Raccolta(),1:new Raccolta()},E=new Raccolta(),o=S.porte===null?null:unisciDisegno(d,S.porte,disegno(kind))
+ guscio(R,d,S.g,apertura(kind)==='gabbiano'?P:null);S.f?.(B)
+ if(o)porte(P,F,d,o)
  const sd=S.sedili||{};for(const s of [-1,1])sedile(R,F,s*d.hw*.385,d,sd);if(S.dietro!==null)dietro(R,F,d,S.dietro);if(S.gabbia)gabbia(R,d,S.gabbia)
  Z.pedali(R,d.x,S.pedali??2,S.pedM||'satin',{y:d.pavimento+.1})
- const vetri=[specchio(R,F,d,{...S.specchio,occhio:d.eye}),...esterni(R,d,S.esterni)]
- const fisso=R.mesh(mat);ombra(fisso,d,ao);G.add(fisso)
+ const vetri=[specchio(R,F,d,{...S.specchio,occhio:d.eye}),...esterni(E,d,S.esterni)]
+ const fisso=unisci([P[-1],R,P[1],E],mat);ombra(fisso,d,ao);G.add(fisso)
  const A={y:.799,z:-.346,tilt:.349,...S.asse},V=Z.volante(S.vol||{},F),gira=bianca(V.gira.mesh(mat)),ferma=bianca(V.ferma.mesh(mat))
  const Q={y:.809,z:-.6635,tilt:.171,s:1,dx:0,...S.quadro}
- return {gruppo:G,gira,ferma,rim:V.rim,asse:[d.x,A.y,A.z],tilt:A.tilt,vetri,d,eye:d.eye,notte:mt.notte,foglio:F,quadro:S.quadro===null?null:[d.x+Q.dx,Q.y,Q.z,Q.s,Q.tilt],nav:B.nav0,scheda:S}
+ /** accende le porte (l sinistra, r destra) e gli specchi esterni e */
+ const mostra=(l,r,e)=>{for(const m of fisso.children){const [a,b,c,q]=m.userData.tratti,da=l?0:a[1],fine=e?q[0]+q[1]:r?c[0]+c[1]:b[0]+b[1];m.geometry.setDrawRange(da,fine-da);m.visible=fine>da}}
+ return {gruppo:G,pannelli:fisso.children,porta:o,mat,mostra,gira,ferma,rim:V.rim,asse:[d.x,A.y,A.z],tilt:A.tilt,vetri,d,eye:d.eye,notte:mt.notte,foglio:F,quadro:S.quadro===null?null:[d.x+Q.dx,Q.y,Q.z,Q.s,Q.tilt],nav:B.nav0,scheda:S}
 }
 /** l'abitacolo è una scatola: in basso e verso il fondo arriva meno luce. Va nel colore dei vertici */
 function ombra(G,d,k){

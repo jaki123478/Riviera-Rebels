@@ -187,17 +187,20 @@ function surface(o,cloth,eyes,kind){
  m.customProgramCacheKey=()=>head?'persona-viso':'persona-abito'
  m.onBeforeCompile=function(s){
   if(!this.map)return // tuta da moto
-  if(head){s.uniforms.uEyes=eyes;s.uniforms.uAtlas={value:new T.Vector3(...eyeAtlas(kind))}}
+  if(head){s.uniforms.uEyes=eyes;s.uniforms.uAtlas={value:new T.Vector3(...eyeAtlas(kind))};s.vertexShader='#ifdef CARABINIERI\nvarying vec3 vBind;\n#endif\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef CARABINIERI\nvBind=position;\n#endif')}
   else{
    s.uniforms.uLower={value:grain(cloth[1])};s.uniforms.uLegR={value:rough[cloth[1]]}
-   s.vertexShader='varying vec4 vPart;\n#ifdef USE_SKINNING\nattribute vec4 colorZone;\n#endif\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+   s.vertexShader='varying vec4 vPart;\n#ifdef CARABINIERI\nvarying vec3 vBind;\n#endif\n#ifdef USE_SKINNING\nattribute vec4 colorZone;\n#endif\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
     #ifdef USE_SKINNING
      vPart=colorZone;
     #else
      vPart=vec4(0.);
+    #endif
+    #ifdef CARABINIERI
+     vBind=position;
     #endif`)
   }
-  let f='float skinAmount;\n'+(head?'uniform vec2 uEyes;uniform vec3 uAtlas;\n':'varying vec4 vPart;uniform sampler2D uLower;uniform float uLegR;\n')+s.fragmentShader
+  let f='float skinAmount;\n'+(head?'uniform vec2 uEyes;uniform vec3 uAtlas;\n#ifdef CARABINIERI\nvarying vec3 vBind;\n#endif\n':'varying vec4 vPart;uniform sampler2D uLower;uniform float uLegR;\n#ifdef CARABINIERI\nvarying vec3 vBind;\n#endif\n')+s.fragmentShader
   if(head)f=f.replace('#include <map_fragment>',`
    vec2 ball=vMapUv-uAtlas.xy;
    float eye=1.-smoothstep(.043,.061,length(ball));
@@ -216,6 +219,11 @@ function surface(o,cloth,eyes,kind){
    roughnessFactor=mix(mix(.79,.55-.105*gloss,skinAmount),.355,lips);
    roughnessFactor=mix(roughnessFactor,.115,eye);
    micro=mix(.16,.065,skinAmount)*(1.-eye);
+   #ifdef CARABINIERI // berretto nero
+    float chiaro=dot(diffuseColor.rgb,vec3(.3,.59,.11)),grigio=1.-smoothstep(.16,.34,(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/max(.02,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))));
+    float capo=max(smoothstep(1.735,1.745,vBind.y),smoothstep(1.66,1.68,vBind.y)*grigio*smoothstep(.2,.35,chiaro))*(1.-eye);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.0125,.02)*(.6+1.4*chiaro),capo);skinAmount*=1.-capo;roughnessFactor=mix(roughnessFactor,.72,capo);
+   #endif
    `:`
    grainTex=mix(grainTex,texture2D(uLower,vNormalMapUv),vPart.y);
    vec3 col=diffuseColor.rgb;
@@ -230,6 +238,15 @@ function surface(o,cloth,eyes,kind){
    #ifdef GUANTI
     float pelle=smoothstep(.3,.55,vPart.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0105,.0105,.012),pelle);skinAmount*=1.-pelle;roughnessFactor=mix(roughnessFactor,.5,pelle);micro=mix(micro,.2,pelle);
    #endif
+   #ifdef CARABINIERI // panno blu notte, banda rossa ai calzoni, bandoliera e cinturone bianchi
+    float stoffa=(1.-skinAmount)*(1.-smoothstep(.45,.75,vPart.z)),lu=dot(col,vec3(.3,.59,.11));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0095,.0125,.022)*(.55+3.2*lu),stoffa);
+    float banda=smoothstep(.028,.022,abs(vBind.z-.01))*smoothstep(.105,.12,abs(vBind.x))*step(vBind.y,.93)*step(.09,vBind.y)*step(abs(vBind.x),.3);
+    float tracolla=smoothstep(.026,.021,abs((vBind.x-.13)*.83-(vBind.y-1.47)*.56))*step(1.02,vBind.y)*step(abs(vBind.x),.2);
+    float cinta=smoothstep(.026,.021,abs(vBind.y-1.005))*step(abs(vBind.x),.22);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.012,.02),banda*stoffa);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.72,.7),max(tracolla,cinta)*stoffa);roughnessFactor=mix(roughnessFactor,.45,max(tracolla,cinta)*stoffa);
+   #endif
    `)+`
    roughnessFactor+=(grainTex.a-.5)*micro*.85;
    diffuseColor.rgb*=1.+(grainTex.a-.5)*micro*.34;`)
@@ -243,6 +260,12 @@ function surface(o,cloth,eyes,kind){
    reflectedLight.indirectSpecular+=glint*min(vec3(.48),.17*(irradiance+iblIrradiance));`)
   s.fragmentShader=f
  }
+}
+// Divisa dei Carabinieri: la stessa stoffa con un'altra tinta, disegnata dallo shader. Un materiale per volto, condiviso.
+const divise=new Map()
+function divisa(src){
+ let m=divise.get(src);if(m)return m
+ m=src.clone();m.defines={...m.defines,CARABINIERI:''};m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;divise.set(src,m);return m
 }
 // Ricolora la stoffa e lascia com'è la pelle, la camicia bianca e la cravatta. Una texture per colore, condivisa.
 const suits={}
@@ -303,8 +326,9 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  const build=()=>{
   const src=lib[kind],m=clone(src.scene)
   const s=height;m.scale.setScalar(s);m.position.y=-src.y*s
+  const cc=tint==='cc';if(cc)tint=null
   if(tint!=null||tone!==1)m.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;if(/body/.test(n)&&tint!=null)o.material=suit(o.material,tint);if(/head/.test(n)&&tone!==1){o.material=o.material.clone();o.material.color.setRGB(tone,tone*.95,tone*.9)}})
-  m.traverse(o=>{if(o.isSkinnedMesh){surface(o,cloth,eyes,kind);if(/body/.test(o.material.name))src.soles??=soles(o)}})
+  m.traverse(o=>{if(o.isSkinnedMesh){surface(o,cloth,eyes,kind);if(/body/.test(o.material.name)){src.soles??=soles(o);if(cc)o.material=divisa(o.material)}else if(cc&&/head/.test(o.material.name)){const h=o.material;h.defines={...h.defines,CARABINIERI:''}}}})
   model=m;root.add(m);m.visible=placed // finché nessuno la mette al suo posto non si vede
   // il gioco si aspetta persone rivolte verso -z
   if((src.face??=facing(bonesOf(src.scene)))>0)m.rotation.y=Math.PI
@@ -631,8 +655,20 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   if(!pioggia||pioggia.colore!==style.ombrello){pioggia?.removeFromParent();pioggia=cosa('ombrello',style.ombrello-1);pioggia.colore=style.ombrello;front.add(pioggia)}
   pioggia.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHandMiddle1.getWorldPosition(at);if(B.RightHandMiddle3){B.RightHandMiddle3.getWorldPosition(mid);at.lerp(mid,.55);B.RightHandMiddle2.getWorldPosition(mid);at.lerp(mid,-.25)}at.applyMatrix4(inv);pioggia.position.set(at.x,at.y+.01,at.z);pioggia.rotation.set(-.1+Math.sin(performance.now()*.0021+style.ombrello)*.02,0,.13)
  }
+ // paletta dei Carabinieri: 1 = giù lungo il fianco, 2 = alt, 3 = può andare. La mano passa da una posa all'altra senza scatti
+ let segnale=null;const PAL=[null,[[.16,-1,.02],[.1,-.86,-.5],[.06,-.8,-.6],[-.12,-1,.06]],[[.42,.12,-.9],[.02,.94,-.34],[.02,1,-.12],[-.95,-.28,-.28]],[[.3,-.55,-.78],[.1,.28,-.95],[.1,.72,-.69],[-.12,-1,.06]]],pv=[0,1,2,3].map(()=>new T.Vector3()),pq=new T.Quaternion(),pm=new T.Matrix4(),pw=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
+ function paletta(dt){
+  if(!style.paletta||!B.RightHand||style.gesto||style.hands||style.fall||style.armed||now.draw>.05){if(segnale)segnale.visible=false;now.pal=0;return}
+  const P=PAL[style.paletta],k=now.pal?1-Math.exp(-dt*7):1;now.pal=(now.pal||0)+dt
+  P.forEach((v,i)=>{fw.set(...v);if(style.paletta===3&&i<3)fw.x+=Math.sin(now.pal*5.2)*(i?.62:.2);pv[i].lerp(fw.normalize(),k)})
+  point('RightArm','RightForeArm',V3(-pv[0].z,pv[0].y,pv[0].x),1);point('RightForeArm','RightHand',V3(-pv[1].z,pv[1].y,pv[1].x),1);point('RightHand','RightHandMiddle1',V3(.5-pv[1].z*.8,pv[1].y*.7,pv[1].x*.6-.1),1)
+  if(style.paletta===2||pv[3].x<-.2)point('LeftArm','LeftForeArm',V3(-pv[3].z,pv[3].y,pv[3].x),1),point('LeftForeArm','LeftHand',V3(.1-pv[3].z,pv[3].y+.12,pv[3].x),1)
+  for(const f of ['Index','Middle','Ring','Pinky']){const h='RightHand'+f;point(h+1,h+2,V3(.35,-.15,-1),1);point(h+2,h+3,V3(-1,-.15,-.1),1)}
+  if(!segnale)front.add(segnale=cosa('paletta'));segnale.visible=true;root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();B.RightHandMiddle1.getWorldPosition(at);if(B.RightHandMiddle2){B.RightHandMiddle2.getWorldPosition(mid);at.lerp(mid,.5)}segnale.position.copy(at.applyMatrix4(inv))
+  pw[1].copy(pv[2]).normalize();pw[2].set(0,0,-1).addScaledVector(pw[1],pw[1].z).normalize();pw[0].crossVectors(pw[1],pw[2]);segnale.quaternion.setFromRotationMatrix(pm.makeBasis(pw[0],pw[1],pw[2]))
+ }
  // gesti quotidiani (gesti.js): la mano destra segue il percorso, l'oggetto sta tra le dita, la testa accompagna
- let presa=null,chino=0;const MQ=[],GQ=[0,0,0,0,0,0].map(()=>new T.Quaternion()),GB=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],PUNTA=[0,-.055,-.3],PO=new T.Vector3(),PX=new T.Vector3(),PY=new T.Vector3(),PZ=new T.Vector3(),PQ=new T.Quaternion(),PF=new T.Quaternion(),PM=new T.Matrix4(),PE=new T.Euler(-.18,0,0),bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35)
+ let presa=null,chino=0;const MQ=[],GQ=[0,0,0,0,0,0].map(()=>new T.Quaternion()),GB=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],PUNTA=[0,-.055,-.3],PO=new T.Vector3(),PX=new T.Vector3(),PY=new T.Vector3(),PZ=new T.Vector3(),PQ=new T.Quaternion(),PF=new T.Quaternion(),PM=new T.Matrix4(),PE=new T.Euler(-.18,0,0),bocca=[0,0,0],POLO=new T.Vector3(.75,-.8,.35),POLOS=new T.Vector3(-.75,-.8,.35)
  function gesto(){
   const g=style.gesto;chino=0;if(!g){if(presa)presa.visible=false;return}
   if(g.tipo==='manette'){
@@ -644,13 +680,20 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   root.updateWorldMatrix(true,true);inv.copy(front.matrixWorld).invert();if(B.Head){B.Head.getWorldPosition(tp).applyMatrix4(inv);bocca[0]=tp.x+.035;bocca[1]=tp.y+.005;bocca[2]=tp.z-(g.tipo==='trancio'?.145:.2)}
   const m=mano(g,bocca,style.sit*.33),{p,G}=m,k=m.bocca;GB.forEach((n,i)=>B[n]&&GQ[i].copy(B[n].quaternion))
   if(G.due){
+   // un peso posato in basso si prende piegando schiena e gambe: 1 = chinato, 2 = accovacciato
+   if(G.china){const d=Math.hypot(1.42*height-p[1],p[2]);chino=T.MathUtils.smoothstep(d,.64,1.06)+T.MathUtils.smoothstep(d,1.06,1.5)}
    // vassoio o piatto: una mano per lato, dita sotto il bordo
-   for(const [s,l] of [[1,'Right'],[-1,'Left']]){limb(l+'Arm',l+'ForeArm',l+'Hand',[p[0]+s*(G.largo||.215)+root.position.x,p[1]-.03+root.position.y,p[2]+.075+root.position.z],new T.Vector3(s*.8,-.75,.4));point(l+'Hand',l+'HandMiddle1',G.giu?V3(1,-.12,-s*.06):V3(1,.02,-s*.42),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=l+'Hand'+f;point(h+1,h+2,G.giu?V3(.45,-1,0):V3(.8,-.05,-s*.7),1);point(h+2,h+3,G.giu?V3(-.8,-.5,0):V3(.6,.1,-s*.8),1)}}
+   for(const [s,l] of [[1,'Right'],[-1,'Left']]){limb(l+'Arm',l+'ForeArm',l+'Hand',[p[0]+s*(G.largo||.215)+root.position.x,p[1]+(G.su||-.03)+root.position.y,p[2]+(G.su?.02:.075)+root.position.z],new T.Vector3(s*.8,-.75,.4));point(l+'Hand',l+'HandMiddle1',G.giu?V3(1,-.12,-s*.06):V3(1,.02,-s*.42),1);for(const f of ['Index','Middle','Ring','Pinky']){const h=l+'Hand'+f;point(h+1,h+2,G.giu?V3(.45,-1,0):V3(.8,-.05,-s*.7),1);point(h+2,h+3,G.giu?V3(-.8,-.5,0):V3(.6,.1,-s*.8),1)}}
    if(m.peso<1)GB.forEach((n,i)=>{if(B[n])B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))})
    if(G.guarda)point('Neck','Head',V3(.42,1,0),m.peso*.7)
    if(presa&&(presa.tipo!==m.vista||presa.vuoto!==!!g.vuoto)){front.remove(presa);presa=null}
    if(m.vista&&!presa){presa=cosa(m.vista,g.vuoto);presa.tipo=m.vista;presa.vuoto=!!g.vuoto;front.add(presa)}
    if(presa){presa.visible=true;presa.position.set(p[0],p[1],p[2]);presa.rotation.set(0,0,0)}return
+  }
+  if(g.mancina){
+   // la stessa presa, con la sinistra
+   if(presa)presa.visible=false;limb('LeftArm','LeftForeArm','LeftHand',[-p[0]+root.position.x,p[1]+root.position.y,p[2]+root.position.z],POLOS);point('LeftHand','LeftHandMiddle1',V3(1,-.05,.3),1);for(const f of ['Index','Middle','Ring','Pinky']){const h='LeftHand'+f;point(h+1,h+2,V3(.85,-.25,.55),1);point(h+2,h+3,V3(.55,-.4,.8),1)}
+   if(m.peso<1)GB.forEach((n,i)=>{if(B[n])B[n].quaternion.copy(GQ[i].slerp(B[n].quaternion,m.peso))});if(G.guarda)point('Neck','Head',V3(.3,1,-.06),m.peso*.7);return
   }
   limb('RightArm','RightForeArm','RightHand',[p[0]+root.position.x,p[1]+root.position.y,p[2]+root.position.z],POLO)
   // la pistola della benzina va da sola verso il buco del serbatoio e la mano la segue: il palmo resta sull'impugnatura
@@ -983,12 +1026,12 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   // chi cammina a fatica: schiena un po' curva, sguardo a terra
   if(style.curvo){point('Spine','Spine1',V3(.3,1,0),style.curvo);point('Spine1','Spine2',V3(.42,1,0),style.curvo);point('Neck','Head',V3(.4,1,0),style.curvo)}
   // si china quanto serve per arrivare a un punto basso (lo sportellino della benzina): schiena in avanti e ginocchia piegate
-  now.piega=(now.piega||0)+((style.gesto?chino:0)-(now.piega||0))*Math.min(1,dt*4.5)
-  if(now.piega>.01){const k=now.piega;point('Spine','Spine1',V3(.5*k,1,0),1);point('Spine1','Spine2',V3(.85*k,1,0),1);point('Neck','Head',V3(1.1*k,1,.12*k),1);for(const [s,o] of [['Left',-1],['Right',1]]){point(s+'UpLeg',s+'Leg',V3(.62*k+.02,-1,o*(.08+.06*k)),1);point(s+'Leg',s+'Foot',V3(-.5*k,-1,o*.02),1);point(s+'Foot',s+'ToeBase',V3(1,-.42,o*.22),1)}}
+  now.piega=(now.piega||0)+((style.gesto?chino:0)-(now.piega||0))*Math.min(1,dt*(chino>1||now.piega>1?8:4.5))
+  if(now.piega>.01){const k=Math.min(1,now.piega),e=Math.max(0,now.piega-1);point('Spine','Spine1',V3(.5*k+.3*e,1,0),1);point('Spine1','Spine2',V3(.85*k+.4*e,1,0),1);point('Neck','Head',V3(1.1*k,1,.12*k),1);for(const [s,o] of [['Left',-1],['Right',1]]){point(s+'UpLeg',s+'Leg',V3(.62*k+.02+1.1*e,-1+.72*e,o*(.08+.06*k+.22*e)),1);point(s+'Leg',s+'Foot',V3(-.5*k-.18*e,-1,o*.02),1);point(s+'Foot',s+'ToeBase',V3(1,-.42,o*.22),1)}}
   if(style.scavalca){hold();scavalcata(style.scavalca,x,z);fuoriAcqua=2;raccorda(dt);strap();return}
   if(style.nuoto){hold();nuota(style.nuoto,x,z,a);fuoriAcqua=2;raccorda(dt);strap();return}
   if(fuoriAcqua){fuoriAcqua--;root.rotation.x=root.rotation.z=0}
-  hold();gesto();cestino();ombrello();rider()
+  hold();gesto();cestino();ombrello();paletta(dt);rider()
   // piedi sempre appoggiati a terra: misuro la punta del piede più bassa e correggo l'altezza del corpo
   if(now.fall>.01){
    // corpo a terra: ruota sulla schiena e appoggia il bacino

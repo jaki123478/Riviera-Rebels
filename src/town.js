@@ -1,4 +1,5 @@
 import {scassina} from './scasso.js'
+import {puntoFurgone,daChiudere,chiudi} from './furgone.js'
 import {stops} from './free.js'
 import {open,sulPonte,VIEW,VILLAGE,LAKE} from './hills.js'
 import {suScalo} from './aeroporto.js'
@@ -89,6 +90,7 @@ export const spotAperto=s=>{for(const o of aperti){const R=o.p.room.vasto?88:75;
 export const spotHere=s=>{
  if(!s.parked)return null
  if(s.inside>=0)return spotNear(places[s.inside],s)
+ {const f=puntoFurgone(s);if(f)return f}
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
  {const b=spotAperto(s)||postoRuota(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
@@ -193,6 +195,7 @@ export function progress(s,dt,data,store){
 }
 export function interact(s){
  if(s.parked){
+  {const v=daChiudere(s);if(v){if(!s.act)chiudi(s,v);return}}
   const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s),q=boardable(s)
   if(s.nuoto){
    if(q?.ride.type==='boat'){s.nuoto=null;board(s,q)}else if(s.vtype==='boat'&&own<4.6){s.nuoto=null;Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL TIMONE')}else if(!esciDallAcqua(s))s.tell('NUOTA FINO AL BORDO',1.4)

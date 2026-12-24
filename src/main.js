@@ -17,6 +17,7 @@ import {spread} from './mira.js'
 import {route,length,turn} from './gps.js'
 import {storyStep,failStory,riprova,mission,STORY} from './story.js'
 import {daVendere,rendi} from './bottino.js'
+import {puntoFurgone,usaFurgone,daChiudere} from './furgone.js'
 import {speakLine,hush,voices} from './voice.js'
 import {luoghi,segno,legenda} from './luoghi.js'
 import {conCarta,numeroCarta,sposta,sportello,TAGLI} from './banca.js'
@@ -701,6 +702,7 @@ function action(id,dir=1){
   if(sim?.act?.ballo){sim.act.cambia();break}
   if(sim?.act){liftHit();break}
   if(sim?.nuoto){if(!esciDallAcqua(sim))sim.tell('NUOTA FINO AL BORDO',1.4);break}
+  {const q=!run&&sim?.parked?puntoFurgone(sim):null;if(q){usaFurgone(sim,q);app.center?.();break}}
   if(!run&&sim?.parked&&sim.inside<0&&!nearestPed(sim)&&!spotHere(sim)&&tuffo(sim))break
   if(!run&&sim?.parked&&!spotHere(sim)&&tuffabile(sim)?.tipo==='piscina'&&tuffo(sim))break
   if(sim?.scavalca||sim?.parked&&!spotHere(sim)&&!nearestPed(sim)&&scavalca(sim))break
@@ -1221,6 +1223,7 @@ function map(el,track,driver){
   if(driver.cops){
    for(const cop of driver.cops){
     if(!cop.active)continue
+    if(cop.ferma){dot(cop.x,cop.z,6,'#2e6bff');continue}
     c.save();c.translate(cop.x,cop.z);c.rotate(cop.a)
     c.beginPath();c.moveTo(0,0);c.arc(0,0,54,-Math.PI*.72,-Math.PI*.28);c.closePath()
     c.fillStyle=Math.sin(time*14+cop.id)>0?'rgba(45,140,255,.22)':'rgba(255,48,64,.22)';c.fill()
@@ -1358,7 +1361,7 @@ function dashboard(){
  $('#stats').innerHTML=city?m('Salute',Math.ceil(sim.hp??100)+'%')+(sim.carHp<95?m(sim.vtype==='boat'?'Barca':sim.vtype==='moto'?'Moto':'Auto',Math.ceil(sim.carHp)+'%'):'')+(sim.dirty?m('Refurtiva',cr(sim.dirty)):'')+(sim.cesto?.length?m('Cestino',sim.cesto.length+' · '+cr(totale(sim.cesto))):'')+m(sim.job?'Consegna':'Gettoni',sim.job?Math.ceil(sim.job.time)+' s':sim.collected.size+'/'+stops.length)+(sim.net?m(sim.friends?'Amici':'LAN',sim.net):'')+(sim.job?m('Tappa',Math.round(navpoint(sim).dist)+' m'):''):labels
  const i=city&&!sim.act?.vola?nearest(sim):-1,ped=city&&sim.inside<0&&!sim.act?.vola?nearestPed(sim):null
  const peer=city?nearPeer():null,spot=city&&!sim.act?spotHere(sim):null,hall=city&&sim.parked&&places[sim.inside]?.room
- const btn=sim.nuoto?acquaTasti():sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.act?.vola==='viaggio'?'<button data-act="liftHit">'+key(0,'F')+' · Avanti</button><button data-act="camera">'+key(5,'C')+' · Cambia vista</button>':sim.parked&&!vicinoAlMezzo()&&!accanto(sim)&&!sim.act?.vola?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked||sim.act?.vola?'Scendi':accanto(sim)?'Pilota '+TIPI[accanto(sim).k].nome+' · '+cr(TIPI[accanto(sim).k].costo):boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':boardable(sim).ride.type==='moto'?'Prendi la moto':boardable(sim).ride.preso?'Sali':(boardable(sim).ride.famosa?'Scassina ':'Ruba ')+(boardable(sim).ride.name||'auto'):stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba '+(nomeDi(FLEET[stealable(sim).kind]?.[0])||'auto'):'Sali')+'</button>')+(sim.ripeti&&!sim.jail&&!(sim.dead>0)?'<button data-act="open">'+key(4,'F')+' · Riprova la missione</button>':daVendere(sim)?'<button data-act="open">'+key(4,'F')+' · Vendi a Rocco · '+cr(daVendere(sim))+'</button>':nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(sim.ripeti||daVendere(sim)?'':sim.parked&&!spot&&tuffabile(sim)&&(!ped||tuffabile(sim).tipo==='piscina')?'<button data-act="open">'+key(4,'F')+' · Tuffati</button>':sim.parked&&!spot&&!ped&&davanti(sim)?'<button data-act="open">'+key(4,'F')+' · Scavalca</button>':peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
+ const btn=sim.nuoto?acquaTasti():sim.polso?'<button data-act="polso">'+key(5,'O')+' · Abbassa il polso</button>'+(hasCrono(WATCHES[data.watch])?'<button data-act="crono">'+key(2,'K')+' · '+(crono.on?'Ferma':'Avvia')+' il cronografo</button>'+(crono.t&&!crono.on?'<button data-act="cronozero">'+key(3,'L')+' · Azzera</button>':''):''):city?(sim.act?.vola==='viaggio'?'<button data-act="liftHit">'+key(0,'F')+' · Avanti</button><button data-act="camera">'+key(5,'C')+' · Cambia vista</button>':sim.parked&&!vicinoAlMezzo()&&!accanto(sim)&&!sim.act?.vola?'':'<button data-act="exitcar">'+key(3,'E')+' · '+(!sim.parked||sim.act?.vola?'Scendi':daChiudere(sim)?'Chiudi il cassone':accanto(sim)?'Pilota '+TIPI[accanto(sim).k].nome+' · '+cr(TIPI[accanto(sim).k].costo):boardable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>1.6?boardable(sim).ride.type==='boat'?'Sali in barca':boardable(sim).ride.type==='moto'?'Prendi la moto':boardable(sim).ride.preso?'Sali':(boardable(sim).ride.famosa?'Scassina ':'Ruba ')+(boardable(sim).ride.name||'auto'):stealable(sim)&&Math.hypot(sim.x-sim.parked.x,sim.z-sim.parked.z)>3.4?'Ruba '+(nomeDi(FLEET[stealable(sim).kind]?.[0])||'auto'):'Sali')+'</button>')+(sim.ripeti&&!sim.jail&&!(sim.dead>0)?'<button data-act="open">'+key(4,'F')+' · Riprova la missione</button>':daVendere(sim)?'<button data-act="open">'+key(4,'F')+' · Vendi a Rocco · '+cr(daVendere(sim))+'</button>':nearStation(sim)>=0?'<button data-act="refuel">'+key(4,'R')+' · Fai il pieno</button>':'')+(sim.ripeti||daVendere(sim)?'':sim.parked&&!spot&&tuffabile(sim)&&(!ped||tuffabile(sim).tipo==='piscina')?'<button data-act="open">'+key(4,'F')+' · Tuffati</button>':sim.parked&&!spot&&!ped&&davanti(sim)?'<button data-act="open">'+key(4,'F')+' · Scavalca</button>':peer?'<button data-act="open">'+key(4,'F')+' · Numero di '+plain(peer.nick||sim.share.guest(peer.n).nick)+'</button>':hall||spot?spot&&spot.fai!=='chiudi'?'<button data-act="open">'+key(4,'F')+' · '+spot.label+'</button>':'':!sim.parked&&!sim.ride&&officina.vicina(sim.x,sim.z)?'<button data-act="open">'+key(4,'F')+' · Entra in officina</button>':i>=0&&!ped?'<button data-act="open">'+key(4,'F')+' · '+places[i].name+'</button>':ped?'<button data-act="talkPed">'+key(4,'F')+' · Parla</button><button data-act="hitPed">'+key(1,'G')+' · Attacca</button>':''):''
  if($('#events').innerHTML!==btn)$('#events').innerHTML=btn
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
@@ -1451,7 +1454,7 @@ function step(dt){
    }else{
     if(sim.act?.libero&&Math.hypot(cmd.side||0,cmd.forward||0)+(cmd.gas||0)+(cmd.brake||0)+Math.abs(cmd.steer||0)>.4){if(sim.act.ferma)sim.act.ferma();else sim.act=null}
     if(sim.rifornisce&&!(sim.doorAnim&&!sim.doorAnim.done)){sim.rifornisce=false;const g=pompaVicina(sim);if(g)faiBenzina(g)}
-    sim.share?.step(frame);if(sim.act&&!sim.act.vola&&!run)sguardo(sim,frame,sim.act.libero?occhi(cmd):cmd);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);segui(sim.x,sim.z);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
+    sim.share?.step(frame);if(sim.act&&!sim.act.vola&&!run)sguardo(sim,frame,sim.act.libero?occhi(cmd):cmd);sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);sim.ora=dayClock.t;if(sim.verbale){const q=sim.verbale,n=Math.min(q.n,fondi());sim.verbale=null;if(n>0&&paga(n,q.perche)){save();sim.tell('VERBALE · −'+cr(n),2.6)}}segui(sim.x,sim.z);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
      progress(sim,frame,data,save)

@@ -7,7 +7,7 @@ const crease=(x,y,z)=>.86+.15*Math.sin(x*9+z*5)*Math.sin(y*11+x*3)+.045*Math.sin
 export function dent(root,d,top=1.5){
  const depth=Math.min(.46,.03+d.k*.0155),R=.55+Math.min(.85,d.k*.036),list=[]
  root.updateMatrixWorld(true);I.copy(root.matrixWorld).invert()
- const walk=o=>{if(o.isSprite||o.userData.nodent||/^wheel|^rim|^asse/.test(o.name)||o.type==='Bone'||o.isSkinnedMesh)return;if(o.isMesh)list.push(o);o.children.forEach(walk)};walk(root)
+ const walk=o=>{if(o.isSprite||o.userData.nodent||/^wheel|^rim|^asse/.test(o.name)||o.name==='cassone'&&!o.visible||o.type==='Bone'||o.isSkinnedMesh)return;if(o.isMesh)list.push(o);o.children.forEach(walk)};walk(root)
  const f=(x,y,z)=>{const q=Math.sqrt((x-d.x)**2+((y-.62)*.75)**2+(z-d.z)**2)/R;return q>=1?0:depth*(1-q)*(1-q)*(1+q)*crease(x,y,z)}
  for(const o of list){
   M.multiplyMatrices(I,o.matrixWorld);const g0=o.geometry;g0.boundingSphere||g0.computeBoundingSphere()

@@ -29,7 +29,7 @@ function monta(car,G,kind){
  for(const q of K.vetri)if(q.nome)car.root.traverse(o=>{if(o.isMesh&&o.material.name===q.nome)q.mesh=o})
  const arms=hands(hub,turn,{...C.rim,...K.rim}),dash=gauges(body,L,'nero',kind),glass=mirrors(body,K.vetri,{before(all){G.inside(false);if(all)for(const o of car.root.children)if(!o.isLight){o.userData.was=o.visible;o.visible=false}},after(){for(const o of car.root.children)if('was' in o.userData){o.visible=o.userData.was;delete o.userData.was}if(inside)G.inside(true)}})
  let theta=0
- return {hub,turn,arms,dash,glass,body,foglio:K.foglio.t.image,
+ return {hub,turn,arms,dash,glass,body,foglio:K.foglio.t.image,fuori:G.fuori,riveste:G.riveste,
   tick({on,steer,dt,sim,info}){
    theta+=(T.MathUtils.clamp(steer*C.ratio,-C.lock,C.lock)-theta)*(1-Math.exp(-dt*14));turn.rotation.z=-theta
    if(on!==inside){inside=on;G.inside(on)}for(const s of arms.sides)s.group.visible=s.arm.visible=on

@@ -3,17 +3,19 @@ import * as T from 'three'
 import {trave,telo,piastra,lastra,cornice,sagoma,rett,stringi,tornito,lungo} from './forme.js'
 import {mov,su,FORME,tela,pomo,targa} from './pezzi.js'
 import * as D from './pannelli.js'
+import {COLMO} from '../portiere.js'
 const ALT=[.3,.5,.7,.8,.9,1,1.1,1.2,1.3,1.5,1.7]
 const mix=(a,b,t)=>a+(b-a)*t
 /** misure in coordinate dell'abitacolo (base del parabrezza y .82, z -1.1). g = riga di guscio.json */
 export function misure(g,o={}){
- const [zb,yb,hw]=g.b,w=ALT.map((a,i)=>[a-yb+.82,g.w[i]]).filter(q=>q[1]),largo=y=>lungo(w,y,true)[0],Y=y=>y-yb+.82,a=o.a??Math.min(.32,Math.max(0,-.22-(g.h[0]-zb-1.1))),Z=z=>z-zb-1.1+a
+ const [zb,yb,hw]=g.b,w=ALT.map((a,i)=>[a-yb+.82,g.w[i]]).filter(q=>q[1]),largo=y=>lungo(w,y,true)[0],Y=y=>y-yb+.82,a=o.a??g.a??Math.min(.32,Math.max(0,-.22-(g.h[0]-zb-1.1))),Z=z=>z-zb-1.1+a
  const d={a,hw,yb,zb,hy:Y(g.h[1]),hz:Z(g.h[0]),t:Y(g.t),zr:Math.max(.62,Z(g.zr??1.8)),largo,cinta:o.cinta??.815,cp:o.cp??.27,zB:o.zB??.42}
  d.W=Math.min(hw-.045,largo(d.cinta)-.05);d.zA=-1.1+a+d.cp*(1-a);d.Wt=Math.min(d.W-.05,Math.max(.42,largo(d.hy-.03)-.05));d.tetto=y=>y;d.pavimento=o.pavimento??Math.max(.2,Math.min(.34,.36-(yb-.85)*.25))
  d.x=-hw*.385;d.eye=[d.x,Math.min(o.occhio??1.06,d.t-.135),o.oz??.18];return d
 }
 /** montanti, traversa, cielo, alette, pavimento, paratia sotto la plancia */
-export function guscio(R,d,o={}){
+/** ali: raccolte dei due lati, per le porte che si portano via il tetto */
+export function guscio(R,d,o={},ali=null){
  const {W,Wt,hy,hz,t,zr,zA,cinta,zB,pavimento:p}=d,{mont='mont',spess=.034,alto='cielo',aperta=false,alette=true,aletta='cielo',cielo='cielo',plafo='luce',tettuccio=null,montB=true}=o,zT=hz+(o.zT??.13),zC=Math.max(zB+.25,zr)
  const yR=z=>{const k=Math.min(1,Math.max(0,(z-hz)/(zr-hz)));return mix(hy,t-.028,Math.sin(Math.min(1,k*2.4)*Math.PI/2))-(k>.55?((k-.55)/.45)**2*(o.cala??.05):0)},WR=z=>{const k=Math.min(1,Math.max(0,(z-zT)/(zr-zT)));return Wt+.012*Math.sin(k*Math.PI)-k*k*(o.strozza??.05)}
  d.yR=yR;d.WR=WR
@@ -23,7 +25,7 @@ export function guscio(R,d,o={}){
   R.metti('nero',lastra(.05,.05,.004,.012,.001),mov(s*(W-.012),cinta-.012,zA+.03,0,-s*1.15,0))
   if(aperta)continue
   // longherina del tetto e montante centrale
-  const L=[];for(let i=0;i<=5;i++){const z=mix(zT-.01,zC-.05,i/5);L.push([s*WR(z),yR(z)-.045,z])}trave(R,mont,L,.024,.022,{n:16,lati:10,quadra:3})
+  for(const [q,r,Q] of ali?[[zT-.01,zB+.03,ali[s]],[zB+.045,zC-.05,R]]:[[zT-.01,zC-.05,R]]){const L=[];for(let i=0;i<=5;i++){const z=mix(q,r,i/5);L.push([s*WR(z),yR(z)-.045,z])}trave(Q,mont,L,.024,.022,{n:16,lati:10,quadra:3})}
   if(montB)trave(R,o.montB2||mont,[[s*(W+.012),cinta-.06,zB+.03],[s*mix(W,WR(zB),.5),mix(cinta,yR(zB),.5),zB+.02],[s*WR(zB+.02),yR(zB)-.04,zB+.05]],.05,.02,{n:10,lati:12,quadra:3,fuori:[s,.1,0]})
   if(!o.senzaMan&&s>0)trave(R,'liscio',[[s*(WR(.05)-.015),yR(.05)-.05,-.06],[s*(WR(.05)-.045),yR(.05)-.085,-.02],[s*(WR(.05)-.045),yR(.05)-.085,.1],[s*(WR(.05)-.015),yR(.05)-.05,.14]],.0075,.0075,{n:12,lati:8})
   if(o.cintura!==false)trave(R,'gomma',[[s*(WR(zB)-.02),yR(zB)-.12,zB-.012],[s*(mix(W,WR(zB),.4)-.03),mix(cinta,yR(zB),.4),zB-.005],[s*(W-.02),.45,zB+.02]],.023,.0012,{n:10,lati:6,quadra:6,fuori:[s,0,0]})
@@ -32,7 +34,7 @@ export function guscio(R,d,o={}){
  trave(R,mont,[[-Wt-.01,hy-.024,zT],[-Wt*.72,hy-.006,mix(zT,hz,.62)],[0,hy+.004,hz],[Wt*.72,hy-.006,mix(zT,hz,.62)],[Wt+.01,hy-.024,zT]],.036,aperta?.02:.014,{n:24,lati:12,quadra:3,fuori:[0,1,0]})
  if(!aperta){const bordoZ=x=>{const k=Math.abs(x)/Wt;return mix(hz+.01,zT,k*k)},K=o.centina??.03
   const tetto=(u,v)=>{const q=u*2-1,x=q*Wt,z=mix(bordoZ(x),zC,v);return [q*(WR(z)+.01),yR(z)-Math.abs(q)**2.6*K-.004,z]}
-  telo(R,cielo,tetto,16,22)
+  if(ali){const c=COLMO/(2*Wt);telo(R,cielo,(u,v)=>tetto(.5-c+u*2*c,v),6,22);for(const s of [-1,1])for(const [Q,k,m] of [[ali[s],0,13],[R,1,9]])telo(Q,cielo,(u,v)=>{const w=s<0?u*(.5-c):.5+c+u*(.5-c),zz=bordoZ((w*2-1)*Wt),t=(zB+.04-zz)/(zC-zz);return tetto(w,k?mix(t,1,v):v*t)},6,m)}else telo(R,cielo,tetto,16,22)
   if(tettuccio){const [a,b,m]=tettuccio;R.metti(m||'vetro',lastra(Wt*1.36,b-a,.004,.04,.001),mov(0,yR((a+b)/2)-.012,(a+b)/2,Math.PI/2))}
   if(plafo)R.metti('liscio',lastra(.15,.085,.014,.02,.004),mov(0,yR(hz+.1)-.012,hz+.1,Math.PI/2)),R.metti('luce',lastra(.03,.018,.002,.004,.0004),mov(-.04,yR(hz+.1)-.0265,hz+.12,Math.PI/2)),R.metti('luce',lastra(.03,.018,.002,.004,.0004),mov(.04,yR(hz+.1)-.0265,hz+.12,Math.PI/2))}
  if(alette&&!aperta)for(const s of [-1,1]){const x=s*W*.44,z=hz+.105+(o.alZ||0),M=mov(x,yR(z)-.017-(o.alY||0),z,Math.PI/2-.13,-s*.1);R.metti(aletta,lastra(Math.min(.38,W*.62),.125,.014,.022,.005),M);R.metti('buio',lastra(.1,.03,.0006,.004,0),su(M,0,-.01,.0142))}
@@ -40,27 +42,45 @@ export function guscio(R,d,o={}){
  R.metti('moq',new T.BoxGeometry(W*2,.02,1.75),mov(0,p,-.2));telo(R,'moq',(u,v)=>[(u*2-1)*(W+.02),mix(p,.62,v),mix(-.86,-1.02,v)*(1-d.a*.4)],4,4);R.metti('buio',new T.PlaneGeometry(W*2.06,.44),mov(0,.56,-1.0+d.a*.8))
  for(const x of [d.x,-d.x])R.metti('gomma',lastra(.4,.62,.006,.04,.002),mov(x,p+.012,-.42,-Math.PI/2))
 }
-/** porte: pannello dalla cintura al pavimento con bracciolo, maniglia, casse, tasti o manovelle */
-export function porte(R,F,d,o={}){
- const {W,cinta,zA,zB,pavimento:p}=d,{alta='sopra',media='inserto',bassa='porta',fascia=[.32,.52],brac='sotto',bracY=.6,bracW=.055,bracL=[-.5,.22],man='leva',manM='satin',manP=[-.36,.71],cassa=[-.52,.47,.075],tira=null,manovella=false,tasca=true,onda=.018,vern=false,bordo=null,tasti='su giu su giu',pancia=.03,salita=0,luce=false}=o
+const SENO=Math.PI/2,onda3=(L,u)=>{const t=Math.min(1,Math.max(0,(u-.08)/.9));return ((2*t*t-3*t+1)*L[0]+(4*t-4*t*t)*L[1]+(2*t*t-t)*L[2])/100}
+/** le due linee che dividono il pannello: altezza (0 vetro, 1 fondo) per ogni u da davanti a dietro */
+export const linee=o=>{const [a,b]=o.fascia||[.32,.52];return [u=>o.linea1?onda3(o.linea1,u):a,u=>o.linea2?onda3(o.linea2,u):b]}
+/** quanto rientra il pannello dalla fiancata, a v (0 vetro, 1 fondo) e u: pancia in alto, fascia di mezzo appena incassata */
+export function spessore(o={}){const {pancia=.03,onda=.018}=o,[A,B]=linee(o);return (v,u=.5)=>{const b=Math.sin(Math.min(1,v*2.2)*SENO),q=v<.06?(1-v/.06)**2:0,a=A(u),c=B(u),k=o.linea1?Math.min(1,Math.max(0,Math.min(v-a,c-v)/.03)):0;return pancia*Math.sin(Math.min(1,v*1.5)*Math.PI)*.6+onda*b*(v>.5?1-(v-.5)*1.5:1)-q*.03-.007*k*(2-k)}}
+/** scheda della porta più il disegno del pannello (sportelli_dati.js): la scheda comanda su materiali, maniglie e pezzi che mancano, il disegno su linee e posizioni */
+export function unisciDisegno(d,o={},g){
+ if(!g)return o;const Z=x=>mix(d.zA-.02,d.zB+.03,x/100),Y=y=>d.cinta-(d.cinta-d.pavimento)*y/100,r={...o,linea1:g.linea1,linea2:g.linea2,cuciture:g.cuciture},b=g.bracciolo,t=g.tiro,G=g.casse?.find(c=>c.r>4)
+ for(const z of ['alta','media','bassa'])r[z]??=g[z];if(o.bordo===undefined)r.bordo=g.filetto;if(o.brac!==null&&b){r.brac??=b.materiale;r.bracL=[Z(b.x1),Z(b.x2)];r.bracYY=[Y(b.y1),Y(b.y2)];r.bracW=b.sporge/100}
+ if(!o.tira&&t&&t.tipo!=='cordino'&&o.man!=='cordino'){const [p,q]=t.x1<t.x2?[[t.x1,t.y1],[t.x2,t.y2]]:[[t.x2,t.y2],[t.x1,t.y1]];r.tira=[Z(p[0]),Z(q[0]),Y(p[1]),t.materiale,t.tipo==='cinghia'?.015:.0105,Y(q[1])]}
+ if(!o.manP&&g.maniglia)r.manP=[Z(g.maniglia.x),Y(g.maniglia.y)];if(o.manovella&&g.manovella)r.manovella=[Z(g.manovella.x),Y(g.manovella.y)]
+ if(o.cassa!==null&&G)r.cassa=[Z(G.x),Y(G.y),G.r/100];if(o.cassa!==null)r.fischi=(g.casse||[]).filter(c=>c.r<=4).slice(0,2).map(c=>[Z(c.x),Y(c.y),c.r/100]);if(o.tasca!==false)r.tascaP=g.tasca?[Z(g.tasca.x1),Z(g.tasca.x2),Y(g.tasca.y),g.tasca.alta/100]:null
+ return r
+}
+/** porte: pannello dalla cintura al pavimento con bracciolo, maniglia, casse, tasti o manovelle. RR = raccolte dei due lati */
+export function porte(RR,F,d,o={}){
+ const {W,cinta,zA,zB,pavimento:p}=d,{alta='sopra',media='inserto',bassa='porta',fascia=[.32,.52],brac='sotto',bracY=.6,bracW=.055,bracL=[-.5,.22],man='leva',manM='satin',manP=[-.36,.71],cassa=[-.52,.47,.075],tira=null,manovella=false,tasca=true,onda=.018,vern=false,bordo=null,tasti='su giu su giu',salita=0,luce=false,bracYY=[bracY,bracY],fischi=[],tascaP=[-.52,.16,p+.12,.07],cuciture=false}=o,prof=spessore(o),[LA,LB]=linee(o)
+ void onda;void fascia
  const z0=zA-.12,z1=zB+.05
  for(const s of [-1,1]){
-  const x0=W,sup=(u,v)=>{const z=mix(z0,z1,u),y=mix(cinta+salita*u,p,v),b=Math.sin(Math.min(1,v*2.2)*Math.PI/2),q=v<.06?(1-v/.06)**2:0;return [s*(x0+q*.03-pancia*Math.sin(Math.min(1,v*1.5)*Math.PI)*.6-onda*b*(v>.5?1-(v-.5)*1.5:1)),y,z]}
-  const [a,b]=fascia;telo(R,(u,v)=>v<a?vern?'vern':alta:v<b?media:bassa,sup,18,24)
+  const R=RR[s],sup=(u,v)=>[s*(W-prof(v,u)),mix(cinta+salita*u,p,v),mix(z0,z1,u)],k1=.25,k2=.5
+  // le righe della maglia seguono le linee: i materiali si dividono senza scalini
+  telo(R,(u,w)=>w<k1?vern?'vern':alta:w<k2?media:bassa,(u,w)=>{const a=LA(u),b=LB(u);return sup(u,w<k1?a*w/k1:w<k2?mix(a,b,(w-k1)/(k2-k1)):mix(b,1,(w-k2)/(1-k2)))},16,20)
   const at=(z,y,sp=0)=>{const u=(z-z0)/(z1-z0),v=Math.min(1,Math.max(0,(cinta+salita*u-y)/(cinta-p))),q=sup(u,v);return mov(q[0]-s*sp,y,z,0,-s*Math.PI/2)}
   // spigolo in alto e filetto
   trave(R,vern?'vern':o.spalla||alta,[0,.25,.5,.75,1].map(u=>{const q=sup(u,.0);return [q[0]-s*.004,q[1]+.002,q[2]]}),.028,.012,{n:12,lati:10,quadra:3})
-  if(bordo)for(const v of [a,b])trave(R,bordo,[0,.2,.4,.6,.8,1].map(u=>{const q=sup(u,v);return [q[0]-s*.002,q[1],q[2]]}),.0026,.0026,{n:14,lati:6})
-  if(luce)trave(R,'luce',[0,.25,.5,.75,1].map(u=>{const q=sup(u,b+.012);return [q[0]-s*.002,q[1],q[2]]}),.0012,.0012,{n:12,lati:5})
+  if(bordo)for(const v of [LA,LB])trave(R,bordo,[0,.2,.4,.6,.8,1].map(u=>{const q=sup(u,v(u));return [q[0]-s*.002,q[1],q[2]]}),.0026,.0026,{n:14,lati:6})
+  if(luce)trave(R,'luce',[0,.25,.5,.75,1].map(u=>{const q=sup(u,LB(u)+.012);return [q[0]-s*.002,q[1],q[2]]}),.0012,.0012,{n:12,lati:5})
+  if(cuciture)for(const [L,k] of [[LA,-.022],[LB,.022]])trave(R,'filo',[0,.2,.4,.6,.8,1].map(u=>{const q=sup(u,L(u)+k);return [q[0]-s*.0004,q[1],q[2]]}),.0012,.0012,{n:14,lati:4})
   // bracciolo
-  if(brac){const [q,r]=bracL,X=z=>at(z,bracY).elements[12];trave(R,brac,[[X(q)+s*.01,bracY+.035,q],[X(q+.1)-s*bracW*.5,bracY+.012,q+.12],[X(mix(q,r,.6))-s*bracW*.5,bracY,mix(q,r,.62)],[X(r)-s*bracW*.4,bracY,r]],bracW*.62,.02,{n:16,lati:12,quadra:3.2});if(tasti)tela(R,F,mov(X(q+.17)-s*bracW*.5,bracY+.028,q+.17,-Math.PI/2+.05),.05,.07,D.tasti(tasti.replace(/^(\S+ \S+) /,'$1|'),{ink:'#e9edf1'}),{sp:.004})}
+  if(brac){const [q,r]=bracL,by=z=>mix(bracYY[0],bracYY[1],Math.min(1,Math.max(0,(z-q)/(r-q)))),X=z=>at(z,by(z)).elements[12];trave(R,brac,[[X(q)+s*.01,by(q)+.035,q],[X(q+.1)-s*bracW*.5,by(q+.12)+.012,q+.12],[X(mix(q,r,.6))-s*bracW*.5,by(mix(q,r,.62)),mix(q,r,.62)],[X(r)-s*bracW*.4,by(r),r]],bracW*.62,.02,{n:16,lati:12,quadra:3.2});if(tasti)tela(R,F,mov(X(q+.17)-s*bracW*.5,by(q+.17)+.028,q+.17,-Math.PI/2+.05),.05,.07,D.tasti(tasti.replace(/^(\S+ \S+) /,'$1|'),{ink:'#e9edf1'}),{sp:.004})}
   // maniglia interna
   {const M=at(manP[0],manP[1],.004);if(man==='leva'){R.metti('buio',lastra(.115,.036,.003,.014,.0008),M);R.metti(manM,lastra(.082,.017,.009,.008,.003),su(M,s*.008,0,.003,0,s*.1))}else if(man==='tasto')tela(R,F,M,.028,.028,D.tasti('chi',{}),{sp:.005});else if(man==='cordino'){trave(R,o.cordM||'rosso',[[M.elements[12],manP[1],manP[0]-.07],[M.elements[12]-s*.03,manP[1]-.012,manP[0]],[M.elements[12],manP[1],manP[0]+.07]],.011,.0022,{n:12,lati:8,quadra:5,fuori:[0,1,0]});for(const q of [-.07,.07])R.metti('cromo',new T.CylinderGeometry(.007,.007,.006,14).rotateX(Math.PI/2),at(manP[0]+q,manP[1],.004))}else if(man==='cromo'){R.metti('cromo',tornito([[.013,0],[.013,.006],[.008,.012],[0,.013]],20),M);R.metti('cromo',lastra(.085,.011,.006,.0045,.002),su(M,-s*.034,.0,.013))}}
   // maniglione o cinghia per tirare
-  if(tira){const [q,r,y,m='sotto',g=.012]=tira,X=z=>at(z,y).elements[12];trave(R,m,[[X(q),y,q],[X(q)-s*.045,y+.004,q+.035],[X(r)-s*.045,y+.004,r-.035],[X(r),y,r]],g,g*.8,{n:16,lati:10,quadra:3})}
+  if(tira){const [q,r,y,m='sotto',g=.012,y2=y]=tira,e=Math.min(.3,.035/Math.max(.05,Math.hypot(r-q,y2-y))),P=(t,sp,su)=>{const z=mix(q,r,t),v=mix(y,y2,t);return [at(z,v).elements[12]-s*sp,v+su,z]};trave(R,m,[P(0,0,0),P(e,.045,.004),P(1-e,.045,.004),P(1,0,0)],g,g*.8,{n:16,lati:10,quadra:3})}
   if(manovella){const M=at(manovella[0],manovella[1],.006);R.metti('cromo',tornito([[.017,0],[.017,.005],[.01,.012],[0,.013]],22),M);R.metti('cromo',lastra(.012,.085,.006,.005,.002),su(M,0,-.036,.012));pomo(R,F,su(M,0,-.072,.016),{r:.0095,d:.02,m:'liscio',cap:'liscio',tipo:'liscia'})}
   if(cassa){const [z,y,r]=cassa,M=at(z,y,.004);tela(R,F,M,r*2,r*2,D.altoparlante(o.cassaF||'#17181b'),{sp:.004,tondo:true});R.metti(o.cassaB||'liscio',tornito([[r,0],[r,.005],[r*1.05,.006],[r*1.09,0]],36),M)}
-  if(tasca)trave(R,bassa,[[at(-.5,p+.1).elements[12]-s*.02,p+.12,-.52],[at(-.2,p+.1).elements[12]-s*.045,p+.115,-.2],[at(.15,p+.1).elements[12]-s*.03,p+.12,.16]],.035,.014,{n:10,lati:10,quadra:4,fuori:[s,0,0]})
+  for(const [z,y,r] of fischi){const M=at(z,y,.003);tela(R,F,M,r*2,r*2,D.altoparlante('#1b1c20'),{sp:.003,tondo:true})}
+  if(tasca&&tascaP){let [q,r,y,h]=tascaP;if(cassa&&cassa[0]+cassa[2]>q&&cassa[0]<r&&Math.abs(cassa[1]-y)<cassa[2]+h)q=cassa[0]+cassa[2]+.035;const m=(q+r)/2,X=z=>at(z,y).elements[12];trave(R,'buio',[[X(q)-s*.012,y+h*.42,q+.02],[X(m)-s*.03,y+h*.42,m],[X(r)-s*.016,y+h*.42,r-.02]],.002,.018,{n:8,lati:6,fuori:[0,1,0]});trave(R,bassa,[[X(q)-s*.014,y,q],[X(m)-s*.042,y-.005,m],[X(r)-s*.022,y,r]],h/2,.012,{n:10,lati:10,quadra:4,fuori:[s,0,0]})}
  }
 }
 /**
@@ -89,7 +109,7 @@ export function dietro(R,F,d,o={}){
  const {W,cinta,zB,zr,pavimento:p,t}=d,{t:tipo='panca',m='sotto',cont='moq',vetro=.5,sedi={},alt=null}=o,yR=d.yR,WR=d.WR,lato=(z0,z1,m1)=>{for(const s of [-1,1])telo(R,(u,v)=>v<.45?m1||m:cont,(u,v)=>[s*(W+.012-.03*Math.sin(v*Math.PI)),mix(cinta+(o.sale??.02)*u,p,v),mix(z0,z1,u)],10,10)}
  const parete=(z,y0,y1,mm,inc=0)=>telo(R,mm,(u,v)=>{const y=mix(y0,y1,v);return [(u*2-1)*(y>cinta?mix(W,WR(z),(y-cinta)/Math.max(.05,yR(z)-cinta)):W+.01),y-Math.abs(u*2-1)**3*(v>.9&&y>cinta+.05?.03:0),z-inc*(v)]},12,8)
  if(tipo==='aperta'){lato(zB,.72,m);parete(.62,p,cinta-.02,cont);telo(R,cont,(u,v)=>[(u*2-1)*W,cinta-.02+.02*Math.sin(v*Math.PI),mix(.62,.95,v)],6,5);telo(R,o.capote||'gomma',(u,v)=>{const a=v*Math.PI;return [(u*2-1)*(W-.02),cinta+.005+Math.sin(a)*.055,.86-Math.cos(a)*.1]},10,10);return}
- if(tipo==='motore'||tipo==='corsa'){const z=o.z??.6,y0=o.davanzale??cinta+.04,inc=o.inc??-.06,Yt=yR(z)-.03;lato(zB,z+.05,m);parete(z,p,y0,m,inc)
+ if(tipo==='motore'||tipo==='corsa'){const z=o.z??.6,y0=o.davanzale??cinta+.04,inc=o.inc??-.06,Yt=yR(z)-.03;lato(zB,z+.05,m);parete(z,p,y0,m,inc);parete(z+.014,p,y0,'buio',inc)
   // spalle ai lati e cornice del lunotto
   const wv=vetro;for(const s of [-1,1])telo(R,o.spalla||'mont',(u,v)=>{const y=mix(y0,Yt+.03,v),a=wv*(1-.12*v),b=mix(W+.01,WR(z)+.01,v);return [s*mix(a,b,u),y,z-inc*mix(.8,1,v)]},4,6);trave(R,'liscio',[[-wv,y0,z-inc*.8],[wv,y0,z-inc*.8],[wv*.88,Yt,z-inc],[-wv*.88,Yt,z-inc]],.008,.008,{n:40,lati:6,chiusa:true,retta:false})
   if(o.doghe)for(let i=0;i<o.doghe;i++)R.metti('liscio',lastra(wv*1.9,.05,.006,.006,.001),mov(0,mix(y0,Yt,(i+.4)/o.doghe)+.03,z+.18+i*.09,-1))

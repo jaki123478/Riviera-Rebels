@@ -5,6 +5,7 @@ import {motion} from './realcar.js'
 import {painted,PAINT} from './brandcar.js'
 import {vehicleFinish} from './pbr.js'
 import {rimBacks} from './ruote.js'
+import {rammenda} from './rammendi.js'
 // Auto del negozio e volanti: modelli CC-BY (autori e link in CREDITI.md) preparati con tools/car_shop.py.
 // Ogni file è già in metri, con ruote e sportello sinistro separati. Si aprono solo quando servono.
 import aventador from './assets/cars/shop/aventador.glb'
@@ -37,7 +38,7 @@ import chiron from './assets/cars/shop/chiron.glb'
 import p1 from './assets/cars/shop/p1.glb'
 import pol_giulietta from './assets/cars/shop/pol_giulietta.glb'
 const URL={aventador,agera,miata,p930,m3gtr,sc300,delta,r34,rx7,nsx,testarossa,s14,urus,xj220,gallardo,gtr,sian,gt500,gt3rs,fastback,pol_giulietta,laferrari,huayra,jesko,f812,pista,chiron,p1},protos={}
-const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});vehicleFinish(g.scene,k,PAINT[k]);rimBacks(g.scene);ombraUnica(g.scene);return g.scene})
+const load=k=>protos[k]??=glb.loadAsync(URL[k]).then(g=>{g.scene.rotation.y=Math.PI;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});vehicleFinish(g.scene,k,PAINT[k]);rimBacks(g.scene);rammenda(g.scene,k);ombraUnica(g.scene);return g.scene})
 // seat: altezza del sedile e grandezza del pilota dove l'abitacolo si vede; negli altri i vetri sono scuri
 const SEAT={miata:[.33,.95],m3gtr:[.36,.95],gtr:[.34,.93],sian:[.2,.86],aventador:[.2,.86]}
 export function shopCar(kind,paint,ready){

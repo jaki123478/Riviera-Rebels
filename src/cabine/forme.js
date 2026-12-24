@@ -20,6 +20,14 @@ export class Raccolta{
  a(m,g,x=0,y=0,z=0,rx=0,ry=0,rz=0,base){const M=new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YXZ')).setPosition(x,y,z);return this.metti(m,g,base?base.clone().multiply(M):M)}
  mesh(mat,ombra=false){const G=new T.Group();for(const k in this.b){const b=this.b[k];if(!b.p.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));const m=new T.Mesh(g,mat(k));m.name=k;m.receiveShadow=true;m.castShadow=ombra;G.add(m)}this.b={};return G}
 }
+/** più raccolte in una maglia per materiale; userData.tratti = [primo vertice, quanti] di ognuna, nell'ordine dato */
+export function unisci(L,mat){
+ const G=new T.Group();for(const k of new Set(L.flatMap(r=>Object.keys(r.b)))){
+  const B=L.map(r=>r.b[k]),n=B.reduce((s,b)=>s+(b?b.p.length/3:0),0);if(!n)continue
+  const g=new T.BufferGeometry(),tr=[];for(const [nome,c,w] of [['position','p',3],['normal','n',3],['uv','u',2]]){const a=new Float32Array(n*w);let i=0;for(const b of B)if(b){a.set(b[c],i);i+=b[c].length}g.setAttribute(nome,new T.BufferAttribute(a,w))}
+  let i=0;for(const b of B){const q=b?b.p.length/3:0;tr.push([i,q]);i+=q}const m=new T.Mesh(g,mat(k));m.name=k;m.receiveShadow=true;m.userData.tratti=tr;G.add(m)}
+ for(const r of L)r.b={};return G
+}
 // ---- curve
 /** valore lungo una lista [[x, …valori]]: dritta fra i punti o morbida senza sbandate */
 export function lungo(L,x,dritto){

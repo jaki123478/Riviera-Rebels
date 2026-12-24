@@ -4,6 +4,7 @@ import {erogatore} from './bocchettone.js'
 import {RoundedBoxGeometry} from './scatolatonda.js'
 import {glb} from './draco.js'
 import {texture} from './geo.js'
+import {pacco} from './pacco.js'
 import beretta from './assets/guns/beretta.glb'
 import nove from './assets/guns/nove.glb'
 import mp5 from './assets/guns/mp5.glb'
@@ -102,7 +103,19 @@ export function cosa(tipo,vuoto){
   const [c,l]=[[0x16181c,.55],[0x1d2c52,.6],[0x7a1420,.6],[0x24463a,.6],[0xcdb98d,.7],[0x6b7178,.6],[0xd9dde2,.35]][vuoto|0];a(new T.MeshStandardMaterial({color:c,roughness:l,side:T.DoubleSide}),o)
   const L=new T.MeshStandardMaterial({color:0x3a2415,roughness:.4});a(M.metallo,cil(.006,.006,.92,8),0,.42);a(M.metallo,cil(.004,.007,.05,8),0,.885);a(L,cil(.013,.012,.12,10),0,-.02);a(L,new T.TorusGeometry(.028,.011,8,14,Math.PI),.028,-.08,0,0,0,Math.PI)
  }
+ else if(tipo==='paletta'){
+  // paletta d'ordinanza: disco rosso bordato di bianco sulle due facce, manico bianco con l'impugnatura nera
+  const m=M.paletta??=new T.MeshStandardMaterial({roughness:.38,emissive:0xffffff,emissiveIntensity:.16,map:texture(256,256,c=>{
+   c.fillStyle='#f4f4f2';c.fillRect(0,0,256,256);c.beginPath();c.arc(128,128,92,0,7);c.fillStyle='#c4101c';c.fill();c.fillStyle='#f4f4f2'
+   c.beginPath();c.arc(128,128,46,0,7);c.fill();c.fillStyle='#1a1d26';c.font='900 25px "Barlow Condensed",Arial,sans-serif';c.textAlign='center';c.textBaseline='middle'
+   const giro=(t,da,passo)=>[...t].forEach((l,i)=>{const a=da+(i-(t.length-1)/2)*passo;c.save();c.translate(128+Math.sin(a)*110,128-Math.cos(a)*110);c.rotate(a);c.fillText(l,0,0);c.restore()});giro('CARABINIERI',0,.17);giro('POSTO DI CONTROLLO',Math.PI,.15)
+   c.fillStyle='#c4101c';c.beginPath();c.moveTo(128,92);c.bezierCurveTo(158,118,146,132,150,150);c.bezierCurveTo(146,166,110,166,106,150);c.bezierCurveTo(110,132,98,118,128,92);c.fill()
+  })});m.emissiveMap=m.map
+  for(const s of [0,Math.PI])a(m,new T.CircleGeometry(.075,40),0,.265,Math.cos(s)*.0045,0,s);a(M.ceramica,cil(.0765,.0765,.0085,40),0,.265,0,Math.PI/2)
+  a(M.ceramica,cil(.0075,.0085,.17,14),0,.12);a(M.gomma,cil(.0135,.0125,.13,16),0,-.005)
+ }
  else if(tipo==='panino')return bite()
+ else if(/^pacco/.test(tipo))g.add(pacco(+tipo[5]))
  else if(tipo==='cono'){a(M.cialda,cil(.026,.004,.1),0,-.035);a(M.cialda,cil(.029,.026,.014),0,.02);a(M.gusto1,new T.SphereGeometry(.031,24,18),0,.043);a(M.gusto2,new T.SphereGeometry(.028,24,18),.004,.078,.003);a(M.cialda,cil(.004,.004,.07,10),.018,.1,0,0,0,-.35)}
  else if(tipo==='trancio')fetta(a,M,0,0,.1,0) // in mano il cornicione, la punta verso la bocca
  else if(tipo==='patatina')for(let i=0;i<2;i++)a(M.patata,new RoundedBoxGeometry(.008,.062,.008,2,.002),i*.009,.02+i*.006,0,.1,0,i*.14)

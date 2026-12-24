@@ -40,7 +40,7 @@ export class Share{
   const s=this.sim,m={t:'w',k:this.nick(),s:s.stars,g:s.armed>0?s.arms.gun:0,d:+(s.dead>0||s.tumble>0),l:s.ride?[s.ride.kind,s.ride.fleet?1:0,s.ride.id??s.ride.look]:0}
   m.p=s.peds.filter(p=>p.placed&&Math.abs(p.x)<4000).map(p=>[p.id,p.look,r2(p.x),r2(p.z),r2(p.a),r1(p.down>0?0:p.curSpeed??p.speed),+(p.down>1),r2(p.y||0),+(p.hands>0)])
   m.c=s.cops.filter(c=>c.active).map(c=>[c.id,r2(c.x),r2(c.z),r2(c.a),r1(c.v)])
-  m.o=s.officers.filter(o=>o.active).map(o=>[o.id,r2(o.x),r2(o.z),r2(o.a),r1(o.walk),+(o.down>0)])
+  m.o=s.officers.filter(o=>o.active).map(o=>[o.id,r2(o.x),r2(o.z),r2(o.a),r1(o.walk),+(o.down>0),o.paletta||(o.guardia?4:0)])
   m.h=s.helis.filter(h=>h.active).map(h=>[h.id,r1(h.x),r1(h.y),r1(h.z),r2(h.a),r1(h.tx),r1(h.tz)])
   const b=s.roadblock;if(b)m.b=[[r1(b.spikes.x),r1(b.spikes.z),r2(b.spikes.a)],b.props.map(p=>[p.kind==='muro'?0:1,r2(p.x),r2(p.z),r2(p.a),r2(p.y),r2(p.tip),+!!p.down])]
   m.T=s.traffic.filter(t=>t.gone>0?!t.netGone:Math.hypot(t.x-s.x,t.z-s.z)<270&&!t.net).map(t=>t.gone>0?[t.id,0,0,2]:t.free?[t.id,r1(t.s),+(t.claim>0),1,r2(t.x),r2(t.z),r2(t.a),r1(t.free.vx),r1(t.free.vz)]:[t.id,r1(t.s),+(t.claim>0),0,r2(t.throttle)])
@@ -137,7 +137,7 @@ export class Share{
    const P=(r,x)=>({id:num(r[0]),n,tx0:num(r[x]),tz0:num(r[x+1]),ta:num(r[x+2])})
    g.peds=this.list(g.peds,rows(m.p,16,9),r=>({...P(r,2),ghost:'p',look:Math.abs(num(r[1])|0),walk:num(r[5]),down:num(r[6]),y:num(r[7]),hands:num(r[8])}))
    g.cops=this.list(g.cops,rows(m.c,8,5),r=>({...P(r,1),v:num(r[4])}))
-   g.officers=this.list(g.officers,rows(m.o,16,6),r=>({...P(r,1),ghost:'o',walk:num(r[4]),down:num(r[5])}))
+   g.officers=this.list(g.officers,rows(m.o,16,6),r=>({...P(r,1),ghost:'o',walk:num(r[4]),down:num(r[5]),segno:num(r[6])}))
    g.helis=this.list(g.helis,rows(m.h,2,7),r=>({id:num(r[0]),tx0:num(r[1]),ty:num(r[2]),tz0:num(r[3]),ta:num(r[4]),hx:num(r[5]),hz:num(r[6])}))
    g.block=Array.isArray(m.b)&&Array.isArray(m.b[0])?{spikes:{x:num(m.b[0][0]),z:num(m.b[0][1]),a:num(m.b[0][2])},props:rows(m.b[1],8,7).map(p=>({kind:p[0]?'cavalletto':'muro',x:num(p[1]),z:num(p[2]),a:num(p[3]),y:num(p[4]),tip:num(p[5]),down:!!p[6]}))}:null
    for(const r of rows(m.T,90,4)){

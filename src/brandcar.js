@@ -23,6 +23,7 @@ import e36 from './assets/cars/city/e36.glb'
 import m3e30 from './assets/cars/city/m3e30.glb'
 import mercedes_e from './assets/cars/city/mercedes_e.glb'
 import classeg from './assets/cars/city/classeg.glb'
+import {rammenda} from './rammendi.js'
 import sprinter from './assets/cars/city/sprinter.glb'
 import audir8 from './assets/cars/city/audir8.glb'
 import audiq7 from './assets/cars/city/audiq7.glb'
@@ -61,7 +62,7 @@ function carica(k){
   const b2=new T.Box3().setFromObject(s),c=b2.getCenter(new T.Vector3())
   s.position.x-=c.x;s.position.z-=c.z;s.position.y-=b2.min.y
   vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap,ruote[k])
-  ombraUnica(wrap)
+  rammenda(wrap,k);ombraUnica(wrap)
   protos[k]=wrap;waiting[k].splice(0).forEach(f=>f())
  },undefined,e=>console.warn('auto non caricata',k,e))
 }

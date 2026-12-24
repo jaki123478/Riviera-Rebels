@@ -12,9 +12,11 @@ import {roads,along,roadAt,open,shore,hill,inCountry,sulPonte,sotto,ROTATORIE,VI
 import {route} from './gps.js'
 import {sail} from './rides.js'
 import {parcheggio,antifurto} from './bottino.js'
+import {passoFurgoni,intralci,ingombro,impaccio} from './furgone.js'
 import {varo,naviga,scafi} from './mare.js'
 import {tick as roadblock} from './blocks.js'
 import {arrive,spots,drive as patrolDrive,crew,dismiss} from './pattuglia.js'
+import {controllo,chiudi,UNITA} from './carabinieri.js'
 import {wheels} from './guida.js'
 import {cordolo} from './cordoli.js'
 import {assist} from './agganci.js'
@@ -124,7 +126,7 @@ export class Drive{
  }
  updateOfficers(dt){
   for(const o of this.officers){
-   heal(this,o,dt);if(!crew(this,o,dt))continue
+   heal(this,o,dt);if(this.controllo&&o.car===UNITA){o.fire=0;continue}if(!crew(this,o,dt))continue
    const dx=this.x-o.x,dz=this.z-o.z,d=Math.hypot(dx,dz)||1
    o.fire=Math.max(0,o.fire-dt)
    o.reload-=dt
@@ -385,6 +387,7 @@ export class Drive{
  }
  reset(){
   this.ripeti=this.consegnata=null;this.antifurto=0
+  if(this.controllo)chiudi(this)
   this.a=this.v=this.vx=0;this.x=5;this.z=48;this.shock=0;this.boost=false;this.drift=false
   this.tell('LUNGOMARE')
  }
@@ -531,10 +534,11 @@ export class Drive{
  updatePolice(dt){
   const others=[...this.traffic.filter(t=>Math.abs(t.x-this.x)<190&&Math.abs(t.z-this.z)<190),...(this.parked?[{x:this.parked.x,z:this.parked.z,hl:2}]:[]),...this.peds.filter(p=>!p.down)]
   const mates=c=>[...others,...this.cops.filter(o=>o!==c&&o.active)]
+  controllo(this,dt)
   if(!this.stars){
    // chi ti cercava riparte con calma e si perde nel traffico; l'elicottero prende quota
    this.sirenDist=999;this.spotted=false;this.arrest=0;this.roadblock=null;this.lastSeen=null;this.calls=0
-   for(const [i,c] of this.cops.entries())if(c.active){dismiss(this,c,i,dt,mates(c),allowed);this.patrolHit(c,dt)}
+   for(const [i,c] of this.cops.entries())if(c.active){if(!c.ferma){c.caccia=false;dismiss(this,c,i,dt,mates(c),allowed)}this.patrolHit(c,dt)}
    for(const h of this.helis)if(h.active){h.y+=dt*7;h.x+=Math.sin(h.a+2.4)*dt*15;h.z-=Math.cos(h.a+2.4)*dt*15;if(h.y>75)h.active=false}
    return
   }
@@ -552,7 +556,7 @@ export class Drive{
   const to=this.spotted&&known?{x:this.x,z:this.z,sure:true}:{...this.lastSeen,sure:false}
   for(let i=0;i<6;i++){
    const c=this.cops[i]
-   if(i>=wantedUnits){if(c.active)dismiss(this,c,i,dt,mates(c),allowed);if(c.active)this.patrolHit(c,dt);continue}
+   if(i>=wantedUnits&&!(c.caccia&&c.active)){if(c.active)dismiss(this,c,i,dt,mates(c),allowed);if(c.active)this.patrolHit(c,dt);continue}
    c.leave=false
    const far=Math.hypot(c.x-this.x,c.z-this.z)
    // rinforzi: una volante alla volta, da una strada che non vedi
@@ -852,18 +856,20 @@ export class Drive{
   }
   this.crashes(near,cops)
   if(this.parked){
-   {const via=passoScavalco(this,dt,input);sotto.v=!via&&!!this.nuoto;const acqua=!via&&nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)});sotto.v=false;if(!via&&!acqua){walking(this,dt,input);this.keepOut(this)}}
+   {const via=passoScavalco(this,dt,input);sotto.v=!via&&!!this.nuoto;const acqua=!via&&nuota(this,dt,input,{sguardo,urta:o=>this.keepOut(o)});sotto.v=false;if(!via&&!acqua){walking(this,dt,impaccio(this,input));this.keepOut(this)}}
    // a piedi non si attraversano le auto; se una ti prende in corsa ti fa male
    this.bruise=Math.max(0,(this.bruise||0)-dt)
    if(this.jump<1.1){
-    pushOut(this,{x:this.parked.x,z:this.parked.z,a:this.parked.a,...this.body})
-    if(this.spare)pushOut(this,{x:this.spare.x,z:this.spare.z,a:this.spare.a,...this.spareBody})
-    for(const q of this.fleet)if(Math.abs(q.x-this.x)+Math.abs(q.z-this.z)<14)pushOut(this,{x:q.x,z:q.z,a:q.a,...q.ride.size})
+    pushOut(this,ingombro(this.parked,this.ride,this.body))
+    if(this.spare)pushOut(this,ingombro(this.spare,this.spare.ride,this.spareBody))
+    for(const q of this.fleet)if(Math.abs(q.x-this.x)+Math.abs(q.z-this.z)<14)pushOut(this,ingombro(q,q.ride,q.ride.size))
+    for(const o of intralci(this))pushOut(this,o,.24)
     for(const t of near)if(Math.abs(t.x-this.x)+Math.abs(t.z-this.z)<8&&pushOut(this,t)){const v=t.free?Math.hypot(t.free.vx,t.free.vz):t.v*t.throttle;if(v>4&&!this.bruise){this.bruise=1;this.damage(v*2.2)}}
     for(const c of cops)if(Math.abs(c.x-this.x)+Math.abs(c.z-this.z)<8)pushOut(this,{x:c.x,z:c.z,a:c.a,...COP})
    }
   }
   else this.inside=-1
+  passoFurgoni(this,dt,pushOut)
   this.updatePeds(dt,input.horn)
   heist(this,dt);antifurto(this,dt)
   if(this.spare&&!this.ride&&Math.hypot(this.spare.x-this.x,this.spare.z-this.z)>260)this.spare=null

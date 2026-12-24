@@ -22,13 +22,13 @@ export function tetto(root,P){
 }
 const noti={}
 /** posto di guida di un'auto: {x,z,y (sedile),k (statura),tetto,aperta}. kind serve solo a non rifare la misura; x e z sono il punto di partenza */
-export function posto(root,kind,x=.37,z=.2,k=.96){
+export function posto(root,kind,x=.37,z=.2,k=.96,max=9){
  if(noti[kind])return noti[kind]
  const zs=[];for(let q=-.36;q<=.361;q+=.09)zs.push(z+q)
  const P=zs.flatMap(q=>[[-x,q-.12],[-x-.1,q],[-x+.1,q],[-x,q+.12],[-x,q]]),h=tetto(root,P),at=i=>{const r=h.slice(i*5,i*5+5);return Math.min(...r)}
  if(!Math.max(...h))return null
  let best=0,score=-9;zs.forEach((q,i)=>{const r=at(i),s=r-Math.abs(q-z)*.42;if(s>score){score=s;best=i}})
- const top=at(best),dietro=zs.map((q,i)=>[q,at(i)]).filter(([q])=>q>z-.05).map(q=>q[1]).sort((a,b)=>a-b),aperta=top<.98||dietro[dietro.length>>1]<.98
+ const top=Math.min(max,at(best)),dietro=zs.map((q,i)=>[q,at(i)]).filter(([q])=>q>z-.05).map(q=>q[1]).sort((a,b)=>a-b),aperta=top<.98||dietro[dietro.length>>1]<.98
  if(aperta)return noti[kind]={x,z,y:.34,k:.94,tetto:9,aperta}
  const aria=ARIA+Math.min(.1,Math.max(0,(top-1.25)*.22));let y=top-aria-TESTA*k;if(y<SUOLO){y=SUOLO;k=Math.max(.8,(top-aria-y)/TESTA)}
  return noti[kind]={x,z:zs[best],y,k,tetto:top,aperta}

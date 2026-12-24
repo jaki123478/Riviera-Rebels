@@ -147,6 +147,9 @@ export function audio(prefs){
    note(fx,'sawtooth',96,.035,t,.6,92);hiss(fx,.05,t,.6,620);hiss(fx,.03,t+.1,.5,1500)
   }else if(type==='bip'){
    note(fx,'sine',1760,.12,t,.09);note(fx,'sine',2210,.12,t+.12,.12)
+  }else if(type==='fischietto'){
+   // fischietto d'ordinanza: due colpi col trillo della pallina
+   for(const [q,d] of [[0,.16],[.24,.42]]){for(let i=0;i<d/.03;i++)note(fx,'sine',i%2?2780:3020,.13,t+q+i*.03,.034);hiss(fx,.05,t+q,d,2900)}
   }else if(type==='monitor'){
    note(fx,'sine',986,.055,t,.09)
   }else if(type==='eat'){
