@@ -277,5 +277,13 @@ export function ambiente(ctx,out,noise){
       if(b.mod)b.mod.o.stop(end)
     }
   }
-  return {aggiorna,tuono,spegni}
+  /** scoppio di un fuoco d'artificio lontano: colpo cupo e crepitio, in ritardo come il suono vero */
+  function botto(metres=0){
+    if(spento)return
+    let m=Math.max(0,+metres||0),t=ctx.currentTime+m/340,k=1/(1+m/140),p=R(-.5,.5)
+    voce('noise',t,.75,260+2600*k,.16*k,p,{type:'lowpass',a:.004,r:.6,endF:120})
+    voce('sine',t,.42,[[0,92],[.42,38]],.13*k,p,{a:.004,r:.3})
+    for(let i=0;i<5;i++)voce('noise',t+.5+i*R(.07,.13),.05,R(2600,5200),.012*k,p+R(-.2,.2),{a:.003})
+  }
+  return {aggiorna,tuono,botto,spegni}
 }

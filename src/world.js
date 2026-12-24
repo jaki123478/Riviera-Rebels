@@ -35,6 +35,7 @@ import {JETTY} from './rides.js'
 import {TERRAZZA,RUOTA} from './lungomare.js'
 import {terrazza,lungomare} from './salalungomare.js'
 import {lunapark} from './lunapark.js'
+import {marevivo} from './marevivo.js'
 import {ingombri,pratoPieno} from './giostra.js'
 import {EXITS,GAP,PORTA} from './hills.js'
 import {plazaAt,GATES,LAMPS,place} from './distributori.js'
@@ -362,9 +363,9 @@ export function city(group,renderer){
  montaVillaModerna(group)
  group.userData.land=country(group,renderer);const notte=posaSegnali(group,segnali)
  for(const p of poles)pools.push([p.x+p.dx*3.4,0,p.z+p.dz*3.4,p.a])
- const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material),luna=lunapark(group);group.add(group.userData.boats=fleet(boats,true))
+ const glow=glowPools(group),fall=posts(group,poles,bulbs.material,glow),mare=lungomare(group,glow.material),luna=lunapark(group),vita=marevivo(group);group.add(group.userData.boats=fleet(boats,true))
  return (time,collected,camera)=>{
-   fall();notte();mare(time,camera);luna(time,camera)
+   fall();notte();mare(time,camera);luna(time,camera);vita(time,camera)
    bulbs.material.emissiveIntensity=Math.max(0,cityGlow.value-.4)*2.6
    signals[0].visible=Math.floor(time/9)%2===0;signals[1].visible=!signals[0].visible
    coins.forEach((c,i)=>{c.visible=!collected?.has(i);c.rotation.y=time*1.75;c.position.y=c.userData.y+2+Math.sin(time*3+i)*.18})

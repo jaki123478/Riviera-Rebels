@@ -31,6 +31,7 @@ import {boardable} from './rides.js'
 import {tuffabile,tuffo,appiglio,esciDallAcqua} from './nuoto.js'
 import {davanti,scavalca} from './scavalco.js'
 import {season,SEASONS} from './season.js'
+import {feste} from './vita.js'
 import {Share,COURSES} from './share.js'
 import {Voip,VOICE,VOICE_LABEL} from './voip.js'
 import {conto} from './conto.js'
@@ -1516,6 +1517,8 @@ function step(dt){
 /** simbolo e nome del tempo di adesso: col sereno di notte c'è la luna */
 function cielo(){return (weather.tipo==='sereno'&&(dayClock.t<.25||dayClock.t>.8)?'🌙':weather.icona())+' '+weather.nome()}
 let sentito=0
+feste.natanti=()=>[...(sim?.golfo||[]),...(sim?[{x:sim.x,z:sim.z,v:sim.v,hl:0}]:[])]
+feste.botto=metri=>{if(screen==='drive')sound.natura?.botto(metri)}
 weather.tuono=(metri,forte)=>{if(screen==='drive')sound.natura?.tuono(metri,forte)}
 /** suoni del posto: mare, città, verde, gente, ora, stagione e tempo decidono che cosa si sente */
 function natura(on){
