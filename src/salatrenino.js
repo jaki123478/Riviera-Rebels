@@ -5,7 +5,7 @@ import {treno as formaTreno} from './dola_treno.js'
 import {LINEA,TRENO,FERMATE,BANCHINA,SCALA,PILASTRI,COLONNE,POSTI,SOSTA,scale,treno,muovi,arrivo} from './trenino.js'
 import {hill} from './hills.js'
 import {human} from './human.js'
-import {passeggeroSeduto} from './guidatori.js'
+import {seduto} from './guidatori.js'
 import {viaggiatore} from './movimenti/viaggiatore.js'
 import {portetreno} from './movimenti/portetreno.js'
 import {giocata} from './casino.js'
@@ -121,7 +121,7 @@ export function lineaTreno(group){
  const mt={carrozzeria:S(0xe8ebed,.34,.2,{side:T.DoubleSide,envMapIntensity:1.1}),fascia:S(0x1d62ad,.36,.2,{side:T.DoubleSide}),vetro:S(0x86aab4,.05,.15,{transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide,envMapIntensity:1.4}),nero:S(0x17191c,.5,.2,{side:T.DoubleSide}),grigio:S(0x7b8388,.5,.45),sedili:S(0x24588c,.85,0),luci:S(0xfff3dc,.4,0,{emissive:0xffeccb,emissiveIntensity:.3}),moquette:S(0x33404c,.95,0),giallo:S(0xf0bd1f,.4,.3)}
  const pezzo=(o,g)=>{for(const k in o){const m=new T.Mesh(o[k],mt[k]);m.castShadow=k!=='vetro'&&k!=='luci'&&k!=='moquette';m.receiveShadow=true;if(k==='vetro')m.renderOrder=4;m.frustumCulled=true;g.add(m)}}
  pezzo(C.fermi,tr);const ante=C.ante.map(o=>{const g=new T.Group();pezzo(o,g);tr.add(g);return g})
- const seduti=POSTI.slice(1).map(([x,z,v],i)=>{const q=passeggeroSeduto(G[(i*5+1)%G.length]);q.position.set(x,TRENO.pavimento+.03,z+v*.02);q.rotation.y=v>0?PI:0;tr.add(q);return q})
+ const seduti=POSTI.slice(1).map(([x,z,v],i)=>{const q=seduto(G[(i*5+1)%G.length]);q.position.set(x,TRENO.pavimento+.03,z+v*.02);q.rotation.y=v>0?PI:0;tr.add(q);return q})
  // ---- chi aspetta in banchina ----
  const gente=FERMATE.map(()=>[]),uscita=FERMATE.map((_,i)=>stagione(i))
  function stagione(i){return {via:-1e3+i}}

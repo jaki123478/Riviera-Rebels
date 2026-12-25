@@ -9,12 +9,13 @@ import {PORTA} from './hills.js'
 import {JETTY} from './rides.js'
 import {TERRAZZA} from './lungomare.js'
 import {MOLO} from './ottovolante.js'
+import {PORTI} from './porti.js'
 import {BANCHINE} from './porto.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D,PASSO=2.3,VISTA=430
 /** punti del piede del muro [x,z,nx,nz] (n = verso il mare), a passo regolare */
 export function piede(){
  const o=[],m=SPIGOLO.muro,retta=(x0,z0,x1,z1,nx,nz)=>{const l=Math.hypot(x1-x0,z1-z0),n=Math.floor(l/PASSO);for(let i=0;i<=n;i++)o.push([x0+(x1-x0)*i/n,z0+(z1-z0)*i/n,nx,nz])}
- const libero=(x,z)=>!(z<N&&Math.abs(x-PORTA.x)<PORTA.w+4)&&!(x>0&&Math.abs(z-JETTY.z)<12)&&!(x>0&&z>TERRAZZA.z0-3&&z<TERRAZZA.z1+3)&&!(x>0&&z>MOLO.z0-3&&z<MOLO.z1+3)&&!(x>0&&z>BANCHINE.tratti[0][0]-6&&z<BANCHINE.tratti.at(-1)[1]+6)
+ const libero=(x,z)=>!(z<N&&Math.abs(x-PORTA.x)<PORTA.w+4)&&!(x>0&&Math.abs(z-JETTY.z)<12)&&!(x>0&&z>TERRAZZA.z0-3&&z<TERRAZZA.z1+3)&&!(x>0&&z>MOLO.z0-3&&z<MOLO.z1+3)&&!(x>0&&PORTI.some(p=>Math.abs(z-p.asse)<6.5))&&!(x>0&&z>BANCHINE.tratti[0][0]-6&&z<BANCHINE.tratti.at(-1)[1]+6)
  retta(XL+8,N-18,-8,N-18,0,-1)
  SPIGOLI.forEach(([x,z,a0],k)=>{const n=Math.round(m*Math.PI/2/PASSO);for(let i=0;i<=n;i++){const t=a0+Math.PI/2*i/n;if(k===0&&i>n-4||k===3&&i<1)continue;o.push([x+Math.cos(t)*m,z+Math.sin(t)*m,Math.cos(t),Math.sin(t)])}})
  retta(18,-388,18,S-8,1,0)

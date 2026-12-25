@@ -9,9 +9,10 @@ import {SALAR,LIDOA,LIDOB,LISTINO_RISTORO,LISTINO_LIDO} from './baia.js'
 import {MASSAGGI,SALAM,LISTINO_MASSAGGI,massaggiSolids} from './massaggi.js'
 import {BUD,SALAB,budSolids,LISTINO_BUD,TAVOLO_BUD} from './bud.js'
 import {SCHERMA,SALASC,schermaSolids} from './scherma.js'
+import {ARENA,arenaSolids} from './arena.js'
 import {DISCO,SALAD,discoSolids,LISTINO_DISCO} from './disco.js'
 import {ISOLATI,STANZE_ISOLATI,isolatoSolids} from './isolati.js'
-export const LOTTI=[PUB,VESPER,COMUNE,PIAZZA,CROISETTE,PRINCIPE,MASSAGGI,...ISOLATI,BUD,DISCO,SCHERMA]
+export const LOTTI=[PUB,VESPER,COMUNE,PIAZZA,CROISETTE,PRINCIPE,MASSAGGI,...ISOLATI,BUD,DISCO,SCHERMA,ARENA]
 export const STANZE=[{name:'Hop & Grain',type:'pub',sign:'HOP & GRAIN',hue:'#ffb95e',...SALAP},
  {name:'Maison Vesper',type:'vesper',sign:'MAISON VESPER',hue:'#e9b872',...SALAV},{name:'Vesper Spa',type:'spa',sign:'WELLNESS & SPA',hue:'#e9b872',...SALASPA},
  {name:'Palazzo del Consiglio',type:'comune',sign:'PALAZZO DEL CONSIGLIO COMUNALE',hue:'#d9c08a',...SALAC},...STANZE_PIAZZA,
@@ -21,7 +22,7 @@ export const STANZE=[{name:'Hop & Grain',type:'pub',sign:'HOP & GRAIN',hue:'#ffb
  {name:'Pizzeria Da Bud',type:'bud',sign:'PIZZERIA DA BUD',hue:'#ff8a3c',...SALAB},
  {name:'Sexy Disco Club',type:'disco',sign:'SEXY DISCO CLUB',hue:'#ff4fa0',...SALAD},
  {name:'Sala d’Armi Riva Nova',type:'scherma',sign:'SALA D’ARMI RIVA NOVA',hue:'#8fc8e8',...SALASC}]
-export const SOLIDI={pub:pubSolids,vesper:vesperSolids,comune:comuneSolids,piazza:piazzaSolids,croisette:croisetteSolids,principe:principeSolids,massaggi:massaggiSolids,isolato:isolatoSolids,bud:budSolids,disco:discoSolids,scherma:schermaSolids}
+export const SOLIDI={pub:pubSolids,vesper:vesperSolids,comune:comuneSolids,piazza:piazzaSolids,croisette:croisetteSolids,principe:principeSolids,massaggi:massaggiSolids,isolato:isolatoSolids,bud:budSolids,disco:discoSolids,scherma:schermaSolids,arena:arenaSolids}
 export const MENU_NUOVI={pub:LISTINO_PUB,vesperbar:LISTINO_BAR,caffeimp:LISTINO_CAFFE,principe:LISTINO_PRINCIPE,ristoro:LISTINO_RISTORO,lidobar:LISTINO_LIDO,cocco:LISTINO_COCCO,massaggi:LISTINO_MASSAGGI,bud:LISTINO_BUD,disco:LISTINO_DISCO}
 /** tavolo per chi ordina (pasto.js), tempi del banco [profondità dietro il banco, secondi], cosa mangia chi è seduto */
 export const TAVOLI_NUOVI={pub:TAVOLO_PUB,bud:TAVOLO_BUD},BANCHI_NUOVI={pub:[1.7,2.8],bud:[2.1,3.6],disco:[1.6,2.6]},CIBO_NUOVO={disco:['bibita','bibita'],bud:['trancio','boccale'],pub:['forchetta','boccale'],vesper:['forchetta','bibita'],caffeimp:['caffe','forchetta'],principe:['forchetta','bibita'],ristoro:['forchetta','bibita'],lido:['bibita','bibita']}

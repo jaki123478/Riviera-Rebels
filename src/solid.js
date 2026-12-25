@@ -27,6 +27,8 @@ import {JETTY} from './rides.js'
 import {prati,terriccio} from './prati.js'
 import {TERRAZZA,terrazzaSolids} from './lungomare.js'
 import {MOLO,moloSolids} from './ottovolante.js'
+import {quotaArena} from './arena.js'
+import {moliSolids} from './porti.js'
 import {kartSolids} from './kartodromo.js'
 import {trenoSolids} from './trenino.js'
 import {portoSolids} from './porto.js'
@@ -93,13 +95,13 @@ function list(){
  ])o.push({...box(114+x,310+z,w/2,d/2),mat})
  // ringhiere tutto intorno
  // sul lungomare c'è un varco: di lì si va a piedi sul pontile
- for(const [a,b] of [[N-24,BZ0],[BZ1,TERRAZZA.z0],[TERRAZZA.z1,MOLO.z0],[MOLO.z1,JETTY.z-JETTY.hw],[JETTY.z+JETTY.hw,S+24]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2)))
+ for(const [a,b] of [[N-24,BZ0],...tagliati(BZ1,TERRAZZA.z0),[TERRAZZA.z1,MOLO.z0],[MOLO.z1,JETTY.z-JETTY.hw],...tagliati(JETTY.z+JETTY.hw,S+24)])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2)))
  // davanti alla baia le auto si fermano alla balaustra, a piedi si passa dai varchi
  // davanti al ristorante della spiaggia la barriera delle auto si apre sul varco e gira attorno al piazzale
  for(const [a,b] of [[BZ0,PIAZZALE[0]],[PIAZZALE[1],BZ1]])o.push(as('ringhiera',box(17.74,(a+b)/2,3,(b-a)/2,'car')));for(const z of PIAZZALE)o.push(as('ringhiera',box(22,z,4.6,.3,'car')));for(const [a,b] of [[PIAZZALE[0],-433],[-409,PIAZZALE[1]]])o.push(as('ringhiera',box(15,(a+b)/2,.3,(b-a)/2,'car')));o.push(as('ringhiera',box(26.4,(PIAZZALE[0]+PIAZZALE[1])/2,.3,(PIAZZALE[1]-PIAZZALE[0])/2,'car')));for(const [a,b] of tagliati(BZ0-3,BZ1+3))o.push(box(15,(a+b)/2,.28,(b-a)/2,'foot'));for(const [a,b] of VARCHI)for(const z of [a,b])o.push(box(15,z,.32,.32,'foot'))
  baiaSolids((x,z,w,d)=>o.push(w>2.3&&w===d?{...box(x,z,w,d),mat:'muro'}:box(x,z,w,d,'foot')));ristoroSolids((X,Z,hx,hz,only,lv)=>{const b=box(...place(RISTORO,X,Z),hz,hx,only);b.lv=lv;o.push(b)})
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(PANFILO.x,PANFILO.z,4.35,21),mat:'metallo'})
- terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))));moloSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
+ terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))));moliSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))));moloSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
  o.push(as('muro',box(31,-350,13,14.5)))
  kartSolids((x,z,w,d,a,only,mat,ex,ez)=>o.push({...box(x,z,w,d,only),a,mat,...(ex&&{ex,ez})}))
  for(const s of [-1,1])for(const t of [-1,1])o.push(as('metallo',box(33+s*6.5,-350+t*7,.65,1.8)))
@@ -184,7 +186,7 @@ export function ground(x,z){
  if(x>17.6&&guado(x,z))return fondale(x,z)
  if(x>17.6&&suBaia(x,z))return livello(x,z)??quotaBaia(x,z)
  {const f=oltre(x,z)+.2;if(f>0)return Math.min(1,f/.4)*.215}
- {const q=rialzo(x,z)??livello(x,z);if(q!=null)return q}
+ {const q=rialzo(x,z)??quotaArena(x,z)??livello(x,z);if(q!=null)return q}
  const h=grass(x,z);if(places.some(p=>p.room&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1))return .28
  const e=12+dentro(x,z)
  if(e<11.8){for(const o of ROTONDE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.r)return Math.min(1,(o.r-d)/.35)*.14}return 0}

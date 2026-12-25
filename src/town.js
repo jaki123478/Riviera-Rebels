@@ -23,6 +23,9 @@ import {suTerrazza,postoRuota} from './lungomare.js'
 import {suMolo,postoTreno} from './ottovolante.js'
 import {postoKart} from './garakart.js'
 import {postoMetro} from './trenino.js'
+import {postoNave} from './traghetto.js'
+import {postoArena} from './arena.js'
+import {suPorto} from './porti.js'
 import {postoCamion} from './camion.js'
 import {postoGiostra} from './giostra.js'
 import {postoFunivia} from './funivia.js'
@@ -100,7 +103,7 @@ export const spotHere=s=>{
  if(s.inside>=0)return spotNear(places[s.inside],s)
  {const f=puntoFurgone(s);if(f)return f}
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
- {const b=postoCamion(s)||spotAperto(s)||postoRuota(s)||postoTreno(s)||postoGiostra(s)||postoFunivia(s)||postoKart(s)||postoMetro(s)||postoVenditore(s);if(b)return b}
+ {const b=postoCamion(s)||spotAperto(s)||postoRuota(s)||postoTreno(s)||postoGiostra(s)||postoFunivia(s)||postoKart(s)||postoMetro(s)||postoNave(s)||postoArena(s)||postoVenditore(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }
@@ -125,7 +128,7 @@ export function insideShop(x,z){
 }
 
 export function footAllowed(x,z){
- return onJetty(x,z)||suTerrazza(x,z)||suMolo(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:oltre(x,z)<=2.5)
+ return onJetty(x,z)||suPorto(x,z)||suTerrazza(x,z)||suMolo(x,z)||suBanchina(x,z)||suBaia(x,z,.3)||guado(x,z)||z>5*D+10&&suScalo(x,z,.3)||z<-6*D-10&&!!sulPonte(x,z)||(x<-7*D-12?open(x,z,-3)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3:oltre(x,z)<=2.5)
 }
 
 export const jobs=[

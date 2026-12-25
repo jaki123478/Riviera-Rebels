@@ -1,5 +1,6 @@
 // La baia sul lungomare nord: spiaggia vera con la riva curva, due stabilimenti, ristorante Riviera su un terrapieno. Solo misure, quote, ostacoli, persone e azioni.
 // Disegno: luoghibaia.js (baiafuori.js, rivierafuori.js, arredolido.js). x verso il largo, z lungo la costa.
+import {IMBARCHI} from './porti.js'
 import {metro,quote,arredata,girato} from './stanze.js'
 import {baia as B,ristorante as R} from './piante.js'
 const D=124,H=Math.PI/2,GR=Math.PI/180
@@ -22,7 +23,7 @@ export const fondale=(x,z)=>{const d=x-riva(z);return d<0?quotaBaia(x,z):Math.ma
 /** acqua bassa dove si cammina ancora */
 export const guado=(x,z)=>x>18&&z>Z0+1&&z<ZT-1&&x>riva(z)-.5&&x<riva(z)+9.5
 /** varchi nella balaustra (tra due pilastrini, passo 6 m): ristorante e quattro passerelle */
-export const VARCHI=[[-673,-667],[-613,-607],[-553,-547],[-499,-493],[-433,-409]]
+export const VARCHI=[[-673,-667],[-613,-607],[-553,-547],[-499,-493],[-433,-409],...IMBARCHI]
 /** tratti [z0,z1] tagliati dai varchi */
 export function tagliati(a,b){const o=[];for(const [p,q] of VARCHI)if(q>a&&p<b){if(p>a)o.push([a,p]);a=q}if(b>a)o.push([a,b]);return o}
 /** palme della passeggiata e barche all'ancora nella baia [x,z,scala] */

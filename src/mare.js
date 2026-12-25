@@ -1,4 +1,5 @@
 // Traffico nel golfo: barche in navigazione con la loro rotta e motovedetta che ti insegue se sei ricercato in mare. Solo logica, niente grafica (vedi flotta.js).
+import {scafoNave} from './traghetto.js'
 import {clamp,mix} from './race.js'
 import {RIDES,GULF} from './rides.js'
 import {pescaggio,NORD} from './spiaggia.js'
@@ -8,8 +9,8 @@ export const NAVI={vela:{size:{hw:1.75,hl:5.75,m:7000},sink:-.02,vira:.22},motov
 export const nave=k=>NAVI[k]||RIDES[k]
 // tipo, velocità di crociera (m/s) e boe della rotta, percorse in cerchio; più a riva ci sono le barche all'ancora
 const ROTTE=[
- ['classico',8,[[112,40],[128,-70],[190,-130],[235,-40],[190,70]]],
- ['gommone',11,[[108,190],[150,300],[230,330],[240,220],[170,150]]],
+ ['classico',8,[[127,40],[132,-70],[190,-130],[235,-40],[190,70]]],
+ ['gommone',11,[[126,190],[150,300],[230,330],[240,220],[170,150]]],
  ['motoscafo',14,[[290,-320],[330,40],[310,420],[230,610],[190,430],[265,120],[230,-220]]],
  ['vela',3.4,[[150,10],[260,-60],[300,60],[210,110]]],
  ['vela',2.9,[[130,-210],[220,-330],[330,-250],[230,-160]]],
@@ -60,4 +61,4 @@ export function naviga(s,dt){
  }
 }
 /** barche vicine come ostacoli mobili per gli urti */
-export const scafi=(s,b)=>(s.golfo||[]).filter(q=>q!==b.nave&&Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<26).map(q=>{const [fx,fz]=muso(q);return {x:q.x,z:q.z,a:q.a,hw:q.hw,hl:q.hl,m:q.m,vx:fx*q.v-fz*q.sx,vz:fz*q.v+fx*q.sx,w:q.w,mat:'veicolo',own:q}})
+export const scafi=(s,b)=>[...scafoNave(b),...(s.golfo||[]).filter(q=>q!==b.nave&&Math.abs(q.x-b.x)+Math.abs(q.z-b.z)<26).map(q=>{const [fx,fz]=muso(q);return {x:q.x,z:q.z,a:q.a,hw:q.hw,hl:q.hl,m:q.m,vx:fx*q.v-fz*q.sx,vz:fz*q.v+fx*q.sx,w:q.w,mat:'veicolo',own:q}})]

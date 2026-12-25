@@ -27,7 +27,7 @@ function freeze(kind,intero,guida=true,posa={}){
    const I=g.index,src=I?I.array:Array.from({length:c},(_,i)=>i),keep=[]
    for(let i=0;i<src.length;i+=3)if(intero||Math.max(pos[src[i]*3+1],pos[src[i+1]*3+1],pos[src[i+2]*3+1])>SEAT+.13)keep.push(src[i],src[i+1],src[i+2])
    if(!keep.length)return
-   const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));for(const k of ['uv','uv1'])if(g.attributes[k])G.setAttribute(k,g.attributes[k]);G.setIndex(keep)
+   const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));for(const k of ['uv','uv1','color'])if(g.attributes[k])G.setAttribute(k,g.attributes[k]);G.setIndex(keep)
    const m=new T.Mesh(G,o.material);m.frustumCulled=true;m.userData.noDent=true;mesh.add(m)
   })
   // il casco non è vestito sulle ossa: si copia com'è messo in testa; la calotta (materiale con la trama) prende il colore
@@ -43,6 +43,11 @@ export function marinaio(look,guida=true){
 /** passeggero di una giostra, seduto con le mani sulla barra oppure con le braccia in alto */
 export function passeggeroSeduto(look,su=false){
  const g=new T.Group(),get=looks[look+'+giostra'+su]??=freeze(look,true,!su,su?{hands:1}:{});let fatto=false;g.userData.persona=1
+ g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
+}
+/** persona seduta tranquilla, mani in grembo: panchine, treno, traghetto, gradinate. y 0 = dove poggiano i piedi, seduta a .4 */
+export function seduto(look){
+ const g=new T.Group(),k=look+'+riposo',get=looks[k]??=freeze(look,true,false,{sit:0,auto:{giu:1,seat:SEAT+.1,f:-.02,r:0,su:0,km:[.25,.25],piano:[1,1],mani:[[-.12,SEAT+.19,-.3],[.13,SEAT+.19,-.27]],piedi:[[-.13,.1,-.47],[.14,.1,-.42]]}});let fatto=false;g.userData.persona=1
  g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
 }
 /** pilota di kart già seduto con tuta, guanti e casco nei colori della squadra: P = {seat, z, grips, pegs} nel riferimento del kart */

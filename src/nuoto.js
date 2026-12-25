@@ -3,6 +3,7 @@ import {Z0,ZT,Z1,XT,riva,fondale} from './baia.js'
 import {JETTY} from './rides.js'
 import {TERRAZZA} from './lungomare.js'
 import {MOLO} from './ottovolante.js'
+import {PORTI,TESTA,LARGA} from './porti.js'
 import {BANCHINE} from './porto.js'
 import {RITMO} from './bracciate.js'
 import {VESPER,VASCA,PONTE,BUCA,GRADINI,VPOOL,DK,AT} from './vesper.js'
@@ -34,7 +35,7 @@ export const acque=()=>ACQUE??=[
 ]
 const baia=(x,z)=>z>Z0&&z<ZT
 const prof=(x,z)=>baia(x,z)?Math.max(0,(x-riva(z))*.125):9
-const MOLI=()=>[[JETTY.x0,JETTY.x1,JETTY.z-JETTY.hw,JETTY.z+JETTY.hw],[TERRAZZA.x0,TERRAZZA.x1,TERRAZZA.z0,TERRAZZA.z1],[MOLO.x0,MOLO.x1,MOLO.z0,MOLO.z1],...BANCHINE.tratti.map(([a,b])=>[BANCHINE.x-BANCHINE.w,BANCHINE.x+BANCHINE.w,a,b])]
+const MOLI=()=>[[JETTY.x0,JETTY.x1,JETTY.z-JETTY.hw,JETTY.z+JETTY.hw],[TERRAZZA.x0,TERRAZZA.x1,TERRAZZA.z0,TERRAZZA.z1],[MOLO.x0,MOLO.x1,MOLO.z0,MOLO.z1],...PORTI.flatMap(p=>[[15,TESTA.x0,p.asse-LARGA,p.asse+LARGA],[TESTA.x0,TESTA.x1,p.z0,p.z1]]),...BANCHINE.tratti.map(([a,b])=>[BANCHINE.x-BANCHINE.w,BANCHINE.x+BANCHINE.w,a,b])]
 /** l'acqua in cui si trova un altro giocatore: non se ne conosce il piano */
 export const acquaAltrui=(x,z)=>acque().find(w=>w.dentro(x,z))||null
 const terra=(x,z)=>MOLI().some(r=>in4(r,x,z,-.05))
