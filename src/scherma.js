@@ -17,7 +17,7 @@ export const TRAMEZZI=[[13.84,13.96,-10,-7.4],[13.84,13.96,-5.8,-3.4],[13.84,13.
  [.2,2.6,8.34,8.46],[3.7,9.9,8.34,8.46],[11,15.2,8.34,8.46],[16.3,19.6,8.34,8.46],[20.7,22.5,8.34,8.46],[.14,.26,8.34,14],[6.74,6.86,8.46,14],[13.34,13.46,8.46,14],[17.94,18.06,8.46,14],
  [1.94,2.06,11.2,14],[.26,1.2,12.54,12.66],[11.54,11.66,11.2,14],[12.4,13.34,12.54,12.66]]
 export const PORTE=[[3.15,8.4],[10.45,8.4],[15.75,8.4],[20.15,8.4]]
-export const SOSTES=[['a110',0x2456a8,-20,34,90],['golf',0x8c1f24,-13.6,34,90],['giulietta',0xd9dcdd,17,34,-90],['sc300',0x23282c,23.4,34,-90]]
+export const SOSTES=[['miata',0x2456a8,-20,34,90],['golf',0x8c1f24,-13.6,34,90],['giulietta',0xd9dcdd,17,34,-90],['sc300',0x23282c,23.4,34,-90]]
 const m=metro(SCHERMA,S.z1),{k,q,siedi}=m,D=SCHERMA.dir
 const FRASI={
  maestro:['Bassa la guardia, così la difesa è più forte!','L’affondo deve essere fluido: prima la mano, poi il piede!','Parata, e subito la risposta: non dargli tempo.','La sciabola si guida con il polso, non con la spalla.','Piega le gambe! Chi sta alto arriva sempre tardi.'],

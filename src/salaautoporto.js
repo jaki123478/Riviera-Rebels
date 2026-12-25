@@ -52,7 +52,9 @@ export function autoporto(open,dry){
  {const C=container(),L=containers(),g=new T.Group(),q=new T.Matrix4(),c=new T.Color();C.in(g);for(const o of g.children){const I=new T.InstancedMesh(o.geometry,o.material,L.length);L.forEach(([x,z,p,k],i)=>{I.setMatrixAt(i,q.makeTranslation(x,Y+p*2.6,z));if(o.material.color.getHex()===0xffffff)I.setColorAt(i,c.set(k))});I.castShadow=I.receiveShadow=true;I.computeBoundingSphere();campo.add(I)}}
  B.in(campo);V.in(vicini);for(const o of campo.children)if(o.material===bianca||o.material===gialla)o.castShadow=false
  // chiazze di luce sotto le torri: una sola luce vera, la più vicina
- const faro=new T.PointLight(0xffe4b4,0,46,1.2);faro.position.y=Y+11;campo.add(faro)
+ // chiarore dei fari dipinto a terra: una luce vera in più cambierebbe tutti i programmi grafici della scena (secondi di blocco)
+ const tondo=new T.CanvasTexture(Object.assign(document.createElement('canvas'),{width:128,height:128}));{const g=tondo.image.getContext('2d'),r=g.createRadialGradient(64,64,2,64,64,64);r.addColorStop(0,'rgba(255,226,176,1)');r.addColorStop(.45,'rgba(255,214,150,.42)');r.addColorStop(1,'rgba(255,200,130,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}
+ const chiarore=new T.InstancedMesh(new T.CircleGeometry(19,28).rotateX(-PI/2),new T.MeshBasicMaterial({map:tondo,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}),AP.fari.length);chiarore.userData.noAO=true;chiarore.frustumCulled=false;chiarore.visible=false;campo.add(chiarore);{const m=new T.Matrix4();AP.fari.forEach((f,i)=>chiarore.setMatrixAt(i,m.makeTranslation(f[0],Y+.03,f[1]+(f[1]<700?7:-7))))}
  // ---- rimorchi ----
  const pezzi=new Map(),altri=new Map(),scavo=[],mucchiM=[]
  const prendi=(M,k,tipo)=>{let o=M.get(k);if(!o||o.tipo!==tipo){if(o)mobili.remove(o.root);M.set(k,o=rimorchio3d(tipo));mobili.add(o.root)}return o}
@@ -63,7 +65,7 @@ export function autoporto(open,dry){
   const c=eye?.position,x=c?.x??sim?.x??1e4,z=c?.z??sim?.z??0,d=Math.hypot(Math.max(AP.x0-x,0,x-AP.x1),Math.max(AP.z0-z,0,z-AP.z1)),n=Math.min(1,Math.max(0,cityGlow.value))
   campo.visible=d<620;vicini.visible=d<90
   if(Math.abs(n-notte)>.004){notte=n;luce.emissiveIntensity=.05+n*4;finestre.emissiveIntensity=n*1.3}
-  if(campo.visible){const f=AP.fari.reduce((a,b)=>Math.hypot(b[0]-x,b[1]-z)<Math.hypot(a[0]-x,a[1]-z)?b:a);faro.position.x=f[0];faro.position.z=f[1]+(f[1]<700?7:-7);faro.intensity=d<120?n*170:0}
+  if(campo.visible){chiarore.visible=n>.02;chiarore.material.opacity=Math.min(.42,n*.42)}
   if(!sim?.rimorchi)return
   const luci={tail:n>.25?1:0,brake:false},guida=!sim.parked&&sim.ride?.camion
   for(const r of sim.rimorchi){
