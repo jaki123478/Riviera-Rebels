@@ -1,4 +1,5 @@
 import {suoloIn} from './incarichi.js'
+import {creaCirco} from './circo.js'
 import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
@@ -496,6 +497,7 @@ export function engine(canvas){
 
  // luce calda del negozio in cui ti trovi (una sola, sempre presente: niente ricompilazioni)
  const shopLight=new T.PointLight(0xffe2c0,0,17,1.3);scene.add(shopLight)
+ const circo=creaCirco();scene.add(circo.g)
  const pool=headPool(scene,ground)
  const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,85,.34,1,1.25);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
  // auto rubate: stesso modello e colore che avevano nel traffico
@@ -1096,7 +1098,7 @@ export function engine(canvas){
   }
   // da dentro una sala i palazzi degli isolati lontani sono coperti dai muri: non si disegnano
   const coperti=hall&&cam.y<12?scenery.children.filter(o=>o.visible&&/-(esterno|campo|terra|fini)$/.test(o.name)&&Math.hypot(o.position.x-cam.x,o.position.z-cam.z)>330):[];for(const o of coperti)o.visible=false
-  specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();for(const o of coperti)o.visible=true;renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
+  circo.step(performance.now()*.001);specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();for(const o of coperti)o.visible=true;renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
  pilotIn.root.userData.persona=avatar.root.userData.persona=1
