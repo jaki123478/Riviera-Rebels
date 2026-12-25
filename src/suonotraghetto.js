@@ -14,10 +14,10 @@ function gabbiano(c,uscita,forza){const n=2+Math.floor(Math.random()*3);for(let 
 export function suonoTraghetto(suoni,s,dt,zitto){
  const c=suoni.context;if(!c||!suoni.uscita||!s)return
  const io=!!nave.chi,d=io?0:Math.max(0,Math.hypot(s.x-nave.x,(s.z-nave.z)*.7)-12),lontano=d>420;if(!N){if(lontano||zitto)return;N=crea(c,suoni.uscita);N.ferma=nave.ferma}
- const t=c.currentTime,vicino=zitto||lontano||s.inside>=0?0:io?.62:Math.max(0,1-d/210)**2,v=Math.abs(nave.v)/8
+ const t=c.currentTime,vicino=zitto||lontano||s.inside>=0?0:io?.14:Math.max(0,1-d/180)**2*.2,v=Math.abs(nave.v)/8
  N.motore.g.gain.setTargetAtTime(vicino*(.13+v*.1),t,.25);for(const [o,h] of N.motore.osc)o.frequency.setTargetAtTime(h*(.86+v*.32),t,.5)
  N.acqua.g.gain.setTargetAtTime(vicino*(.03+v*.26),t,.3);N.acqua.f.frequency.setTargetAtTime(420+v*420,t,.4);const muove=nave.ferma>=0&&nave.rampa>.03&&nave.rampa<.97;N.catena.g.gain.setTargetAtTime(muove?vicino*.09:0,t,.08)
  // sirena: un fischio lungo quando parte, due corti quando accosta
- const f=vicino>0||!zitto&&!lontano?(io?.2:.3*Math.max(0,1-d/420)):0;if(nave.ferma!==N.ferma){if(f>.01){if(nave.ferma<0)sirena(c,suoni.uscita,f,2.6);else{sirena(c,suoni.uscita,f*.8,.8);N.sir=1.2}}N.ferma=nave.ferma}if(N.sir>0&&(N.sir-=dt)<=0&&f>.01)sirena(c,suoni.uscita,f*.8,.8)
+ const f=vicino>0||!zitto&&!lontano?(io?.06:.08*Math.max(0,1-d/350)):0;if(nave.ferma!==N.ferma){if(f>.01){if(nave.ferma<0)sirena(c,suoni.uscita,f,2.6);else{sirena(c,suoni.uscita,f*.8,.8);N.sir=1.2}}N.ferma=nave.ferma}if(N.sir>0&&(N.sir-=dt)<=0&&f>.01)sirena(c,suoni.uscita,f*.8,.8)
  if((N.grido-=dt)<0){N.grido=5+Math.random()*9;if(vicino>.1&&nave.onda>.2)gabbiano(c,suoni.uscita,vicino*.05)}
 }

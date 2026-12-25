@@ -539,7 +539,7 @@ export function engine(canvas){
   const model=models[modelIdx],nextKey=ride?'r'+ride.look:(model?.kind||model?.body||0)+'/'+(paint%paints.length)
   if(player&&playerKey===nextKey){if(!ride&&!player.type)vesti(player,model?.kind,montaggio(modelIdx));return}
   if(player){intera(player);scene.remove(player.root)}
-  player=ride?rideCar(ride):getHero(model,paint%paints.length)
+  player=ride?(ride.kind==='autobus'?{root:montaAutobus(),type:'autobus',kind:'autobus',drive(v,t,d,b,n,dt){this.root.userData.roll?.(v,dt)}}:rideCar(ride)):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
   for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,.75,-14)}
   if(!player.lights){

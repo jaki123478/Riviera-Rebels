@@ -9,7 +9,7 @@ function crea(c,uscita){
 }
 /** ogni immagine; aggiorna anche l'orologio comune quando si gioca in compagnia */
 export function suonoTreno(suoni,s,dt,zitto){
- treni.rete=!!s?.share;const c=suoni.context;if(!c||!suoni.uscita||!s)return
+ treni.rete=!!s?.share;return
  const lontano=Math.hypot(s.x-60,s.z+108)>330;if(!N){if(lontano||zitto)return;N=crea(c,suoni.uscita)}
  const t=c.currentTime,r=linea();let rombo=0,vento=0,tono=200
  if(!zitto&&!lontano&&!(s.inside>=0))for(const k of [0,1]){

@@ -290,7 +290,7 @@ export function audio(prefs){
   }
   // Helicopter rotor blade thump
   const pulse=.5+.5*Math.sin(ctx.currentTime*68)
-  tune(heliGain.gain,driving&&hasHeli?.08+.06*pulse:0,.04)
+  tune(heliGain.gain,driving&&hasHeli?.02+.015*pulse:0,.04)
  }
  /** abbassa musica e radio mentre qualcuno parla */
  function duck(on){if(!ctx)return;tune(volume.gain,(prefs.station||0)>=3?0:loud()**2*(on?.38:1),.12);if(player)player.el.volume=liveVolume(on?.38:1)}
