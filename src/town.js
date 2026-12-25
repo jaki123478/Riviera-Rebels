@@ -219,7 +219,7 @@ export function interact(s){
   if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):q.ride.type?null:{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(q)};board(s,q);s.doorAnim=d;return}
   if(t&&own>3.4){steal(s,t);return}
   if(own>5.2){s.tell('AVVICINATI A UN VEICOLO FERMO');return}
-  if(s.carHp<=0){s.tell('AUTO DISTRUTTA · CHIAMA IL MECCANICO DAL TELEFONO',2.6);return}
+  if(s.carHp<=0){s.tell('VEICOLO FUORI USO · ATTENDI IL CARRO ATTREZZI O CHIAMALO DAL TELEFONO',2.8);return}
   if(s.burn>0){s.tell('STA PER ESPLODERE · ALLONTANATI!',1.6);return}
   // animazione salita: il pilota va al posto guida e scavalca la portiera (spider senza tetto)
   s.doorAnim=s.vtype==='car'?{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(s.parked)}:s.vtype==='moto'?saddle(s,true):null

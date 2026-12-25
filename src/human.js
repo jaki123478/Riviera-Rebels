@@ -321,7 +321,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  const root=new T.Group(),toes=[],tp=new T.Vector3();let placed=false,mixer=null,acts=null,ready=false,model=null,B=null,stand=.95,weapon=null,cell=null,snack=null,sack=null,wrist=null,handUp=null,foreUp=null,cuff=null
  // style: sit 0..1 seduto (seat = altezza del bacino), aim 0..1 punta la pistola, fall 0..1 a terra, reach 0..1 mano sulla maniglia
  // armed 0/1 pistola in pugno (estrazione dalla fondina), recoil 0..1 rinculo, phone 1 lo guarda, 2 all'orecchio
- const style={casco:0,tuta:0,astride:0,lean:0,sit:0,seat:.42,aim:0,fall:0,reach:0,armed:0,grip:null,peg:null,gun:'beretta',recoil:0,pitch:0,reload:0,rise:0,swing:0,swingLeft:false,hit:0,hitZ:null,hitA:0,lame:0,hold:0,fallDir:1,twist:0,back:0,phone:0,eat:0,hands:0,talk:0,bag:0,lift:null,k:0},now={clutch:0,drop:0,dir:1,twist:0,ready:0,load:0,hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
+ const style={casco:0,tuta:0,astride:0,lean:0,sit:0,seat:.42,aim:0,fall:0,reach:0,punch:0,punchHand:1,armed:0,grip:null,peg:null,gun:'beretta',recoil:0,pitch:0,reload:0,rise:0,swing:0,swingLeft:false,hit:0,hitZ:null,hitA:0,lame:0,hold:0,fallDir:1,twist:0,back:0,phone:0,eat:0,hands:0,talk:0,bag:0,lift:null,k:0},now={clutch:0,drop:0,dir:1,twist:0,ready:0,load:0,hands:0,talk:0,fall:0,aim:0,draw:0,phone:0,ear:0,y:null}
  const capRest=new T.Quaternion(),capQ=new T.Quaternion(),capR=new T.Quaternion(),capV=new T.Vector3()
  const build=()=>{
   const src=lib[kind],m=clone(src.scene)
@@ -871,7 +871,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
   now.phone+=((style.phone||style.eat?1:0)-now.phone)*Math.min(1,dt*7);now.t=(now.t||0)+(style.eat?dt:0);now.ear+=((style.eat?.62+.34*Math.sin(now.t*4):style.phone===2?1:0)-now.ear)*Math.min(1,dt*7)
   // Le pose speciali continuano a usare i tempi e le miscele originali.
   const free=acts.Walk&&acts.Stride&&acts.Run&&!jump&&!style.nuoto&&!style.scavalca&&!fuoriAcqua&&!style.sit&&!style.astride&&!style.lift&&!style.reach&&!style.auto
-   &&!(style.rise>.01||style.swing>.01||style.fall||now.fall>.01||style.armed||now.draw||now.ready>.01||style.phone||style.eat||now.phone>.01||style.hands||now.hands>.01||style.look||now.look>.01||style.hit>.01||style.lame>.05||style.hold||now.clutch>.02||Math.abs(now.twist)>.01)
+   &&!(style.punch>.01||style.rise>.01||style.swing>.01||style.fall||now.fall>.01||style.armed||now.draw||now.ready>.01||style.phone||style.eat||now.phone>.01||style.hands||now.hands>.01||style.look||now.look>.01||style.hit>.01||style.lame>.05||style.hold||now.clutch>.02||Math.abs(now.twist)>.01)
   sciogli()
   if(L.active)restore()
   else for(let i=0;i<save.length;i++)save[i].last.copy(save[i].b.quaternion)
@@ -926,6 +926,29 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    for(const q of ['Left','Right']){point(q+'Arm',q+'ForeArm',V3(.7,-.75,q==='Left'?-.2:.2),k*.9);point(q+'ForeArm',q+'Hand',V3(1,-.25,0),k*.9)}
   }
   if(style.reach>0){point('LeftArm','LeftForeArm',V3(.8,-.7,-.15),style.reach);point('LeftForeArm','LeftHand',V3(1,-.15,0),style.reach)}
+  if(style.punch>.01&&B.LeftArm&&B.RightArm){
+   const u=1-Math.min(1,style.punch),hand=style.punchHand<0?-1:1
+   const s=hand>0?'Right':'Left',other=hand>0?'Left':'Right',o=hand>0?1:-1
+   // 3 fasi: caricamento (0..0.22), estensione esplosiva del pugno (0.22..0.55), rientro (0.55..1)
+   const wind=u<.22?Math.sin(u/.22*Math.PI/2):u<.38?1-(u-.22)/.16:0
+   const hit=u<.18?0:u<.42?Math.sin((u-.18)/.24*Math.PI/2):u<.72?1:Math.max(0,1-(u-.72)/.28)
+   const guard=u<.8?Math.min(1,u/.15):Math.max(0,1-(u-.8)/.2)
+   const tw=(hit*.58-wind*.36)*hand
+   yaw('Spine',tw*.45);yaw('Spine1',tw*.55)
+   point('Spine','Spine1',V3(.22*hit-.08*wind,1,0),Math.max(hit,wind)*.9)
+   point('Neck','Head',V3(.12*hit,1,0),guard*.6)
+   if(wind>hit){
+    point(s+'Arm',s+'ForeArm',V3(-.52,-.12,o*.45),wind)
+    point(s+'ForeArm',s+'Hand',V3(.68,.28,-o*.34),wind)
+   }else if(hit>.01){
+    point(s+'Arm',s+'ForeArm',V3(1,.16,-o*.18),hit)
+    point(s+'ForeArm',s+'Hand',V3(1,.06,-o*.1),hit)
+   }
+   if(guard>.01){
+    point(other+'Arm',other+'ForeArm',V3(.52,-.48,-o*.32),guard*.9)
+    point(other+'ForeArm',other+'Hand',V3(.62,.68,o*.48),guard*.9)
+   }
+  }
   if(now.draw>0&&now.draw<1){
    // la mano va alla fondina sul fianco destro e risale con l'arma
    const k=Math.sin(Math.PI*now.draw)*(1-now.ready);point('RightArm','RightForeArm',V3(-.45,-.85,.32),k);point('RightForeArm','RightHand',V3(.35,-.9,-.12),k)

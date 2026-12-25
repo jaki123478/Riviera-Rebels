@@ -85,6 +85,6 @@ export function pierce(s,t,w,hit){
  o.hp-=w.dmg*HARM.metal*(front>.3&&!b.glass?1.7:.8)
  if(b.y<HARM.tyre&&Math.abs(Math.abs(front)-.62)<.17)o.flat=true
  if(b.glass){s.marks.push({t:'vetro',x:hit.x,y:hit.y,z:hit.z});if(!b.cop&&!o.ko&&b.r<.15&&Math.random()<.4*w.dmg)o.ko=true}
- if(o.hp<=0&&!(o.burn>0)&&!o.burnt){if(b.cop)o.broken=true;else o.ko=true;if(o.hp<-(b.cop?60:35))o.burn=4.5}
+ if(o.hp<=0&&!(o.burn>0)&&!o.burnt){if(b.cop)o.broken=true;else o.ko=true;if(o.hp<-(b.cop?90:75))o.burn=4.5}
  return o
 }

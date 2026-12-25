@@ -13,10 +13,11 @@ export const ferrari=f=>proto?f(proto):waiting.push(()=>f(proto))
 loader.load(carUrl,g=>{
  proto=g.scene
  proto.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
+ // passaruota, fondo e bordi interni porta erano color chiaro: scuri e opachi anche sul lato interno
+ proto.traverse(o=>{if(o.isMesh&&o.name==='interior_dark'){o.material=o.material.clone();o.material.color.set(0x141517);o.material.roughness=.88;o.material.side=T.DoubleSide}})
  splitDoor(proto)
  vehicleFinish(proto,'458','Body_Color');rimBacks(proto)
- // passaruota e fondo erano color chiaro: attorno alle gomme sembrava di vedere attraverso
- proto.traverse(o=>{if(o.isMesh&&o.name==='interior_dark'){o.material=o.material.clone();o.material.color.set(0x141517);o.material.roughness=.9}})
+ proto.traverse(o=>{if(o.isMesh&&/(leather|interior_light|interior_dark|carbon_fibre_trim|trim)_door$/.test(o.name)){o.material=o.material.clone();o.material.side=T.DoubleSide}})
  ombraUnica(proto)
  // Ombra di contatto morbida sotto l'auto (ambient occlusion precalcolata)
  const ao=new T.Mesh(new T.PlaneGeometry(.655*4,1.3*4),new T.MeshBasicMaterial({map:new T.TextureLoader().load(aoUrl),blending:T.MultiplyBlending,toneMapped:false,transparent:true,premultipliedAlpha:true,depthWrite:false}))
@@ -57,7 +58,7 @@ function splitDoor(scene){
  scene.updateMatrixWorld(true)
  const inv=scene.matrixWorld.clone().invert(),door=new T.Group(),hinge=new T.Vector3(-.9,0,-.7),list=[]
  door.name='door_l';door.position.copy(hinge)
- scene.traverse(o=>{if(o.isMesh&&!/wheel|tire|rim|brake|centre|nuts|steering|carpet|interior_light/.test(o.name)&&!/^wheel/.test(o.parent.name))list.push(o)})
+ scene.traverse(o=>{if(o.isMesh&&!/wheel|tire|rim|brake|centre|nuts|steering|carpet/.test(o.name)&&!/^wheel/.test(o.parent.name))list.push(o)})
  for(const o of list){
   const g=o.geometry,P=g.attributes.position,I=g.index;if(!I)continue
   const M=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),n=P.count,up=new Int32Array(n).map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i}
@@ -67,13 +68,19 @@ function splitDoor(scene){
   for(let i=0;i<I.count;i+=3){const a=find(I.getX(i));up[find(I.getX(i+1))]=a;up[find(I.getX(i+2))]=a}
   const box=new Map()
   for(let i=0;i<n;i++){const r=find(i);let b=box.get(r);if(!b)box.set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let c=0;c<3;c++){b[c]=Math.min(b[c],pos[i*3+c]);b[c+3]=Math.max(b[c+3],pos[i*3+c])}}
-  const isDoor=b=>b[0]>DOOR[0]&&b[1]>DOOR[1]&&b[2]>DOOR[2]&&b[3]<DOOR[3]&&b[4]<DOOR[4]&&b[5]<DOOR[5]&&b[2]<.55
+  const isDoor=b=>b[0]>DOOR[0]&&b[1]>DOOR[1]&&b[2]>DOOR[2]&&b[3]<DOOR[3]&&b[4]<DOOR[4]&&b[5]<DOOR[5]&&b[2]<.55&&(o.name!=='interior_light'||b[3]<-.65&&!(b[1]>.75&&b[5]<-.54))
   const yes=[],no=[]
   for(let i=0;i<I.count;i+=3)(isDoor(box.get(find(I.getX(i))))?yes:no).push(I.getX(i),I.getX(i+1),I.getX(i+2))
   if(!yes.length)continue
   const a=g.clone(),b=g.clone();a.setIndex(yes);b.setIndex(no);o.geometry=b
   const m=new T.Mesh(a,o.material);m.name=o.name+'_door';m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow
   m.applyMatrix4(new T.Matrix4().makeTranslation(-hinge.x,-hinge.y,-hinge.z).multiply(M));door.add(m)
+  if(o.name==='body'){
+   const back=new T.Mesh(a,new T.MeshStandardMaterial({color:0x131518,roughness:.78,metalness:.12,side:T.BackSide}))
+   back.name='body_door_back';back.receiveShadow=true;back.castShadow=false
+   back.position.copy(m.position);back.quaternion.copy(m.quaternion);back.scale.copy(m.scale)
+   door.add(back)
+  }
  }
  scene.add(door)
 }

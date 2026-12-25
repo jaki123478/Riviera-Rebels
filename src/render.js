@@ -423,11 +423,11 @@ export function engine(canvas){
  let shotT=0,fumeT=0,wheelT=0,idleT=0
  function wrecks(sim,dt){
   const c=sim.parked||sim,hp=sim.carHp??100;fumeT-=dt
-  if(hp<38&&fumeT<=0&&!sim.spenta){
-   fumeT=sim.burn>0?.05:hp<25?.1:.3
+  if(hp<38&&fumeT<=0&&!sim.spenta&&!sim.parked?.nascosta){
+   fumeT=sim.burn>0?.05:hp<=0?.09:hp<25?.1:.3
    const x=c.x+Math.sin(c.a)*1.5+(Math.random()-.5)*.8,z=c.z-Math.cos(c.a)*1.5+(Math.random()-.5)*.8,y=ground(x,z)
-   if(sim.burn>0&&Math.random()<.65)fx.puff('fire',x,y+.85,z);else fx.puff(hp<25?'black':'engine',x,y+.95,z,0,.8,0,hp<25?.6:1)
-   if(sim.burn>0&&Math.random()<.3)fx.spark(x,y+1,z,(Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2,.9,0,2)
+   if(sim.burn>0&&Math.random()<.65)fx.puff('fire',x,y+.85,z);else fx.puff(hp<25?'black':'engine',x,y+.95,z,0,.8,0,hp<=0?.85:hp<25?.6:1)
+   if((sim.burn>0||hp<=0)&&Math.random()<.3)fx.spark(x,y+1,z,(Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2,.9,0,2)
   }
   // fumo e fiamme delle auto colpite dagli spari
   if((shotT-=dt)<=0){shotT=.09
@@ -732,7 +732,7 @@ export function engine(canvas){
      // chi finisce tra la telecamera e te non copre la vista
      w.root.visible=!foot||Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>1.5
      // chi è fermo ogni tanto guarda il telefono; spaventato chiama la polizia
-     w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0
+     w.style.hands=p.hands>0&&!p.down?1:0;w.style.talk=sim.talk===p.id?1:0;w.style.punch=p.punch>0?Math.min(1,p.punch/.5):0;w.style.punchHand=1
      w.style.phone=p.down>0||p.hands>0?0:p.film>0?1:sim.report&&i===sim.report.by?2:p.pause>1&&!p.scared&&i%3===0?1:0
      // quando piove chi ce l'ha apre l'ombrello, gli altri affrettano il passo
      w.style.ombrello=!area&&weather.rain>.12&&p.ombrello&&!p.scared&&!p.down?p.ombrello:0
@@ -815,7 +815,7 @@ export function engine(canvas){
   const fit=player?.fit||{x:.37,z:.25,y:.4,k:1,tetto:1.4},basso=clamp((1.52-fit.tetto)/.36,0,1),siedi=(h,x,k=1)=>{h.root.scale.setScalar(k);h.style.seat=fit.y/k}
   // Entrata e uscita: sportello, gesto di sedersi o alzarsi, chiusura
   const da=sim?.doorAnim,tr=v=>T.MathUtils.smoothstep(v,0,1);let doorOn=false,open=0
-  const still=()=>Object.assign(avatar.style,{armed:0,aim:0,phone:0,talk:0,eat:0,lift:0,fall:0,sit:0,rise:0,swing:0,reach:0,astride:0})
+  const still=()=>Object.assign(avatar.style,{armed:0,aim:0,phone:0,talk:0,eat:0,lift:0,fall:0,sit:0,rise:0,swing:0,reach:0,punch:0,astride:0})
   if(da&&!da.done){
    // salita.js: strada fino al veicolo, poi mani, piedi, busto e bacino uno per uno
    const car=sim.parked||sim,put=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),-car.a).add(V(car.x,0,car.z)),st=avatar.style
@@ -856,7 +856,7 @@ export function engine(canvas){
    }
    if(da.t>=da.dur){da.done=true;da.lock=false;doorOn=false;if(da.bike)sim.fx?.('step')}
   }
-  if(!doorOn){avatar.style.auto=null;avatar.style.casco=0;avatar.style.sit=0;avatar.style.reach=avatar.style.rise=avatar.style.swing=0;avatar.root.scale.setScalar(1)}
+  if(!doorOn){avatar.style.auto=null;avatar.style.casco=0;avatar.style.sit=0;avatar.style.reach=avatar.style.rise=avatar.style.swing=avatar.style.punch=0;avatar.root.scale.setScalar(1)}
   if(da&&!da.done&&da.lato>0&&!da.bike){if(player.doorR)apriPorta(player.doorR,open,1);open=0}else if(player.doorR)apriPorta(player.doorR,0,1)
   if(player.camion)player.apri(da&&!da.done?open:0)
   if(player.door)apriPorta(player.door,open,-1)
@@ -891,6 +891,7 @@ export function engine(canvas){
    {avatar.style.watch=settings.watch??null;avatar.style.look=sim.polso&&!sim.armed&&!sim.dead&&sim.pacco==null?1:0;avatar.style.gun=sim.arms?.gun||'beretta';avatar.style.fall=sim.dead>0||sim.tumble>.7?1:0;avatar.style.eat=sim.eating>0?1:0;avatar.style.armed=sim.armed>0&&!sim.dead?1:0;avatar.style.aim=sim.armed>0?sim.raise||0:0;avatar.style.pitch=-(orbitY+(sim.tilt||0))*.32;avatar.style.reload=sim.reloading>0?1-sim.reloading/(ARMS[sim.arms.gun].reload||1):0;{const r=sim.strafe||0,b=Math.abs(r)>1.75;avatar.style.back=b?1:0;avatar.style.twist=clamp(b?delta(r,Math.PI):r,-1.05,1.05)*(sim.armed>0?1:0)}avatar.style.recoil=sim.recoil||0;avatar.style.phone=sim.pacco!=null?0:sim.phone||0;avatar.style.bag=sim.dirty>250?1:0;avatar.style.talk=sim.talk!=null&&!sim.armed?1:0
     {const n=foot?sim.nuoto:null;avatar.style.nuoto=n?Object.assign(NUO,{y:n.y,h:n.h,becco:n.becco,stile:n.stile,t:n.t,e:n.e,fondo:n.w.tipo==='mare'&&n.w.fondo(sim.x,sim.z)<-4?null:n.w.fondo(sim.x,sim.z),esce:n.fase==='esce'?n.k:null,bordo:n.bordo}):null;sim.quotaPiedi=n?n.y-.95:ground(sim.x,sim.z)}
     avatar.style.scavalca=foot?sim.scavalca:null;avatar.style.scala=sim.jump||sim.nuoto||sim.scavalca?null:scala(sim.x,sim.z,piede.y??ground(sim.x,sim.z))
+    avatar.style.punch=sim.punch>0?Math.min(1,sim.punch/.45):0;avatar.style.punchHand=sim.punchHand||1
     avatar.pose(sim.x,sim.z,sim.a,sim.walk,sim.jump,dt,!!settings.helmet,sim.punch>0?2:0)}
    // l'angolo girato in auto (o al tavolo da gioco) passa allo sguardo: la visuale resta dov'era e si cammina dove si guarda
    if(!giocata.vista||giocata.occhio){if(eraVista&&!giocata.occhio)orbit=orbitY=0;else if(orbit||orbitY){sim.look=delta((sim.look??sim.a)+orbit,0);sim.tilt=clamp((sim.tilt||0)+orbitY,-.61,1.3);orbit=orbitY=0}}eraVista=!!giocata.vista
@@ -965,6 +966,7 @@ export function engine(canvas){
    // ammaccature: una per fotogramma, così anche una carambola resta fluida
    const d=sim.dents.shift(),m=d&&(d.who==='me'?player.root:typeof d.who==='string'?copMeshes[+d.who.slice(1)]?.root:trafficCars.get(d.who));if(m&&!m.userData.fresh)dent(m,d)
    if((sim.carHp??100)>=100)mend(player.root)
+   char(player.root,!show&&!area&&(sim.carHp??100)<=0)
    for(const [i,c] of sim.cops.entries())if(!c.active&&copMeshes[i])mend(copMeshes[i].root)
   }
   if(foot&&player.rest)player.rest(sim.parked.down);else player.drive(v,turn,drift,brake,boost,dt,!area&&!show&&sim?.ay!=null?sim:null)

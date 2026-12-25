@@ -50,42 +50,7 @@ function fit(car,sw,body){
   {mesh:glassC,box:[[.945,.806,-.464],[1.118,.917,-.38]],n:[-.441,.012,.897],from:[1.04,.92,-.4],dir:[.13,-.045,1],fov:21,w:384,h:240}])
  door.rotation.y=was
  // pelle e plastiche nere, come nella vera: solo dentro l'abitacolo
- const dark=new Map();body.traverse(o=>{if(o.isMesh&&/^(leather|interior_light|interior_dark|steering_leather|steering_column|plastic_gray|carpet)(_door)?$/.test(o.name)&&o.material.color){if(!dark.has(o.material)){const m=o.material.clone();m.color.multiplyScalar(/leather/.test(o.name)?.28:/interior_dark|plastic_gray/.test(o.name)?.32:.42);if(/_door$/.test(o.name)){m.roughness=/leather/.test(o.name)?.62:.48;m.metalness=/plastic_gray/.test(o.name)?.18:.04}dark.set(o.material,m)}o.userData.day=o.material;o.userData.dark=dark.get(o.material)}})
- // rifinitura pannello interno portiera 458 (pelle cucita rossa, modanatura carbonio, bracciolo, maniglia satinata, cassa audio)
- if(car.door){
-  const db=new T.Box3(),wasD=door.rotation.y;door.rotation.y=0;door.updateMatrixWorld(true);const di=door.matrixWorld.clone().invert()
-  door.traverse(o=>{if(o.isMesh&&/(leather|interior_dark|interior_light|plastic_gray)_door$/.test(o.name)){const b=new T.Box3().setFromObject(o).applyMatrix4(di);db.union(b)}})
-  door.rotation.y=wasD
-  if(!db.isEmpty()){
-   const x=db.max.x-.008,z0=db.min.z+.12,z1=db.max.z-.12,zm=(z0+z1)/2,lz=Math.max(.55,z1-z0),y0=db.min.y+.06,y1=db.max.y-.06,yh=Math.max(.36,y1-y0)
-   const trim=new T.Group();trim.name='door_trim_458'
-   const mPelle=new T.MeshStandardMaterial({color:0x141518,roughness:.66,metalness:.04})
-   const mCarb=new T.MeshStandardMaterial({color:0x1e2126,roughness:.24,metalness:.38})
-   const mAlu=new T.MeshStandardMaterial({color:0xc9cfd4,roughness:.26,metalness:.88})
-   const mCuc=new T.MeshStandardMaterial({color:0xc41e1a,roughness:.55,metalness:.05})
-   const mGrig=new T.MeshStandardMaterial({color:0x0f1012,roughness:.72,metalness:.32})
-   const put=(g,m,px,py,pz)=>{const u=new T.Mesh(g,m);u.position.set(px,py,pz);trim.add(u);return u}
-   // fascia pelle morbida + cucitura rossa superiore
-   put(new T.BoxGeometry(.016,yh*.68,lz*.92),mPelle,x,y0+yh*.44,zm)
-   put(new T.BoxGeometry(.019,.007,lz*.9),mCuc,x+.002,y0+yh*.78,zm)
-   // lama fibra di carbonio con filetto alluminio
-   put(new T.BoxGeometry(.024,.062,lz*.86),mCarb,x+.006,y0+yh*.68,zm-.02)
-   put(new T.BoxGeometry(.026,.009,lz*.84),mAlu,x+.008,y0+yh*.645,zm-.02)
-   // bracciolo imbottito con cucitura rossa e tasti alzacristalli
-   put(new T.BoxGeometry(.065,.052,lz*.56),mPelle,x+.028,y0+yh*.39,zm+.06)
-   put(new T.BoxGeometry(.067,.006,lz*.52),mCuc,x+.03,y0+yh*.416,zm+.06)
-   for(const dz of [-.032,.018])put(new T.BoxGeometry(.02,.014,.028),mAlu,x+.032,y0+yh*.422,zm-.08+dz)
-   // maniglia apertura porta satinata + alloggiamento scuro
-   put(new T.BoxGeometry(.02,.058,.13),mGrig,x+.006,y0+yh*.73,z0+lz*.24)
-   put(new T.BoxGeometry(.028,.018,.095),mAlu,x+.018,y0+yh*.73,z0+lz*.24)
-   // altoparlante circolare con anello alluminio
-   const sp=put(new T.CylinderGeometry(.078,.078,.016,24),mGrig,x+.006,y0+yh*.19,z0+lz*.22);sp.rotation.z=Math.PI/2
-   const sr=put(new T.TorusGeometry(.078,.006,8,24),mAlu,x+.015,y0+yh*.19,z0+lz*.22);sr.rotation.y=Math.PI/2
-   // tasca inferiore
-   put(new T.BoxGeometry(.042,.11,lz*.46),mPelle,x+.018,y0+yh*.14,zm+.12)
-   door.add(trim)
-  }
- }
+ const dark=new Map();body.traverse(o=>{if(o.isMesh&&/^(leather|interior_light|interior_dark|steering_leather|steering_column|plastic_gray|carpet)(_door)?$/.test(o.name)&&o.material.color){if(!dark.has(o.material)){const m=o.material.clone();m.color.multiplyScalar(/leather/.test(o.name)?.28:/interior_dark|plastic_gray/.test(o.name)?.32:.42);dark.set(o.material,m)}o.userData.day=o.material;o.userData.dark=dark.get(o.material)}})
  const lining=[];body.traverse(o=>{if(o.userData.dark)lining.push(o)})
  const tergi=tergicristalli(body,VETRO458);let theta=0,inside=null
  return {hub,turn,arms,dash,glass,body,tergi,

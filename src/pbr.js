@@ -195,7 +195,7 @@ function surface(o,k,paint,wheel){
  if(k==='458'){
   if(/^tire/.test(node))return 'tyre'
   if(/^brake_?\d*$/.test(node))return 'disc'
-  if(/^(rim_|trim$|trim_door|wheel_?\d*$)/.test(node))return 'rim'
+  if(/^(rim_|wheel_?\d*$)/.test(node))return 'rim'
   if(n==='tires')return 'rubber'
  }
  if(wheel){

@@ -138,7 +138,7 @@ const enter=(s,x,z,a)=>{
 /** Sale su un'auto del traffico: il guidatore viene tirato fuori e scappa */
 export function steal(s,t){
  // l'auto con cui sei arrivato resta parcheggiata dov'è
- leaveBehind(s);s.carHp=Math.max(20,t.hp??100);s.fuel=32+(t.id*37)%64;s.tyres=60+(t.id*23)%40;s.burn=0
+ leaveBehind(s);s.carHp=Math.max(20,t.hp??100);s.fuel=32+(t.id*37)%64;s.tyres=60+(t.id*23)%40;s.burn=0;s.rottame=false
  const a=t.a,x=t.x,z=t.z,sx=x-Math.cos(a)*(t.hw+.9),sz=z-Math.sin(a)*(t.hw+.9)
  const p=s.peds.reduce((b,q)=>q.down||q.id===s.talk?b:!b||Math.hypot(q.x-s.x,q.z-s.z)>Math.hypot(b.x-s.x,b.z-s.z)?q:b,null)
  if(p)Object.assign(p,{x:sx-Math.cos(a)*1.4,z:sz-Math.sin(a)*1.4,axis:Math.abs(Math.sin(a))>.7?1:0,placed:true,down:2.2,kx:-Math.cos(a)*2.2,kz:-Math.sin(a)*2.2,up:1.2,y:.05,hands:0,robbed:false,goal:null})
@@ -151,13 +151,13 @@ export function steal(s,t){
 export function swapBack(s){
  const q=s.spare,now={...s.parked,ride:s.ride||null,hp:s.carHp,tyres:s.tyres,fuel:s.fuel??100,bent:s.bent}
  s.tyres=q.tyres??100;s.fuel=q.fuel??100;s.bent=q.bent||0
- s.carHp=q.hp??100;s.burn=0
+ s.carHp=q.hp??100;s.burn=0;s.rottame=false
  s.ride=q.ride;s.spec=q.ride?q.ride.spec:s.ownSpec||s.spec;s.spare=now;enter(s,q.x,q.z,q.a);s.tell('AL VOLANTE')
 }
 /** Torna alla propria auto (arresto, ospedale, officina, negozio) */
 export function goHome(s,keepLoot=true){
  if(s.spare&&!s.spare.ride&&s.ride)s.fuel=s.spare.fuel??s.fuel
- s.carHp=s.tyres=100;s.burn=s.bent=0
+ s.carHp=s.tyres=100;s.burn=s.bent=0;s.rottame=false
  if(s.ride&&s.ownSpec)s.spec=s.ownSpec
  s.ride=s.spare=s.heist=s.talk=null;s.fleet=parcheggio();s.tumble=0;if(!keepLoot)s.dirty=0
 }

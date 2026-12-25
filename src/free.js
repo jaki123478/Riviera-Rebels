@@ -104,7 +104,7 @@ export class Drive{
   // arma: armed = secondi prima di rimetterla via, recoil = rinculo, flash = vampa; report = telefonata di un testimone
   this.armed=0;this.recoil=0;this.flash=0;this.report=null;this.crime=''
   // armi possedute (condivise col salvataggio), salute dell'auto, incendio, esplosioni e personaggi della storia
-  this.arms=freshArms();this.reloading=0;this.carHp=100;this.burn=0;this.booms=[];this.hotCar=null;this.actors=[];this.lines=[];this.task=''
+  this.arms=freshArms();this.reloading=0;this.carHp=100;this.burn=0;this.rottame=false;this.guastoT=0;this.recupero=null;this.booms=[];this.hotCar=null;this.actors=[];this.lines=[];this.task=''
   // moto parcheggiate e barche al pontile; tumble = secondi a terra dopo una caduta in moto
   this.fleet=parcheggio();this.golfo=varo();this.tumble=0;this.rimorchi=rimorchiFermi()
   // ammaccature da disegnare (render.js le consuma) e usura delle gomme: 0 = a terra
@@ -241,8 +241,17 @@ export class Drive{
   }
   if(this.actors.some(o=>o.gone))this.actors=this.actors.filter(o=>!o.gone)
  }
- /** Danni all'auto: crescono più in fretta della velocità d'urto. Un colpo forte storce anche lo sterzo; sotto il 12% prende fuoco */
- wear(hit){if(hit>3.5&&this.carHp>0){this.carHp=Math.max(1,this.carHp-(hit-3)**1.55*.36/(this.spec?.armour||1));if(this.carHp<12&&!this.burn){this.burn=7;this.tell('L\'AUTO BRUCIA · ESCI E ALLONTANATI!',3)}}}
+ /** Danni all'auto: crescono più in fretta della velocità d'urto. A zero il veicolo resta fermo e fumante in attesa del carro attrezzi */
+ wear(hit){
+  if(!(hit>3.5)||!(this.carHp>0))return
+  this.carHp=Math.max(0,this.carHp-(hit-3)**1.55*.36/(this.spec?.armour||1))
+  if(this.carHp<=1&&!this.rottame){
+   this.carHp=0;this.rottame=true;this.burn=0;this.guastoT=this.time;this.v*=.15;this.vx*=.15
+   if(!this.parked){this.parked={x:this.x,z:this.z,a:this.a,v:0,turn:0,vx:0,boost:false,drift:false};this.look=this.a;this.tilt=0;this.v=this.vx=0;this.x+=Math.cos(this.a)*-2.3;this.z+=Math.sin(this.a)*-2.3;this.walk=0;this.jump=0;this.up=0;this.doorAnim=null}
+   for(const [dx,dz,nx,nz] of [[0,-1.8,0,1],[.7,-1.1,-1,.4],[-.7,-1.1,1,.4],[0,1.7,0,-1]])this.dents?.push({who:'me',x:dx,z:dz,nx,nz,k:26})
+   this.fx('crash');this.tell('VEICOLO FUORI USO · CARRO ATTREZZI IN ARRIVO',3.6)
+  }else if(this.carHp<18&&!this.rottame&&!(this.warnGuasto>this.time)){this.warnGuasto=this.time+8;this.tell('MOTORE GRAVEMENTE DANNEGGIATO · RALLENTA',2.4)}
+ }
  /** Chi guida sente l'urto: sopra i 45 km/h di colpo secco ci si fa male */
  jolt(hit){if(hit>12.5&&this.vtype!=='moto'&&this.time>(this.joltAt||0)){this.joltAt=this.time+.9;this.damage(Math.min(60,(hit-12.5)*1.9))}}
  /** Lamiere e motore di un'auto della città: cede a forza di urti e resta ferma */
@@ -260,9 +269,10 @@ export class Drive{
  }
  updateCar(dt){
   if(this.burn>0&&(this.burn-=dt)<=0){
-   this.burn=0;this.carHp=0;const c=this.parked||this
+   this.burn=0;this.carHp=0;this.rottame=true;this.guastoT=this.time
    if(!this.parked){this.parked={x:this.x,z:this.z,a:this.a,v:0,turn:0,vx:0,boost:false,drift:false};this.look=this.a;this.tilt=0;this.v=this.vx=0;this.x+=Math.cos(this.a)*-2.3;this.z+=Math.sin(this.a)*-2.3;this.walk=0;this.jump=0;this.up=0;this.doorAnim=null}
-   this.boom(c.x,c.z);this.tell('AUTO DISTRUTTA · MECCANICO DAL TELEFONO',3.5)
+   for(const [dx,dz,nx,nz] of [[0,-1.8,0,1],[.7,-1.1,-1,.4],[-.7,-1.1,1,.4],[0,1.7,0,-1]])this.dents?.push({who:'me',x:dx,z:dz,nx,nz,k:26})
+   this.fx('crash');this.tell('VEICOLO FUORI USO · CARRO ATTREZZI IN ARRIVO',3.6)
   }
   for(const b of this.booms)b.t+=dt
   if(this.booms[0]?.t>1.6)this.booms.shift()
@@ -270,8 +280,8 @@ export class Drive{
   this.hitMark=Math.max(0,(this.hitMark||0)-dt);this.killMark=Math.max(0,(this.killMark||0)-dt)
   // auto e volanti crivellate: fumo, fuoco, esplosione; il relitto resta finché non te ne vai
   for(const t of [...this.traffic,...this.cops]){
-   if(t.burn>0&&(t.burn-=dt)<=0){t.burn=0;t.burnt=true;t.ko=t.id!=null&&t.kind!=null;if(t.kind==null){t.broken=t.empty=true}this.boom(t.x,t.z)}
-   if((t.ko||t.burnt||t.flat||t.hp<HARM.car)&&t.kind!=null&&Math.hypot(t.x-this.x,t.z-this.z)>210)Object.assign(t,{ko:false,burnt:false,spento:false,burn:0,flat:false,hp:null,panic:0})
+   if(t.burn>0&&(t.burn-=dt)<=0){t.burn=0;t.burnt=true;t.ko=t.id!=null&&t.kind!=null;if(t.kind==null){t.broken=t.empty=true}this.fx('crash')}
+   if((t.ko||t.burnt||t.flat||t.hp<HARM.car)&&t.kind!=null&&Math.hypot(t.x-this.x,t.z-this.z)>210)Object.assign(t,{ko:false,burnt:false,spento:false,burn:0,flat:false,hp:null,panic:0,rimosso:false})
    if(t.panic>0)t.panic-=dt
   }
  }

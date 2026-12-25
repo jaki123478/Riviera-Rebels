@@ -11,8 +11,9 @@ export const SOCCORSI={vede:115,strada:24,attesa:3.2,pausa:[22,40],rinuncia:70,v
 /** i due mezzi, con misure e massa vere */
 export const varo=()=>[
  {id:50,tipo:'ambulanza',corpo:{hw:1.02,hl:3,m:3600},stacco:9.5},
- {id:51,tipo:'pompieri',corpo:{hw:1.28,hl:4.2,m:13500},stacco:13.5}
-].map(u=>({...u,active:false,fase:'libera',x:0,z:0,a:0,v:0,turn:0,t:0,prossima:12,gente:[],bersaglio:null,sirena:false}))
+ {id:51,tipo:'pompieri',corpo:{hw:1.28,hl:4.2,m:13500},stacco:13.5},
+ {id:52,tipo:'carro',corpo:{hw:1.24,hl:4.1,m:9500},stacco:11.5}
+].map(u=>({...u,active:false,fase:'libera',x:0,z:0,a:0,v:0,turn:0,t:0,prossima:12,gente:[],bersaglio:null,sirena:false,rampa:0,carica:0,caricato:false}))
 /** punto della carreggiata davanti a (x,z) e il verso della strada; null se la strada è troppo lontana */
 export function strada(x,z){
  if(inCountry(x)){const r=roadAt(x,z);if(!r||r.d>SOCCORSI.strada)return null;const q=along(roads[r.road],r.s);return {x:q.x,z:q.z,a:q.a,corsia:1.6}}
@@ -26,13 +27,16 @@ export function sosta(u,o,libero=()=>true){
  let p=null;for(const d of [0,4,8,12]){const k=lato*(u.stacco+d);p={x:q.x+f[0]*k+Math.cos(h)*q.corsia,z:q.z+f[1]*k+Math.sin(h)*q.corsia,a:h};if(libero(p.x,p.z))break}
  return p
 }
-const vivo=(u,o)=>o&&(u.tipo==='ambulanza'?o===u.tu||o.down>0&&o.placed!==false:o===u.tua||o.burn>0||o.burnt)
-const passo=u=>{const t=u.t,L=u.via.tutto*1.5;return u.tipo==='ambulanza'?t>5&&t<11?Math.min(1,2.3*6/L):t>22&&t<29?Math.min(1,2.1*7/L):1:t>3.2&&t<8?Math.min(1,2.7*4.8/L):t>19&&t<24.5?Math.min(1,2.4*5.5/L):1}
-/** cerca chi ha bisogno: un ferito a terra da qualche secondo, un'auto che brucia o già bruciata */
+const vivo=(u,o,s)=>o&&(u.tipo==='ambulanza'?o===u.tu||o.down>0&&o.placed!==false:u.tipo==='carro'?(o===u.tua?s&&(s.carHp??100)<=0&&!!s.parked&&!s.parked.nascosta:(o.ko||o.burnt)&&!o.rimosso&&!o.gone):o===u.tua||o.burn>0||o.burnt)
+const passo=u=>{if(u.tipo==='carro')return 1;const t=u.t,L=u.via.tutto*1.5;return u.tipo==='ambulanza'?t>5&&t<11?Math.min(1,2.3*6/L):t>22&&t<29?Math.min(1,2.1*7/L):1:t>3.2&&t<8?Math.min(1,2.7*4.8/L):t>19&&t<24.5?Math.min(1,2.4*5.5/L):1}
+/** cerca chi ha bisogno: un ferito a terra da qualche secondo, un'auto che brucia o già bruciata, un relitto da rimuovere */
 function cerca(s,u){
  let b=null,bd=SOCCORSI.vede
  if(u.tipo==='ambulanza'){
   for(const p of s.peds){if(!(p.down>0)||!p.placed||!(p.dead||p.grave)||p.preso||p.aTerra<SOCCORSI.attesa)continue;const d=dist(s,p.x,p.z);if(d<bd&&strada(p.x,p.z)){bd=d;b=p}}
+ }else if(u.tipo==='carro'){
+  if((s.carHp??100)<=0&&s.parked&&!s.parked.nascosta&&s.time-(s.guastoT||0)>=2.2&&strada(s.parked.x,s.parked.z))return s.parked
+  for(const t of [...s.traffic,...s.cops]){if(!(t.ko||t.burnt)||t.burn>0||(t.burnt&&!t.spento)||t.rimosso||t.gone||t.active===false)continue;const d=dist(s,t.x,t.z);if(d<bd&&strada(t.x,t.z)){bd=d;b=t}}
  }else for(const t of [...s.traffic,...s.cops]){if(!(t.burnt||t.burn>0)||t.spento||t.active===false)continue;const d=dist(s,t.x,t.z);if(d<bd&&strada(t.x,t.z)){bd=d;b=t}}
  return b
 }
@@ -55,6 +59,9 @@ function prepara(s,u){
   // la barella si affianca al corpo dal lato del mezzo
   const k=(o.fallDir||1)*.85,cx=o.x-Math.sin(o.a)*k,cz=o.z+Math.cos(o.a)*k,ax=Math.atan2(cx-o.x,o.z-cz),px=Math.cos(ax),pz=Math.sin(ax),l=(u.x-cx)*px+(u.z-cz)*pz<0?-1:1
   u.steso={x:o.x,z:o.z,cx,cz,a:ax,l,px,pz};u.via=giro(u,cx+px*l*1.08,cz+pz*l*1.08)
+ }else if(u.tipo==='carro'){
+  u.rampa=0;u.carica=0;u.caricato=false
+  const d=dist(u,o.x,o.z)||1,k=Math.min(d-1,2.6);u.via=giro(u,o.x+(u.x-o.x)/d*k,o.z+(u.z-o.z)/d*k,u.corpo.hl+1.2)
  }else{
   const d=dist(u,o.x,o.z)||1,k=Math.min(d-1,SOCCORSI.bagna);u.via=giro(u,o.x+(u.x-o.x)/d*k,o.z+(u.z-o.z)/d*k,-1.2)
   const s1=Math.sin(u.a),c1=Math.cos(u.a);u.pannello=[u.x-s1*2.2+c1*u.via.lato*(u.corpo.hw+.55),u.z+c1*2.2+s1*u.via.lato*(u.corpo.hw+.55)]
@@ -88,7 +95,7 @@ function ambulanza(s,u,dt){
   metti(p,x,z,a,dt,posa);p.fuori=u.t>.4&&u.t<35.4
  }
  if(visita){if(!u.fatto&&u.t>14.4){u.fatto=true;if(dist(s,...lungo(g,1))<4){s.hp=Math.min(100,s.hp+SOCCORSI.cura);s.tell('118 · MEDICATO, ORA STAI MEGLIO',2.6);s.fx('lap')}else s.tell('118 · NON ERI PIÙ LÌ',2)}}
- else if(vivo(u,o)){
+ else if(vivo(u,o,s)){
   // il ferito passa da terra alla barella e poi sale a bordo con lei
   const e=u.steso,q=m.paziente;o.kx=o.kz=o.up=0;o.a+=0
   if(q>0){
@@ -109,42 +116,66 @@ function pompieri(s,u,dt){
  if(u.t>12&&!u.fatto){u.fatto=true;if(o===u.tua){s.burn=0;s.spenta=true}else Object.assign(o,{burn:0,spento:true});if(dist(s,u.x,u.z)<80)s.tell('VIGILI DEL FUOCO · INCENDIO SPENTO',2.4)}
  return m.fine
 }
-/** chiama un mezzo per te dal telefono: 'ambulanza' o 'pompieri'. Restituisce il motivo se non può venire */
+/** un passo della scena del carro attrezzi: abbassa la rampa, aggancia il relitto, lo carica e libera la strada */
+function carro(s,u,dt){
+ const o=u.bersaglio,g=u.via,sn=Math.sin(u.a),cs=Math.cos(u.a),l=g.lato,porta=[u.x+sn*2.4+cs*l*(u.corpo.hw+.55),u.z-cs*2.4+sn*l*(u.corpo.hw+.55)]
+ const A=u.gente[0]??={v:0},t=u.t
+ const va=t<3.5?dolce(t,.4,3.5):t<12.2?1:1-dolce(t,12.2,13.9)
+ const [bx,bz]=lungo(g,va),ang=t<3.5?verso(g,va):t>12.2?verso(g,va)+Math.PI:Math.atan2(o.x-bx,bz-o.z)
+ const x=t<.4?porta[0]:t>13.8?porta[0]:bx,z=t<.4?porta[1]:t>13.8?porta[1]:bz
+ metti(A,x,z,ang,dt,t>3.5&&t<6?'leva':t>=6&&t<10.2?'cura':'');A.fuori=t>.4&&t<13.8
+ u.rampa=t<10.5?dolce(t,2,4.5):1-dolce(t,10.5,12.2)
+ u.carica=dolce(t,6,10.2)
+ if(t>=10.2&&!u.fatto){
+  u.fatto=true;u.caricato=true
+  if(o===u.tua){
+   const propria=!s.ride,valore=propria?180:s.ride.famosa?950:450
+   s.recupero={propria,nome:s.ride?.name||'',valore}
+   if(s.parked)s.parked.nascosta=true
+  }else{
+   o.rimosso=true;o.ko=false;o.burnt=false;o.burn=0;o.hp=null
+   if(o.kind!=null)o.gone=25;else o.active=false
+   if(dist(s,u.x,u.z)<85)s.tell('CARRO ATTREZZI · RELITTO RIMOSSO DALLA STRADA',2.4)
+  }
+ }
+ return t>=14.2?1:0
+}
+/** chiama un mezzo per te dal telefono: 'ambulanza', 'pompieri' o 'carro'. Restituisce il motivo se non può venire */
 export function chiama(s,tipo){
- const u=s.soccorsi.find(q=>q.tipo===tipo);if(u.fase!=='libera')return 'occupati'
- const o=tipo==='ambulanza'?s:s.burn>0||!(s.carHp>0)?s.parked||s:cerca(s,u);if(!o)return 'niente';if(!strada(o.x,o.z))return 'lontano'
- u.tu=u.tua=null;if(o===s||o===s.parked)u[tipo==='ambulanza'?'tu':'tua']=o;Object.assign(u,{fase:'parte',bersaglio:o,t:0});return ''
+ const u=s.soccorsi.find(q=>q.tipo===tipo);if(!u||u.fase!=='libera')return 'occupati'
+ const o=tipo==='ambulanza'?s:tipo==='carro'?(s.parked||s):s.burn>0||!(s.carHp>0)?s.parked||s:cerca(s,u);if(!o)return 'niente';if(!strada(o.x,o.z))return 'lontano'
+ u.tu=u.tua=null;if(o===s||o===s.parked)u[tipo==='ambulanza'?'tu':'tua']=o;Object.assign(u,{fase:'parte',bersaglio:o,t:0,caricato:false,rampa:0,carica:0});return ''
 }
 /** libera chi stava aspettando se il mezzo non può arrivare */
-function lascia(s,u,perche=''){const o=u.bersaglio;if(o&&o!==s){o.preso=null;if(o.grave)o.grave=false;o.composto=0}if(perche)s.tell(perche,2.4);u.bersaglio=u.tu=u.tua=null;u.gente=[];u.acqua=u.porte=0;u.barella=null;u.sirena=false}
-/** un passo di gioco dei due mezzi */
+function lascia(s,u,perche=''){const o=u.bersaglio;if(o&&o!==s){o.preso=null;if(o.grave)o.grave=false;o.composto=0}if(perche)s.tell(perche,2.4);u.bersaglio=u.tu=u.tua=null;u.gente=[];u.acqua=u.porte=0;u.barella=null;u.sirena=false;u.rampa=0}
+/** un passo di gioco dei tre mezzi */
 export function soccorri(s,dt,altri,allowed){
  // chi viene travolto a volte resta a terra finché non arriva il 118
  for(const p of s.peds)if(p.down>0&&p.placed){const prima=p.aTerra||0;p.aTerra=prima+dt;if(!prima&&!p.dead&&p.grave==null)p.grave=((p.id*7+p.look*3)%10)/10<SOCCORSI.feriti;if((p.grave&&p.aTerra<SOCCORSI.rinuncia||p.preso)&&p.down<2.5&&!p.dead)p.down=2.5}else if(p.aTerra){p.aTerra=0;p.grave=null}
  for(const u of s.soccorsi){
   const o=u.bersaglio
   if(u.fase==='libera'){
-   if(u.active)continue;if(s.time<u.prossima||s.stars>SOCCORSI.stelle||s.jail)continue;u.prossima=s.time+1
-   const b=cerca(s,u);if(b)Object.assign(u,{fase:'parte',bersaglio:b,t:0,tu:null,tua:null});continue
+   if(u.active)continue;if(s.time<u.prossima&&!(u.tipo==='carro'&&(s.carHp??100)<=0&&s.parked&&!s.parked.nascosta)||s.stars>SOCCORSI.stelle||s.jail)continue;u.prossima=s.time+1
+   const b=cerca(s,u);if(b)Object.assign(u,{fase:'parte',bersaglio:b,t:0,tu:null,tua:u.tipo==='carro'&&b===s.parked?b:null,caricato:false,rampa:0,carica:0});continue
   }
   // chi cammina tiene il passo di una persona: se la strada è lunga la scena dura di più
   u.t+=dt*(u.fase==='opera'&&u.via?passo(u):1)
   if(u.fase==='parte'){
-   if(!vivo(u,o)||u.t>14){lascia(s,u,u.tu||u.tua?'112 · STRADA BLOCCATA, NON RIESCONO AD ARRIVARE':'');u.fase='libera';u.prossima=s.time+8;continue}
+   if(!vivo(u,o,s)||u.t>14){lascia(s,u,u.tu||u.tua?'112 · STRADA BLOCCATA, NON RIESCONO AD ARRIVARE':'');u.caricato=false;u.fase='libera';u.prossima=s.time+8;continue}
    if(u.tipo==='ambulanza'&&o!==s)o.preso=u
-   if(u.t>1&&!(u.prova>s.time)){u.prova=s.time+.4;if(arrive(s,u,u.id-50,allowed)){u.fase='arriva';u.t=0;u.meta=null;u.sirena=true;u.route=null;u.routeT=0}}
+   if(u.t>1&&!(u.prova>s.time)){u.prova=s.time+.4;if(arrive(s,u,u.id-50,allowed)){u.fase='arriva';u.t=0;u.meta=null;u.sirena=u.tipo!=='carro';u.route=null;u.routeT=0}}
    continue
   }
-  if(!u.active){lascia(s,u);u.fase='libera';u.prossima=s.time+SOCCORSI.pausa[0]+Math.random()*(SOCCORSI.pausa[1]-SOCCORSI.pausa[0]);continue}
+  if(!u.active){lascia(s,u);u.caricato=false;u.carica=0;u.fase='libera';u.prossima=s.time+SOCCORSI.pausa[0]+Math.random()*(SOCCORSI.pausa[1]-SOCCORSI.pausa[0]);continue}
   const gli=altri(u)
   if(u.fase==='arriva'){
-   if(!vivo(u,o)||u.broken||u.t>SOCCORSI.rinuncia){lascia(s,u);u.fase='via';continue}
+   if(!vivo(u,o,s)||u.broken||u.t>SOCCORSI.rinuncia){lascia(s,u);u.caricato=false;u.fase='via';continue}
    const d=dist(u,o.x,o.z);if(!u.meta||d>45&&!(u.metaT>s.time)){u.metaT=s.time+1;u.meta=sosta(u,o,(x,z)=>!solids(x,z,2,'car').length&&!s.traffic.some(t=>dist(t,x,z)<5&&(t.throttle<.1||t.free)))||u.meta}
-   if(!u.meta){lascia(s,u);u.fase='via';continue}
+   if(!u.meta){lascia(s,u);u.caricato=false;u.fase='via';continue}
    drive(s,u,u.id,dt,{...u.meta,sure:false},gli,allowed)
    const m=dist(u,u.meta.x,u.meta.z);if(Math.abs(u.v)<.7&&(m<7||d<u.stacco+4)){u.fermo=(u.fermo||0)+dt;if(u.fermo>.5){u.fermo=0;u.v=0;u.fase='opera';u.sirena=false;prepara(s,u)}}else u.fermo=0
   }else if(u.fase==='opera'){
-   u.v*=Math.exp(-dt*8);u.yaw=0;if((u.tipo==='ambulanza'?ambulanza:pompieri)(s,u,dt)||u.t<30&&!u.fatto&&!vivo(u,o)){const pieno=u.tipo==='ambulanza'&&o!==s&&u.fatto;lascia(s,u);u.sirena=pieno;u.fase='via';u.t=0}
+   u.v*=Math.exp(-dt*8);u.yaw=0;if((u.tipo==='ambulanza'?ambulanza:u.tipo==='carro'?carro:pompieri)(s,u,dt)||u.t<30&&!u.fatto&&!vivo(u,o,s)){const pieno=u.tipo==='ambulanza'&&o!==s&&u.fatto;lascia(s,u);u.sirena=pieno;u.fase='via';u.t=0}
   }else dismiss(s,u,u.id,dt,gli,allowed)
  }
 }

@@ -26,7 +26,59 @@ function comuni(){
 }
 /** monta un mezzo: parti fisse, ruote, luci. Il muso guarda verso -z come tutte le auto del gioco */
 function mezzo(tipo){
- const C=comuni(),A=tipo==='ambulanza',F=A?ambulanza():autopompa(),root=new T.Group(),corpo=new T.Group(),ruote=[],SOPRA={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2},luce=c=>m(0x20242a,.3,0,{emissive:c,emissiveIntensity:0,...SOPRA})
+ const C=comuni()
+ if(tipo==='carro'){
+  const root=new T.Group(),corpo=new T.Group(),ruote=[],stelle=[],pezzi={}
+  corpo.rotation.y=PI;root.add(corpo)
+  const luce=c=>m(0x20242a,.3,0,{emissive:c,emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+  const L={sx:luce(0xff9900),dx:luce(0xff9900),fari:luce(0xfff1d6),stop:luce(0xff1408)}
+  const giallo=m(0xf2b705,.32,.14),telaio=m(0x1b1e23,.72,.28),pianaleM=m(0x3a4048,.58,.62),banda=m(0xd96e08,.45,.1)
+  const put=(g,mat,x,y,z,su=corpo,cast=false)=>{const o=new T.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;su.add(o);return o}
+  // telaio e cabina gialla ACI
+  put(new T.BoxGeometry(2.1,.28,7.9),telaio,0,.64,0,corpo,true)
+  put(new T.BoxGeometry(2.26,1.15,2.25),giallo,0,1.35,2.82,corpo,true)
+  put(new T.BoxGeometry(2.2,1.02,1.45),giallo,0,2.25,2.52,corpo,true)
+  put(new T.BoxGeometry(2.04,.74,.08),C.vetro,0,2.28,3.26,corpo)
+  for(const s of [-1,1]){put(new T.BoxGeometry(.06,.68,.95),C.vetro,s*1.11,2.28,2.62,corpo);put(new T.BoxGeometry(.12,.38,.18),C.nero,s*1.22,2.16,3.02,corpo)}
+  put(new T.BoxGeometry(2.3,.34,.28),C.nero,0,.78,3.96,corpo)
+  put(new T.BoxGeometry(1.18,.48,.08),C.nero,0,1.22,3.95,corpo)
+  for(const s of [-1,1]){put(new T.BoxGeometry(.42,.2,.08),L.fari,s*.78,1.12,3.96,corpo);put(new T.BoxGeometry(.34,.18,.08),L.stop,s*.9,.84,-3.96,corpo)}
+  // barra lampeggianti gialli sul tetto
+  put(new T.BoxGeometry(1.48,.1,.32),C.nero,0,2.81,2.65,corpo)
+  for(const s of [-1,1]){
+   put(new T.BoxGeometry(.48,.16,.26),s<0?L.sx:L.dx,s*.46,2.92,2.65,corpo)
+   const sp=new T.Sprite(C.stella(0xff9900));sp.position.set(s*.52,2.96,2.65);sp.scale.setScalar(2.4);sp.userData.noAO=true;sp.visible=false;corpo.add(sp);stelle.push([sp,s<0?'sx':'dx'])
+   const fh=new T.Sprite(C.stella(0xfff0d0));fh.position.set(s*.82,1.12,4.05);fh.scale.setScalar(.95);fh.userData.noAO=true;fh.visible=false;corpo.add(fh);stelle.push([fh,'fari'])
+   const st=new T.Sprite(C.stella(0xff2a18));st.position.set(s*.9,.84,-4.05);st.scale.setScalar(.55);st.userData.noAO=true;st.visible=false;corpo.add(st);stelle.push([st,'stop'])
+  }
+  const chiazza=new T.Mesh(new T.PlaneGeometry(17,17).rotateX(-PI/2),new T.MeshBasicMaterial({map:C.alone,color:0xff8c1a,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-3}));chiazza.position.y=.07;chiazza.userData.noAO=true;chiazza.visible=false;root.add(chiazza)
+  const scrittaM=scritta('SOCCORSO STRADALE',1024,140,'900 84px Arial,sans-serif','#1b1e23')
+  for(const s of [-1,1]){const o=new T.Mesh(new T.PlaneGeometry(1.7,.24),scrittaM);o.position.set(s*1.14,1.52,2.8);o.rotation.y=s*PI/2;corpo.add(o)}
+  // pianale ribaltabile con verricello e auto caricata
+  const pianale=new T.Group();pianale.position.set(0,.88,-2.2);corpo.add(pianale);pezzi.pianale=pianale
+  put(new T.BoxGeometry(2.38,.14,5.4),pianaleM,0,.07,.82,pianale,true)
+  for(const s of [-1,1]){put(new T.BoxGeometry(.09,.22,5.4),giallo,s*1.16,.18,.82,pianale);put(new T.BoxGeometry(.12,.06,5.4),banda,s*1.18,.08,.82,pianale)}
+  put(new T.BoxGeometry(2.32,1.1,.12),telaio,0,.64,3.46,pianale)
+  put(new T.CylinderGeometry(.11,.11,.56,12).rotateZ(PI/2),C.acciaio,0,.38,3.26,pianale)
+  put(new T.BoxGeometry(.04,.04,1.6),C.cromo,0,.36,2.42,pianale)
+  // sagoma veicolo caricato sul pianale
+  const carico=new T.Group();carico.visible=false;carico.position.set(0,.14,-2.6);pianale.add(carico);pezzi.carico=carico
+  const scocca=m(0x3b4048,.78,.18)
+  put(new T.BoxGeometry(1.78,.56,4.15),scocca,0,.62,0,carico,true)
+  put(new T.BoxGeometry(1.52,.44,2.05),scocca,0,1.08,-.15,carico,true)
+  put(new T.BoxGeometry(1.54,.36,1.88),C.vetro,0,1.08,-.15,carico)
+  for(const s of [-1,1])for(const z of [-1.25,1.25]){const w=new T.Mesh(new T.CylinderGeometry(.33,.33,.24,14).rotateZ(PI/2),C.gomma);w.position.set(s*.84,.33,z);carico.add(w)}
+  // 6 ruote (anteriore sterzante + posteriore gemellato)
+  const R=.46,gomma=new T.CylinderGeometry(R,R,.3,18).rotateZ(PI/2),cerchio=new T.CylinderGeometry(.26,.26,.32,12).rotateZ(PI/2)
+  for(const [x,z,gem] of [[-1.08,2.72,0],[1.08,2.72,0],[-1.08,-2.15,1],[1.08,-2.15,1]]){
+   for(let i=0;i<(gem?2:1);i++){
+    const p=new T.Group();p.position.set(x-Math.sign(x)*i*.33,R,z);corpo.add(p)
+    const o=new T.Mesh(gomma,C.gomma);const h=new T.Mesh(cerchio,C.allum);o.add(h);p.add(o);ruote.push({o,p,sterza:z>0})
+   }
+  }
+  return {root,corpo,ruote,L,stelle,chiazza,pezzi,R}
+ }
+ const A=tipo==='ambulanza',F=A?ambulanza():autopompa(),root=new T.Group(),corpo=new T.Group(),ruote=[],SOPRA={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2},luce=c=>m(0x20242a,.3,0,{emissive:c,emissiveIntensity:0,...SOPRA})
  const L={sx:luce(0x1c49ff),dx:luce(0x1c49ff),fari:luce(0xfff1d6),stop:luce(0xff1408)},stelle=[]
  const bianco=m(0xeef0f0,.28,.05),mat=A?{bianco,fascia:m(0xe2560e,.4,0,SOPRA),vetro:C.vetro,nero:C.nero,grigio:C.grigio,interno:C.interno}:{rosso:m(0xb40f14,.26,.1),bianco,vetro:C.vetro,nero:C.nero,cromo:C.cromo,alluminio:C.allum,interno:C.scuro}
  corpo.rotation.y=PI;root.add(corpo);const metti=(g,k,su=corpo)=>{const o=new T.Mesh(g,k);o.castShadow=k===mat.bianco||k===mat.rosso;o.receiveShadow=true;su.add(o);return o}
@@ -66,7 +118,7 @@ function manichetta(){
   g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true
  }}
 }
-const GENTE={ambulanza:['medical_male_01','medical_female_01'],pompieri:['construction_male_01','construction_male_03']}
+const GENTE={ambulanza:['medical_male_01','medical_female_01'],pompieri:['construction_male_01','construction_male_03'],carro:['construction_male_01']}
 /** restituisce la funzione da chiamare a ogni immagine */
 export function soccorsi3d(padre,{seat,fx}){
  const mezzi={},gente={},gocce=90,M4=new T.Matrix4(),V=new T.Vector3(),S=new T.Vector3(),Q=new T.Quaternion(),SU=new T.Vector3(0,1,0),mano=new T.Vector3();let acqua=null,tubo=null,vapore=0
@@ -77,13 +129,18 @@ export function soccorsi3d(padre,{seat,fx}){
    if(!o){o=mezzi[u.tipo]=mezzo(u.tipo);o.root.name='Soccorsi '+u.tipo;padre.add(o.root);if(o.pezzi.fuori)padre.add(o.pezzi.fuori);gente[u.tipo]=GENTE[u.tipo].map(k=>{const h=human(u.tipo==='pompieri'?0x24272d:null,1,k);padre.add(h.root);return h})}
    o.root.visible=true;seat(o.root,u.x,u.z,u.a)
    const giro=(u.v||0)*(dt||0)/o.R;for(const w of o.ruote){w.o.rotation.x+=giro;if(w.sterza)w.p.rotation.y+=((u.v>.3?-(u.turn||0)*.42:0)-w.p.rotation.y)*Math.min(1,dt*6)}
-   const buio=cityGlow.value,k=lampeggio(time,u.tipo),acceso=u.fase!=='via'||u.sirena,frena=u.v<(o.era??0)-.04||u.v<.3;o.era=u.v
+   const buio=cityGlow.value,k=lampeggio(time,u.tipo==='carro'?'ambulanza':u.tipo),acceso=u.tipo==='carro'?u.fase!=='via'||!!u.caricato:u.fase!=='via'||u.sirena,frena=u.v<(o.era??0)-.04||u.v<.3;o.era=u.v
    const val={sx:acceso?k.sx:0,dx:acceso?k.dx:0,fari:.35+buio*.65,stop:frena?1:buio*.4}
    o.L.sx.emissiveIntensity=val.sx*7;o.L.dx.emissiveIntensity=val.dx*7;o.L.fari.emissiveIntensity=val.fari*2.4;o.L.stop.emissiveIntensity=val.stop*2
    for(const [s,che] of o.stelle){const q=val[che]*(che==='sx'||che==='dx'?.35+buio*.6:buio*.75);s.visible=q>.03;s.material.opacity=q}
-   const lampo=Math.max(val.sx,val.dx)*buio*.34;o.chiazza.visible=lampo>.02;o.chiazza.material.opacity=lampo
+   const lampo=Math.max(val.sx,val.dx)*(u.tipo==='carro'?.18+.22*buio:buio*.34);o.chiazza.visible=lampo>.02;o.chiazza.material.opacity=lampo
    const p=o.pezzi
-   if(u.tipo==='ambulanza'){
+   if(u.tipo==='carro'){
+    p.pianale.rotation.x=-(u.rampa||0)*.24
+    const showCarico=!!(u.caricato||(u.fase==='opera'&&(u.carica||0)>.35))
+    p.carico.visible=showCarico
+    if(showCarico){const f=u.caricato?1:Math.min(1,Math.max(0,((u.carica||0)-.35)/.65));p.carico.position.z=-2.8+3.65*f}
+   }else if(u.tipo==='ambulanza'){
     const a=(u.fase==='opera'?u.porte||0:0)*1.85;p.portaSx.rotation.y=a;p.portaDx.rotation.y=-a
     const b=u.fase==='opera'?u.barella:null,fuori=b&&b.fuori>.001;p.dentro.visible=!fuori;p.fuori.visible=!!fuori
     if(fuori){const x=u.x-Math.sin(u.a)*1.29,z=u.z+Math.cos(u.a)*1.29,X=x+(b.x-x)*b.fuori,Z=z+(b.z-z)*b.fuori,y=ground(b.x,b.z),alto=.61*(1-Math.min(1,Math.max(0,(b.fuori-.55)/.45)))+.32*b.gambe;p.fuori.position.set(X,y,Z);p.fuori.rotation.y=-b.a;p.letto.position.y=alto;p.zampe.scale.y=Math.max(.02,alto+.02);p.zampe.position.y=.03}
