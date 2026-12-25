@@ -680,7 +680,7 @@ function start(track){
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false
  show('drive');if(app.riscalda())copri()
  if(!track){
-  interact(sim);if(sim.parked){sim.parked.x=-9999;sim.parked.z=-9999}
+  interact(sim);sim.doorAnim=null;if(sim.parked){sim.parked.nascosta=true}
   sim.tell(!inRegola(doc())?'PRIMA FAI DOCUMENTI E PATENTE · MUNICIPIO E AUTOSCUOLA':'RIVA NOVA · CHIAMA L’AUTO DAL TELEFONO QUANDO TI SERVE',3.6)
  }
  else sound.effect('tick')
@@ -1528,6 +1528,7 @@ function step(dt){
      if(sim.viral)viral()
      if(sim.eating>0)sim.eating-=frame
      if(sim.clacson>0)sim.clacson-=frame
+     if(suScalo(sim.x,sim.z)){sim.aeroT=(sim.aeroT??4)-frame;if(sim.aeroT<=0){sim.aeroT=28;const A=['Attenzione: il volo Riviera Airways per Milano Linate è in imbarco al Gate 1.','I passeggeri del volo per Roma Fiumicino sono pregati di recarsi al Gate 2.','Ultimo avviso: volo per Parigi Orly in partenza dal Gate 3.','Volo per Londra Gatwick in imbarco al Gate 4.','Si ricorda ai passeggeri di preparare carta d’identità e carta d’imbarco ai controlli di sicurezza.'];const m=A[Math.floor(Math.random()*A.length)];sound.effect('lap');sim.tell('📢 '+m.toUpperCase(),4.5);if(typeof speechSynthesis!=='undefined')try{const u=new SpeechSynthesisUtterance(m);u.lang='it-IT';u.rate=.98;speechSynthesis.speak(u)}catch{}}}
      phoneTick(frame);voiceStep(frame)
      // il bottino diventa tuo solo quando nessuno ti cerca più
      // l'auto si sporca coi chilometri, di più in campagna e sul bagnato; ogni auto presa in giro ha il suo
@@ -1540,7 +1541,7 @@ function step(dt){
       failStory(sim,'');sim.dead=0;sim.actors=sim.actors.filter(a=>!a.foe)
       const bill=Math.min(data.credits,400+120*sim.stars)
       data.credits-=bill;sim.clearWanted('ABBATTUTO · OSPEDALE -'+cr(bill))
-      goHome(sim,false);sim.hp=100;sim.ride=null;sim.parked={x:-9999,z:-9999,a:0,v:0,turn:0,vx:0,boost:false,drift:false};sim.inside=-1;sim.v=0;{const o=places.find(q=>q.type==='osp')||places[8];sim.x=o.x;sim.z=o.z}sim.a=Math.PI;save() // davanti all'ospedale a piedi
+      goHome(sim,false);sim.hp=100;sim.fall=0;sim.tumble=0;sim.ride=null;sim.parked={x:0,z:0,a:0,v:0,turn:0,vx:0,boost:false,drift:false,nascosta:true};sim.inside=-1;sim.v=0;{const o=places.find(q=>q.type==='osp')||places[8];sim.x=o.x;sim.z=o.z}sim.a=Math.PI;save() // davanti all'ospedale in piedi
      }
      if(sim.arrest>.7&&!sim.presa&&!(sim.dead>0))sim.tell(sim.parked?'TI STANNO PRENDENDO · CORRI!':'SEI BLOCCATO · RIPARTI!',.35)
      if(sim.arrest>4.5&&!(sim.dead>0)&&!sim.presa){
@@ -1562,7 +1563,7 @@ function step(dt){
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
  romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run);suonoTraghetto(sound,run?null:sim,dt,still||!drive||!!run);suonoArena(sound,run?null:sim,dt,still||!drive||!!run);suonoCamion(sound,run?null:sim,dt,still||!drive||!!run);suonoPedalo(sound,run?null:sim,dt,still||!drive||!!run);suonoKart(sound,run?null:sim,dt,cmd.gas,still||!drive||!!run);suonoRotaia(sound,run?null:sim,dt,still||!drive||!!run);suonoScherma(sound,run?null:sim,dt,still||!drive||!!run)
- sound.update(still?'pause':drive&&!sim.parked&&!sim.spec?.muscoli&&!sim.spec?.kart||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
+ sound.update(still?'pause':drive&&!sim.parked&&!(sim.doorAnim&&!sim.doorAnim.done)&&!sim.spec?.muscoli&&!sim.spec?.kart||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return
  const view=preview?'garage':giocata.vista?'drive':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen
@@ -1600,7 +1601,7 @@ function natura(on){
 /** schermata di caricamento finché il disegno non è pronto; intanto il tempo di gioco è fermo */
 function copri(){$('#loading').hidden=false;const via=()=>app.pronta?$('#loading').hidden=true:setTimeout(via,60);via()}
 function loop(t){
- const modal=document.activeElement?.tagName==='INPUT'||!!document.querySelector('#accesso:not([hidden]),.modal.on')
+ const modal=document.activeElement?.tagName==='INPUT'
  if(modal&&t-prev<120)return
  if(!tocca(t,prefs.ritmo,!document.hasFocus()))return
  const dt=prev&&$('#loading').hidden?Math.min(.12,(t-prev)/1000):0
@@ -1713,7 +1714,7 @@ function dial(id){
 }
 /** ogni passo: suoneria, chiamate, consegna della pizza, incarichi in corso */
 function phoneTick(dt){
- if(!doc().avviso&&!inRegola(doc())&&sim?.time>4){doc().avviso=1;message('mamma','Benvenuto nella città, nuovo cittadino! Per poter usufruire dei veicoli devi essere in regola con la patente e i documenti. Apri Documenti sul telefono.');save()}
+ if(!doc().avviso&&!inRegola(doc())&&sim?.time>1){doc().avviso=1;const t='Benvenuto nella città, nuovo cittadino! Per poter usufruire dei veicoli devi essere in regola con la patente e i documenti. Apri Documenti sul telefono.';message('mamma',t);toastMsg('Comune di Riva Nova',t);save()}
  if(asking&&(asking.left-=dt)<=0){asking=null;ringCard()}
  // telefonate tra giocatori: squillano al massimo venticinque secondi
  if(call?.tel&&call.state==='ringing'){call.left-=dt;ringSound-=dt;if(ringSound<=0){ringSound=1.7;sound.effect('ring')}if(call.left<=0){tellPeer('chiudi');hangUp('NESSUNA RISPOSTA')}}
@@ -1902,7 +1903,7 @@ function phoneDo(){
  }
  if(phoneView==='body')return phoneBack()
  if(phoneView==='doc'){if(label.includes('municipio'))vaiLuogo('comune');else if(label.includes('autoscuola'))vaiLuogo('autoscuola');return closePhone()}
- if(phoneView==='garage'){const idx=data.owned?.[phoneSel];if(idx==null)return phoneBack();if(!inRegola(doc())){sim.tell('SERVE LA PATENTE IN REGOLA',2.4);return closePhone()}if(!sim.parked){sim.tell('SCENDI PRIMA DAL VEICOLO',2.2);return closePhone()}data.chosen=idx;app.load(null,prefs.paint,idx);const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=100;sim.tyres=100;sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2});save();sound.effect('lap');sim.tell(models[idx].name.toUpperCase()+' CONSEGNATA QUI VICINO',2.8);return closePhone()}
+ if(phoneView==='garage'){const idx=data.owned?.[phoneSel];if(idx==null)return phoneBack();if(!inRegola(doc())){sim.tell('SERVE LA PATENTE IN REGOLA',2.4);return closePhone()}if(!sim.parked){sim.tell('SCENDI PRIMA DAL VEICOLO',2.2);return closePhone()}data.chosen=idx;app.load(null,prefs.paint,idx);const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=100;sim.tyres=100;sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI,nascosta:false}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2,nascosta:false});save();sound.effect('lap');sim.tell(models[idx].name.toUpperCase()+' CONSEGNATA QUI VICINO',2.8);return closePhone()}
  if(phoneView==='palazzi'){const j=palazzi()[phoneSel];if(!j)return phoneBack();pinGiver(j.id);sound.effect('lap');return closePhone()}
  if(phoneView==='jobs'){
   if(label.startsWith('✖')){closePhone();failStory(sim,'HAI RINUNCIATO');sim.ripeti=null;return}

@@ -6,7 +6,7 @@ import {suono} from './moto.js'
 const hz=n=>440*Math.pow(2,(n-69)/12)
 // Radio italiane vere in diretta (stream MP3 ufficiali, servono internet attivo)
 export const live=[['RTL 102.5','https://streamingv2.shoutcast.com/rtl-1025'],['Radio 105','https://icy.unitedradio.it/Radio105.mp3'],['Virgin Radio','https://icy.unitedradio.it/Virgin.mp3'],['Radio Kiss Kiss','https://ice07.fluidstream.net/KissKiss.mp3'],['RDS','https://icstream.rds.radio/rds'],['Radio Monte Carlo','https://icy.unitedradio.it/RMC.mp3'],['Radio Subasio','https://icy.unitedradio.it/Subasio.mp3'],['Radio Zeta','https://streamingv2.shoutcast.com/radio-zeta'],['Radio Freccia','https://streamingv2.shoutcast.com/radiofreccia'],['Radio Paradise','https://stream.radioparadise.com/mp3-128']]
-export const stations=['Riviera FM','Notte Club','Costa Chill','Spotify / Esterna',...live.map(l=>l[0])]
+export const stations=['Riviera City FM','Spotify / Esterna',...live.map(l=>l[0])]
 let player=null,look=0
 
 import {sacra} from './sacra.js'
@@ -235,7 +235,10 @@ export function audio(prefs){
   if(player&&performance.now()>look){look=performance.now()+400;player.watch(ctx.state==='running')}
   if(next!==mode){
    mode=next
-   tune(music.gain,next==='pause'?.28:.89,.23)
+   const inAuto=next==='drive'
+   tune(music.gain,inAuto?.89:0,.2)
+   if(player){if(inAuto)player.watch(ctx.state==='running');else player.stop?.()}
+   if(inAuto&&prefs.radio&&prefs.station===0&&typeof speechSynthesis!=='undefined'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Benvenuti su Radio Riviera City!');u.lang='it-IT';u.rate=1.02;speechSynthesis.speak(u)}catch{}}
   }
   const driving=mode==='drive'
   const [g,targetRpm]=gear(Math.abs(v))

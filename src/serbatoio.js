@@ -53,7 +53,7 @@ export function cercaBocchettone(root,{hw=.95,hl=2.2,moto=false,lato=1}={}){
   if(!q)return {p:new T.Vector3(0,.98,-.15),n:new T.Vector3(0,1,0),su:new T.Vector3(0,0,1),mat:null}
   return {p:new T.Vector3(q.a,q.h,q.b),n:new T.Vector3(-q.ga,1,-q.gb).normalize(),su:new T.Vector3(0,0,1),mat:q.mat,q}
  }
- const zr=dietro(root,hl),R=rilievo(root,lato,[zr-.95,Math.min(hl-.05,zr+.8),.5,1.28,.42,hw+.12]);let q=spianata(R,CERCA.auto,[zr+.06,.86],[.7,1.1],.42)||spianata(R,.15,[zr,.85],[.5,.8],.8)
+ const zr=dietro(root,hl),R=rilievo(root,lato,[zr-.35,Math.min(hl-.05,zr+.75),.55,1.25,.42,hw+.12]);let q=spianata(R,CERCA.auto,[zr+.18,.88],[.9,1.1],.42)||spianata(R,.15,[zr+.12,.86],[.6,.8],.8)
  if(!q)return {p:new T.Vector3(lato*(hw-.03),.85,zr+.1),n:new T.Vector3(lato,0,0),su:new T.Vector3(0,1,0),mat:null}
  return {p:new T.Vector3(lato*q.h,q.b,q.a),n:new T.Vector3(lato,-q.gb,-q.ga).normalize(),su:new T.Vector3(0,1,0),mat:q.mat,q}
 }

@@ -50,6 +50,8 @@ const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-14
  ...PEDALO.map(q=>['pedalo',q.x,q.z,q.a]),...POSTIKART.map(q=>['kart',q.x,q.z,q.a]),
  // moto vere parcheggiate in città: si possono prendere
  ['monopattino',10.9,12,0],['monopattino',-248,-518,Math.PI],['monopattino',-382.8,-196,Math.PI],['monopattino',10.9,105,0],
+ ['monopattino',-10.9,-60,Math.PI],['monopattino',-134.9,12,Math.PI],['monopattino',-258.9,-120,Math.PI],['monopattino',10.9,-150,0],
+ ['monopattino',-134.9,-250,Math.PI],['monopattino',-382.8,10,Math.PI],['monopattino',-506.9,-120,Math.PI],['monopattino',10.9,240,0],
  ['r3',10.9,180,0],['cb750',-134.9,205,Math.PI],['fatboy',-258.9,-20,Math.PI],['monster',-382.8,180,Math.PI],['africa',-10.9,-182,Math.PI],['hdfxt',-134.9,-300,Math.PI],['gsxr',10.9,-68,0],['xdiavel',-258.9,305,Math.PI],['supersport',-506.9,60,Math.PI],['roadking',-10.9,305,Math.PI]]
 /** moto parcheggiate in giro e barche ormeggiate */
 export const startFleet=()=>PLACES.map(([k,x,z,a],i)=>({ride:rideFor(k,k+'#'+i),x,z,a,hp:100}))
@@ -57,7 +59,7 @@ const gap=(s,q)=>{const w=q.ride.size,f=Math.abs((s.x-q.x)*Math.sin(q.a)-(s.z-q.
 /** moto o barca a portata di mano */
 export function boardable(s){
  if(!s.parked||s.inside>=0)return null
- let b=null,bd=2.1
+ let b=null,bd=2.6
  for(const q of s.fleet||[]){const d=gap(s,q);if(d<bd){bd=d;b=q}}
  // la barca da cui sei sceso viene prima di quella ormeggiata accanto
  if(b&&s.vtype==='boat'&&s.body&&gap(s,{ride:{size:s.body},...s.parked})<=bd)return null

@@ -149,11 +149,13 @@ const TINT={huayra:0,delta:0,xj220:0,urus:.3,punto:.4,cinquecento:.05,logan:.4,s
 /** sirena e lampeggianti dell'auto dei Carabinieri quando la guidi tu: si accendono col clacson */
 export const sirena={on:false}
 export function brandCar(kind,paint,own=false){
- const root=new T.Group(),body=new T.Group(),wheels=[],turn=motion(body,wheels,1);let axle=null,ang=0,lampi=[];root.add(body)
+ const root=new T.Group(),body=new T.Group(),wheels=[],turn=motion(body,wheels,1);let axle=null,ang=0,lampi=[],fari=[],stop=[]
+ root.add(body)
  const roll=v=>{if(axle)for(const g of axle)g.rotation.x=-(ang/g.userData.r)}
  const attach=()=>{
   root.userData.attesa=false;const m=protos[kind].clone(true)
   if(paint!=null)m.traverse(o=>{if(o.isMesh&&isPaint(kind,o.material?.name))o.material=painted(kind,o.material,paint)})
+  if(own)m.traverse(o=>{if(!o.isMesh||!o.material?.name)return;const n=o.material.name.toLowerCase();if(/headlight|front.*light|faro|lamp_f|light_f|xenon|led_f/.test(n)){o.material=o.material.clone();o.material.emissive=new T.Color(0xfff4d8);o.material.emissiveIntensity=1.6;fari.push(o.material)}else if(/taillight|rear.*light|brake|stop|lamp_r|light_r/.test(n)){o.material=o.material.clone();o.material.emissive=new T.Color(0xff1a12);o.material.emissiveIntensity=.7;stop.push(o.material)}})
   if(own)wheels.push(...fourWheels(m));else axle=['asse_f','asse_r'].map(n=>m.getObjectByName(n)).filter(Boolean)
   lampi=['lampo_l','lampo_r'].map(n=>m.getObjectByName(n)).filter(Boolean);for(const l of lampi)l.visible=l.castShadow=false
   body.add(m)

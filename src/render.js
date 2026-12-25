@@ -480,12 +480,12 @@ export function engine(canvas){
  const vedo=new T.Frustum(),vedoM=new T.Matrix4(),sN=new T.Vector3(),sP=new T.Vector3(),sA=new T.Vector3(),sB=new T.Vector3()
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,eraVista=false,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  /** la scena si disegna alla scala scelta dalla qualità e da quella automatica; lo schermo resta alla risoluzione piena */
- function misura(){lastra.cfg.scala=Math.max(.75,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
+ function misura(){lastra.cfg.scala=Math.max(.5,Math.min(1.1,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
  function resize(q=quality,shadows=cfgShadows,reflect=cfgReflect){
   quality=q;cfgShadows=shadows;cfgReflect=reflect
   camera.aspect=innerWidth/innerHeight
   // nitidezza: mai sotto la risoluzione nativa dello schermo
-  const px=Math.max(1,Math.min(devicePixelRatio,2))
+  const px=Math.max(1,Math.min(devicePixelRatio,1.25))
   renderer.setPixelRatio(px);renderer.setSize(innerWidth,innerHeight,false)
   lastra.cfg.campioni=q>1.1?4:q>.75?2:0;lastra.cfg.ombre=q>.75;misura()
   renderer.shadowMap.enabled=shadows&&q>.7
@@ -694,7 +694,7 @@ export function engine(canvas){
   // uscendo dalla vista interna l'auto torna intera subito, prima che lo sportello venga misurato e aperto
   if(!inside)intera(player,sim)
   // Visuale interna: restiamo dentro l'abitacolo vero della Ferrari (volante, cruscotto, montanti)
-  player.root.visible=true
+  player.root.visible=!sim?.parked?.nascosta
   avatar.root.visible=foot
   business.visible=!area&&!show
 
