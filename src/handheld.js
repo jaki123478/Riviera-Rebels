@@ -151,7 +151,15 @@ export function cosa(tipo,vuoto){
   else{a(M.incarto,new T.IcosahedronGeometry(.032,1),-.06,.034,.02);a(M.scatola,new T.CylinderGeometry(.045,.032,.075,4,1,true),.05,.028,.055,Math.PI/2,0,.4)}
  }
  else if(tipo==='boccale')boccale(a,0,-.02,0)
- else if(tipo==='lamina'){a(M.metallo,new RoundedBoxGeometry(.028,.44,.0016,2,.0007),0,-.15,-.03);a(M.metallo,new RoundedBoxGeometry(.012,.05,.0016,2,.0007),.012,-.35,-.03);a(M.metallo,new RoundedBoxGeometry(.034,.09,.006,2,.003),0,.04,-.03)}
+ else if(tipo==='lamina'){
+  // piede di porco realistico: asta esagonale in acciaio rosso, punta piatta e forchetta curva
+  const mP=new T.MeshStandardMaterial({color:0xc62828,roughness:.35,metalness:.65})
+  const mT=new T.MeshStandardMaterial({color:0x9ea4aa,roughness:.28,metalness:.88})
+  a(mP,new T.CylinderGeometry(.011,.011,.50,6),0,-.21,-.02)
+  a(mP,new T.TorusGeometry(.032,.010,6,12,Math.PI),0,-.46,-.052,0,Math.PI/2,Math.PI)
+  a(mT,new RoundedBoxGeometry(.026,.06,.006,2,.002),0,.045,-.02,.18)
+  a(mT,new RoundedBoxGeometry(.032,.04,.008,2,.002),0,-.46,-.084,-.35)
+ }
  else if(tipo==='forchetta'){a(M.metallo,new RoundedBoxGeometry(.011,.0022,.13,2,.001),0,0,.03,.12);a(M.metallo,new RoundedBoxGeometry(.021,.002,.03,2,.0009),0,.009,-.045,.05);for(let i=0;i<4;i++)a(M.metallo,new T.BoxGeometry(.0026,.0018,.034),(i-1.5)*.0056,.0105,-.074,-.05);carne(a,0,.014,-.082,.55,0)}
  else if(tipo==='cestino'){
   // cestino da spesa: vasca forata grigia, manico nero, qualche confezione dentro
