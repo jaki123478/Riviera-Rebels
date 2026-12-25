@@ -19,7 +19,7 @@ export const GENERI=[
  ['Tutti i luoghi',null],
  ['Mangiare e bere',['cibo','pizza','mare','caffe','pub']],
  ['Negozi',['mercato','vestiti','orologi','armi','auto','moto']],
- ['Svago e sport',['palestra','scherma','casino','locale','disco','circo','ruota','giostra','montagne','kart','skate','teatro','museo','fontana','spiaggia','pedalo','loto','chiesa']],
+ ['Svago e sport',['palestra','scherma','casino','locale','disco','ruota','giostra','montagne','kart','skate','teatro','museo','fontana','spiaggia','pedalo','loto','chiesa']],
  ['Servizi',['banca','bancomat','ospedale','polizia','comune','autoscuola','albergo','casa']],
  ['Motori',['benzina','officina','garage','camion','auto','moto','kart']],
  ['Viaggi',['aereo','metro','nave','funivia','camion']],
@@ -27,7 +27,7 @@ export const GENERI=[
  ['Quartieri e zone',['zona']]
 ]
 /** chi si vede per primo quando i segni si toccano: numero basso = più importante */
-const PESO={casa:0,aereo:1,banca:2,polizia:2,ospedale:2,comune:3,autoscuola:3,nave:3,metro:3,funivia:3,circo:3,kart:3,teatro:3,montagne:3,ruota:3,skate:4,casino:4,scherma:4,mercato:4,auto:4,moto:4,officina:4,garage:4,albergo:5,museo:5,palestra:5,camion:4,spiaggia:5,pedalo:5,pizza:5,mare:5,armi:5,orologi:5,vestiti:5,benzina:6,cibo:6,bancomat:9}
+const PESO={casa:0,aereo:1,banca:2,polizia:2,ospedale:2,comune:3,autoscuola:3,nave:3,metro:3,funivia:3,kart:3,teatro:3,montagne:3,ruota:3,skate:4,casino:4,scherma:4,mercato:4,auto:4,moto:4,officina:4,garage:4,albergo:5,museo:5,palestra:5,camion:4,spiaggia:5,pedalo:5,pizza:5,mare:5,armi:5,orologi:5,vestiti:5,benzina:6,cibo:6,bancomat:9}
 /** quartieri e zone: nomi grandi, sempre leggibili: [nome, x, z, da quale ingrandimento] */
 export const ZONE=[['TORRI DEL SOLE',-124,-190],['CENTRO',-372,60],['BORGO ALTO',-744,190],['LUNGOMARE',88,-20],['PORTO',90,430],['AEROPORTO',-420,900],['LAGO SMERALDO',LAKE.x,LAKE.z],['BORGO PINETA',-1230,95],['PASSO DEL FALCO',-1590,-300],['SPIAGGIA',150,-600]]
 /** punti d'arrivo di quartieri e zone fuori città: si vedono solo con il loro genere */

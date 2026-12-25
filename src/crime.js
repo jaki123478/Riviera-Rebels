@@ -129,9 +129,10 @@ export function stealable(s){
 }
 import {leaveBehind} from './rides.js'
 import {parcheggio,comune} from './bottino.js'
-const rideOf=t=>comune(FLEET[t.kind][0],t.id)
+const rideOf=t=>t.autobus?{kind:'autobus',look:'autobus-'+t.id,name:'Autobus di linea',size:{hw:1.28,hl:6,m:12500},spec:{accel:.42,max:18,turn:.72,brake:.55,armour:6,retro:5}}:t.tram?{kind:'tram',look:'tram-'+t.id,name:'Tram',size:{hw:1.21,hl:4.01,m:10500},spec:{accel:.45,max:16,turn:.65,brake:.6,armour:6}}:t.bilico?{kind:'bilico',look:'bilico-'+t.id,name:'Autoarticolato',size:{hw:1.31,hl:8.375,m:24000},spec:{accel:.35,max:17,turn:.6,brake:.5,armour:7,retro:4}}:comune(FLEET[t.kind][0],t.id)
+const PESANTE={autobus:1,tram:1,bilico:1}
 const enter=(s,x,z,a)=>{
- s.doorAnim=s.vtype==='car'?{t:0,dur:9,in:true,fretta:1,fx:s.x,fz:s.z,fa:s.a}:null
+ s.doorAnim=s.vtype==='car'&&!PESANTE[s.ride?.kind]?{t:0,dur:9,in:true,fretta:1,fx:s.x,fz:s.z,fa:s.a}:null
  Object.assign(s,{x,z,a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
 }
 /** Sale su un'auto del traffico: il guidatore viene tirato fuori e scappa */
@@ -144,7 +145,7 @@ export function steal(s,t){
  if(p&&!p.rural){const c=p.axis?z:x,mid=Math.round(c/124)*124;p.base=mid+(c>mid?12.8:-12.8)}
  s.ride=rideOf(t);s.ride.rubata=s.time+.01;s.spec=s.ride.spec;if(t.fugge||t.fermo)s.ride.preda=true
  t.free=null;t.throttle=1;t.gone=25;if(t.fugge||t.fermo){t.v=t.passo;t.fugge=t.fermo=false}
- enter(s,x,z,a);s.tell('AUTO RUBATA',1.6);s.accuse(1,'FURTO D\'AUTO')
+ enter(s,x,z,a);const rk=s.ride.kind;s.tell(rk==='autobus'?'AUTOBUS RUBATO':rk==='tram'?'TRAM RUBATO':rk==='bilico'?'AUTOARTICOLATO RUBATO':'AUTO RUBATA',1.6);s.accuse(1,rk==='autobus'?'FURTO D\'AUTOBUS':rk==='tram'?'FURTO DI TRAM':rk==='bilico'?'FURTO DI TIR':'FURTO D\'AUTO')
 }
 /** Risale sull'auto lasciata in giro e abbandona quella attuale */
 export function swapBack(s){

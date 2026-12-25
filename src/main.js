@@ -884,17 +884,17 @@ function action(id,dir=1){
   else{data.credits-=250;sim.carHp=100;sim.burn=0;sim.tell('AUTO RIPARATA',2);sound.effect('lap');save()}
   show('drive');break
  case 'camera0':case 'camera1':{const t=prenota(data,places[shop].type,+id[6]);if(t){save();sound.effect('cash');sim.tell(t+' · PRENDI L’ASCENSORE O LE SCALE',3.2)}else sim.tell('CREDITI INSUFFICIENTI',2);show(t?'drive':'store');break}
- case 'faici':if(pay(TARIFFE_DOC.ci)){faiCarta(doc(),Date.now());save();sound.effect('cash');sim.tell('CARTA D’IDENTITÀ PRONTA',2.6)}show('store');break
+ case 'faici':{const ok=paga(TARIFFE_DOC.ci,'Anagrafe');if(ok){faiCarta(doc(),Date.now());save();sound.effect('cash');sim.tell('CARTA D’IDENTITÀ PRONTA',2.6)}else nonBasta(TARIFFE_DOC.ci);show('store');break}
  case 'vaicomune':vaiLuogo('comune');show('drive');break
  case 'vaiscuola':vaiLuogo('autoscuola');show('drive');break
- case 'faicorso':if(pay(TARIFFE_DOC.corso)){doc().corso=1;save();sound.effect('cash');sim.tell('ISCRITTO AL CORSO DI GUIDA',2.6)}show('store');break
+ case 'faicorso':{const ok=paga(TARIFFE_DOC.corso,'Autoscuola');if(ok){doc().corso=1;save();sound.effect('cash');sim.tell('ISCRITTO AL CORSO DI GUIDA',2.6)}else nonBasta(TARIFFE_DOC.corso);show('store');break}
  case 'qprova':quiz=nuovoQuiz(false,Date.now());sound.effect('click');show('store');break
- case 'qesame':if(pay(TARIFFE_DOC.teoria)){quiz=nuovoQuiz(true,Date.now());sound.effect('click')}show('store');break
+ case 'qesame':{const ok=paga(TARIFFE_DOC.teoria,'Esame teoria');if(ok){quiz=nuovoQuiz(true,Date.now());sound.effect('click')}else nonBasta(TARIFFE_DOC.teoria);show('store');break}
  case 'qvero':case 'qfalso':if(quiz){rispondiQuiz(quiz,id==='qvero');sound.effect('click');if(quiz.esame){avantiQuiz(quiz);if(quiz.fine&&promossoQuiz(quiz)){doc().teoria=1;save();sound.effect('finish')}}}show('store');break
  case 'qavanti':if(quiz){avantiQuiz(quiz);sound.effect('click')}show('store');break
  case 'qbasta':case 'qfine':quiz=null;sound.effect('click');show('store');break
- case 'faipunti':if(pay(TARIFFE_DOC.punti)&&recupera(doc())){save();sound.effect('cash');sim.tell('PUNTI RECUPERATI',2.6)}show('store');break
- case 'guidaprova':case 'guidaesame':{const es=id==='guidaesame',c=es?TARIFFE_DOC.esame:TARIFFE_DOC.prova;if(!pay(c)){show('store');break}quiz=null;sim.inside=-1;sim.parked=null;sim.ride={kind:'scuola500'};sim.x=STALLO_SCUOLA[0];sim.z=STALLO_SCUOLA[1];sim.a=STALLO_SCUOLA[2];sim.v=0;sim.carHp=100;partiGuida(sim,es);save();sound.effect('lap');show('drive');break}
+ case 'faipunti':{const ok=paga(TARIFFE_DOC.punti,'Recupero punti');if(ok&&recupera(doc())){save();sound.effect('cash');sim.tell('PUNTI RECUPERATI',2.6)}else if(!ok)nonBasta(TARIFFE_DOC.punti);show('store');break}
+ case 'guidaprova':case 'guidaesame':{const es=id==='guidaesame',c=es?TARIFFE_DOC.esame:TARIFFE_DOC.prova,ok=paga(c,'Autoscuola');if(!ok){nonBasta(c);show('store');break}quiz=null;sim.inside=-1;sim.parked=null;sim.ride={kind:'scuola500'};sim.x=STALLO_SCUOLA[0];sim.z=STALLO_SCUOLA[1];sim.a=STALLO_SCUOLA[2];sim.v=0;sim.carHp=100;partiGuida(sim,es);save();sound.effect('lap');show('drive');break}
  case 'buyhome':if(transaction(data,'property',shop)){save();sound.effect('cash');sim.tell('L’ATTICO È TUO · BENVENUTO A CASA',3.4)}show('drive');break
  case 'buy':
   if(shop>=5&&!salone())break
@@ -1694,11 +1694,11 @@ function dial(id){
   else{const m=job(giver(id),data);say('Ho questo per te: «'+m.title+'», '+cr(m.reward)+'. Vieni qui e ne parliamo.');call.giver=id}
  }
  else if(id==='taxi'){say('Radio Taxi Riviera, buongiorno. Dove la porto?');phoneView='taxi';call=null}
- else if(id==='cibo'){if(delivery>0)say('È già in viaggio, un po’ di pazienza!');else if((data.food?.length||0)>=BAG)say('Hai lo zaino pieno, dove la metti la pizza?');else if(pay(90)){delivery=25;say('Una margherita e una bibita, perfetto. Venticinque secondi e siamo da te.');save()}}
+ else if(id==='cibo'){if(delivery>0)say('È già in viaggio, un po’ di pazienza!');else if((data.food?.length||0)>=BAG)say('Hai lo zaino pieno, dove la metti la pizza?');else if(paga(90,'Consegna cibo')){delivery=25;say('Una margherita e una bibita, perfetto. Venticinque secondi e siamo da te.');save()}else nonBasta(90)}
  else if(id==='auto'){
-  if(!sim.parked){if(sim.carHp>95&&sim.tyres>50)say('Mi sembra che vada benissimo.');else if(pay(300)){sim.carHp=sim.tyres=100;sim.burn=0;say('Arrivo con il furgone. Ecco fatto, come nuova.');sound.effect('lap');save()}}
+  if(!sim.parked){if(sim.carHp>95&&sim.tyres>50)say('Mi sembra che vada benissimo.');else if(paga(300,'Soccorso stradale')){sim.carHp=sim.tyres=100;sim.burn=0;say('Arrivo con il furgone. Ecco fatto, come nuova.');sound.effect('lap');save()}else nonBasta(300)}
   else if(sim.x<-7*D-12)say('Fin lassù in collina il carro attrezzi non sale. Torna in città.')
-  else if(pay(80)){const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=Math.max(60,sim.carHp??100);sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2});say('Carico la tua auto e te la porto lì, un attimo. Eccola.');sound.effect('lap');save()}
+  else if(paga(80,'Carro attrezzi')){const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=Math.max(60,sim.carHp??100);sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2});say('Carico la tua auto e te la porto lì, un attimo. Eccola.');sound.effect('lap');save()}else nonBasta(80)
  }
  else if(id==='mamma')say(sim.stars?'Ma sono sirene quelle che sento? Cosa hai combinato?!':sim.hp<50?'Hai una voce… vai subito all’ospedale o mangia qualcosa!':'Che bello sentirti! Tutto bene? Mangi abbastanza?','Quando passi a trovarmi?')
  else if(id==='banca')say('Ecco il suo saldo: '+Math.floor(data.bank||0)+' crediti.','Può versare e prelevare in filiale e a tutti i bancomat.')
@@ -1709,7 +1709,7 @@ function dial(id){
   else if(!male)say(fuoco==='occupati'?'La squadra è già in viaggio, resti a distanza.':'Questo numero è solo per le emergenze. Non lo chiami per scherzo.')
   else if(run||sim.inside>=0)say('Deve uscire in strada, altrimenti l’ambulanza non la trova.')
   else if(sim.soccorsi.some(u=>u.tipo==='ambulanza'&&u.fase!=='libera'))say('L’ambulanza è già in viaggio, resti dov’è.')
-  else if(pay(60)){const no=chiamaSoccorsi(sim,'ambulanza');if(no){data.credits+=60;say('Lì l’ambulanza non arriva. Si avvicini a una strada e richiami.')}else say('118, ho localizzato la chiamata. L’ambulanza è partita: resti vicino alla strada.');save()}
+  else if(paga(60,'Ambulanza 118')){const no=chiamaSoccorsi(sim,'ambulanza');if(no){data.credits+=60;say('Lì l’ambulanza non arriva. Si avvicini a una strada e richiami.')}else say('118, ho localizzato la chiamata. L’ambulanza è partita: resti vicino alla strada.');save()}else nonBasta(60)
  }}
 }
 /** ogni passo: suoneria, chiamate, consegna della pizza, incarichi in corso */

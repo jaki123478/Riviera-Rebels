@@ -128,13 +128,13 @@ export function dentro(K,M,O,A,V){
   P(oro,bx(w+.13,h+.13,.045),x,y,z+.065);
   P(m,pl(w,h),x,y,z+.09);
  };
- // Pavimento a campiture e fasce di marmo.
- K.pavimento(piano([[-14,14,-33.6,3.1]],0,[2,2]),mar);
- const fascia=(m,x,z,w,d,y=.006)=>B(m,x,y,z,w,.008,d);
+ // Pavimento a campiture e fasce di marmo (alzato sopra il podio esterno per evitare righe z-fighting).
+ K.pavimento(piano([[-14,14,-33.6,3.1]],.03,[2,2]),mar);
+ const fascia=(m,x,z,w,d,y=.036)=>B(m,x,y,z,w,.008,d);
  for(const s of [-1,1]){
   for(const x of [3.42,5.48,12.95]){
    fascia(verde,s*x,-6.45,.115,18.55);
-   fascia(oro,s*(x+.105),-6.45,.024,18.55,.009);
+   fascia(oro,s*(x+.105),-6.45,.024,18.55,.039);
   }
   for(const z of [1.85,-14.82]){
    fascia(verde,s*8.15,z,9.65,.13);
@@ -169,7 +169,7 @@ export function dentro(K,M,O,A,V){
   cerchio(74,'#b89553');cerchio(61,'#304b40');cerchio(29,'#e1c582');
  });
  I(std(0xffffff,.29,.04,{map:rosa,transparent:true,alphaTest:.5}),
-  pl(5.85,5.85),0,.017,-6.75,0,-H);
+  pl(5.85,5.85),0,.047,-6.75,0,-H);
  // Murature e portali passanti.
  for(const s of [-1,1]){
   I(M.intonaco,tiled(.2,6.2,36.7,[3,3]),s*13.9,3.1,-15.25);

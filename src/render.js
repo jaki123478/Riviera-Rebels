@@ -1,5 +1,4 @@
 import {suoloIn} from './incarichi.js'
-import {creaCirco} from './circo.js'
 import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
@@ -311,13 +310,15 @@ export function engine(canvas){
  // colori di carrozzeria comuni per strada
  const street=[0xe9ebee,0x15171b,0x9aa0a8,0x1d3a6e,0x8f1a1f,0x4d545c,0xc9c2b0,0x24503c,0x2f7fb8,0xd8a51e]
  const trafficCars=new Map()
- const autobusTraffico=new Map()
- const partiBilico=bilico()
- const materialiBilico=Object.fromEntries(Object.entries({
-  carrozzeria:0xb72822,vetro:0x233d50,nero:0x181b20,cromo:0xbac3c9,
-  grigio:0x636b73,luci:0xffe6b0,interno:0x303238,telo:0xd9dfe4,ruota:0x242528
- }).map(([k,color])=>[k,new T.MeshStandardMaterial({color,roughness:k==='vetro'?.2:k==='cromo'?.29:.74,metalness:k==='cromo'?.78:.12})]))
- for(const id of [126,143]){
+ let partiBilico,materialiBilico
+ function montaBilico(){
+  if(!partiBilico){
+   partiBilico=bilico()
+   materialiBilico=Object.fromEntries(Object.entries({
+    carrozzeria:0xb72822,vetro:0x233d50,nero:0x181b20,cromo:0xbac3c9,
+    grigio:0x636b73,luci:0xffe6b0,interno:0x303238,telo:0xd9dfe4,ruota:0x242528
+   }).map(([k,color])=>[k,new T.MeshStandardMaterial({color,roughness:k==='vetro'?.2:k==='cromo'?.29:.74,metalness:k==='cromo'?.78:.12})]))
+  }
   const root=new T.Group(),corpo=new T.Group(),ruote=[]
   const {motrice,rimorchio,ruota,assiMotrice,assiRimorchio,ralla}=partiBilico
   corpo.rotation.y=Math.PI
@@ -349,6 +350,11 @@ export function engine(canvas){
   root.userData.seat=new T.Group()
   root.userData.seat.userData.fill=()=>{}
   root.userData.lamps={set(){}}
+  return root
+ }
+ const autobusTraffico=new Map()
+ for(const id of [126,143]){
+  const root=montaBilico()
   root.visible=false
   others.add(root)
   autobusTraffico.set(id,root)
@@ -365,10 +371,11 @@ export function engine(canvas){
   const m=montaTram()
   m.visible=false
   others.add(m)
+  autobusTraffico.set(id,m)
   trafficCars.set(id,m)
  }
  function trafficCar(t){
-  if((t.autobus||t.bilico)&&autobusTraffico.has(t.id)){
+  if((t.autobus||t.bilico||t.tram)&&autobusTraffico.has(t.id)){
    const m=autobusTraffico.get(t.id)
    if(m.parent!==others)others.add(m)
    trafficCars.set(t.id,m)
@@ -497,14 +504,15 @@ export function engine(canvas){
 
  // luce calda del negozio in cui ti trovi (una sola, sempre presente: niente ricompilazioni)
  const shopLight=new T.PointLight(0xffe2c0,0,17,1.3);scene.add(shopLight)
- const circo=creaCirco();scene.add(circo.g)
  const pool=headPool(scene,ground)
  const beams=[-1,1].map(s=>{const sp=new T.SpotLight(0xfff4e0,0,85,.34,1,1.25);sp.position.set(s*.62,.72,-2.05);sp.target.position.set(s*.4,0,-14);return sp})
  // auto rubate: stesso modello e colore che avevano nel traffico
  const rides=new Map(),tinta=(kind,id)=>/audir8|evoque|dodge/.test(kind)?null:street[(id*7+FLEET.findIndex(f=>f[0]===kind)*3)%street.length],look=(kind,id,own)=>brandCar(kind,tinta(kind,id),own)
+ const pesanteCar=k=>({root:k==='autobus'?montaAutobus():k==='tram'?montaTram():montaBilico(),type:k,kind:k,drive(v,t,d,b,n,dt){this.root.userData.roll?.(v,dt)}})
  function rideCar(r){
-  if(!rides.has(r.look))rides.set(r.look,r.camion?Object.assign(camion3d(r.kind,r.colore),{lampade:1}):r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,true),{kind:'street',seat:null,door:null}))
-  const c=rides.get(r.look);if(c.door===null&&!r.type)c.door=c.root.getObjectByName('door_l')||null;return c
+  const pes=r.kind==='autobus'||r.kind==='tram'||r.kind==='bilico'
+  if(!rides.has(r.look))rides.set(r.look,pes?pesanteCar(r.kind):r.camion?Object.assign(camion3d(r.kind,r.colore),{lampade:1}):r.type?rideMesh(r.kind):r.famosa&&!STRADA[r.kind]?shopCar(r.kind,r.colore):r.famosa?Object.assign(brandCar(r.kind,r.colore,true),{kind:'street',seat:null,door:null}):Object.assign(look(r.kind,r.look,true),{kind:'street',seat:null,door:null}))
+  const c=rides.get(r.look);if(c.door===null&&!r.type&&!pes)c.door=c.root.getObjectByName('door_l')||null;return c
  }
  // moto parcheggiate e barche ormeggiate; quella coricata resta per terra
  const golfo=flotta(scene,k=>STREET[k*5%STREET.length]),wakes=wake(scene),cancelli=altezzaCancelli.fn=misuratore(scene),schizzi=bagno(scene),clock0=()=>waterTime.value
@@ -539,7 +547,7 @@ export function engine(canvas){
   const model=models[modelIdx],nextKey=ride?'r'+ride.look:(model?.kind||model?.body||0)+'/'+(paint%paints.length)
   if(player&&playerKey===nextKey){if(!ride&&!player.type)vesti(player,model?.kind,montaggio(modelIdx));return}
   if(player){intera(player);scene.remove(player.root)}
-  player=ride?(ride.kind==='autobus'?{root:montaAutobus(),type:'autobus',kind:'autobus',drive(v,t,d,b,n,dt){this.root.userData.roll?.(v,dt)}}:rideCar(ride)):getHero(model,paint%paints.length)
+  player=ride?rideCar(ride):getHero(model,paint%paints.length)
   // Fari veri: due proiettori + luci emissive anteriori, accesi/spenti con H o freccia destra del pad
   for(const [i,sp] of beams.entries()){const s=i?1:-1,one=!!player.type;player.root.add(sp,sp.target);sp.position.set(one?s*.05:s*.62,one?1:.72,one?-.9:-2.05);sp.target.position.set(s*.4,.75,-14)}
   if(!player.lights){
@@ -931,7 +939,7 @@ export function engine(canvas){
     if(o.who!==who){if(o.actor)network.remove(o.actor.root);o.who=who;o.actor=who==='pilota'?pilot(true):human(null,1,who);network.add(o.actor.root)}
     if(o.ride!==ride){
      if(o.car){network.add(o.actor.root);network.remove(o.car)}
-     o.ride=ride;o.mesh=null;o.glow=null;o.lampi=null;const two=k=>(o.mesh=rideMesh(k)).root,strada=(k,c)=>{const m=brandCar(k,c);o.lampi=m.lampeggia;return m};o.paint=peer.paint;const mine=models[peer.model];o.kind=g?.ride?.kind||mine?.kind||['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6];const pesante=()=>{const m=camion3d(g.ride.kind,g.ride.colore),a=marinaio(who);o.glow=m.fari;a.position.set(-m.fit.x,0,m.fit.z);m.bank.add(a);o.posto=a;return m.root};o.car=g?.ride?g.ride.camion?pesante():g.ride.famosa?(STRADA[g.ride.kind]?strada:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.type?two(g.ride.kind):strada(g.ride.kind,tinta(g.ride.kind,g.ride.look)).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
+     o.ride=ride;o.mesh=null;o.glow=null;o.lampi=null;const two=k=>(o.mesh=rideMesh(k)).root,strada=(k,c)=>{const m=brandCar(k,c);o.lampi=m.lampeggia;return m};o.paint=peer.paint;const mine=models[peer.model];o.kind=g?.ride?.kind||mine?.kind||['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6];const pesante=()=>{const m=camion3d(g.ride.kind,g.ride.colore),a=marinaio(who);o.glow=m.fari;a.position.set(-m.fit.x,0,m.fit.z);m.bank.add(a);o.posto=a;return m.root};o.car=g?.ride?g.ride.kind==='autobus'?montaAutobus():g.ride.kind==='tram'?montaTram():g.ride.kind==='bilico'?montaBilico():g.ride.camion?pesante():g.ride.famosa?(STRADA[g.ride.kind]?strada:shopCar)(g.ride.kind,g.ride.colore).root:g.ride.type?two(g.ride.kind):strada(g.ride.kind,tinta(g.ride.kind,g.ride.look)).root:mine?.type?two(mine.kind):mine?.kind?shopCar(mine.kind,paints[o.paint%paints.length]).root:brandCar(['porsche','mustang','e36','m3e30','classeg','mercedes_e'][o.paint%6],paints[o.paint%paints.length]).root;network.add(o.car)
      // al volante si vede l'amico, col suo aspetto
      if(!g?.ride?.camion)o.posto=o.mesh||who==='pilota'?null:occupant(o.car,o.kind,g?.ride?.size?.hw||.93,who)
     }
@@ -963,7 +971,7 @@ export function engine(canvas){
   {const on=!show&&!area&&!foot&&player.type==='boat',q=VEHICLES[player.kind]?.size;schizzi(!show&&!area&&foot?sim:null,dt||0,cityGlow.value);wakes(on,driver.x,driver.z,driver.a,v,q?.hw||1,q?.hl||1,clock0(),dt)}
   // abitacolo: volante e mani, strumenti e specchietti (solo le auto con il volante separato)
   if(player.ready&&player.here===undefined){const c=player;c.here=false;c.ready.then(()=>c.here=true)}
-  if(player.cabin===undefined&&player.type!=='boat'&&player.here!==false&&(cabinT-=dt||.016)<0){cabinT=.25;let full=false;player.root.traverse(o=>full||=o.isMesh&&!o.userData.noAO&&o.geometry.attributes.position.count>200);if(full)player.cabin=player.type==='moto'?saddle(player):cabin(player,player.gt3?'gt3':!area&&!show&&sim.ride&&!sim.ride.type?sim.ride.kind:player.kind)}
+  if(player.cabin===undefined&&player.type!=='boat'&&player.type!=='autobus'&&player.type!=='tram'&&player.type!=='bilico'&&player.here!==false&&(cabinT-=dt||.016)<0){cabinT=.25;let full=false;player.root.traverse(o=>full||=o.isMesh&&!o.userData.noAO&&o.geometry.attributes.position.count>200);if(full)player.cabin=player.type==='moto'?saddle(player):cabin(player,player.gt3?'gt3':!area&&!show&&sim.ride&&!sim.ride.type?sim.ride.kind:player.kind)}
   if(sim)sim.cabin=inside&&!!player.cabin?.arms
   // da vicino l'abitacolo si vede anche da fuori
   player.cabin?.fuori?.(!inside&&(!!(da&&!da.done)||camera.position.distanceTo(player.root.position)<(quality>.6?11:5)))
@@ -1098,7 +1106,7 @@ export function engine(canvas){
   }
   // da dentro una sala i palazzi degli isolati lontani sono coperti dai muri: non si disegnano
   const coperti=hall&&cam.y<12?scenery.children.filter(o=>o.visible&&/-(esterno|campo|terra|fini)$/.test(o.name)&&Math.hypot(o.position.x-cam.x,o.position.z-cam.z)>330):[];for(const o of coperti)o.visible=false
-  circo.step(performance.now()*.001);specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();for(const o of coperti)o.visible=true;renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
+  specchiera();renderer.shadowMap.autoUpdate=!(autoQ.fatica&&giri%2);draw();for(const o of coperti)o.visible=true;renderer.shadowMap.autoUpdate=true;autoQ.passo(performance.now()-inizio,view==='drive')
   // (il vecchio cruscotto disegnato a parte non serve più)
  }
  pilotIn.root.userData.persona=avatar.root.userData.persona=1
