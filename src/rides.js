@@ -35,7 +35,7 @@ export const RIDES={
  gommone:{name:'Gommone Libeccio',type:'boat',size:{hw:1.22,hl:2.5,m:700},spec:{accel:1.3,max:29,turn:1.25},rider:[.18,.87,.78],amico:[-.42,.87,.95],eye:[.18,1.66,.55],sink:.26},
  acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3},
  pedalo:{name:'Pedalò',type:'boat',size:{hw:1.08,hl:1.84,m:210},spec:{accel:.23,max:3.4,turn:2.6,retro:1.3,freno:.22,muscoli:1},rider:[.348,.8,.67],amico:[-.348,.8,.67],eye:[.348,1.62,.5],sink:.17}
- ,kart:{name:'Kart 125',type:'kart',size:{hw:.68,hl:.92,m:165},spec:{accel:.62,max:32,turn:1.5,grip:1.28,brake:.52,armour:9,kart:1},rider:[0,.24,.3],eye:[0,.86,.16]}
+ ,kart:{name:'Kart 125',type:'kart',size:{hw:.68,hl:.92,m:165},spec:{accel:.62,max:32,turn:1.5,grip:1.28,brake:.52,retro:6,armour:9,kart:1},rider:[0,.24,.3],eye:[0,.86,.16]}
  ,monopattino:{name:'Monopattino Elettrico',type:'moto',size:{hw:.26,hl:.62,m:22},spec:{accel:.95,max:7.6,turn:1.75,muscoli:1,noPatente:1},rider:[0,1.02,.08],eye:[0,1.68,-.08]}
 }
 /** barche in cui ci si siede al volante, con un posto accanto */

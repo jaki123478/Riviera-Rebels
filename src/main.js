@@ -476,13 +476,13 @@ function cellaPanel(){
 const fuoriDiCella=(testo,sotto='Sei libero')=>buio(sotto,testo,()=>{libera(sim);app.center?.();show('drive');save();sim.tell('SEI LIBERO · L’AUTO È QUI DAVANTI',3)},1300)
 /** menu dei banconi negli edifici: negozi, casinò, commissariato */
 function deskPanel(p){
- if(desk==='anagrafe')return pannelloAnagrafe(doc(),prefs.nick||'Pilota 07',{head,pick,stack,panel})
- if(desk==='autoscuola')return pannelloAutoscuola(doc(),quiz,prefs.nick||'Pilota 07',{head,pick,stack,panel})
  if(desk==='tuning')return officina.pannello({title,choice,pick,stack,panel,cr},sim,...(contoLibero()&&(data.bank||0)>=1?[Math.floor(data.bank),1]:[data.credits,0]))
  if(desk==='cella')return cellaPanel()
  if(desk==='atm')return contoPanel(stall)
  if(desk==='caveau')return panel(title(cr(data.credits),'Caveau')+'<p class="info">Porta d’acciaio con apertura a tempo: la può aprire solo il cassiere.</p>'+stack(pick('robShop','Rapina caveau (a mano armata · 3★)','close'),pick('resume','Lascia stare','left')))
  const head=t=>title(places[shop]?.name===t?'Salute '+Math.ceil(sim.hp)+'%':(places[shop]?.name||'')+' · Salute '+Math.ceil(sim.hp)+'%',t),out=pick('resume','Esci','left'),rob=t=>pick('robShop','Rapina '+t,'close')
+ if(desk==='anagrafe')return pannelloAnagrafe(doc(),prefs.nick||'Pilota 07',{head,pick,stack,panel})
+ if(desk==='autoscuola')return pannelloAutoscuola(doc(),quiz,prefs.nick||'Pilota 07',{head,pick,stack,panel})
  if(desk==='spesa'){const [t,L]=REPARTI[reparto],C=sim.cesto??=[];return panel(head(t)+stack(...L.map((m,i)=>pick('metti'+i,m[0]+' · '+m[1]+' CR · salute +'+m[2],'go')),'<p class="info">Nel cestino '+C.length+'/'+CESTINO+(C.length?' · '+cr(totale(C)):'')+' · nello zaino '+(data.food?.length||0)+'/'+BAG+'. Si paga alle casse prima di uscire.</p>',out))}
  if(desk==='cassa'){const C=sim.cesto??=[],n=totale(C);return panel(head('Cassa')+(C.length?'<div class="list log mov">'+C.map(m=>'<p><span>'+m[0]+'</span><em>'+cr(m[1])+'</em></p>').join('')+'</div>':'<p class="info">Il cestino è vuoto: prendi qualcosa dagli scaffali.</p>')+stack(C.length?pick('pagaspesa','Paga '+cr(n)+(contoLibero()&&(data.bank||0)>=1?' con la carta':' in contanti'),'go'):'',C.length?pick('svuota','Rimetti tutto a posto','left'):'',fai?'':rob('la cassa (a mano armata · 2★)'),out))}
  if(desk==='accetta')return panel(head('Accettazione')+'<p class="info">'+(sim.hp>=100?'«Lei sta benissimo. Può andare a trovare i pazienti in degenza.»':sim.hp<45?'«Codice giallo: si sdrai subito in un letto libero, arriva il medico.»':'«Codice verde: medicazione veloce qui, oppure un letto libero nei box.»')+'</p>'+stack(pick('medica','Medicazione veloce · '+VISITA+' CR · salute +40','go'),'<p class="info">Letti liberi: box 2, box 4 e degenza. Avvicinati al letto per sdraiarti ('+CURA+' CR, salute al massimo).</p>',rob('la cassa (a mano armata · 2★)'),out))
@@ -1726,7 +1726,7 @@ function phoneTick(dt){
  if(call||!canRing(sim)||!inRegola(doc()))return
  if((ringIn-=dt)<=0){
   // una telefonata su due è di qualcuno che ha un lavoro per te
-  const n=data.calls||0,odd=(data.turn=(data.turn||0)+1)%2===1,plan=odd?giverCall(data):nextCall(n);if(!odd)data.calls=n+1;ringIn=(odd?110:70)+Math.random()*60;ringing={id:plan.id,plan,left:14};ringSound=0;ringCard();save()}
+  const n=data.calls||0,odd=(data.turn=(data.turn||0)+1)%2===1,plan=odd?giverCall(data):nextCall(n);if(!odd)data.calls=n+1;ringIn=(odd?260:200)+Math.random()*120;ringing={id:plan.id,plan,left:14};ringSound=0;ringCard();save()}
 }
 let palSel='',peerSel=-1,phoneSel=0,phoneView='home',call=null,feedSel=0
 const feed=JSON.parse(localStorage.getItem('rivagram')||'[]')
@@ -1908,7 +1908,7 @@ function phoneDo(){
  if(phoneView==='jobs'){
   if(label.startsWith('✖')){closePhone();failStory(sim,'HAI RINUNCIATO');sim.ripeti=null;return}
   if(label.startsWith('🏛️')){phoneView='palazzi';phoneSel=0;return phoneDraw()}
-  const j=jobList()[phoneSel-1];if(!j)return phoneBack();if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
+  const j=jobList()[phoneSel-1];if(!j)return phoneBack();sim.goal=null;sim.pin=null;if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
  if(phoneView==='contacts'){if(label.startsWith('📡')){phoneView='call';phoneSel=0;return phoneDraw()}const c=rubric()[phoneSel];if(c.tel){palSel=c.tel;phoneView='pal';phoneSel=0}else dial(c.id);return phoneDraw()}
  if(phoneView==='pal'){
   const a=pal(palSel);if(!a)return phoneBack()

@@ -13,7 +13,7 @@ import {sacra} from './sacra.js'
 import {ambiente} from './ambiente.js'
 export function audio(prefs){
  let ctx,volume,master,music,motor,fx,lead,air,skid,engine,sub,whine,filter,formant,rush,noise,siren,sirenGain,heliGain,rainGain
- let musicTime=0,tick=0,mode='menu',lastGear=1,hot=false,smoothRpm=.2,lastGas=0
+ let musicTime=0,tick=0,mode='menu',lastGear=1,hot=false,smoothRpm=.2,lastGas=0,radioT=12,speakerN=0
  const connect=(node,dest)=>{node.connect(dest);return node}
  function gain(bus,value){const a=connect(ctx.createGain(),bus);a.gain.value=value;return a}
  function osc(bus,type,f){const a=connect(ctx.createOscillator(),bus);a.type=type;a.frequency.value=f;return a}
@@ -241,6 +241,15 @@ export function audio(prefs){
    if(inAuto&&prefs.radio&&prefs.station===0&&typeof speechSynthesis!=='undefined'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Benvenuti su Radio Riviera City!');u.lang='it-IT';u.rate=1.02;speechSynthesis.speak(u)}catch{}}
   }
   const driving=mode==='drive'
+  if(driving&&prefs.radio&&prefs.station===0&&typeof speechSynthesis!=='undefined'){
+   radioT-=.016
+   if(radioT<=0){
+    radioT=32;speakerN++
+    const oggi=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})
+    const F=['Benvenuti su Radio Riviera City! Oggi è '+oggi+'.','Buon Natale a tutti gli ascoltatori di Riva Nova da Radio Riviera City FM!','Traffico scorrevole sul Lungomare e in zona Torri del Sole. Prudenza alla guida!','Siete in diretta su Radio Riviera City: la colonna sonora della vostra giornata in città.','Ricordate di allacciare le cinture e tenere i documenti a portata di mano, i Carabinieri sono in pattuglia!']
+    try{const u=new SpeechSynthesisUtterance(F[speakerN%F.length]);u.lang='it-IT';const V=speechSynthesis.getVoices().filter(v=>/^it/i.test(v.lang));if(V.length>1)u.voice=V[speakerN%V.length];u.pitch=speakerN%2?1.12:.88;u.rate=1.02;speechSynthesis.speak(u)}catch{}
+   }
+  }
   const [g,targetRpm]=gear(Math.abs(v))
   if(g!==lastGear&&driving){
    effect('shift')

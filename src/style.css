@@ -102,7 +102,7 @@ kbd{font:700 .96em Cond,Arial;display:inline-block;padding:.18em .5em;background
 body[data-input=pad]{cursor:none}
 body[data-input=pad] input,body[data-input=pad] textarea,body[data-input=pad] select{cursor:text!important}
 body[data-input=pad] button,body[data-input=pad] a,body[data-input=pad] label{cursor:pointer!important}
-body[data-input=pad] #accesso,body[data-input=pad] #accesso *{cursor:auto}
+body[data-input=pad] #accesso,body[data-input=pad] #accesso *,body[data-input=pad] #lobby,body[data-input=pad] #lobby *,body[data-input=pad] .panel,body[data-input=pad] .panel *{cursor:auto}
 body[data-input=pad] #touch{display:none!important}
 body[data-input=touch] #touch{position:absolute;display:flex;bottom:max(2.6vh,env(safe-area-inset-bottom));left:max(2.8vw,env(safe-area-inset-left));right:max(2.8vw,env(safe-area-inset-right));justify-content:space-between}
 body[data-input=touch] #hint,body[data-input=touch] .hintbar{display:none!important}
