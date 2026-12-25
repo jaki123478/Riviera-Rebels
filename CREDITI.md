@@ -221,3 +221,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Trasporto pesante
 - Tre motrici (ispirate a Scania R, Volvo FH16 e Iveco S-Way), quattro rimorchi (cisterna, ribaltabile, carrellone con escavatore, furgonato rigido chiuso), interni, sportelli e autoporto: disegnati via codice da Claude. Movimento del cassone ribaltabile e del rimorchio che segue di Qwen (`src/movimenti/ribalta.js`, `traino.js`). Suoni generati dal gioco. Ditta "Riviera Trasporti" inventata.
+
+## Spiaggia attrezzata
+- Pedalò con lo scivolo, torretta di salvataggio e ombrelloni: disegnati via codice da ChatGPT Astra (`dola_spiaggia.js`). Bandiera al vento di Qwen, movimenti del bagnino e del venditore di cocco di DeepSeek R1 (`src/movimenti/`). Regole, pedalata, noleggio, suoni e montaggio di Claude.

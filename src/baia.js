@@ -78,7 +78,7 @@ const docce=(a,b)=>k=>[-83,-17,43,92].filter(z=>z>a&&z<b).map(z=>k(29,z,{act:'do
 const letti=(a,b)=>k=>[-68,-55,-42,-29,-10,3,16,29,49,62].filter((z,i)=>i%2&&z>a&&z<b).map(z=>k(33.35,z,{act:'relax',label:'Siediti nel gazebo',on:[31.9,z,H],alto:.49}))
 const pergola=k=>[-121,-117,-114].flatMap(z=>[k(25.6,z+(z===-117?.95:1),{act:'relax',label:'Siediti sotto la pergola',on:[26,z,H],alto:.46})])
 const bagnante=(q,i,m)=>{const [x,z]=B.GENTE[i];return q(x+.85,z,H,m,3.46,quotaBaia(x,BAIA.z+z)-.28)}
-export const LIDOA=lido(80,(q,c)=>[...CAMPO.map(([x,z,v],i)=>q(x,z-BAIA.z,v>0?H:-H,['male_adult_06','female_adult_13','male_adult_08','sports_male_03'][i])),q(33.5,c,H,'male_adult_12',0,su(33,BAIA.z+c)+.12),q(37,c-1.15,-H,'female_adult_03',.76),q(39.6,c+3.6,H,'male_adult_04',.46,su(41,BAIA.z+c)),q(42.2,c-3.6,-H,'female_party_02',.46,su(41,BAIA.z+c)),bagnante(q,4,'female_party_01'),bagnante(q,5,'male_adult_10')],
+export const LIDOA=lido(80,(q,c)=>[...CAMPO.map(([x,z,v],i)=>q(x,z-BAIA.z,v>0?H:-H,['male_adult_06','female_adult_13','male_adult_08','sports_male_03'][i])),q(33.5,c,H,'male_adult_12',0,su(33,BAIA.z+c)+.12),q(37,c-1.15,-H,'female_adult_03',.76),q(39.6,c+3.6,H,'male_adult_04',.46,su(41,BAIA.z+c)),q(42.2,c-3.6,-H,'female_party_02',.46,su(41,BAIA.z+c)),bagnante(q,4,'female_party_01'),bagnante(q,5,'male_adult_10'),q(60.88,12,H,'sports_male_03',.545,su(61,BAIA.z+12)+2.287),q(63.5,24,H,'male_adult_05')],
  [['female_adult_17',1.15,[60.5,18],[60.5,70],[52.5,74],[52.5,22]],['male_adult_11',1.3,[23,20,4,H],[23,46],[23,72,3,H]]],[lettini(-4,150),docce(0,150),letti(0,150)])
 /** le mani dei quattro giocatori vanno in alto quando tocca a loro */
 LIDOA.vita=(people,t)=>{const n=Math.floor(t/VOLO+.12),k=t/VOLO+.12-n;for(let i=0;i<4;i++)if(people[i]){people[i].h.style.hands=n%4===i&&k<.24?1:0;people[i].h.style.talk=0}}
@@ -86,7 +86,7 @@ export const LIDOB=lido(-95,(q,c)=>[q(33.5,c,H,'female_adult_02',0,su(33,BAIA.z+
  [['female_adult_06',1.2,[60.5,-20],[60.5,-60],[62.5,-92],[53,-88],[53,-24]],['male_adult_16',1.25,[23,-24],[23,-70,5,H],[23,-104],[23,-70]]],[lettini(-150,-4),docce(-150,0),letti(-150,0),pergola])
 /** ostacoli della baia in metri di città: b(x,z,mezzo x,mezzo z) per chi va a piedi */
 export function baiaSolids(b){
- const z0=BAIA.z,L=[...B.INGOMBRI,[65,17,2.1,.95],...[0,1,2,3].map(i=>[65+.45*Math.sin(i*2),-113+i*4.3,1.7,1.1]),...[0,1,2].map(i=>[64,111+i*4.5,2.35,1.15]),...[-121,-117,-114].map(z=>[27,z,1.4,.62]),...[-95,80].flatMap(z=>[35.2,43.2].flatMap(x=>[-5.8,5.8].map(s=>[x,z+s,.1,.1])))]
+ const z0=BAIA.z,L=[...B.INGOMBRI,[65,17,2.1,.95],...[0,1,2].map(i=>[64,111+i*4.5,2.35,1.15]),...[-121,-117,-114].map(z=>[27,z,1.4,.62]),...[-95,80].flatMap(z=>[35.2,43.2].flatMap(x=>[-5.8,5.8].map(s=>[x,z+s,.1,.1])))]
  for(const [x,z,w,d] of L)b(x,z0+z,w,d)
  for(const [x,z] of PALMEB)b(x,z,.24,.24)
  // il terrapieno ha un parapetto basso verso il mare e verso la spiaggia si scende dal gradino

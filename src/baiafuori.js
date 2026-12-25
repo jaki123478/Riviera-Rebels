@@ -2,8 +2,9 @@ import * as L from './arredolido.js'
 import {bx,cy,std} from './cantiere.js'
 
 const P=Math.PI,H=P/2
-const file=[-70,-60,-50,-40,-30,-24,-14,-4,6,16,26,34,48,60]
-const colonne=[38,44,50,56]
+export const FILE=[-70,-60,-50,-40,-30,-24,-14,-4,6,16,26,34,48,60]
+export const COLONNE=[38,44,50,56]
+const file=FILE,colonne=COLONNE
 const gazebo=[-68,-55,-42,-29,-10,3,16,29,49,62]
 const bar=[-95,80]
 const ponti=[-80,-20,40,95]
@@ -110,8 +111,7 @@ export function fuori(K,M,O,A){
   const pietra=std(0xb9ae99,.93,0)
 
   // Ombrelloni a righe e lettini rivolti al mare.
-  for(const z of file) for(const x of colonne)
-    metti(L.ombrellone,x,z,0,0)
+  // gli ombrelloni sono in spiaggiaviva.js: la sera si chiudono
   for(const [x,z,a] of posti) metti(L.lettino,x,z,a)
   for(const z of gazebo) metti(L.gazebo,31,z,H)
 
@@ -164,14 +164,8 @@ export function fuori(K,M,O,A){
 
   // Campo, servizio di salvataggio e attrezzatura nautica.
   metti(L.pallavolo,46,100,H)
-  metti(L.bagnino,61,12,H)
   metti(L.pattino,65,17,H-.12)
   INGOMBRI.push([65,17,2.1,.95])
-  for(let i=0;i<4;i++){
-    const x=65+.45*Math.sin(i*2),z=-113+i*4.3
-    metti(L.pedalo,x,z,H+.09*Math.sin(i*3))
-    INGOMBRI.push([x,z,1.7,1.1])
-  }
   for(let i=0;i<3;i++){
     const z=111+i*4.5
     metti(L.canoe,64,z,H-.17+i*.12)

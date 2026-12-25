@@ -740,7 +740,7 @@ export class Drive{
   const afloat=!this.parked&&this.vtype==='boat'
   if(afloat||this.parked)this.turn=mix(this.turn,steer,1-Math.exp(-dt*10))
   this.drift=!afloat&&!this.parked&&this.v>7&&(input.drift&&Math.abs(this.turn)>.2||(this.slide||0)>.45)
-  this.braking=!!brake&&!this.parked;const boost=input.boost&&!this.ride?.camion&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
+  this.braking=!!brake&&!this.parked;const boost=input.boost&&!this.ride?.camion&&!this.spec?.muscoli&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
   if(boost&&!this.boost)this.fx('boost')
   this.boost=boost
   this.nitro=clamp(this.nitro+dt*(boost?-.25/(this.spec?.nitro||1):((this.v>7?.036:0)+(this.drift?.23:0))),0,1)
@@ -766,7 +766,7 @@ export class Drive{
    }
   }
   // benzina: poco al minimo, di più a gas aperto e in velocità; auto potenti bevono, le moto molto meno
-  const was=this.fuel;if(!this.parked)this.fuel=Math.max(0,this.fuel-(.01+(+pedal||0)*(.045+Math.abs(this.v)*.0092)*(boost?1.9:1)*(this.vtype==='moto'?.55:clamp((this.spec?.accel||1)*.95,.8,1.5)))*dt)
+  const was=this.fuel;if(!this.parked&&!this.spec?.muscoli)this.fuel=Math.max(0,this.fuel-(.01+(+pedal||0)*(.045+Math.abs(this.v)*.0092)*(boost?1.9:1)*(this.vtype==='moto'?.55:clamp((this.spec?.accel||1)*.95,.8,1.5)))*dt)
   if(was>15&&this.fuel<=15)this.tell('RISERVA · CERCA UN BENZINAIO',3)
   if(was>0&&this.fuel===0)this.tell('BENZINA FINITA · VAI PIANO FINO AL BENZINAIO',3.5)
   if(!this.parked&&this.x<XL-18)this.terrain(dt,gas)

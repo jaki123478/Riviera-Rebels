@@ -1,6 +1,7 @@
 // Traffico nel golfo: barche in navigazione con la loro rotta e motovedetta che ti insegue se sei ricercato in mare. Solo logica, niente grafica (vedi flotta.js).
 import {clamp,mix} from './race.js'
 import {RIDES,GULF} from './rides.js'
+import {pescaggio,NORD} from './spiaggia.js'
 const giro=a=>Math.atan2(Math.sin(a),Math.cos(a))
 /** barche che si vedono in giro ma non si guidano */
 export const NAVI={vela:{size:{hw:1.75,hl:5.75,m:7000},sink:-.02,vira:.22},motovedetta:{size:{hw:1.68,hl:6,m:9000},sink:.62,vira:.85}}
@@ -55,7 +56,7 @@ export function naviga(s,dt){
   const [gx,gz]=muso(q),vx=gx*q.v-gz*q.sx,vz=gz*q.v+gx*q.sx
   if(q.caccia){const b={x:q.x+vx*dt,z:q.z+vz*dt,a:q.a,hw:q.hw,hl:q.hl,m:q.m,vx,vz,w:q.w,nave:q};s.ram(b);q.x=b.x;q.z=b.z;if(b.touched){q.v=b.vx*gx+b.vz*gz;q.sx=0;q.w=clamp(b.w,-1,1)}}
   else{q.x+=vx*dt;q.z+=vz*dt}
-  q.x=clamp(q.x,GULF.x0,GULF.x1+30);q.z=clamp(q.z,GULF.z0-20,GULF.z1+20)
+  q.z=clamp(q.z,q.caccia?NORD:GULF.z0-20,GULF.z1+20);q.x=clamp(q.x,Math.max(GULF.x0,q.caccia?pescaggio(q.z):0),GULF.x1+30)
  }
 }
 /** barche vicine come ostacoli mobili per gli urti */

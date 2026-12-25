@@ -90,7 +90,18 @@ function bibitone(a,M,cil,x,y,z){a(M.bicchiere,cil(.041,.03,.13),x,y,z);a(M.cope
 /** oggetti dei gesti quotidiani, con l'origine dove si stringono e la parte alta verso +y */
 export function cosa(tipo,vuoto){
  const M=materiali(),g=new T.Group(),a=(m,o,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const q=new T.Mesh(o,m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz);q.castShadow=true;g.add(q);return q},cil=(r,R,h,n=28)=>new T.CylinderGeometry(r,R,h,n)
- if(tipo==='carta')a(M.carta,new RoundedBoxGeometry(.0856,.0012,.054,2,.0005),0,0,0,0,Math.PI/2)
+ if(tipo==='binocolo'){const n=new T.MeshStandardMaterial({color:0x1b1e21,roughness:.55}),v=new T.MeshStandardMaterial({color:0x3f5f86,roughness:.08,metalness:.4});for(const s of [-1,1]){a(n,cil(.017,.026,.1,20),s*.033,0,-.055,Math.PI/2);a(n,cil(.017,.017,.035,18),s*.031,0,.01,Math.PI/2);a(v,cil(.0225,.0225,.002,20),s*.033,0,-.106,Math.PI/2)}a(n,new RoundedBoxGeometry(.05,.016,.05,2,.005),0,0,-.04);a(n,cil(.007,.007,.03,12),0,.012,-.03,Math.PI/2)}
+ else if(tipo==='cocco'){
+  // cassetta bianca col ghiaccio, spicchi di cocco e cocomero, tracolla al collo
+  const w=new T.MeshStandardMaterial({color:0xf3f1ea,roughness:.6}),r=new T.MeshStandardMaterial({color:0xc93a33,roughness:.7}),i=new T.MeshStandardMaterial({color:0xe6f3f7,roughness:.2}),p=new T.MeshStandardMaterial({color:0xfdfcf6,roughness:.5}),b=new T.MeshStandardMaterial({color:0x5d3a22,roughness:.95}),m=new T.MeshStandardMaterial({color:0xe0483f,roughness:.45}),v=new T.MeshStandardMaterial({color:0x2f7d3a,roughness:.6})
+  a(w,new RoundedBoxGeometry(.46,.02,.3,2,.006),0,-.06,0);for(const s of [-1,1]){a(w,new RoundedBoxGeometry(.018,.14,.3,2,.005),s*.222,0,0);a(w,new RoundedBoxGeometry(.46,.14,.018,2,.005),0,0,s*.142);a(r,new T.BoxGeometry(.462,.028,.0195),0,.02,s*.1425)}
+  a(i,new T.BoxGeometry(.42,.05,.26),0,-.015,0);const luna=(R,h)=>{const g=new T.CylinderGeometry(R,R,h,18,1,false,0,Math.PI*.9);g.rotateX(Math.PI/2);return g}
+  for(let k=0;k<6;k++){const x=-.17+k*.06,z=k%2?-.05:.05;a(b,luna(.052,.02),x,.055,z,0,.5+k,.25);a(p,luna(.047,.0215),x,.0555,z,0,.5+k,.25)}
+  for(let k=0;k<3;k++){const z=-.075+k*.07;a(v,luna(.07,.024),.17,.02,z,0,Math.PI/2,0);a(m,luna(.063,.0255),.17,.021,z,0,Math.PI/2,0)}
+  // tracolla: sale dai due fianchi fin dietro al collo
+  for(const s of [-1,1]){const c=new T.CatmullRomCurve3([[s*.225,.05,.04],[s*.19,.24,.16],[s*.12,.47,.29],[s*.07,.53,.4]].map(q=>new T.Vector3(...q)));a(r,new T.TubeGeometry(c,16,.008,6),0,0,0)}
+ }
+ else if(tipo==='carta')a(M.carta,new RoundedBoxGeometry(.0856,.0012,.054,2,.0005),0,0,0,0,Math.PI/2)
  else if(tipo==='soldi')for(let i=0;i<4;i++)a(M.soldi,new T.PlaneGeometry(.14,.075,6,1),(i-1.5)*.006,i*.0012,(i-1.5)*.004,-Math.PI/2,0,Math.PI/2+(i-1.5)*.1)
  else if(tipo==='tazza'){a(M.ceramica,new T.LatheGeometry([[0,-.03],[.02,-.03],[.024,-.024],[.034,.012],[.037,.032],[.0345,.032],[.031,.01],[0,-.02]].map(p=>new T.Vector2(...p)),32));a(M.caffe,new T.CircleGeometry(.033,28),0,.02,0,-Math.PI/2);a(M.bordo,new T.TorusGeometry(.0362,.0012,8,32),0,.027,0,Math.PI/2);a(M.ceramica,new T.TorusGeometry(.015,.0036,10,20,4),.044,.004,0,0,0,-2)}
  else if(tipo==='lattina'){a(M.latta,cil(.0285,.0285,.1));a(M.metallo,cil(.024,.0285,.008),0,.054);a(M.metallo,cil(.0285,.024,.008),0,-.054);a(M.metallo,cil(.0235,.0235,.002),0,.0585);a(M.metallo,new RoundedBoxGeometry(.013,.0016,.022,2,.0007),0,.061,.004)}

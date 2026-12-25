@@ -40,6 +40,10 @@ export const GESTI={
  antachiude:{cosa:null,via:[[0,PETTO],[.16,'meta'],[.87,'meta'],[1,PETTO]],guarda:1},
  // soccorsi: ci si china sul ferito con due mani; la lancia dei pompieri si tiene al fianco
  cura:{cosa:null,due:1,china:1,giu:1,largo:.13,da:0,a:9,tiene:'dopo',via:[[0,[-.06,.3,-.62]],[.3,[.08,.36,-.6]],[.6,[-.02,.28,-.66]],[1,[-.06,.3,-.62]]],guarda:1},
+ // spiaggia: binocolo agli occhi, braccio alzato per richiamare chi nuota, cassetta del venditore
+ binocolo:{cosa:'binocolo',due:1,largo:.075,su:.0,da:0,a:9,fermo:1,via:[[0,'occhi'],[1,'occhi']]},
+ richiama:{cosa:null,da:0,a:9,fermo:1,via:[[0,'meta'],[1,'meta']]},
+ cassetta:{cosa:'cocco',due:1,largo:.235,su:.05,da:0,a:9,fermo:1,via:[[0,[0,1.0,-.36]],[1,[0,1.0,-.36]]]},
  lancia:{cosa:null,due:1,giu:1,largo:.07,da:0,a:9,fermo:1,via:[[0,[.06,1.06,-.44]],[1,[.06,1.06,-.44]]]},
  portapacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:0,a:9,fermo:1,via:[[0,PACCO],[1,PACCO]]},
  posapacco:{cosa:null,due:1,china:1,largo:.2,su:.09,da:0,a:.62,tiene:'prima',via:[[0,PACCO],[.5,'meta'],[.68,'meta'],[1,[0,1.05,-.4]]],guarda:1},
@@ -55,7 +59,7 @@ export const GESTI={
 }
 /** dove sta la mano al tempo t: {p:[x,y,z], bocca:0..1 vicinanza alla bocca, peso, vista} */
 export function mano(g,bocca,giu=0){
- const G=GESTI[g.tipo],k=G.fermo?0:Math.min(1,g.t/g.dur),V=G.via,punto=q=>q==='meta'?g.meta||LETTORE:q==='meta2'?g.meta2||g.meta||LETTORE:q===BOCCA?bocca:giu?[q[0],q[1]-giu,q[2]]:q
+ const G=GESTI[g.tipo],k=G.fermo?0:Math.min(1,g.t/g.dur),V=G.via,punto=q=>q==='meta'?g.meta||LETTORE:q==='meta2'?g.meta2||g.meta||LETTORE:q===BOCCA?bocca:q==='occhi'?[bocca[0]-.035,bocca[1]+.075,bocca[2]+.035]:giu?[q[0],q[1]-giu,q[2]]:q
  let i=0;while(i<V.length-2&&k>V[i+1][0])i++;const [a,p]=V[i],[b,q]=V[i+1],f=sm((k-a)/(b-a||1))
  return {p:mix(punto(p),punto(q),f),bocca:(p===BOCCA?1-f:0)+(q===BOCCA?f:0),peso:G.fermo||G.pieno?1:sm(Math.min(G.tiene==='prima'?1:g.t/.22,G.tiene==='dopo'?1:(g.dur-g.t)/.25)),vista:(g.cosa||G.cosa)&&k>=G.da&&k<=G.a?g.cosa||G.cosa:null,G}
 }

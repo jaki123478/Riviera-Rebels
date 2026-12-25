@@ -17,7 +17,8 @@ import {PLAZAS,CANOPY,CAFE,place,atPump} from './distributori.js'
 import {BANCA,BANCOMAT} from './banca.js'
 import {pompaVicina} from './rifornimento.js'
 import {suBanchina} from './porto.js'
-import {RIDES,onJetty,boardable,board,stepOff} from './rides.js'
+import {RIDES,onJetty,boardable,board,stepOff,noleggio} from './rides.js'
+import {postoVenditore} from './spiaggia.js'
 import {suTerrazza,postoRuota} from './lungomare.js'
 import {suMolo,postoTreno} from './ottovolante.js'
 import {postoCamion} from './camion.js'
@@ -96,7 +97,7 @@ export const spotHere=s=>{
  if(s.inside>=0)return spotNear(places[s.inside],s)
  {const f=puntoFurgone(s);if(f)return f}
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}
- {const b=postoCamion(s)||spotAperto(s)||postoRuota(s)||postoTreno(s)||postoGiostra(s)||postoFunivia(s);if(b)return b}
+ {const b=postoCamion(s)||spotAperto(s)||postoRuota(s)||postoTreno(s)||postoGiostra(s)||postoFunivia(s)||postoVenditore(s);if(b)return b}
  {const b=FUORI.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<1.3);if(b)return b}
  const q=stands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<(q.kind==='atm'?1.7:2.3));return q?.kind==='atm'?{act:'atm',label:'Usa il bancomat',stand:q}:q?{act:'store',desk:q.kind,label:q.kind==='cart'?'Mangia da '+q.name:'Distributore',stand:q}:null
 }
@@ -202,12 +203,13 @@ export function interact(s){
   {const v=daChiudere(s);if(v){if(!s.act)chiudi(s,v);return}}
   const own=Math.hypot(s.x-s.parked.x,s.z-s.parked.z),t=stealable(s),q=boardable(s)
   if(s.nuoto){
-   if(q?.ride.type==='boat'){s.nuoto=null;board(s,q)}else if(s.vtype==='boat'&&own<4.6){s.nuoto=null;Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL TIMONE')}else if(!esciDallAcqua(s))s.tell('NUOTA FINO AL BORDO',1.4)
+   if(q?.ride.type==='boat'){if(noleggio(s,q)){s.nuoto=null;board(s,q)}}else if(s.vtype==='boat'&&own<4.6){s.nuoto=null;Object.assign(s,s.parked);s.parked=null;s.jump=0;s.walk=0;s.inside=-1;s.tell('AL TIMONE')}else if(!esciDallAcqua(s))s.tell('NUOTA FINO AL BORDO',1.4)
    return
   }
   if(s.spare&&Math.hypot(s.x-s.spare.x,s.z-s.spare.z)<Math.min(own,5.2)){swapBack(s);s.fx('click');return}
   // un'auto di lusso chiusa: prima si forza la serratura
   if(q&&own>1.6&&q.ride.famosa&&!q.ride.preso){if(s.act)return;const l=latoLibero(q);scassina(s,q,l,()=>{if(!s.parked||!s.fleet.includes(q))return;const d={t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:l};board(s,q);s.doorAnim=d});return}
+  if(q&&own>1.6&&!noleggio(s,q))return
   if(q&&own>1.6){const d=q.ride.type==='moto'?saddle(s,true):q.ride.type?null:{t:0,dur:9,in:true,fx:s.x,fz:s.z,fa:s.a,lato:latoLibero(q)};board(s,q);s.doorAnim=d;return}
   if(t&&own>3.4){steal(s,t);return}
   if(own>5.2){s.tell('AVVICINATI A UN VEICOLO FERMO');return}

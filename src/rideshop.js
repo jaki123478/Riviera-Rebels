@@ -29,6 +29,7 @@ import monster from './assets/rides/monster.glb'
 import africa from './assets/rides/africa.glb'
 import h2r from './assets/rides/h2r.glb'
 import {MOTO,pezzi} from './moto.js'
+import {pedalo3d} from './pedalo3d.js'
 import motoscafo from './assets/rides/motoscafo.glb'
 import acqua from './assets/rides/acqua.glb'
 const URL={nc,classica,vespa,mt09,m1000,motoscafo,acqua,xdiavel,roadking,hdfxt,fatboy,cb750,supersport,gsxr,panigale,r3,desmo,monster,africa,h2r},protos={},WHEEL={nc:.3,classica:.327,vespa:.222,mt09:.305,m1000:.305}
@@ -100,6 +101,13 @@ export function rideMesh(kind){
   rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;const p=vera?.ferma();bank.rotation.set(0,0,down?1.33:p??(kind==='vespa'?.06:.13))}else{bank.rotation.set(0,0,0);lean=rise=0}},
   /** in mostra sul cavalletto: motore acceso o spento, gas a vuoto e manubrio */
   mostra(dt,on,gas,turn){if(vera)bank.rotation.set(0,0,vera.ferma(dt,on,gas,turn));else bank.rotation.set(0,0,kind==='vespa'?.06:.13)}}
+ if(kind==='pedalo'){
+  // si pedala: fase dei pedali, pale nell'acqua, leva del timone, piedi di chi è a bordo
+  const m=pedalo3d(),d=car.drive;let fase=1.1,giri=0,leva=0;bank.add(m.g);const posa=()=>{m.muovi(fase,giri,leva);car.pegs=m.piedi(1,fase);car.pegsAmico=m.piedi(-1,fase+.7)};posa()
+  car.grips=[[.03,.93,-.02],[.6,.8,.36]];car.gripsAmico=[[-.6,.8,.36],[-.21,.84,.3]]
+  car.drive=(v,turn,a,b,c,dt,g)=>{d(v,turn,a,b,c,dt,g);if(dt>0){giri=(giri+v*dt/.24)%(Math.PI*2);fase=(fase+Math.sign(v)*Math.min(Math.abs(v)*2.1,6.5)*dt)%(Math.PI*2);leva+=(turn-leva)*Math.min(1,dt*6);posa()}}
+  car.ready=Promise.resolve();return car
+ }
  if(kind==='classico'||kind==='gommone'){const m=scafo(kind),t=m.getObjectByName('timone'),d=car.drive;bank.add(m);if(t)car.drive=(v,turn,...o)=>{d(v,turn,...o);t.rotation.z=-turn*1.1};car.ready=Promise.resolve();return car}
  car.ready=load(kind).then(p=>{const m=p.clone(true);if(kind==='mt09')stems(bank);if(MOTO[kind]){bank.add(m);vera=pezzi(kind,bank,m,car);vera.ferma();return}for(const n of ['wheel_lf','wheel_lr']){const w=m.getObjectByName(n);if(w){w.rotation.order='YXZ';wheels.push(w)}}bank.add(m)}).catch(e=>console.warn('veicolo non caricato',kind,e))
  return car

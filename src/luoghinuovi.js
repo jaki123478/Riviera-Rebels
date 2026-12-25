@@ -4,6 +4,7 @@ import {VESPER,SALAV,SALASPA,vesperSolids,LISTINO_BAR} from './vesper.js'
 import {COMUNE,SALAC,comuneSolids} from './comune.js'
 import {PIAZZA,STANZE_PIAZZA,piazzaSolids,LISTINO_CAFFE} from './piazza.js'
 import {CROISETTE,PRINCIPE,SALACR,SALAPR,croisetteSolids,principeSolids,LISTINO_PRINCIPE} from './grandihotel.js'
+import {LISTINO_COCCO} from './spiaggia.js'
 import {SALAR,LIDOA,LIDOB,LISTINO_RISTORO,LISTINO_LIDO} from './baia.js'
 import {MASSAGGI,SALAM,LISTINO_MASSAGGI,massaggiSolids} from './massaggi.js'
 import {BUD,SALAB,budSolids,LISTINO_BUD,TAVOLO_BUD} from './bud.js'
@@ -19,7 +20,7 @@ export const STANZE=[{name:'Hop & Grain',type:'pub',sign:'HOP & GRAIN',hue:'#ffb
  {name:'Pizzeria Da Bud',type:'bud',sign:'PIZZERIA DA BUD',hue:'#ff8a3c',...SALAB},
  {name:'Sexy Disco Club',type:'disco',sign:'SEXY DISCO CLUB',hue:'#ff4fa0',...SALAD}]
 export const SOLIDI={pub:pubSolids,vesper:vesperSolids,comune:comuneSolids,piazza:piazzaSolids,croisette:croisetteSolids,principe:principeSolids,massaggi:massaggiSolids,isolato:isolatoSolids,bud:budSolids,disco:discoSolids}
-export const MENU_NUOVI={pub:LISTINO_PUB,vesperbar:LISTINO_BAR,caffeimp:LISTINO_CAFFE,principe:LISTINO_PRINCIPE,ristoro:LISTINO_RISTORO,lidobar:LISTINO_LIDO,massaggi:LISTINO_MASSAGGI,bud:LISTINO_BUD,disco:LISTINO_DISCO}
+export const MENU_NUOVI={pub:LISTINO_PUB,vesperbar:LISTINO_BAR,caffeimp:LISTINO_CAFFE,principe:LISTINO_PRINCIPE,ristoro:LISTINO_RISTORO,lidobar:LISTINO_LIDO,cocco:LISTINO_COCCO,massaggi:LISTINO_MASSAGGI,bud:LISTINO_BUD,disco:LISTINO_DISCO}
 /** tavolo per chi ordina (pasto.js), tempi del banco [profondità dietro il banco, secondi], cosa mangia chi è seduto */
 export const TAVOLI_NUOVI={pub:TAVOLO_PUB,bud:TAVOLO_BUD},BANCHI_NUOVI={pub:[1.7,2.8],bud:[2.1,3.6],disco:[1.6,2.6]},CIBO_NUOVO={disco:['bibita','bibita'],bud:['trancio','boccale'],pub:['forchetta','boccale'],vesper:['forchetta','bibita'],caffeimp:['caffe','forchetta'],principe:['forchetta','bibita'],ristoro:['forchetta','bibita'],lido:['bibita','bibita']}
 /** rapina: [bottino, secondi, stelle] */
