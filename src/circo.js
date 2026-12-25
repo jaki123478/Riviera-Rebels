@@ -1,7 +1,7 @@
 // Circo di Riva Nova: tendone a strisce rosse e bianche, pista centrale, tribune, luci e animali in movimento.
 import * as T from 'three'
 
-export const CIRCO_POS = { x: -372, z: 360 }
+export const CIRCO_POS = { x: -558, z: 434 }
 
 export const FRASI_CIRCO = [
   'Signore e signori, benvenuti al Gran Circo di Riva Nova!',
