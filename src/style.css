@@ -384,3 +384,8 @@ body:not([data-view=drive]) #soldi{left:auto;right:4vw;top:calc(4vh + 74px)}
 #accesso .nomi button.on{background:#1b6f69}
 #accesso .avviso{min-height:1.5em;color:#ffb37c;font-size:.95em}
 #accesso .gsi:not(:empty){margin:0 0 .8em}
+
+#gara{position:absolute;right:34px;top:150px;width:232px;padding:12px 14px 10px;border-radius:10px;background:linear-gradient(160deg,#0c0f16e8,#0c0f16b0);border-left:4px solid #ff4b3e;font:700 15px Cond,sans-serif;color:#dfe6f2;text-shadow:0 1px 2px #000}
+#gara[hidden]{display:none}#gara b{display:flex;justify-content:space-between;align-items:baseline;font:800 15px Cond,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#fff;margin-bottom:6px}#gara em{font:italic 900 34px Cond,sans-serif;color:#ffd23e;line-height:1}#gara em i{font-size:17px;color:#aab3c4}
+#gara p{display:flex;justify-content:space-between;margin:0;padding:3px 0;border-top:1px solid #ffffff1c}#gara p span{color:#9aa5b8}#gara p strong{font-variant-numeric:tabular-nums}
+#gara .luci{display:flex;gap:9px;justify-content:center;padding:8px 0;margin:4px 0 6px;background:#05070b;border-radius:8px}#gara .luci i{width:24px;height:24px;border-radius:50%;background:#2a1010}#gara .luci i.su{background:#ff2a1c;box-shadow:0 0 12px #ff2a1c}#gara .luci.verde i{background:#2dff72;box-shadow:0 0 12px #2dff72}

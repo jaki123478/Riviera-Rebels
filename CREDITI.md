@@ -227,3 +227,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Missioni nei palazzi
 - 60 missioni in 26 posti della città (`src/incarichi.js`): testi, passi e prove di Claude. Frasi dei passanti in preparazione con DeepSeek R1, rilette da Qwen.
+
+## Kartodromo del Lago
+- Pista di fantasia su un disegno dell'autore del gioco: tracciato, kart 125, regole di gara, avversari, box, tribuna, suoni e cronaca di Claude, disegnati e generati via codice. Calcolo del giro ideale, gomme e coppa di Qwen; meccanici, bandiera a scacchi ed esultanza dei piloti di DeepSeek R1 (`src/movimenti/`). Sponsor inventati.

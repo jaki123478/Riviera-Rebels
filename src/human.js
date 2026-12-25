@@ -599,15 +599,15 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  // casco integrale (style.casco) e tuta di pelle nera (style.tuta) per chi guida la moto
  let cap=null,dressed=0,guanti=0;const worn=[],infilati=[]
  function rider(){
-  if(style.casco&&!cap){cap=helmet();root.add(cap)}
+  if(style.casco&&!cap){cap=helmet();cap.userData.casco=1;root.add(cap)}
   if(cap){cap.visible=!!style.casco;if(cap.visible&&B.Head){root.updateWorldMatrix(true,false);B.Head.updateWorldMatrix(true,false);root.getWorldQuaternion(capR).invert();B.Head.getWorldQuaternion(cap.quaternion).premultiply(capR).multiply(capRest);B.Head.getWorldPosition(cap.position);root.worldToLocal(cap.position);cap.position.add(capV.set(0,.088,-.022).applyQuaternion(cap.quaternion))}}
   // chi guida la moto senza tuta porta comunque i guanti di pelle
   const mani=style.casco&&!style.tuta?1:0
   if(mani!==guanti){guanti=mani;if(mani)model.traverse(o=>{if(o.isMesh&&o.material.map&&/body/.test(o.material.name)&&!/head/.test(o.material.name)){const m=o.material.clone();m.defines={...m.defines,GUANTI:''};m.onBeforeCompile=o.material.onBeforeCompile;m.customProgramCacheKey=o.material.customProgramCacheKey;infilati.push([o,o.material,m]);o.material=m}});else{for(const [o,was,m] of infilati){if(o.material===m)o.material=was;m.dispose()}infilati.length=0}}
-  if(!!style.tuta!==!!dressed){
-   dressed=style.tuta
-   if(dressed)model.traverse(o=>{if(o.isMesh&&/body/.test(o.material.name)&&!/head/.test(o.material.name)){const m=o.material.clone();m.map=m.normalMap=null;m.color.setHex(0x0e0f11);m.roughness=.46;m.metalness=.04;m.onBeforeCompile=o.material.onBeforeCompile;m.customProgramCacheKey=o.material.customProgramCacheKey;worn.push([o,o.material]);o.material=m}})
-   else{for(const [o,m] of worn){o.material.dispose();o.material=m}worn.length=0}
+  if((style.tuta||0)!==(dressed||0)){
+   // 1 = pelle nera da moto, un colore = tuta da kart
+   for(const [o,m] of worn){o.material.dispose();o.material=m}worn.length=0;dressed=style.tuta
+   if(dressed)model.traverse(o=>{if(o.isMesh&&/body/.test(o.material.name)&&!/head/.test(o.material.name)){const m=o.material.clone();m.map=m.normalMap=null;m.color.setHex(dressed>1?dressed:0x0e0f11);m.roughness=dressed>1?.78:.46;m.metalness=.04;m.onBeforeCompile=o.material.onBeforeCompile;m.customProgramCacheKey=o.material.customProgramCacheKey;worn.push([o,o.material]);o.material=m}})
   }
  }
  // mette pistola o telefonino nella mano destra, orientati come il braccio

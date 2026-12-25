@@ -20,6 +20,8 @@ import {arrive,spots,drive as patrolDrive,crew,dismiss} from './pattuglia.js'
 import {controllo,chiudi,UNITA} from './carabinieri.js'
 import {varo as varoSoccorsi,soccorri,ingombri as urtiSoccorsi} from './soccorsi.js'
 import {wheels} from './guida.js'
+import {fondoKart} from './kartodromo.js'
+import {passoKart,toccato} from './garakart.js'
 import {cordolo} from './cordoli.js'
 import {assist} from './agganci.js'
 import {HARM,lineUp,blocked,chestOf,trace,power,wound,heal,pierce} from './ferite.js'
@@ -305,7 +307,7 @@ export class Drive{
  /** gomme: si consumano rotolando, in curva, frenando, derapando e fuori strada; restituisce quanta tenuta manca (0..1) */
  wearTyres(dt,brake){
   const v=Math.abs(this.v),was=this.tyres;if(was>0){
-   this.tyres=Math.max(0,was-(v<1?0:.018+v*.0011+Math.abs(this.ay||0)*.007+(brake&&v>9?.42:0)+(this.drift?1.4:(this.slide||0)*.9)+(this.offroad&&this.x<XL-18?.07:0))*(this.vtype==='boat'?0:1)*dt)
+   this.tyres=Math.max(0,was-(v<1?0:.018+v*.0011+Math.abs(this.ay||0)*.007+(brake&&v>9?.42:0)+(this.drift?1.4:(this.slide||0)*.9)+(this.offroad&&this.x<XL-18?.07:0))*(this.vtype==='boat'||this.spec?.kart?0:1)*dt)
    if(was>30&&this.tyres<=30)this.tell('GOMME LISCE · CAMBIALE AL GARAGE O DAL BENZINAIO',3)
    if(!this.tyres)this.flat()
   }
@@ -339,7 +341,7 @@ export class Drive{
     if(k>=hit){hit=k;b.mat=o.mat||'muro';b.cx=c.px;b.cz=c.pz}
     // di striscio: la lamiera gratta lungo il muro o il guardrail e fa scintille
     if(b.you&&push<4&&Math.abs(b.vz*c.nx-b.vx*c.nz)>5.5)b.graze={x:c.px,z:c.pz}
-    if(o.own){if(Math.abs(o.vx)+Math.abs(o.vz)+Math.abs(o.w)>.3)o.own.free={vx:o.vx,vz:o.vz,w:o.w}}else o.vx=o.vz=o.w=0
+    if(o.own){if(Math.abs(o.vx)+Math.abs(o.vz)+Math.abs(o.w)>.3)o.own.free={vx:o.vx,vz:o.vz,w:o.w}}else if(o.kart){toccato(o,o.vx,o.vz);o.vx=o.vx0;o.vz=o.vz0;o.w=0}else o.vx=o.vz=o.w=0
     b.x-=c.nx*(c.depth+.003);b.z-=c.nz*(c.depth+.003)
    }
    if(!any)break
@@ -706,9 +708,9 @@ export class Drive{
  terrain(dt,gas){
   const s=Math.sin(this.a)*1.4,k=-Math.cos(this.a)*1.4,g=(hill(this.x+s,this.z+k)-hill(this.x-s,this.z-k))/2.8,r=roadAt(this.x,this.z)
   if(Math.abs(this.v)>.6||gas)this.v-=(clamp(g,-.5,.5)*7.4+Math.sign(g)*Math.max(0,Math.abs(g)-.42)*34)*dt
-  this.offroad=!r||r.d>7.6
+  const fondo=this.fondo=fondoKart(this.x,this.z);this.offroad=fondo?fondo==='erba'||fondo==='ghiaia':!r||r.d>7.6
   if(r)this.lastRoad=r
-  if(this.offroad)this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),(2.2+this.v**2*.011)*dt)
+  if(this.offroad)this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),((fondo==='ghiaia'?6.5:2.2)+this.v**2*(fondo==='ghiaia'?.022:.011))*dt)
  }
  step(dt,input){
   this.time+=dt;this.ttl-=dt;this.lock=Math.max(0,this.lock-dt);this.shock=Math.max(0,this.shock-dt)
@@ -740,7 +742,7 @@ export class Drive{
   const afloat=!this.parked&&this.vtype==='boat'
   if(afloat||this.parked)this.turn=mix(this.turn,steer,1-Math.exp(-dt*10))
   this.drift=!afloat&&!this.parked&&this.v>7&&(input.drift&&Math.abs(this.turn)>.2||(this.slide||0)>.45)
-  this.braking=!!brake&&!this.parked;const boost=input.boost&&!this.ride?.camion&&!this.spec?.muscoli&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
+  this.braking=!!brake&&!this.parked;const boost=input.boost&&!this.ride?.camion&&!this.spec?.kart&&!this.spec?.muscoli&&this.carHp>20&&this.nitro>0&&this.lock===0&&this.v>4&&!brake
   if(boost&&!this.boost)this.fx('boost')
   this.boost=boost
   this.nitro=clamp(this.nitro+dt*(boost?-.25/(this.spec?.nitro||1):((this.v>7?.036:0)+(this.drift?.23:0))),0,1)
@@ -766,7 +768,7 @@ export class Drive{
    }
   }
   // benzina: poco al minimo, di più a gas aperto e in velocità; auto potenti bevono, le moto molto meno
-  const was=this.fuel;if(!this.parked&&!this.spec?.muscoli)this.fuel=Math.max(0,this.fuel-(.01+(+pedal||0)*(.045+Math.abs(this.v)*.0092)*(boost?1.9:1)*(this.vtype==='moto'?.55:clamp((this.spec?.accel||1)*.95,.8,1.5)))*dt)
+  const was=this.fuel;if(!this.parked&&!this.spec?.muscoli&&!this.spec?.kart)this.fuel=Math.max(0,this.fuel-(.01+(+pedal||0)*(.045+Math.abs(this.v)*.0092)*(boost?1.9:1)*(this.vtype==='moto'?.55:clamp((this.spec?.accel||1)*.95,.8,1.5)))*dt)
   if(was>15&&this.fuel<=15)this.tell('RISERVA · CERCA UN BENZINAIO',3)
   if(was>0&&this.fuel===0)this.tell('BENZINA FINITA · VAI PIANO FINO AL BENZINAIO',3.5)
   if(!this.parked&&this.x<XL-18)this.terrain(dt,gas)
@@ -897,6 +899,7 @@ export class Drive{
   }
   else this.inside=-1
   passoFurgoni(this,dt,pushOut)
+  for(const e of passoKart(this,dt))(this.kartEventi??=[]).push(e)
   this.updatePeds(dt,input.horn)
   heist(this,dt);antifurto(this,dt)
   if(this.spare&&!this.ride&&Math.hypot(this.spare.x-this.x,this.spare.z-this.z)>260)this.spare=null

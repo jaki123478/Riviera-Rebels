@@ -4,6 +4,7 @@ import {clamp,mix} from './race.js'
 import {ray} from './solid.js'
 import {guado} from './baia.js'
 import {PEDALO,NOLEGGIO,NORD,pescaggio} from './spiaggia.js'
+import {POSTIKART} from './kartodromo.js'
 /** pontile in legno sul lungomare: da qui si sale sulle barche */
 export const JETTY={x0:15,x1:50,z:122,hw:1.7}
 export const onJetty=(x,z)=>x>14.2&&x<JETTY.x1-.3&&Math.abs(z-JETTY.z)<JETTY.hw-.25
@@ -34,6 +35,7 @@ export const RIDES={
  gommone:{name:'Gommone Libeccio',type:'boat',size:{hw:1.22,hl:2.5,m:700},spec:{accel:1.3,max:29,turn:1.25},rider:[.18,.87,.78],amico:[-.42,.87,.95],eye:[.18,1.66,.55],sink:.26},
  acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3},
  pedalo:{name:'Pedalò',type:'boat',size:{hw:1.08,hl:1.84,m:210},spec:{accel:.23,max:3.4,turn:2.6,retro:1.3,freno:.22,muscoli:1},rider:[.348,.8,.67],amico:[-.348,.8,.67],eye:[.348,1.62,.5],sink:.17}
+ ,kart:{name:'Kart 125',type:'kart',size:{hw:.68,hl:.92,m:165},spec:{accel:.62,max:32,turn:1.5,grip:1.28,brake:.52,armour:9,kart:1},rider:[0,.24,.3],eye:[0,.86,.16]}
 }
 /** barche in cui ci si siede al volante, con un posto accanto */
 export const siede=k=>!!RIDES[k]?.amico
@@ -42,9 +44,9 @@ let count=0
 export const rideFor=(kind,id=kind+'-'+count++)=>({kind,look:id,size:RIDES[kind].size,spec:RIDES[kind].spec,type:RIDES[kind].type,fleet:true})
 /** veicolo da un nome arrivato dalla rete, o null se non esiste */
 export const fromLook=(kind,look)=>RIDES[kind]?rideFor(kind,String(look).slice(0,40)):null
-const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1206,154.4,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
+const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-141,Math.PI],['vespa',-382.8,58,Math.PI],['nc',-733,170,0],['classica',-1218,154.4,Math.PI/2],['mt09',-10.9,30,Math.PI],['m1000',-134.9,60,Math.PI],['mt09',-382.8,-150,Math.PI],
  ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2],['classico',43,JETTY.z+JETTY.hw+1.38,Math.PI/2],['gommone',42.5,JETTY.z-JETTY.hw-1.45,Math.PI/2],
- ...PEDALO.map(q=>['pedalo',q.x,q.z,q.a]),
+ ...PEDALO.map(q=>['pedalo',q.x,q.z,q.a]),...POSTIKART.map(q=>['kart',q.x,q.z,q.a]),
  // moto vere parcheggiate in città: si possono prendere
  ['r3',10.9,180,0],['cb750',-134.9,205,Math.PI],['fatboy',-258.9,-20,Math.PI],['monster',-382.8,180,Math.PI],['africa',-10.9,-182,Math.PI],['hdfxt',-134.9,-300,Math.PI],['gsxr',10.9,-68,0],['xdiavel',-258.9,305,Math.PI],['supersport',-506.9,60,Math.PI],['roadking',-10.9,305,Math.PI]]
 /** moto parcheggiate in giro e barche ormeggiate */
@@ -68,8 +70,9 @@ export function leaveBehind(s){
  else{if(q?.ride?.fleet)lascia(q);s.spare=ora}
  s.tyres=100;s.bent=0;s.ownSpec??=s.spec
 }
-/** i pedalò si pagano una volta sola: falso se i soldi non bastano */
-export const noleggio=(s,q)=>q.ride.kind!=='pedalo'||!!q.ride.preso||!s.spendi||s.spendi(NOLEGGIO,'Noleggio pedalò')
+/** pedalò e kart si pagano una volta sola: falso se i soldi non bastano */
+export const PROVAKART=30
+export const noleggio=(s,q)=>{const k=q.ride.kind,kart=k==='kart';return !kart&&k!=='pedalo'||!!q.ride.preso||!s.spendi||s.spendi(kart?PROVAKART:NOLEGGIO,kart?'Noleggio kart':'Noleggio pedalò')}
 export function board(s,q){
  if(q.ride.type==='boat')s.guado=0
  if(q.posa)sposta(q.posa);leaveBehind(s);s.fleet=s.fleet.filter(o=>o!==q)

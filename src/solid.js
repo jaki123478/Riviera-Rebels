@@ -27,6 +27,7 @@ import {JETTY} from './rides.js'
 import {prati,terriccio} from './prati.js'
 import {TERRAZZA,terrazzaSolids} from './lungomare.js'
 import {MOLO,moloSolids} from './ottovolante.js'
+import {kartSolids} from './kartodromo.js'
 import {portoSolids} from './porto.js'
 import {roomSolids,FACE,DEPTH,HALF} from './rooms.js'
 import {paliCartelli} from './cartelli.js'
@@ -99,6 +100,7 @@ function list(){
  o.push(box(17.74,JETTY.z,3,JETTY.hw,'car'),box((JETTY.x0+JETTY.x1)/2,JETTY.z,(JETTY.x1-JETTY.x0)/2,JETTY.hw,'car'),...anchored,{...box(PANFILO.x,PANFILO.z,4.35,21),mat:'metallo'})
  terrazzaSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))));moloSolids((x,z,w,d,only)=>o.push(as('ringhiera',box(x,z,w,d,only))))
  o.push(as('muro',box(31,-350,13,14.5)))
+ kartSolids((x,z,w,d,a,only,mat,ex,ez)=>o.push({...box(x,z,w,d,only),a,mat,...(ex&&{ex,ez})}))
  for(const s of [-1,1])for(const t of [-1,1])o.push(as('metallo',box(33+s*6.5,-350+t*7,.65,1.8)))
  portoSolids((x,z,w,d,only)=>o.push(box(x,z,w,d,only)))
  o.push({...box(-582,850,1.22,2.95),mat:'metallo'},

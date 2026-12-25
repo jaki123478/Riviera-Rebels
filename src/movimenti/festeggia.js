@@ -1,0 +1,2 @@
+// festeggia · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function festeggia(t){const s=t%6;const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};const braccia=soft(s,0,0.7)-soft(s,4.8,5.8);const salto=Math.max(0,Math.sin(s*2*Math.PI*1.25))*0.16*(soft(s,0.7,1.1)-soft(s,3.8,4.4));const pugno=Math.sin(s*9)*(soft(s,1,1.5)-soft(s,4,4.6));return{braccia, salto, pugno}};

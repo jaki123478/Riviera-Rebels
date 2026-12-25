@@ -3,6 +3,7 @@ import {places,stands,stations} from './town.js'
 import {SEGNI_NUOVI,TIPI_NUOVI} from './luoghinuovi.js'
 import {RUOTA} from './lungomare.js'
 import {MOLO,GIRO} from './ottovolante.js'
+import {ISCRIZIONI} from './kartodromo.js'
 import {GIOSTRA,FONTANA} from './giostra.js'
 import {STAZIONI as FERMATE} from './funivia.js'
 /** tipo: [nome nella legenda, colore, disegno 24 x 24] */
@@ -35,12 +36,13 @@ SEGNI.montagne=['Montagne russe','#ff9ec4','M1.500 20.500V11C1.500 6.300 3.900 3
 SEGNI.pedalo=['Spiaggia e pedalò','#7fe3e0','M12 2c4.700 0 8.500 3.300 9 7.500-1.300-1-2.900-1-4.200 0-1.100-.9-2.500-1-3.800-.3V15.500h-2V9.200c-1.300-.7-2.700-.6-3.800.3-1.300-1-2.900-1-4.200 0C3.500 5.300 7.300 2 12 2zM2 17c1.700 0 1.700 1.200 3.400 1.200S7.100 17 8.700 17s1.700 1.200 3.300 1.200S13.700 17 15.300 17s1.700 1.200 3.300 1.200S20.300 17 22 17v2.200c-1.700 0-1.700 1.200-3.400 1.200s-1.700-1.200-3.300-1.200-1.700 1.200-3.300 1.200-1.700-1.200-3.300-1.200-1.700 1.200-3.300 1.200S3.700 19.200 2 19.200z']
 SEGNI.camion=['Autoporto','#ffb14d','M1 5.500h12.500v10.500H1zM14.500 8h4l4 4.500V16h-8zM16 9.500v3h4.300L17.700 9.500zM5.500 15.500a2.400 2.400 0 1 0 .01 0zM17.500 15.500a2.400 2.400 0 1 0 .01 0z']
 SEGNI.funivia=['Funivia','#ff8f7a','M2 6.200 22 2v1.700l-9.200 1.930V9H18a2 2 0 0 1 2 2v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 19v-8a2 2 0 0 1 2-2h5.200V5.970L2 7.900zM6 11.500V15h5v-3.500zM13 11.500V15h5v-3.500z']
+SEGNI.kart=['Kartodromo','#ff6a55','M3 3h1.800v18H3zM5.500 3.500h4v3h-4zM9.500 6.500h4v3h-4zM13.500 3.500h4v3h-4zM17.500 6.500H21v3h-3.500zM5.500 9.500h4v3h-4zM13.500 9.500h4v3h-4zM9.500 3.500h4v.6h-4zM17.500 3.500H21v.6h-3.500zM5.500 12.500H21v.8H5.500z']
 Object.assign(SEGNI,SEGNI_NUOVI)
 const DI={...TIPI_NUOVI,scalo:'aereo',home:'casa',loft:'garage',bank:'banca',gym:'palestra',fitness:'palestra',market:'mercato',super:'mercato',hospital:'ospedale',osp:'ospedale',police:'polizia',gear:'armi',showroom:'auto',prestige:'auto',moto:'moto',fashion:'vestiti',watches:'orologi',jewels:'orologi',casino:'casino',chiesa:'chiesa',tuning:'officina',pizza:'cibo',burger:'cibo',pollo:'cibo',griglia:'cibo',gelato:'cibo',snack:'cibo',cafe:'cibo'}
 const NOMI={'Bar Corallo':'cibo','Garage 73':'officina','Club Aurora':'locale'}
 let elenco=null
 /** tutti i luoghi con un segno: {x,z,t,nome}; la banca ha il suo bancomat dentro, gli altri sportelli stanno per strada */
-export const luoghi=()=>elenco??=[{x:RUOTA.x-14,z:RUOTA.z,t:'ruota',nome:'Ruota panoramica'},{x:MOLO.x0+4,z:-151,t:'montagne',nome:'Montagne russe · '+GIRO.nome},{x:-590,z:705,t:'camion',nome:'Autoporto · camion e rimorchi'},{x:66,z:-694,t:'pedalo',nome:'Spiaggia · noleggio pedalò'},{x:GIOSTRA.x,z:GIOSTRA.z,t:'giostra',nome:'Giostra dei cavalli'},{x:FONTANA.x,z:FONTANA.z,t:'fontana',nome:'Fontana monumentale'},...FERMATE.map(q=>({x:q.x,z:q.z,t:'funivia',nome:'Funivia · '+q.nome})),...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
+export const luoghi=()=>elenco??=[{x:ISCRIZIONI.x,z:ISCRIZIONI.z,t:'kart',nome:'Kartodromo del Lago'},{x:RUOTA.x-14,z:RUOTA.z,t:'ruota',nome:'Ruota panoramica'},{x:MOLO.x0+4,z:-151,t:'montagne',nome:'Montagne russe · '+GIRO.nome},{x:-590,z:705,t:'camion',nome:'Autoporto · camion e rimorchi'},{x:66,z:-694,t:'pedalo',nome:'Spiaggia · noleggio pedalò'},{x:GIOSTRA.x,z:GIOSTRA.z,t:'giostra',nome:'Giostra dei cavalli'},{x:FONTANA.x,z:FONTANA.z,t:'fontana',nome:'Fontana monumentale'},...FERMATE.map(q=>({x:q.x,z:q.z,t:'funivia',nome:'Funivia · '+q.nome})),...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
 const linee={}
 /** disegna il segno t centrato in x,y con raggio r */
 export function segno(c,t,x,y,r){

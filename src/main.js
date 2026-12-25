@@ -27,7 +27,7 @@ import {rifornisci,pompaVicina} from './rifornimento.js'
 import {pranzo} from './pasto.js'
 import {ammanetta,incarcera,custodia,consegna,tratta,libera} from './arresto.js'
 import {canRob,clerkAt,goHome,stealable} from './crime.js'
-import {boardable} from './rides.js'
+import {boardable,board} from './rides.js'
 import {tuffabile,tuffo,appiglio,esciDallAcqua} from './nuoto.js'
 import {davanti,scavalca} from './scavalco.js'
 import {season,SEASONS} from './season.js'
@@ -70,6 +70,10 @@ import {sirene} from './sirene.js'
 import {suonoTreno} from './suonotreno.js'
 import {suonoCamion} from './suonocamion.js'
 import {suonoPedalo} from './suonopedalo.js'
+import {suonoKart} from './suonokart.js'
+import {cronaca} from './cronacakart.js'
+import {COPPE,aperta,stato as statoKart,iscrivi,kartLibero,pannelloKart,tempo as tempoKart} from './garakart.js'
+import {ASSE as PISTAKART} from './kartodromo.js'
 import {fai as faiCamion} from './camion.js'
 import {sali as saliTreno} from './ottovolante.js'
 import {chiama as chiamaSoccorsi} from './soccorsi.js'
@@ -479,6 +483,7 @@ function deskPanel(p){
  }
  if(desk==='hotel'){const h=HOTEL[p.type],mia=ospite(data,p.type);return panel(head(h.nome)+(mia?'<p class="info">La tua camera è pronta: ti aspetta finché non ci dormi.</p>':h.camere.map(c=>'<p class="info"><b>'+c[0]+'</b> · '+c[2]+' · '+cr(c[1])+' a notte</p>').join(''))+stack(...(mia?[]:h.camere.map((c,i)=>fondi()>=c[1]?pick('camera'+i,'Prenota '+c[0],'go'):'<p>Fondi insufficienti</p>')),out)+rob('la cassa (a mano armata · 3★)'))}
  if(desk==='deed')return panel(head(p.name)+'<p class="info">Vista mare, letto, armadio e garage per i tuoi mezzi. Costo '+cr(p.cost)+'.</p>'+stack(fondi()>=p.cost?pick('buyhome','Compra casa','go'):'<p>Fondi insufficienti</p>',out))
+ if(desk==='kart'){const D=statoKart(sim),k=kartLibero(sim);return panel(head('Kartodromo del Lago')+'<p class="info">Il tuo giro migliore: <b>'+tempoKart(D.giro)+'</b> · pista di 1.248 metri, 14 curve. Partenza da fermi, col semaforo.</p>'+stack(...COPPE.map((c,i)=>aperta(sim,i)?pick('gara'+i,(D.vinte[i]?'🏆 ':'')+c.nome+' · '+(c.rivali+1)+' kart · '+c.giri+' giri · iscrizione '+c.costo+' CR','go'):'<p class="info">🔒 '+c.nome+' · vinci prima: '+COPPE[i-1].nome+'</p>'))+'<p class="info">'+(k?'Premi per i primi tre: '+COPPE.map(c=>cr(c.premi[0])).join(' · ')+' a chi vince. Per i giri liberi sali su un kart ai box (30 CR).':'I kart sono tutti fuori: riportane uno ai box.')+'</p>'+stack(pick('resume','Torna in pista')))}
  if(desk==='surrender')return panel(head(p.name)+'<p class="info">'+(sim.stars?'«Sei ricercato. Paghi la multa e chiudiamo qui, oppure ti sbatto dentro.»':'«Tutto in regola, circolare. E niente armi qui dentro.»')+'</p>'+stack(sim.stars?pick('payfine','Paga la multa · '+cr(400*sim.stars),'go'):'',out))
  const info='<p class="info">'+(luck||'Crediti del gioco, niente soldi veri.')+'</p>',B=choice('bet','Puntata',cr(bet))
  if(desk==='moto'){const m=models[item],has=data.owned.includes(item);return panel(title(cr(m.price),m.name)+'<p class="info">'+(SCHEDA[m.kind]||'')+' · '+Math.round(m.max*3.6)+' km/h · '+(has?'Nel garage':cr(m.price))+'</p>'+stack(pick('motoOn',mostra.on?'Spegni il motore':'Avvia il motore','play'),mostra.on?pick('motoGas','Dai gas','go'):'',pick('motoCam','Cambia inquadratura','cam'),has||fondi()>=m.price?pick('motoCompra',has?'Usa questa':'Compra · '+cr(m.price),'car'):'<p>Fondi insufficienti</p>',out))}
@@ -633,7 +638,7 @@ function start(track){
  sim.spendi=(n,voce)=>{const ok=paga(n,voce);if(!ok)nonBasta(n);else{sound.effect('cash');save()}return ok}
  sim.paga=n=>{data.credits+=n;sound.effect('cash');save()}
  officina.garage.tune=data.tune??={};sim.spec=officina.specOf(data.chosen)
- if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100);sim.sporco=u.sporco||0}sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
+ if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100);sim.sporco=u.sporco||0}sim.kartData=data.kart??={giro:null,vinte:[0,0,0]};sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false
  show('drive');if(app.riscalda())copri()
  if(track)sound.effect('tick')
@@ -760,6 +765,8 @@ function action(id,dir=1){
  case 'metti0':case 'metti1':case 'metti2':case 'metti3':case 'metti4':{
   const r=metti(sim.cesto??=[],reparto,+id[5],BAG-(data.food?.length||0));if(!r.ok){sim.tell(r.text,2);break}
   show('drive');esegui(sim,[{tipo:'prende',dur:.9,meta:[.08,1.15,-.72],fai:()=>sound.effect('click')}],()=>sim.tell(r.text,2.4),{libero:true});break}
+ case 'gara0':case 'gara1':case 'gara2':{const i=+id[4],C=COPPE[i],k=kartLibero(sim);if(!aperta(sim,i))break;if(!k){sim.tell('NESSUN KART LIBERO AI BOX',2.4);break}if(!paga(C.costo,C.nome)){nonBasta(C.costo);break}
+  sound.effect('cash');save();show('drive');closePhone();nap();k.ride.preso=true;board(sim,k);iscrivi(sim,i,true);app.center?.();sound.effect('click');sim.tell(C.nome.toUpperCase()+' · PARTI '+sim.kart.mio.pos+'° SU '+(C.rivali+1),3.4);break}
  case 'medica':if(sim.hp>=100){sim.tell('STAI GIÀ BENE',2);break}if(data.credits<VISITA){sim.tell('SERVONO '+cr(VISITA),2);break}data.credits-=VISITA;sim.hp=Math.min(100,sim.hp+40);sound.effect('lap');save();sim.tell('MEDICATO · SALUTE +40 · -'+VISITA+' CR',2.6);show('store','resume');break
  case 'svuota':(sim.cesto??=[]).length=0;sound.effect('click');show('store','resume');break
  case 'classe':classe=classe==='eco'?'bus':'eco';show('store',id);break
@@ -1301,13 +1308,14 @@ function map(el,track,driver){
 
 districts.push(...places.map(p=>[p.name,p.x,p.z]),['Borgo Pineta',-1215,150],['Passo del Falco',-1590,-252],['Lago Smeraldo',-1560,82],['Provinciale Nord',-1400,-640])
 /** strade, lago e colline fuori città su una mappa */
-let ways,costa
+let ways,costa,kartVia
 const rough=(c,w,edge)=>{
  if(!ways){costa=new Path2D();for(const [i,[x,z]] of contorno(52,20).entries())i?costa.lineTo(x,z):(costa.moveTo(XL-18,z),costa.lineTo(x,z));costa.lineTo(XL-18,BOTTOM);costa.closePath();ways=new Path2D();for(const r of roads)r.p.forEach((p,i)=>i?ways.lineTo(p[0],p[1]):ways.moveTo(p[0],p[1]))}
  c.fillStyle='#22402f';c.fill(costa)
  c.fillStyle='#2f6d8c';c.beginPath();c.arc(LAKE.x,LAKE.z,LAKE.r,0,7);c.fill()
  c.fillStyle='#4a4038';c.fillRect(VILLAGE.x0,VILLAGE.z-26,VILLAGE.x1-VILLAGE.x0,52)
- c.save();c.lineJoin=c.lineCap='round';c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);for(const o of ROTATORIE){c.beginPath();c.arc(o.x,o.z,o.R+4,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,o.r+2,0,7);c.fillStyle='#3f7a4c';c.fill()}c.restore()
+ if(!kartVia){kartVia=new Path2D();PISTAKART.forEach((p,i)=>i?kartVia.lineTo(p.x,p.z):kartVia.moveTo(p.x,p.z));kartVia.closePath()}
+ c.save();c.lineJoin=c.lineCap='round';c.strokeStyle='#d8432f';c.lineWidth=13;c.stroke(kartVia);c.strokeStyle='#c9ccd6';c.lineWidth=8;c.stroke(kartVia);c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);for(const o of ROTATORIE){c.beginPath();c.arc(o.x,o.z,o.R+4,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,o.r+2,0,7);c.fillStyle='#3f7a4c';c.fill()}c.restore()
 }
 /** aeroporto sulle mappe: piattaforma, strada d'accesso, pista, raccordi, aerostazione */
 const scalo=(c,bordo)=>{
@@ -1396,6 +1404,7 @@ function dashboard(){
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
  quadro(city)
+ {const P=city?pannelloKart(sim):null,e=$('#gara');e.hidden=!P;if(P){const h='<b>'+P.titolo+(P.pos?'<em>'+P.pos+'°<i>/'+P.su+'</i></em>':'')+'</b>'+(P.semaforo?'<div class="luci'+(P.semaforo.verde?' verde':'')+'">'+[1,2,3,4,5].map(n=>'<i'+(n<=P.semaforo.rosse?' class="su"':'')+'></i>').join('')+'</div>':'')+P.righe.map(([a,b])=>'<p><span>'+a+'</span><strong>'+b+'</strong></p>').join('');if(e.innerHTML!==h)e.innerHTML=h}}
  {const h=city&&sim.heist,e=$('#heist');e.hidden=!h;if(h){e.classList.toggle('off',!h.held);e.style.setProperty('--k',Math.min(100,h.t/h.need*100)+'%');const t=(h.held?'Riempie il borsone · ':'Tienilo sotto tiro! · ')+cr(h.took);if(e.firstChild?.data!==t)e.innerHTML=t+'<i></i>'}}
  $('#center').textContent=wait>0?Math.ceil(wait):run&&sim.time<.72?'VIA!':''
  const wantedTxt=sim.stars?('★'.repeat(sim.stars)+(sim.spotted?' INSEGUIMENTO · ':' IN FUGA '+Math.ceil(sim.cool)+'s · ')+(sim.ttl>0?'':sim.crime)):''
@@ -1405,8 +1414,8 @@ function dashboard(){
  $('#gear').textContent=sim.v<0?'R':g
  $('#rpm i').style.transform='scaleX('+k+')'
  $('#tank i').style.transform='scaleX('+sim.nitro+')'
- const fuel=(sim.fuel??100)/100,fb=$('#fuel'),pedali=!!sim.spec?.muscoli;fb.hidden=!!run||pedali;$('#tank').style.visibility=pedali?'hidden':'';fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
- {const e=$('#tyre'),k=(sim.tyres??100)/100;e.hidden=!!run||sim.vtype==='boat';e.classList.toggle('low',k<.3);e.querySelector('i').style.transform='scaleX('+k+')';const d=$('#body'),h=(sim.carHp??100)/100,n=sim.vtype==='boat'?'BARCA':sim.vtype==='moto'?'MOTO':'AUTO';if(d.firstChild.textContent!==n)d.firstChild.textContent=n;d.hidden=!!run;d.classList.toggle('low',h<.35);d.querySelector('i').style.transform='scaleX('+h+')'}
+ const fuel=(sim.fuel??100)/100,fb=$('#fuel'),pedali=!!sim.spec?.muscoli||!!sim.spec?.kart;fb.hidden=!!run||pedali;$('#tank').style.visibility=pedali?'hidden':'';fb.classList.toggle('low',fuel<.15);$('#fuel i').style.transform='scaleX('+fuel+')'
+ {const e=$('#tyre'),k=(sim.tyres??100)/100;e.hidden=!!run||sim.vtype==='boat'||!!sim.spec?.kart;e.classList.toggle('low',k<.3);e.querySelector('i').style.transform='scaleX('+k+')';const d=$('#body'),h=(sim.carHp??100)/100,n=sim.vtype==='boat'?'BARCA':sim.vtype==='moto'?'MOTO':sim.spec?.kart?'KART':'AUTO';if(d.firstChild.textContent!==n)d.firstChild.textContent=n;d.hidden=!!run;d.classList.toggle('low',h<.35);d.querySelector('i').style.transform='scaleX('+h+')'}
  const mins=Math.floor(dayClock.t*1440),hour=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')
  $('#district').textContent=(run?run.name:sim.inside>=0?places[sim.inside].name:suScalo(sim.x,sim.z)?'Aeroporto Riva Nova':inCountry(sim.x)?(Math.hypot(sim.x-LAKE.x,sim.z-LAKE.z)<190?'Lago Smeraldo':Math.abs(sim.z-VILLAGE.z)<60&&sim.x>VILLAGE.x0-20&&sim.x<VILLAGE.x1+20?'Borgo Pineta':sulPonte(sim.x,sim.z)?.road===7?'Ponte del Golfo':(roadAt(sim.x,sim.z)?.road===4?'Passo del Falco':'Colline')):sim.z<-756&&sulPonte(sim.x,sim.z)?'Ponte del Golfo':sim.x>14&&suBaia(sim.x,sim.z)?'Baia Bouganville':sim.x>-96?'Lungomare':sim.z<-300?'Torri del Sole':sim.x<-590?'Borgo Alto':'Centro')+' · '+hour
  sim.zone=$('#district').textContent.split(' · ')[0]
@@ -1489,6 +1498,7 @@ function step(dt){
     if(!run){
      progress(sim,frame,data,save)
      storyStep(sim,data,frame,save)
+     if(sim.kartEventi?.length){for(const e of sim.kartEventi){const q=cronaca(e);if(q.suono)sound.effect(q.suono);if(q.scritta)sim.tell(...q.scritta);if(q.dice&&(!q.raro||sim.time-(sim.kartVoce??-99)>9)){sim.kartVoce=sim.time;sim.lines=sim.lines.filter(l=>l.who!=='Speaker');sim.lines.push({who:'Speaker',text:q.dice,t:3.6})}if(q.premio)sim.paga(q.premio);if(e.rec||e.t==='arrivo')save()}sim.kartEventi=[]}
      if(sim.consegnata){const n=sim.consegnata;sim.consegnata=null;buio('Consegnata',n,()=>{rendi(sim);app.center?.()},900)}
      if(sim.viral)viral()
      if(sim.eating>0)sim.eating-=frame
@@ -1525,8 +1535,8 @@ function step(dt){
  if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
- romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run);suonoCamion(sound,run?null:sim,dt,still||!drive||!!run);suonoPedalo(sound,run?null:sim,dt,still||!drive||!!run)
- sound.update(still?'pause':drive&&!sim.parked&&!sim.spec?.muscoli||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
+ romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run);suonoCamion(sound,run?null:sim,dt,still||!drive||!!run);suonoPedalo(sound,run?null:sim,dt,still||!drive||!!run);suonoKart(sound,run?null:sim,dt,cmd.gas,still||!drive||!!run)
+ sound.update(still?'pause':drive&&!sim.parked&&!sim.spec?.muscoli&&!sim.spec?.kart||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return
  const view=preview?'garage':giocata.vista?'drive':screen==='title'||screen==='options'||screen==='races'||screen==='profiles'?'title':screen

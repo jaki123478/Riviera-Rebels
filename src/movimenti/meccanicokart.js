@@ -1,0 +1,2 @@
+// meccanicokart · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function meccanicokart(t){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};const s=t%14;const giu=soft(s,0,1.4)-soft(s,12.4,13.8);const chiave=Math.sin(s*5)*0.6*(soft(s,1.6,2)-soft(s,7.6,8));const guarda=soft(s,8,8.8)-soft(s,10.6,11.4);const pollice=soft(s,11.2,11.7)-soft(s,12.6,13.1);return{giu,chiave,guarda,pollice}}

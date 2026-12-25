@@ -30,6 +30,8 @@ function freeze(kind,intero,guida=true,posa={}){
    const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));for(const k of ['uv','uv1'])if(g.attributes[k])G.setAttribute(k,g.attributes[k]);G.setIndex(keep)
    const m=new T.Mesh(G,o.material);m.frustumCulled=true;m.userData.noDent=true;mesh.add(m)
   })
+  // il casco non è vestito sulle ossa: si copia com'è messo in testa; la calotta (materiale con la trama) prende il colore
+  if(posa.casco){const c=h.root.children.find(o=>o.userData.casco);if(c){c.updateMatrixWorld(true);c.traverse(o=>{if(!o.isMesh)return;const m=new T.Mesh(o.geometry,o.material);m.userData.casco=o.material.map?2:1;m.applyMatrix4(inv.clone().multiply(o.matrixWorld));mesh.add(m)})}}
   return mesh
  }
 }
@@ -43,6 +45,14 @@ export function passeggeroSeduto(look,su=false){
  const g=new T.Group(),get=looks[look+'+giostra'+su]??=freeze(look,true,!su,su?{hands:1}:{});let fatto=false;g.userData.persona=1
  g.userData.fill=()=>{if(fatto)return;const m=get();if(m){g.add(m.clone());fatto=true}};return g
 }
+/** pilota di kart già seduto con tuta, guanti e casco nei colori della squadra: P = {seat, z, grips, pegs} nel riferimento del kart */
+export function pilotaKart(look,P,tuta=0xb3261f,casco=0xf4f2ea){
+ const g=new T.Group(),k=look+'+kart',get=looks[k]??=freeze(look,true,false,{astride:1,casco:1,tuta:1,lean:-.16,seat:P.seat,grip:[.03,2.2,0],grips:P.grips.map(([x,y,z])=>[x,y,z-P.z]),pegs:P.pegs.map(([x,y,z])=>[x,y,z-P.z])});let fatto=false;g.userData.persona=1;g.position.z=P.z
+ g.userData.fill=()=>{if(fatto)return true;const m=get();if(!m)return false;const c=m.clone();c.traverse(o=>{if(!o.isMesh)return;if(o.userData.casco){if(o.userData.casco>1)o.material=tinto('c',o.material,casco)}else if(/body/.test(o.material.name)&&!/head/.test(o.material.name))o.material=tinto('t',o.material,tuta)});g.add(c);return fatto=true};return g
+}
+const tinti=new Map()
+/** copia del materiale col colore dato, una sola per colore */
+function tinto(tipo,m,colore){const k=tipo+m.uuid+colore;let n=tinti.get(k);if(!n){n=m.clone();n.onBeforeCompile=m.onBeforeCompile;n.customProgramCacheKey=m.customProgramCacheKey;if(tipo==='c')n.map=null;n.color.set(colore);tinti.set(k,n)}return n}
 /** persona in sella a un cavallo della giostra: P = {z, seat, grips, peg} nel riferimento della sella */
 export function cavaliere(look,P){
  const g=new T.Group(),get=looks[look+'+sella']??=freeze(look,true,false,{astride:1,lean:.06,seat:P.seat,grip:[.03,2.2,0],grips:P.grips.map(([x,y,z])=>[x,y,z-P.z]),peg:[P.peg[0],P.peg[1],P.peg[2]-P.z]});let fatto=false;g.userData.persona=1;g.position.z=P.z

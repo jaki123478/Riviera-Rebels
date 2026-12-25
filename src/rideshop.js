@@ -30,6 +30,7 @@ import africa from './assets/rides/africa.glb'
 import h2r from './assets/rides/h2r.glb'
 import {MOTO,pezzi} from './moto.js'
 import {pedalo3d} from './pedalo3d.js'
+import {kart3d,PIEDI} from './kart3d.js'
 import motoscafo from './assets/rides/motoscafo.glb'
 import acqua from './assets/rides/acqua.glb'
 const URL={nc,classica,vespa,mt09,m1000,motoscafo,acqua,xdiavel,roadking,hdfxt,fatboy,cb750,supersport,gsxr,panigale,r3,desmo,monster,africa,h2r},protos={},WHEEL={nc:.3,classica:.327,vespa:.222,mt09:.305,m1000:.305}
@@ -101,6 +102,14 @@ export function rideMesh(kind){
   rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;const p=vera?.ferma();bank.rotation.set(0,0,down?1.33:p??(kind==='vespa'?.06:.13))}else{bank.rotation.set(0,0,0);lean=rise=0}},
   /** in mostra sul cavalletto: motore acceso o spento, gas a vuoto e manubrio */
   mostra(dt,on,gas,turn){if(vera)bank.rotation.set(0,0,vera.ferma(dt,on,gas,turn));else bank.rotation.set(0,0,kind==='vespa'?.06:.13)}}
+ if(kind==='kart'){
+  // ruote e volante girano, le mani seguono il volante, il telaio si inclina appena
+  const m=kart3d(0);let giro=0,st=0,rollio=0,becco=0,era=0,k=0;bank.add(m.g);car.pegs=PIEDI;car.squadra=(n,num)=>m.colora(n,num);const posa=()=>{m.muovi(giro,st);car.grips=m.mani()};posa();car.lean=-.16
+  car.drive=(v,turn,drift,brake,boost,dt)=>{if(dt<=0)return;giro=(giro+v*dt)%1e4;st+=(turn-st)*Math.min(1,dt*12);const acc=(v-era)/dt;era=v;k+=dt*(6+Math.abs(v)*3)
+   rollio+=(turn*Math.min(1,Math.abs(v)/18)*.035-rollio)*Math.min(1,dt*8);becco+=(Math.max(-1,Math.min(1,-acc/12))*.018-becco)*Math.min(1,dt*9);const tr=Math.min(1,Math.abs(v)/20)*.0016;bank.rotation.set(-becco+Math.sin(k*2.3)*tr,0,rollio+Math.sin(k*1.7)*tr);bank.position.y=Math.abs(Math.sin(k*1.9))*tr*2;posa()}
+  car.rest=()=>{bank.position.set(0,0,0);bank.rotation.set(0,0,0);st=0;posa()}
+  car.ready=Promise.resolve();return car
+ }
  if(kind==='pedalo'){
   // si pedala: fase dei pedali, pale nell'acqua, leva del timone, piedi di chi è a bordo
   const m=pedalo3d(),d=car.drive;let fase=1.1,giri=0,leva=0;bank.add(m.g);const posa=()=>{m.muovi(fase,giri,leva);car.pegs=m.piedi(1,fase);car.pegsAmico=m.piedi(-1,fase+.7)};posa()

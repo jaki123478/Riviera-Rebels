@@ -12,7 +12,7 @@ import {pino} from './movimenti/pino.js'
 import {ulivo} from './movimenti/ulivo.js'
 import {cespuglio} from './dola_cespugli.js'
 import TreeOptions from './vendor/eztree/options.js'
-import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE} from './hills.js'
+import {hill,roadAt,plants,fbm,LAKE,VILLAGE,FLATS,EDGE,alKart} from './hills.js'
 
 const UP={direction:{x:0,y:1,z:0}}
 const PINE={type:'evergreen',bark:{type:'pine'},branch:{levels:1,angle:{1:108},children:{0:64},force:{...UP,strength:-.003},gnarliness:{0:.05,1:.08},length:{0:50,1:21},radius:{0:1,1:.3},sections:{0:7,1:4},segments:{0:7,1:3},start:{1:.2},taper:{0:.7,1:.7},twist:{0:0,1:0}},leaves:{type:'pine',billboard:'double',angle:39,count:17,start:.06,size:2.5,sizeVariance:.25}}
@@ -149,7 +149,7 @@ export function grass(group){
    const q=seeded((i*7919+j*104729)>>>0);q();q();let n=0
    for(let t=0;t<PER;t++){
     const x=(i+q())*TILE,z=(j+q())*TILE,s=.7+q()*1.1,a=q()*6.28,o=roadAt(x,z)
-    if(x>EDGE-1||o&&o.d<8||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+7||x>VILLAGE.x0&&x<VILLAGE.x1&&Math.abs(z-VILLAGE.z)<16||FLATS.slice(1).some(f=>Math.abs(x-f[0])<f[2]&&Math.abs(z-f[1])<f[3])||fbm(x*.05,z*.05)<.36)continue
+    if(x>EDGE-1||o&&o.d<8||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+7||x>VILLAGE.x0&&x<VILLAGE.x1&&Math.abs(z-VILLAGE.z)<16||alKart(x,z,1)||FLATS.slice(1).some(f=>Math.abs(x-f[0])<f[2]&&Math.abs(z-f[1])<f[3])||fbm(x*.05,z*.05)<.36)continue
     const y=hill(x,z);if(Math.abs(hill(x+1,z)-y)+Math.abs(hill(x,z+1)-y)>.85)continue
     d.position.set(x,y-.02,z);d.rotation.y=a;d.scale.set(s,s*(fbm(x*.011+3,z*.011+80)>.55?.7:1),s);d.updateMatrix();m.setMatrixAt(n++,d.matrix)
    }

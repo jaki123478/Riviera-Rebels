@@ -11,6 +11,7 @@ export const WEST=-2080,EDGE=XL-18,TOP=N+10,BOTTOM=S-10
 export const EXITS=[-3*D,0,3*D],GAP=9
 /** mezza carreggiata */
 export const HALFROAD=6
+import {KD,VIALE,quotaKart,suVialetto} from './kartodromo.js'
 export const LAKE={x:-1480,z:275,r:122,y:7.2}
 /** spianate [x,z,semix,semiz,quota]: borgo, belvedere e benzinaio */
 export const FLATS=[[-1230,150,125,44,8],[-1622,-238,24,22,80],[-988,-60,14,16,5],[-1050,-37,23,20,7]]
@@ -126,6 +127,8 @@ export function heights(){
   // oltre i confini il monte scende fino al mare
   // rotatorie: un disco in piano sotto l'asfalto
   for(const o of ROTATORIE){const d=Math.hypot(x-o.x,z-o.z);if(d<o.R+26)h=mix(o.y-.32,h,smooth(o.R+3,o.R+26,d))}
+  // kartodromo: tutto in piano dentro il recinto, la strada vicina resta com'è
+  {const d=Math.hypot(Math.max(0,Math.abs(x-KD.x)-KD.hw),Math.max(0,Math.abs(z-KD.z)-KD.hl));if(d<38)h=mix(h,mix(KD.y-.06,h,smooth(0,38,d)),smooth(8.5,13,d0))}
   // stazione bassa della funivia: piazzale in piano
   {const q=FV(x,z),d=Math.hypot(Math.max(0,Math.abs(q.u)-13),Math.max(0,Math.abs(q.v)-7));if(d<7)h=mix(FUNIVIA.quote[0]-.05,h,smooth(0,7,d))}
   const out=-confine(x,z);h=mix(h,-7,smooth(30,104,out+14*(fbm(x*.02+3,z*.02)-.5)))
@@ -144,6 +147,8 @@ export function hill(x,z){
  const p=sulPonte(x,z);if(p)return p.y
  let r=roadAt(x,z);if(r&&sospeso(r.road,r.s))r=null
  if(r&&r.d<HALFROAD+.2)return r.y
+ const q=quotaKart(x,z);if(q!=null)return q
+ if(suVialetto(x,z)&&z<KD.z-KD.hl)return mix(8,KD.y,Math.min(1,Math.max(0,(z-VIALE.z0)/32)))
  const t=x>EDGE?.215:terrain(x,z)
  return r&&r.d<HALFROAD+2.2?mix(r.y,t,(r.d-HALFROAD-.2)/2):t
 }
@@ -165,10 +170,12 @@ export function shore(o,m=1){const dx=o.x-LAKE.x,dz=o.z-LAKE.z,d=Math.hypot(dx,d
 
 /** case del borgo [x,z,larghezza,profondità,altezza,tipo,lato]: lato -1 guarda a sud, 1 a nord */
 export const houses=[]
-{const r=seeded(77);for(const side of [-1,1]){let x=VILLAGE.x1-6;let n=0;while(x>VILLAGE.x0+8){const w=9+r()*5,d=8+r()*3;if(side<0&&n===3){x-=26;n++;continue}houses.push([x-w/2,VILLAGE.z+side*(14.5+d/2+r()*2),w,d,5.4+Math.floor(r()*2)*2.7,Math.floor(r()*4),side]);x-=w+2.5+r()*6;n++}}}
+{const r=seeded(77);for(const side of [-1,1]){let x=VILLAGE.x1-6;let n=0;while(x>VILLAGE.x0+8){const w=9+r()*5,d=8+r()*3;if(side<0&&n===3){x-=26;n++;continue}/* dove passa il vialetto del kartodromo niente casa */if(side>0&&Math.abs(x-w/2-VIALE.x)<w/2+4){r();r();r();x-=w+2.5+r()*6;n++;continue}houses.push([x-w/2,VILLAGE.z+side*(14.5+d/2+r()*2),w,d,5.4+Math.floor(r()*2)*2.7,Math.floor(r()*4),side]);x-=w+2.5+r()*6;n++}}}
 /** chiesa col campanile, sulla piazzetta */
 export const CHURCH={x:-1201,z:VILLAGE.z-33,w:11,d:19,h:9}
 const inVillage=(x,z)=>x>VILLAGE.x0-12&&x<VILLAGE.x1+12&&Math.abs(z-VILLAGE.z)<46
+/** dentro il kartodromo o sul suo vialetto: niente alberi */
+export const alKart=(x,z,m=4)=>Math.abs(x-KD.x)<KD.hw+m&&Math.abs(z-KD.z)<KD.hl+m||Math.abs(x-VIALE.x)<7&&z>VIALE.z0-2&&z<VIALE.z1
 /** alberi e sassi: {x,z,y,s,a,k} k: 0 pino, 1 quercia, 2 frassino, 3 cipresso, 4 cespuglio, 5-6 massi */
 export const plants=[]
 for(const [u,v] of PARCHI)for(const [X,Z,k,s] of ALBERI)if(k)plants.push({x:u+X,z:v+Z,y:.34,s,a:X*2.4+Z,k})
@@ -179,7 +186,7 @@ for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plan
  const r=seeded(5150),add=(x,z,k,s)=>plants.push({x,z,y:hill(x,z)-(k===5||k===6?.25*s:.12),s,a:r()*6.28,k})
  for(let x=WEST-20;x<EDGE-9;x+=10.5)for(let z=TOP-60;z<BOTTOM+60;z+=10.5){
   const u=x+(r()-.5)*9,v=z+(r()-.5)*9,q=r(),k=r(),big=r(),road=roadAt(u,v)
-  if(confine(u,v)<-38||ROTATORIE.some(o=>Math.hypot(u-o.x,v-o.z)<o.R+3)||road&&road.d<10.5||Math.hypot(u-LAKE.x,v-LAKE.z)<LAKE.r+4||inVillage(u,v)||u>EDGE-8||FLATS.some(([fx,fz,hw,hl])=>Math.abs(u-fx)<hw+3&&Math.abs(v-fz)<hl+3))continue
+  if(confine(u,v)<-38||ROTATORIE.some(o=>Math.hypot(u-o.x,v-o.z)<o.R+3)||road&&road.d<10.5||Math.hypot(u-LAKE.x,v-LAKE.z)<LAKE.r+4||inVillage(u,v)||u>EDGE-8||FLATS.some(([fx,fz,hw,hl])=>Math.abs(u-fx)<hw+3&&Math.abs(v-fz)<hl+3)||alKart(u,v))continue
   const h=terrain(u,v),grade=Math.hypot(terrain(u+3,v)-terrain(u-3,v),terrain(u,v+3)-terrain(u,v-3))/6
   const wood=smooth(.4,.58,fbm(u*.011+3,v*.011+80))
   if(q<wood*.62&&grade<.95)add(u,v,h>30+20*(k-.5)?(k<.9?0:2):k<.5?1:k<.66?2:k<.8?8:7,.72+big*.55)

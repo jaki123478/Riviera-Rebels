@@ -8,6 +8,7 @@ export const MATERIALI={
  palo:{bounce:.05,grip:.4,danno:.92,suono:'ferro'},         // semafori e pali che non cedono
  guardrail:{bounce:.1,grip:.05,danno:.42,suono:'lamiera'},  // lamiera che si piega e accompagna l'auto lungo la strada
  cordolo:{bounce:.14,grip:.1,danno:.88,suono:'spigolo'},     // gradino del marciapiede: prende il muso delle auto basse
+ gomme:{bounce:.3,grip:.1,danno:.16,suono:'legno'},          // pile di gomme del kartodromo: assorbono il colpo
  veicolo:{bounce:.18,grip:.38,danno:.85,suono:'crash'}      // auto ferma: si sposta
 }
 /** peso in kg di quello che si può travolgere */
