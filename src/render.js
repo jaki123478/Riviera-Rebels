@@ -1,3 +1,4 @@
+import {suoloIn} from './incarichi.js'
 import {mossa,sposta} from './lussi.js'
 import {brandCar,gt3Car,carsReady} from './brandcar.js'
 import {FLEET} from './crash.js'
@@ -750,15 +751,16 @@ export function engine(canvas){
     // personaggi della storia: chi ti dà il lavoro e gli uomini di Conti
     for(const m of castUsed)m.root.visible=false
     for(const k in letters)letters[k].visible=false
-    brief.visible=false;for(let i=0;i<Math.max(cargo.length,sim.items?.length||0);i++){const it=sim.items?.[i],g=cargoOf(i);g.visible=!!it;if(it){g.position.set(it.x,ground(it.x,it.z)+.02,it.z);g.rotation.y=it.x*3}}
+    brief.visible=false;for(let i=0;i<Math.max(cargo.length,sim.items?.length||0);i++){const it=sim.items?.[i],g=cargoOf(i);g.visible=!!it;if(it){g.position.set(it.x,(it.y??=suoloIn(it.x,it.z)??ground(it.x,it.z))+.02,it.z);g.rotation.y=it.x*3}}
     castUsed.length=0;for(let i=13;i<23;i++)flashes[i].visible=false
     ;[...(sim.actors||[]),...(sim.mate&&!sim.mate.riding?[sim.mate]:[])].forEach((o,i)=>{
      const list=cast[o.skin]??=[];let m=list.find(m=>!castUsed.includes(m));if(!m){m=human(null,1,o.skin);business.add(m.root);list.push(m)}
      castUsed.push(m);m.root.visible=true;harm(m.style,o);m.style.gun=o.gun||'nove';m.style.fall=o.down>0?1:0;m.style.hands=o.hands&&!(o.down>0)?1:0
      m.style.sit=o.sit?1:0;m.style.seat=.47;m.style.eat=o.glass?2:0;const gunner=o.foe||o.armed;m.style.armed=gunner?1:0;m.style.aim=gunner&&!(o.down>0)&&!o.walk?1:0;m.style.recoil=Math.max(0,o.fire/.07);m.style.talk=o.contact&&sim.lines?.length&&Math.hypot(o.x-sim.x,o.z-sim.z)<8?1:0
      m.style.mosse=o.mosse??=scegli((i*.377+.2)%1,'strada');m.style.seme=(i*.31+.15)%1
+     const piano=suoloIn(o.x,o.z);m.style.suolo=piano??undefined
      m.pose(o.x,o.z,o.a,o.down>0?0:o.walk,0,dt,0)
-     if(o.letter&&o.contact&&!sim.story){const s=letterOf(o.letter,o.color);s.visible=true;s.position.set(o.x,ground(o.x,o.z)+2.3+Math.sin(time*2.4)*.05,o.z)}
+     if(o.letter&&o.contact&&!sim.story){const s=letterOf(o.letter,o.color);s.visible=true;if(o.letter==='!')s.scale.set(.3,.3,1);s.position.set(o.x,(piano??ground(o.x,o.z))+(o.letter==='!'?2.04:2.3)+Math.sin(time*2.4)*.05,o.z)}
      if(o.bag){const y=ground(o.x,o.z),fall=o.down>0||o.hands;brief.visible=true;brief.position.set(o.x+Math.cos(o.a)*(fall?.6:.3),y+(fall?.18:.66),o.z+Math.sin(o.a)*(fall?.6:.3));brief.rotation.y=-o.a}
      const f=flashes[13+i];if(f&&o.fire>0){f.visible=true;f.material.rotation=Math.random()*6.28;if(!m.muzzle(f.position))f.position.set(o.x,ground(o.x,o.z)+1.35,o.z)}
     })

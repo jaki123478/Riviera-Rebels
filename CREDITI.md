@@ -224,3 +224,6 @@ In `src/assets/cars/shop/`, tutte CC-BY 4.0 (https://creativecommons.org/license
 
 ## Spiaggia attrezzata
 - Pedalò con lo scivolo, torretta di salvataggio e ombrelloni: disegnati via codice da ChatGPT Astra (`dola_spiaggia.js`). Bandiera al vento di Qwen, movimenti del bagnino e del venditore di cocco di DeepSeek R1 (`src/movimenti/`). Regole, pedalata, noleggio, suoni e montaggio di Claude.
+
+## Missioni nei palazzi
+- 60 missioni in 26 posti della città (`src/incarichi.js`): testi, passi e prove di Claude. Frasi dei passanti in preparazione con DeepSeek R1, rilette da Qwen.

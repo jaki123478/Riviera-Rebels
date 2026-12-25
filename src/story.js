@@ -1,8 +1,9 @@
 // La storia di Riva Nova: missioni con personaggi, dialoghi e obiettivi. Solo logica, niente grafica.
-import {places,cr} from './town.js'
+import {places,cr,insideShop} from './town.js'
 import {near} from './solid.js'
 import {giveArm} from './arms.js'
 import {at as inRoom} from './rooms.js'
+import {EDIFICI} from './incarichi.js'
 import {GIVERS,known,job,wanted} from './givers.js'
 import {veicolo} from './bottino.js'
 const D=124
@@ -76,14 +77,26 @@ export function contract(n){
  return b
 }
 export const mission=data=>STORY[data.story]||contract(data.story-STORY.length)
+/** chi ha un incarico negli edifici: fermo al suo posto, ci parli tu quando vuoi */
+const PALAZZI=EDIFICI.map(g=>({id:g.id,letter:'!',color:g.color,x:g.at[0],z:g.at[1],skin:g.skin,name:g.name+' · '+g.role,edificio:true,dove:insideShop(...g.at)}))
+const posto=n=>places.findIndex(p=>p.name===n)
+/** meta di un passo dentro un edificio: la porta finché sei fuori, il punto esatto quando sei dentro */
+const meta=(s,pi,x,z,name)=>{const p=places[pi];if(p?.room&&s.inside!==pi)[x,z]=porta(s,p);s.goal={x,z,name}}
+/** in auto la meta è davanti all'edificio, a piedi è la porta vera */
+const porta=(s,p)=>s.parked&&Math.hypot(s.x-p.x,s.z-p.z)<90?inRoom(p,.8,p.room.porta||0):[p.x,p.z]
+/** l'ospite che accompagni prende il posto del partner, che ti aspetta e poi torna */
+function accogli(s,q,o,c){s.actors.splice(s.actors.indexOf(o),1);if(s.mate&&!s.mate.ospite)q.partner=s.mate;s.mate={name:c.who,skin:c.skin,x:o.x,z:o.z,a:o.a,walk:0,fire:0,reload:1,down:0,hp:3,stuck:0,far:0,mode:'follow',riding:false,ospite:true}}
+function congeda(s,q,saluta){const m=s.mate;if(!m?.ospite)return;if(saluta)s.actors.push({x:m.x,z:m.z,a:m.a,walk:0,down:0,hp:3,fire:0,reload:1,skin:m.skin,safe:true,saluta:true});const p=q.partner;s.mate=p||null;q.partner=null;if(p){const d=places[s.inside];Object.assign(p,{x:d?d.x:s.x,z:d?d.z:s.z,riding:false,stuck:0,far:0,mode:'follow'})}}
+/** giri che contano solo quando sono finiti */
+const GIRI=['montagne','ruota','giostra','funivia']
 const talk=(s,lines,data)=>{if(typeof lines==='function')lines=lines(data||{});for(const [who,text] of lines||[])s.lines.push({who,text,t:1.6+text.length*.055})}
-const actor=(s,o)=>{const a={x:0,z:0,a:0,walk:0,down:0,hp:3,fire:0,reload:1+s.actors.length*.35,...o};for(let k=0;k<20&&near(a.x,a.z,.45,'foot').length;k++)a.z+=1;s.actors.push(a);return a}
+const actor=(s,o)=>{const a={x:0,z:0,a:0,walk:0,down:0,hp:3,fire:0,reload:1+s.actors.length*.35,...o};if(!o.fermo)for(let k=0;k<20&&near(a.x,a.z,.45,'foot').length;k++)a.z+=1;s.actors.push(a);return a}
 /** Missione fallita: si ricomincia parlando di nuovo con chi l'ha data */
 export function failStory(s,why='MISSIONE FALLITA'){
  if(!s.story)return
- const q=s.story;libera(q)
+ const q=s.story;libera(q);congeda(s,q)
  // si può riprovare subito, dall'ultimo punto in cui avevi il mezzo giusto
- if(q.i>=0&&q.punti){let i=q.i;const st=q.m.steps[i];if(st.bring||st.lose||st.race&&st.car)while(i>0&&!(q.m.steps[i].auto||q.m.steps[i].want||q.m.steps[i].fuga||q.m.steps[i].steal))i--
+ if(q.i>=0&&q.punti){let i=q.i;const st=q.m.steps[i];if(st.bring||st.lose||st.porta||st.race&&st.car)while(i>0&&!(q.m.steps[i].vip&&q.m.steps[i].incontra||q.m.steps[i].auto||q.m.steps[i].want||q.m.steps[i].fuga||q.m.steps[i].steal))i--
   s.ripeti={m:q.m,i:Math.max(0,i),da:q.punti[Math.max(0,i)],t:16,why}}
  s.story=s.goal=s.items=null;s.task='';s.timer=0;s.lines=[];s.actors=[];s.wait=true;s.tell(why,3)
 }
@@ -98,13 +111,13 @@ export function riprova(s,data){
  s.story={m:r.m,i:r.i-1,punti:[]};s.tell(r.m.title.toUpperCase(),2.4);s.fx('go');next(s,data);return true
 }
 function next(s,data,store){
- s.did=null;for(const o of s.actors)if(o.home){[o.x,o.z]=o.home;o.home=null;o.sit=o.glass=false}
- const q=s.story,m=q.m,st=m.steps[++q.i];q.made=false;s.goal=null;s.timer=0
+ s.did=s.usato=null;s.scattata=false;for(const o of s.actors)if(o.home){[o.x,o.z]=o.home;o.home=null;o.sit=o.glass=false}
+ const q=s.story,m=q.m,st=m.steps[++q.i];q.made=false;q.mezzo=undefined;s.goal=null;s.timer=0;q.scade=st?.entro
  if(!st||!(st.want||st.fuga))libera(q)
  if(st){(q.punti??=[])[q.i]=punto(s);talk(s,st.say,data);if(q.i)s.fx('lap');return}
  const intatta=q.intatta?Math.round(m.reward*.15/10)*10:0;data.credits+=m.reward+intatta;if(m.gun)giveArm(data.arms,m.gun)
- if(m.giver){data.work??={};data.work[m.giver]=(data.work[m.giver]||0)+1;s.calling=35}else data.story++
- s.story=null;s.task='';s.wait=true;s.actors=s.actors.filter(a=>a.down>0);talk(s,m.end,data);if(m.credits)s.credits=true
+ if(m.giver){data.work??={};data.work[m.giver]=(data.work[m.giver]||0)+1;if(m.chiave)data.chiave=1;s.calling=35}else data.story++
+ s.story=null;s.task='';s.wait=true;congeda(s,q,true);s.actors=s.actors.filter(a=>a.down>0||a.saluta);talk(s,m.end,data);if(m.credits)s.credits=true
  s.done1={title:m.title,reward:m.reward+intatta,t:5,sec:Math.round(q.sec||0),intatta};s.fx('finish');store?.()
 }
 /** Un passo della storia. data.story = missione a cui sei arrivato */
@@ -118,26 +131,57 @@ export function storyStep(s,data,dt,store){
  if(!q){
   // la storia principale e tutti quelli che hanno lavoro per te: si parla con il più vicino
   const main=mission(data),off=l=>Math.hypot(s.x-l.x,s.z-l.z)
-  s.leads=[{id:'main',letter:main.who[0],color:'#ffd23e',x:main.at[0],z:main.at[1],skin:main.skin,name:main.who+' · '+main.title},...GIVERS.filter(g=>known(data,g.id)).map(g=>({id:g.id,letter:g.letter,color:g.color,x:g.at[0],z:g.at[1],skin:g.skin,name:g.name+' · '+g.role}))]
+  s.leads=[{id:'main',letter:main.who[0],color:'#ffd23e',x:main.at[0],z:main.at[1],skin:main.skin,name:main.who+' · '+main.title},...GIVERS.filter(g=>known(data,g.id)).map(g=>({id:g.id,letter:g.letter,color:g.color,x:g.at[0],z:g.at[1],skin:g.skin,name:g.name+' · '+g.role})),...PALAZZI]
   s.lead=s.leads[0]
   const here=s.leads.reduce((b,l)=>off(l)<off(b)?l:b),d=off(here)
-  s.actors=s.actors.filter(a=>!a.contact||s.leads.some(l=>l.id===a.lead&&l.skin===a.skin&&off(l)<90))
-  for(const l of s.leads)if(off(l)<85&&!s.actors.some(a=>a.lead===l.id))actor(s,{contact:true,safe:true,lead:l.id,letter:l.letter,color:l.color,skin:l.skin,x:l.x,z:l.z})
+  s.offerta=null;s.actors=s.actors.filter(a=>!(a.saluta&&off(a)>38)&&(!a.contact||s.leads.some(l=>l.id===a.lead&&l.skin===a.skin&&off(l)<90)))
+  for(const l of s.leads)if(off(l)<(l.edificio?48:85)&&!s.actors.some(a=>a.lead===l.id))actor(s,{contact:true,safe:true,lead:l.id,letter:l.letter,color:l.color,skin:l.skin,x:l.x,z:l.z,fermo:l.edificio})
   // chi ti dà lavoro ti chiama quando passi vicino
   if(d>60)s.hailed=null
-  else if(d<24&&d>5&&here.id!=='main'&&s.hailed!==here.id&&!s.stars&&!s.lines.length&&!s.wait){s.hailed=here.id;const n=(data.work?.[here.id]||0);s.lines.push({who:here.name.split(' · ')[0],text:['Ehi, tu! Vieni un attimo, ho un lavoro.','Guarda chi si vede! Ho qualcosa per te.','Ehi! Fermati, si guadagna bene oggi.'][n%3],t:3.2})}
+  else if(d<(here.edificio?11:24)&&d>4&&here.id!=='main'&&(!here.edificio||here.dove===s.inside)&&s.hailed!==here.id&&!s.stars&&!s.lines.length&&!s.wait){s.hailed=here.id;const n=(data.work?.[here.id]||0);s.lines.push({who:here.name.split(' · ')[0],text:here.edificio?['Mi scusi! Proprio lei. Avrei bisogno di una mano.','Eccola di nuovo! Ho un altro problema.','Ha un minuto? È una cosa delicata.'][n%3]:['Ehi, tu! Vieni un attimo, ho un lavoro.','Guarda chi si vede! Ho qualcosa per te.','Ehi! Fermati, si guadagna bene oggi.'][n%3],t:3.2})}
   if(d>9)s.wait=false
-  if(d<3.4&&s.parked&&!s.wait&&!s.job&&!(s.armed>0)){
+  const parla=s.accetta;s.accetta=false
+  if(here.edificio&&d<2.7&&s.parked&&!s.job&&!s.act&&!s.stars){const g=EDIFICI.find(g=>g.id===here.id);s.offerta={name:g.name,title:job(g,data).title}}
+  if(d<3.4&&s.parked&&(here.edificio?parla:!s.wait)&&!s.job&&!(s.armed>0)){
    if(s.stars)return void(s.ttl>0||s.tell('PRIMA SEMINA LA POLIZIA',2))
-   const m=here.id==='main'?main:job(GIVERS.find(g=>g.id===here.id),data)
+   const m=here.id==='main'?main:job(GIVERS.find(g=>g.id===here.id)||EDIFICI.find(g=>g.id===here.id),data)
    s.ripeti=null;s.story={m,i:-1};s.lines=[];talk(s,m.intro,data);s.tell(m.chapter?m.chapter.toUpperCase():m.title.toUpperCase(),3.5);s.fx('go');next(s,data)
   }
   return
  }
- const st=q.m.steps[q.i];s.lead=s.leads=null;s.task=st.text
+ const st=q.m.steps[q.i];s.lead=s.leads=s.offerta=null;s.task=st.text
+ if(st.entro){q.scade-=dt;s.timer=Math.max(.01,q.scade);if(q.scade<=0)return failStory(s,'TEMPO SCADUTO')}
+ if(st.intatto&&!s.parked){
+  // carico fragile: contano solo i danni presi da quando sei salito su questo mezzo
+  const mezzo=s.ride||'mia';if(q.mezzo!==mezzo){q.mezzo=mezzo;q.hp0=s.carHp}
+  const persi=Math.max(0,q.hp0-s.carHp);s.task=st.text+' · intatto al '+Math.max(0,100-Math.round(persi/st.intatto*100))+'%';if(persi>st.intatto)return failStory(s,'CARICO ROVINATO')
+ }
  const at=([x,z],r=9)=>{s.goal={x,z,name:st.text};return Math.hypot(s.x-x,s.z-z)<r}
  if(st.go){if(at(st.go,st.r)&&(st.r>20||!s.lines.length||s.inside>=0||Math.abs(s.v)<9))next(s,data,store)}
- else if(st.back){if(at([q.m.at[0],q.m.at[1]],s.parked?5:12)&&(s.parked||Math.abs(s.v)<5)&&!s.stars)next(s,data,store)}
+ else if(st.back&&q.m.edificio){const [x,z]=q.m.at,pi=insideShop(x,z);meta(s,pi,x,z,st.text);if(s.parked&&s.inside===pi&&Math.hypot(s.x-x,s.z-z)<3.4&&!s.stars)next(s,data,store)}
+ else if(st.entra){const pi=posto(st.entra),p=places[pi];meta(s,pi,...porta(s,p),st.text);if(s.inside===pi&&s.parked)next(s,data,store)}
+ else if(st.incontra){
+  const c=st.incontra,pi=insideShop(...c.at);if(!q.made){q.made=true;q.tizio=actor(s,{contact:true,safe:true,lead:'tizio',fermo:true,skin:c.skin,x:c.at[0],z:c.at[1]})}
+  const o=q.tizio,d=Math.hypot(s.x-o.x,s.z-o.z);meta(s,pi,o.x,o.z,st.text);if(o.down>0)return failStory(s,'NON DOVEVI FARLO')
+  if(d<7)o.a=Math.atan2(s.x-o.x,o.z-s.z)
+  if(d<2.9&&s.parked){s.lines=[];talk(s,c.dice,data);if(st.vip)accogli(s,q,o,c);else{o.contact=false;o.saluta=true}next(s,data,store)}
+ }else if(st.porta){
+  const pi=posto(st.porta),p=places[pi],m=s.mate;if(!m?.ospite)return failStory(s,(st.vip||'').toUpperCase()+' NON È PIÙ CON TE')
+  meta(s,pi,...porta(s,p),st.text)
+  if(s.inside===pi&&s.parked&&!m.riding&&Math.hypot(m.x-s.x,m.z-s.z)<(insideShop(m.x,m.z)===pi?7:2.2)){congeda(s,q,true);next(s,data,store)}
+ }else if(st.usa){
+  // usa davvero quel servizio: il punto più vicino quando sei dentro
+  const pi=st.room?posto(st.room):-1,p=places[pi]
+  if(p){const g=p.room.spots.filter(o=>o.act===st.usa).map(o=>inRoom(p,o.d,o.w)).reduce((b,o)=>!b||Math.hypot(o[0]-s.x,o[1]-s.z)<Math.hypot(b[0]-s.x,b[1]-s.z)?o:b,null);meta(s,pi,...g,st.text)}else s.goal={x:st.dove[0],z:st.dove[1],name:st.text}
+  const u=s.usato;if(u){if(u.act!==st.usa||p&&u.inside!==pi)s.usato=null;else if(!GIRI.includes(u.act)||!s.act)next(s,data,store)}
+ }else if(st.resta){
+  if(!q.made){q.made=true;q.left=st.sec;q.qui=st.resta==='qui'?[s.x,s.z]:st.resta}
+  const [x,z]=q.qui;meta(s,insideShop(x,z),x,z,st.text);if(Math.hypot(s.x-x,s.z-z)<(st.r||8)&&s.parked){q.left-=dt;s.timer=Math.max(.01,q.left);if(q.left<=0)next(s,data,store)}else s.task=st.text+' · torna al tuo posto'
+ }else if(st.foto){
+  // la foto vale se sei abbastanza vicino e stai inquadrando la cosa giusta
+  const p=typeof st.foto==='string'?places[posto(st.foto)]:null,[x,z]=p?[p.x,p.z]:st.foto,cx=p?(p.x0+p.x1)/2:x,cz=p?(p.z0+p.z1)/2:z,d=Math.hypot(s.x-x,s.z-z);s.goal={x,z,name:st.text};if(d<(st.r||34))s.task=st.text+' · telefono, Fotocamera, Scatta'
+  if(s.scattata){s.scattata=false;const k=Math.atan2(cx-s.x,s.z-cz)-(s.parked?s.look??s.a:s.a);if(d>(st.r||34))s.tell('TROPPO LONTANO · AVVICINATI',2.4);else if(Math.cos(k)<.6)s.tell('NON È INQUADRATO · GIRATI VERSO L\'EDIFICIO',2.6);else next(s,data,store)}
+ }else if(st.back){if(at([q.m.at[0],q.m.at[1]],s.parked?5:12)&&(s.parked||Math.abs(s.v)<5)&&!s.stars)next(s,data,store)}
  else if(st.do){
   // qualcosa da fare in un posto: allenarsi, sedersi, brindare, dormire
   const pi=places.findIndex(p=>p.name===st.room),p=places[pi],spots=p.room.spots.filter(o=>o.act===st.do&&(!st.move||o.move===st.move)).map(o=>inRoom(p,o.d,o.w)),g=spots.reduce((b,o)=>!b||Math.hypot(o[0]-s.x,o[1]-s.z)<Math.hypot(b[0]-s.x,b[1]-s.z)?o:b,null)
@@ -185,9 +229,9 @@ export function storyStep(s,data,dt,store){
   if(q.preso&&d>150)return failStory(s,'L\'HAI PERSO')
   if(q.left<=0)next(s,data,store)
  }else if(st.take){
-  if(!q.made){q.made=true;q.items=st.take.map(([x,z])=>{for(let k=0;k<20&&near(x,z,.4,'foot').length;k++)z+=1;return {x,z}});q.hold=0;s.items=q.items}
+  if(!q.made){q.made=true;q.items=st.take.map(([x,z])=>{if(insideShop(x,z)<0)for(let k=0;k<20&&near(x,z,.4,'foot').length;k++)z+=1;return {x,z}});q.hold=0;s.items=q.items}
   const it=q.items.reduce((b,o)=>!b||Math.hypot(o.x-s.x,o.z-s.z)<Math.hypot(b.x-s.x,b.z-s.z)?o:b,null)
-  s.goal={x:it.x,z:it.z,name:st.text};if(st.take.length>1)s.task=st.text+' · '+(st.take.length-q.items.length)+'/'+st.take.length
+  if(q.m.edificio)meta(s,insideShop(it.x,it.z),it.x,it.z,st.text);else s.goal={x:it.x,z:it.z,name:st.text};if(st.take.length>1)s.task=st.text+' · '+(st.take.length-q.items.length)+'/'+st.take.length
   if(s.parked&&Math.hypot(it.x-s.x,it.z-s.z)<1.9){
    q.hold+=dt;s.timer=0;s.task='Prendi… '+Math.min(99,Math.round(q.hold/1.4*100))+'%'
    if(q.hold>1.4){
@@ -206,8 +250,8 @@ export function storyStep(s,data,dt,store){
  else if(st.steal){if((s.ride||st.any)&&!s.parked)next(s,data,store)}
  else if(st.own){const i=places.findIndex(p=>p.type===st.own);at([places[i].x,places[i].z]);if(data.shops?.includes(i))next(s,data,store)}
  else if(st.ride){
-  if(!s.parked&&s.vtype===st.ride)return next(s,data,store)
-  let b=null,bd=1e9;for(const f of s.fleet||[])if(f.ride.type===st.ride){const d=Math.hypot(f.x-s.x,f.z-s.z);if(d<bd){bd=d;b=f}}
+  if(!s.parked&&s.vtype===st.ride&&(!st.tipo||s.ride?.kind===st.tipo))return next(s,data,store)
+  let b=null,bd=1e9;for(const f of s.fleet||[])if(f.ride.type===st.ride&&(!st.tipo||f.ride.kind===st.tipo)){const d=Math.hypot(f.x-s.x,f.z-s.z);if(d<bd){bd=d;b=f}}
   if(b)s.goal={x:b.x,z:b.z,name:st.text}
  }else if(st.wanted){s.stars=Math.max(s.stars,st.wanted-1);s.escalate(1,'MANDATO DI CATTURA',true);next(s,data,store)}
  else if(st.survive){

@@ -94,6 +94,7 @@ export const spotAperto=s=>{for(const o of aperti){const R=o.p.room.vasto?88:75;
 /** punto d'azione davanti al giocatore: dentro una stanza, all'aperto o a un chiosco per strada; altrimenti null */
 export const spotHere=s=>{
  if(!s.parked)return null
+ if(s.offerta)return {act:'incarico',label:'Parla con '+s.offerta.name+' · «'+s.offerta.title+'»',x:s.x,z:s.z}
  if(s.inside>=0)return spotNear(places[s.inside],s)
  {const f=puntoFurgone(s);if(f)return f}
    const g=pompaVicina(s);if(g)return {act:'pompa',label:'Fai benzina',g}

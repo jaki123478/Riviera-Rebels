@@ -5,6 +5,7 @@
 // do = fai una cosa in quel posto (train con move e ripetizioni minime, relax, toast, sleep).
 import {FLEET} from './crash.js'
 import {ROOMS,placeOf,at} from './rooms.js'
+import {EDIFICI,finale} from './incarichi.js'
 const D=124
 /** davanti a Monaco Prestige Motors: qui Aurelio riprende le auto recuperate */
 const DEPOSITO=[-5,286]
@@ -119,16 +120,16 @@ export const GIVERS=[
    {title:'Sfratto',reward:6200,intro:[['Tommaso','Il vecchio proprietario rivuole l\'attico. E non manda l\'avvocato.'],['Tommaso','Arrivano adesso. Resti? Ti prego, resti.']],
     steps:[{foes:4,at:[-5*D+12.8,215],say:[['Picchiatore','Fuori tutti! Si cambia inquilino!']],text:'Difendi l\'attico'},{foes:3,at:[-5*D+12.8,165],text:'Ferma la seconda ondata'},{lose:true,text:'Semina la polizia'},{do:'sleep',room:'Attico Miramonti',text:'Dormi all\'attico, sei al sicuro'}],end:[['Tommaso','Ho cambiato la serratura. E questa è la tua chiave.']]}]}
 ]
-export const giver=id=>GIVERS.find(g=>g.id===id)
+export const giver=id=>GIVERS.find(g=>g.id===id)||EDIFICI.find(g=>g.id===id)
 /** Rocco, Aurelio e Lina sono già in giro; gli altri compaiono quando ti telefonano */
-export const known=(data,id)=>id==='rocco'||id==='aurelio'||id==='lina'||id==='max'||!!data.met?.includes(id)
+export const known=(data,id)=>id.startsWith('e_')||id==='rocco'||id==='aurelio'||id==='lina'||id==='max'||!!data.met?.includes(id)
 export const meet=(data,id)=>{if(!known(data,id))(data.met??=[]).push(id)}
 /** Sei il benvenuto in questa casa? Sì dopo la prima missione, o mentre lavori per chi ci abita */
 export const welcome=(data,s,name)=>{const g=GIVERS.find(g=>g.room===name);return !g||(data.work?.[g.id]||0)>0||s.story?.m.giver===g.id}
 /** Missione che ha da darti adesso. Finite le quattro ricomincia, pagando un po' meno */
 export function job(g,data){
- const n=data.work?.[g.id]||0,m=g.jobs[n%g.jobs.length],again=n>=g.jobs.length
- return {...m,who:g.name,skin:g.skin,at:g.at,giver:g.id,reward:again?Math.round(m.reward*.6/50)*50:m.reward,intro:again?[[g.name,'C\'è di nuovo quel lavoro. Stesse regole, paga da amico.'],m.intro.at(-1)]:m.intro}
+ const f=finale(g,data),n=data.work?.[g.id]||0,m=f?g.finale:g.jobs[n%g.jobs.length],again=!f&&n>=g.jobs.length
+ return {...m,who:g.name,skin:g.skin,at:g.at,giver:g.id,edificio:g.edificio,reward:again?Math.round(m.reward*.6/50)*50:m.reward,intro:again?[[g.name,'C\'è di nuovo quel lavoro. Stesse regole, paga da amico.'],m.intro.at(-1)]:m.intro}
 }
 /** Telefonata di chi ti cerca: prima chi non conosci ancora, poi a turno chi ha lavoro */
 export function giverCall(data){

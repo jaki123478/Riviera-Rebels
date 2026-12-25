@@ -29,14 +29,14 @@ export function partnerStep(s,dt){
   if(m.riding){m.x=s.x;m.z=s.z;m.a=s.a;return}
   const d=Math.hypot(m.x-s.x,m.z-s.z)
   if(m.mode==='follow'&&seat&&Math.abs(s.v)<4&&d<2.9){m.riding=true;s.fx?.('click');return}
-  if(d>75&&m.mode!=='wait'){s.mate=null;s.tell(m.name.toUpperCase()+' È RIMASTA INDIETRO'.replace('RIMASTA',/^female/.test(m.skin)?'RIMASTA':'RIMASTO')+' · RICHIAMALA'.replace('LA',/^female/.test(m.skin)?'LA':'LO'),2.6);return}
+  if(d>75&&m.mode!=='wait'){s.mate=null;if(m.ospite)return;s.tell(m.name.toUpperCase()+' È RIMASTA INDIETRO'.replace('RIMASTA',/^female/.test(m.skin)?'RIMASTA':'RIMASTO')+' · RICHIAMALA'.replace('LA',/^female/.test(m.skin)?'LA':'LO'),2.6);return}
  }else if(m.riding){
   m.riding=false;m.stuck=m.far=0;const p=s.parked;let q=null
   for(const [r,f] of [[1.7,0],[-1.7,0],[1.7,-1.5],[-1.7,-1.5],[0,-3.4]]){const x=p.x+Math.cos(p.a)*r+Math.sin(p.a)*f,z=p.z+Math.sin(p.a)*r-Math.cos(p.a)*f;if(clear(x,z)&&Math.hypot(x-s.x,z-s.z)>.9){q={x,z};break}}
   Object.assign(m,q||spot(s,1.8))
  }
  // difende te: spara solo a chi ti sta attaccando, mai per primo e mai alla polizia
- const foe=(s.actors||[]).filter(o=>o.foe&&!(o.down>0)).map(o=>[Math.hypot(o.x-m.x,o.z-m.z),o]).filter(([d])=>d<24).sort((a,b)=>a[0]-b[0])[0]
+ const foe=m.ospite?null:(s.actors||[]).filter(o=>o.foe&&!(o.down>0)).map(o=>[Math.hypot(o.x-m.x,o.z-m.z),o]).filter(([d])=>d<24).sort((a,b)=>a[0]-b[0])[0]
  if(foe&&m.mode!=='leave'){
   const [d,o]=foe,dx=o.x-m.x,dz=o.z-m.z;m.a=Math.atan2(dx,-dz);m.armed=true
   if(ray(m.x,m.z,dx/d,dz/d,d,false)>d-.8){

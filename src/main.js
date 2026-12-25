@@ -44,6 +44,7 @@ import {TIPI as TEMPI,forza as ventoOra} from './meteo.js'
 import {prato} from './solid.js'
 import {STREET,HEROES,isWoman} from './people.js'
 import {fresh,places,jobs,models,LUSSO,MOTORI,cr,nearest,tinta,nearestPed,interact,transaction,navpoint,progress,stations as fuelStops,nearStation,spotHere,sguardo,occhi} from './town.js'
+import {EDIFICI,aiutati,finale} from './incarichi.js'
 import {GIVERS,welcome,giver,known,meet,giverCall,job} from './givers.js'
 import {CONTACTS,contact,nextCall,canRing,takeErrand,errandStep,move,fare,RIDES} from './callers.js'
 import {inWash,LOTS,place} from './distributori.js'
@@ -508,6 +509,7 @@ function lavora(){
 /** usa il punto d'azione davanti al giocatore dentro un edificio */
 function useSpot(q){
  const pay=n=>{const ok=paga(n,places[sim.inside]?.name);if(!ok)nonBasta(n);return ok}
+ if(q.act==='incarico'){sim.accetta=true;sound.effect('click');return}
  if(q.act==='pompa'){faiBenzina(q.g);return}
  if(q.act==='camion'){faiCamion(sim,q);sound.effect('click');return}
  reparto=q.reparto||reparto;fai=q.fai||0;shop=sim.inside>=0?sim.inside:q.casa??-1;item=q.car?models.findIndex(m=>m.kind===q.car):q.item||0;luck='';hand=null;stall=q.stand?.name||''
@@ -736,7 +738,9 @@ function action(id,dir=1){
   if(!run&&nearStation(sim)>=0){action('refuel');break}
   // chi hai davanti viene prima del negozio, se non sei già dentro
   if(sim.parked&&sim.inside<0&&nearestPed(sim)&&!spotHere(sim)){action('talkPed');break}
-  if(sim.parked&&(places[sim.inside]?.room||spotHere(sim))){const q=spotHere(sim);if(!q)break;if(sim.job){sim.tell('CONSEGNA IN CORSO');break}useSpot(q);break}
+  if(sim.parked&&(places[sim.inside]?.room||spotHere(sim))){const q=spotHere(sim);if(!q)break;if(sim.job){sim.tell('CONSEGNA IN CORSO');break}const prima=fondi(),fermo=sim.act;useSpot(q)
+   // le missioni degli edifici vogliono sapere cosa hai usato davvero: niente se non hai pagato o se il giro non è partito
+   if(sim.story&&!(q.act==='candela'&&fondi()===prima)&&!(['relax','ballo','montagne','ruota','giostra','funivia'].includes(q.act)&&(!sim.act||sim.act===fermo)))sim.usato={act:q.act,inside:sim.inside};break}
   if(!sim.parked&&Math.abs(sim.v)<4&&officina.vicina(sim.x,sim.z)){shop=places.findIndex(p=>p.type==='tuning');lavora();break}
   shop=nearest(sim);item=0;desk=''
   if(shop<0){
@@ -1279,6 +1283,7 @@ function map(el,track,driver){
   if(driver.people)for(const peer of driver.people.values())mark(peer.px,peer.pz,'#80a1ff',6.5)
   if(nav)mark(dest.x,dest.z,driver.goal?'#ffd23e':'#55ffe1',14)
   for(const l of driver.leads||[]){
+   if(l.edificio){if(Math.hypot(l.x-x,l.z-z)<120)mark(l.x,l.z,'#ffd23e',7);continue}
    // lettera di chi ti dà lavoro: sempre sul bordo, come una bussola
    const ang=Math.atan2(l.x-x,z-l.z)-driver.a,dist=Math.min(150,Math.hypot(l.x-x,l.z-z)*r),lx=Math.sin(ang)*dist,ly=-Math.cos(ang)*dist
    dot(lx,ly,14,l.color);c.fillStyle='#14141f';c.font='900 21px Cond';c.textAlign='center';c.fillText(l.letter,lx,ly+7)
@@ -1355,7 +1360,8 @@ function atlas(){
  for(const q of luoghi())segno(c,q.t,q.x,q.z,q.t==='bancomat'?30:43)
  const nav=navpoint(sim)
  if(nav){c.beginPath();for(const q of route(sim.x,sim.z,nav.x,nav.z))c.lineTo(...q);c.lineWidth=13;c.lineJoin='round';c.strokeStyle=sim.goal?'#ffd23e':'#55ffe1';c.stroke();c.beginPath();c.arc(nav.x,nav.z,21,0,7);c.fillStyle=c.strokeStyle;c.fill()}
- for(const l of sim.leads||[]){c.beginPath();c.arc(l.x,l.z,46,0,7);c.fillStyle=l.color;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 70px Cond';c.textAlign='center';c.fillText(l.letter,l.x,l.z+25)}
+ for(const l of sim.leads||[])if(l.edificio){const fatto=(data.work?.[l.id]||0)>0;c.beginPath();c.arc(l.x,l.z,15,0,7);c.fillStyle=fatto?'#7fd08a':'#ffd23e';c.fill();c.lineWidth=4;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 25px Cond';c.textAlign='center';c.fillText(fatto?'✓':'!',l.x,l.z+9)}
+ for(const l of (sim.leads||[]).filter(l=>!l.edificio)){c.beginPath();c.arc(l.x,l.z,46,0,7);c.fillStyle=l.color;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 70px Cond';c.textAlign='center';c.fillText(l.letter,l.x,l.z+25)}
  c.translate(sim.x,sim.z);c.rotate(sim.a)
  c.beginPath();c.moveTo(0,-29);c.lineTo(-23,23);c.lineTo(0,14);c.lineTo(23,23);c.closePath()
  c.lineWidth=5;c.strokeStyle='#151324';c.stroke();c.fillStyle='#74f6ed';c.fill()
@@ -1621,6 +1627,8 @@ const badge=()=>(data.msgs||[]).filter(m=>!m.seen).length
 function message(id,text,quiet){(data.msgs??=[]).unshift({id,text,seen:0});data.msgs.length=Math.min(14,data.msgs.length);if(!quiet)toastMsg(person(id).name,text);save()}
 /** Elenco dei lavori disponibili: la storia e chi hai conosciuto */
 const jobList=()=>{if(sim.story)return [];const m=mission(data);return [{id:'main',label:m.who[0]+' · '+m.who+': '+m.title},...GIVERS.filter(g=>known(data,g.id)).map(g=>({id:g.id,label:g.letter+' · '+g.name+': '+job(g,data).title}))]}
+/** i palazzi con un incarico, dal più vicino */
+const palazzi=()=>EDIFICI.map(g=>({g,d:Math.hypot(g.at[0]-sim.x,g.at[1]-sim.z)})).sort((a,b)=>(finale(b.g,data)?1:0)-(finale(a.g,data)?1:0)||a.d-b.d).map(({g,d})=>({id:g.id,label:((data.work?.[g.id]||0)>=g.jobs.length?'✅ ':(data.work?.[g.id]||0)?'☑️ ':'❗ ')+(g.luogo||g.role)+' · '+job(g,data).title+' · '+(d>950?(d/1000).toFixed(1)+' km':Math.round(d/10)*10+' m')}))
 function pinGiver(id){const g=giver(id);sim.pin={x:g.at[0],z:g.at[1],name:g.name.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}
 function ringCard(){
  let e=document.getElementById('ring');if(!e){e=document.createElement('div');e.id='ring';document.body.append(e);e.addEventListener('click',x=>{const b=x.target.closest('[data-r]');if(b)b.dataset.r==='1'?answer():refuse()})}
@@ -1644,6 +1652,7 @@ function dial(id){
  if(id==='partner'){
   const m=sim.mate,f=partnerOf(prefs.sex).f;call.partner=true
   if(run||sim.share)say('Adesso no, sei in gara. Dopo ti raggiungo.')
+  else if(m?.ospite)say('Hai già un passeggero: ci vediamo appena hai finito.')
   else if(m)say(m.mode==='wait'?'Sono ancora qui che ti aspetto. Che facciamo?':'Sono qui con te! Dimmi.')
   else say(sim.stars?'Sento le sirene… dimmi dove sei e arrivo lo stesso.':sim.story?'Ti serve una mano? Dimmi una parola e arrivo.':'Ehi! Ti raggiungo? Sono '+(f?'pronta':'pronto')+' in un attimo.')
  }
@@ -1784,8 +1793,9 @@ function items(){
  if(phoneView==='online')return [...(window.phoneNet.lobby?.()?['🎙️ Voce: '+VOICE_LABEL[voip.mode],...sim.share.players.slice(0,6).map(p=>'👤 '+plain(p.nick||sim.share.guest(p.n).nick)+' · '+Math.round(Math.hypot(p.px-sim.x,p.pz-sim.z))+' m')]:[]),'🌐 Apri le lobby','◀ Indietro']
  if(phoneView==='peer')return ['📇 Chiedi il numero',voip.muted.has(peerSel)?'🔊 Riattiva la voce':'🔇 Silenzia','◀ Indietro']
  if(phoneView==='body')return ['◀ Indietro']
- if(phoneView==='jobs')return [...jobList().map(j=>j.label),'◀ Indietro']
- if(phoneView==='call'&&call?.partner)return [...(run||sim.share?[]:sim.mate?[sim.mate.mode==='wait'?'🚶 Seguimi':'✋ Aspettami qui','👋 Vai pure a casa']:['📍 Raggiungimi']),'❌ Riaggancia']
+ if(phoneView==='jobs')return [...(sim.story?['✖ Rinuncia alla missione']:['🏛️ Incarichi nei palazzi · '+aiutati(data)+'/'+EDIFICI.length]),...jobList().map(j=>j.label),'◀ Indietro']
+ if(phoneView==='palazzi')return [...palazzi().map(j=>j.label),'◀ Indietro']
+ if(phoneView==='call'&&call?.partner)return [...(run||sim.share?[]:sim.mate?[sim.mate.mode==='wait'?'🚶 Seguimi':'✋ Aspettami qui','👋 Vai pure a casa']:['📍 Raggiungimi']).slice(sim.mate?.ospite?9:0),'❌ Riaggancia']
  if(phoneView==='call'&&call?.npc)return call.giver?['✅ Sto arrivando','❌ Più tardi']:call.errand?['✅ Accetto · '+cr(call.errand.pay),'❌ Non posso']:['❌ Riaggancia']
  if(phoneView==='bag')return [...(data.food||[]).map(q=>q[0]+' · salute +'+q[1]),'◀ Indietro']
  if(phoneView==='bank')return ['💳 Paghi con: '+(contoLibero()?'carta':'contanti'),'📍 Bancomat più vicino','◀ Indietro']
@@ -1810,6 +1820,7 @@ function phoneDraw(){
  else if(phoneView==='peer')html='<b>'+plain(sim.share?.guest(peerSel).nick)+'</b><div class="info">Giocatore nella tua lobby</div>'
  else if(phoneView==='body')html='<b>Fisico</b><div class="stats">'+bodyHtml()+'</div><div class="info">Gambe e fiato: corri più veloce. Petto: incassi meglio. Braccia: pugni più forti.</div>'
  else if(phoneView==='jobs')html='<b>Lavori</b><div class="info">'+(sim.story?'In corso: '+sim.story.m.title:'Chi ti cerca adesso. Scegli e segui il navigatore.')+'</div>'
+ else if(phoneView==='palazzi')html='<b>Incarichi nei palazzi</b><div class="info">'+(data.chiave?'Hai la chiave della città: '+aiutati(data)+' palazzi su '+EDIFICI.length+'.':'In ogni palazzo grande qualcuno ha bisogno di te. Aiutali tutti: il sindaco prepara una sorpresa.')+'</div>'
  else if(phoneView==='call'&&call?.npc){
   const c=contact(call.id);html='<div class="face" style="background:'+c.color+'">'+c.icon+'</div><b>'+c.name+'</b><div class="info">'+c.role+' · <span class="durata">00:00</span></div><div class="dice">'+(sim.lines[0]?'<div class="bubble">'+sim.lines[0].text+'</div>':'')+'</div>'
  }else if(phoneView==='msgs')html='<b>Messaggi</b><div class="list">'+((data.msgs||[]).slice(0,6).map(m=>{const c=person(m.id);return '<p><i style="background:'+c.color+'">'+c.icon+'</i><span><strong>'+c.name+'</strong>'+m.text+'</span></p>'}).join('')||'<div class="info">Nessun messaggio</div>')+'</div>'
@@ -1850,7 +1861,7 @@ function phoneDo(){
   if(a==='msgs')(data.msgs||[]).forEach(m=>m.seen=1)
   if(a==='body'){phoneView='body';return phoneDraw()}
   if(a==='races'||a==='online'){phoneView=a;return phoneDraw()}
-  if(a==='job'&&sim.story){closePhone();return sim.tell(sim.task.toUpperCase(),2.5)}
+  if(a==='job'&&sim.story){phoneView='jobs';return phoneDraw()}
   if(a==='job'){phoneView='jobs';return phoneDraw()}
   if(['contacts','msgs','bag','bank','taxi','sky','news','cam','social'].includes(a)){phoneView=a;feedSel=0;return phoneDraw()}
   closePhone()
@@ -1859,7 +1870,11 @@ function phoneDo(){
   return
  }
  if(phoneView==='body')return phoneBack()
- if(phoneView==='jobs'){const j=jobList()[phoneSel];if(!j)return phoneBack();if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
+ if(phoneView==='palazzi'){const j=palazzi()[phoneSel];if(!j)return phoneBack();pinGiver(j.id);sound.effect('lap');return closePhone()}
+ if(phoneView==='jobs'){
+  if(label.startsWith('✖')){closePhone();failStory(sim,'HAI RINUNCIATO');sim.ripeti=null;return}
+  if(label.startsWith('🏛️')){phoneView='palazzi';phoneSel=0;return phoneDraw()}
+  const j=jobList()[phoneSel-1];if(!j)return phoneBack();if(j.id==='main'){const m=mission(data);sim.pin={x:m.at[0],z:m.at[1],name:m.who.toUpperCase()+' TI ASPETTA'};sim.tell('SEGUI IL NAVIGATORE',2.4)}else pinGiver(j.id);sound.effect('lap');return closePhone()}
  if(phoneView==='contacts'){if(label.startsWith('📡')){phoneView='call';phoneSel=0;return phoneDraw()}const c=rubric()[phoneSel];if(c.tel){palSel=c.tel;phoneView='pal';phoneSel=0}else dial(c.id);return phoneDraw()}
  if(phoneView==='pal'){
   const a=pal(palSel);if(!a)return phoneBack()
@@ -1922,7 +1937,7 @@ function phoneDo(){
  if(phoneView==='cam'){
   // nasconde il telefono per un attimo, scatta il fotogramma del gioco e pubblica su Rivagram
   const ph=document.getElementById('phone');ph.style.visibility='hidden'
-  window.__grab=img=>{ph.style.visibility='';window.__lastShot=img;const post={by:nick(),img,likes:0,at:Date.now()};feed.unshift(post);saveFeed();net({t:'post',from:nick(),img});sim.tell('📸 FOTO PUBBLICATA SU RIVAGRAM',2);sound.effect('click');phoneDraw()}
+  window.__grab=img=>{ph.style.visibility='';sim.scattata=true;window.__lastShot=img;const post={by:nick(),img,likes:0,at:Date.now()};feed.unshift(post);saveFeed();net({t:'post',from:nick(),img});sim.tell('📸 FOTO PUBBLICATA SU RIVAGRAM',2);sound.effect('click');phoneDraw()}
   return
  }
  if(phoneView==='social'){
