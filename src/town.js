@@ -252,7 +252,7 @@ const saddle=(s,up)=>({t:0,dur:9,in:up,bike:true,lock:true,fx:s.x,fz:s.z,fa:s.a}
 export function sguardo(s,dt,i){
  const fine=v=>s.aiming?Math.sign(v)*(Math.abs(v)*.35+Math.abs(v)**3*.65):v,slow=s.aiming?.62*(s.grip??1):1,a=(s.look??s.a)+((i.steer||0)*2.7+fine(i.pan||0)*3.3*slow)*dt
  s.look=mod(a+Math.PI,2*Math.PI)-Math.PI
- s.tilt=clamp((s.tilt||0)+fine(i.pitch||0)*dt*1.95*slow,-.61,1.3)
+ s.tilt=clamp((s.tilt||0)+fine(i.pitch||0)*dt*1.95*slow,-1.15,1.3)
 }
 /** i soli comandi della visuale: il corpo è occupato, gli occhi no */
 export const occhi=i=>({pan:i.pan,pitch:i.pitch})

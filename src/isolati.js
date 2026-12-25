@@ -2,14 +2,19 @@
 // Disegno: luoghiisolati.js (palazzicitta.js, androni.js). X lungo la strada, Z verso la strada.
 import {lotto,metro,quote,arredata} from './stanze.js'
 import {androni} from './piante.js'
+import {A as SCUOLA,autoscuolaSolids} from './autoscuola.js'
 const {INGOMBRI,SEDUTE,GENTE}=androni
 /** palazzi di un disegno: [stile, altezza, X, Z, lunghezza, profondità, quarti di giro]; il primo ha l'androne aperto e il tetto a terrazza */
 const giro=(a,b,c,d,e,f)=>[[...a,-22.1,34.2,43.8,20,0],[...b,22.1,34.2,43.8,20,0],[...c,22.1,-34.2,43.8,20,2],[...d,-22.1,-34.2,43.8,20,2],[...e,35.2,0,48,18,1],[...f,-35.2,0,48,18,3]]
-export const DISEGNI=[
+const DISEGNI0=[
  {palazzi:giro([1,21.6],[0,18.2],[4,17.4],[2,24.8],[3,21.6],[0,15]),androne:1},
  {palazzi:giro([5,28.4],[2,21.6],[0,18.2],[1,21.6],[4,17.4],[3,24.8]),androne:3},
  {palazzi:giro([3,25],[4,18.2],[2,21.6],[5,31.6],[0,15],[1,18.2]),androne:2}
 ]
+/** il quarto disegno è il primo con l'Autoscuola Etruria al piano terra del secondo palazzo (scuola = suo indice) */
+export const DISEGNI=[...DISEGNI0,{...DISEGNI0[0],scuola:1}]
+/** dove comincia e finisce il vuoto dell'autoscuola nelle sagome lontane */
+export const VUOTO={x0:SCUOLA.x0-.2,z0:SCUOLA.z0-.1}
 /** facciata del primo palazzo, centro del suo portone, fondo dell'androne; la stanza comincia dietro il muro */
 export const FACCIA=44.2,PORTONE=-22.1,DIETRO=FACCIA-.6
 const VIE=['Aurelia','Doria','Spinola','Balbi','Serra','Grimaldi','Pallavicini','Durazzo','Cambiaso','Lercari','Brignole','Imperiale','Centurione','Giustiniani','Saluzzo','Cattaneo','Fieschi','Negrone','Sauli','Lomellini','Embriaco','Senarega','Carrega','Raggio','Zoagli','Squarciafico','Marchesa','Belimbau','Croce','Rosazza','Orseolo','Ravenna','Miramare','Astoria','Tamerici']
@@ -17,7 +22,7 @@ const VIE=['Aurelia','Doria','Spinola','Balbi','Serra','Grimaldi','Pallavicini',
 const POSTI=[[0,0,1,0],[1,0,-1,1],[2,0,1,2],[3,0,-1,0],[5,0,-1,1],
  [0,1,1,1],[1,1,1,2],[2,1,-1,0],[3,1,1,1],
  [0,2,-1,2],[1,2,1,0],[2,2,1,1],[3,2,-1,2],[4,2,1,0],
- [0,3,1,0],[1,3,-1,1],[2,3,1,2],[1,4,1,2],[3,4,-1,0],[0,5,1,1],[1,5,-1,2],[0,6,1,0],[1,6,1,1],[1,7,-1,0],
+ [0,3,1,0],[1,3,-1,1],[2,3,1,2],[1,4,1,2],[3,4,-1,3],[0,5,1,1],[1,5,-1,2],[0,6,1,0],[1,6,1,1],[1,7,-1,0],
  [0,8,1,2],[2,8,-1,1],[0,9,-1,1],[1,9,1,0],[2,9,1,2],[0,10,1,0],[1,10,-1,2],[2,10,1,1],[3,10,-1,0]]
 export {PARCHI} from './villadati.js'
 const TARGHE=['Colombo','Perego','Carraro','Bertolazzi','Dellaquila','Borgonovo','Cavallini','Maioli','Giacomelli','Santoro']
@@ -42,7 +47,8 @@ export const STANZE_ISOLATI=ISOLATI.map((p,i)=>({name:p.nome,type:'androne',sign
 /** ostacoli di un isolato: palazzi pieni, androne vuoto, terrazza sul tetto */
 export function isolatoSolids(add,p){
  const D=DISEGNI[p.n],S=SALEI[ISOLATI.findIndex(o=>o.k===p.k)].S,F='foot',b=(x0,x1,z0,z1,lv)=>add((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,F,lv),[,,cx,cz,w,d]=D.palazzi[0],x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2
- add(0,0,44.3,44.3,'car');for(const [,,X,Z,W,P,g] of D.palazzi.slice(1))add(X,Z,(g%2?P:W)/2+.05,(g%2?W:P)/2+.05,F)
+ add(0,0,44.3,44.3,'car');for(const [i,[,,X,Z,W,P,g]] of D.palazzi.entries())if(i&&i!==D.scuola)add(X,Z,(g%2?P:W)/2+.05,(g%2?W:P)/2+.05,F)
+ if(D.scuola)autoscuolaSolids(add)
  b(x0,PORTONE-3.4,z0,z1,0);b(PORTONE+3.4,x1,z0,z1,0);b(PORTONE-3.5,PORTONE+3.5,z0,DIETRO-8.5,0);for(const s of [-1,1])b(...[PORTONE+s*1.3,PORTONE+s*3.5].sort((a,c)=>a-c),DIETRO,z1,0)
  S.ostacoli(add)
  for(const s of [-1,1]){b(x0,x1,...[cz+s*(d/2-.45),cz+s*(d/2+.4)].sort((a,c)=>a-c),1);b(...[cx+s*(w/2-.45),cx+s*(w/2+.4)].sort((a,c)=>a-c),z0,z1,1)}

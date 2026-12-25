@@ -480,7 +480,7 @@ export function engine(canvas){
  const vedo=new T.Frustum(),vedoM=new T.Matrix4(),sN=new T.Vector3(),sP=new T.Vector3(),sA=new T.Vector3(),sB=new T.Vector3()
  let player,playerKey=-1,change,area,orbit=0,orbitY=0,eraVista=false,lastCamera,quality=1,cfgShadows=true,cfgReflect=true
  /** la scena si disegna alla scala scelta dalla qualità e da quella automatica; lo schermo resta alla risoluzione piena */
- function misura(){lastra.cfg.scala=Math.max(.5,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
+ function misura(){lastra.cfg.scala=Math.max(.75,Math.min(1.25,quality)*autoScala);lastra.misura(renderer.domElement.width,renderer.domElement.height)}
  function resize(q=quality,shadows=cfgShadows,reflect=cfgReflect){
   quality=q;cfgShadows=shadows;cfgReflect=reflect
   camera.aspect=innerWidth/innerHeight
@@ -856,8 +856,8 @@ export function engine(canvas){
   const nest=player.bank||player.root;if(pilotIn.root.parent!==nest)nest.add(pilotIn.root)
   pilotIn.root.visible=!foot&&!doorOn&&!inside&&!show&&(!!player.fit||!!player.rider)
   pilotIn.style.astride=player.rider&&(!siede(player.kind)||player.pegs)?1:0;pilotIn.style.lean=(player.lean||0)+Math.max(0,sim?.wheelie||0)*.6;pilotIn.style.casco=pilotIn.style.astride&&(player.type==='moto'||player.type==='kart')?1:0;pilotIn.style.tuta=pilotIn.style.astride&&/^(m1000|panigale|gsxr|r3|desmo|h2r|supersport)$/.test(player.kind)?1:player.kind==='kart'?0xb3261f:0;pilotIn.style.grip=player.grip;pilotIn.style.grips=player.grips||null;pilotIn.style.peg=player.peg;pilotIn.style.pegs=player.pegs||null;if(player.pegs)pilotIn.style.grip=PRESA;
-  if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.tuck=0;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
-  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;siedi(pilotIn,0,fit.k);pilotIn.pose(-fit.x,fit.z,0,0,0,dt)}
+  if(pilotIn.root.visible&&player.rider){const [x,y,z]=player.rider;pilotIn.style.sit=1;pilotIn.style.tuck=0;pilotIn.style.wheel=!pilotIn.style.astride;pilotIn.style.clacson=sim?.clacson>0?1:0;pilotIn.style.seat=y;pilotIn.root.scale.setScalar(1);pilotIn.pose(x,z,0,0,0,dt)}
+  else if(pilotIn.root.visible){pilotIn.style.sit=1;pilotIn.style.tuck=1;pilotIn.style.wheel=true;pilotIn.style.clacson=sim?.clacson>0?1:0;siedi(pilotIn,0,fit.k);pilotIn.pose(-fit.x,fit.z,0,0,0,dt)}
   // il partner seduto accanto a te, o dietro in moto
   {const m=sim?.mate,on=!!m?.riding&&pilotIn.root.visible;let k=on?m.skin:null
    for(const n in mates)mates[n].root.visible=n===k

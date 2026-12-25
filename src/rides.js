@@ -36,6 +36,7 @@ export const RIDES={
  acqua:{name:'Moto d\'acqua',type:'boat',size:{hw:.6,hl:1.6,m:450},spec:{accel:1.45,max:27,turn:1.5},rider:[0,.86,.35],eye:[0,1.55,.1],sink:.3},
  pedalo:{name:'Pedalò',type:'boat',size:{hw:1.08,hl:1.84,m:210},spec:{accel:.23,max:3.4,turn:2.6,retro:1.3,freno:.22,muscoli:1},rider:[.348,.8,.67],amico:[-.348,.8,.67],eye:[.348,1.62,.5],sink:.17}
  ,kart:{name:'Kart 125',type:'kart',size:{hw:.68,hl:.92,m:165},spec:{accel:.62,max:32,turn:1.5,grip:1.28,brake:.52,armour:9,kart:1},rider:[0,.24,.3],eye:[0,.86,.16]}
+ ,monopattino:{name:'Monopattino Elettrico',type:'moto',size:{hw:.26,hl:.62,m:22},spec:{accel:.95,max:7.6,turn:1.75,muscoli:1,noPatente:1},rider:[0,1.02,.08],eye:[0,1.68,-.08]}
 }
 /** barche in cui ci si siede al volante, con un posto accanto */
 export const siede=k=>!!RIDES[k]?.amico
@@ -48,6 +49,7 @@ const PLACES=[['vespa',10.9,61,0],['nc',-10.9,84,Math.PI],['classica',-134.9,-14
  ['motoscafo',29.5,JETTY.z+JETTY.hw+1.35,Math.PI/2],['acqua',31,JETTY.z-JETTY.hw-.85,Math.PI/2],['classico',43,JETTY.z+JETTY.hw+1.38,Math.PI/2],['gommone',42.5,JETTY.z-JETTY.hw-1.45,Math.PI/2],
  ...PEDALO.map(q=>['pedalo',q.x,q.z,q.a]),...POSTIKART.map(q=>['kart',q.x,q.z,q.a]),
  // moto vere parcheggiate in città: si possono prendere
+ ['monopattino',10.9,12,0],['monopattino',-248,-518,Math.PI],['monopattino',-382.8,-196,Math.PI],['monopattino',10.9,105,0],
  ['r3',10.9,180,0],['cb750',-134.9,205,Math.PI],['fatboy',-258.9,-20,Math.PI],['monster',-382.8,180,Math.PI],['africa',-10.9,-182,Math.PI],['hdfxt',-134.9,-300,Math.PI],['gsxr',10.9,-68,0],['xdiavel',-258.9,305,Math.PI],['supersport',-506.9,60,Math.PI],['roadking',-10.9,305,Math.PI]]
 /** moto parcheggiate in giro e barche ormeggiate */
 export const startFleet=()=>PLACES.map(([k,x,z,a],i)=>({ride:rideFor(k,k+'#'+i),x,z,a,hp:100}))
@@ -80,7 +82,7 @@ export function board(s,q){
  Object.assign(s,{x:q.x,z:q.z,a:q.a,v:0,vx:0,turn:0,spin:0,boost:false,drift:false,parked:null,jump:0,walk:0,inside:-1,armed:0,talk:null})
  s.tell((q.ride.name||RIDES[q.ride.kind]?.name||'Al volante').toUpperCase(),q.ride.famosa?2.6:1.6)
  // la prima volta è un furto; dopo è il mezzo con cui giri
- if(!q.ride.preso){q.ride.preso=true;if(q.ride.type==='moto'||q.ride.famosa)q.ride.rubata=s.time+.01;if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO');else if(q.ride.famosa){s.antifurto=9;q.ride.kind==='giulia'?s.accuse(2,'FURTO DI UN\'AUTO DEI CARABINIERI'):s.accuse(1,'FURTO D\'AUTO')}}
+ if(!q.ride.preso){q.ride.preso=true;if(!q.ride.spec?.noPatente){if(q.ride.type==='moto'||q.ride.famosa)q.ride.rubata=s.time+.01;if(q.ride.type==='moto')s.accuse(1,'FURTO DI MOTO');else if(q.ride.famosa){s.antifurto=9;q.ride.kind==='giulia'?s.accuse(2,'FURTO DI UN\'AUTO DEI CARABINIERI'):s.accuse(1,'FURTO D\'AUTO')}}}
 }
 /** punto dove mettere i piedi scendendo da una moto o da una barca; null se sei in mezzo al mare */
 export function stepOff(s,walkable){

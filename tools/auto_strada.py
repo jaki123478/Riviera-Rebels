@@ -24,6 +24,7 @@ CARS={
  'lp400':('-Y',4.14,[['^Car_paint','vernice'],['^Dark_Tint','glass'],['^Engine.002','-'],['^Engine.001','plastic'],['^Tire_Rubber','tire'],['^Material.003|^Tire_Rims','rim'],['^Leather|^Cotton',IN],['^Light$|^Material$','taillight'],['Crystal|reflector|Metal','headlight']]),
  'countach':('+Y',4.87,[['^Material.012','vernice'],['^Material.004','glass'],['^Material.008|^Material.005','headlight'],['^Material.009','taillight'],['^Material.025','tire'],['^Material.0(20|11)','rim'],['^Material.042','-'],['^Material.0(17|18|07)','plastic'],['^Material.0(03|16)','chrome']]),
  'enzo':('-Y',4.7,[['^Carpaint','vernice'],['^Glass','glass'],['^brack|^insided|^bracker','-'],['Grain_L_Gray','tire'],['^Chrome','rim'],['^Leather|^indoor|^Plastic_Metallic',IN],['^Plastic_Simple_Grain_L_Black','plastic'],['^rearlamp','taillight'],['^Aluminum','chrome']]),
+ 'nuova500':('-Y',3.63,[['^Car_Paint','vernice'],['^Glass_Windscreen','glass'],['Brakedisc|Abarth|Logo500|^LockNut|CapNut','-'],['^Tyre','tire'],['^Rims_Secondary','rim'],['^Rims_Main','rim'],['^Seat',IN],['^Black','plastic'],['^Red_Chrome|^Glass_Red','taillight'],['^Glass$','-'],['^Satin','headlight'],['^Chrome','chrome']]),
  'stratos':('-X',3.71,[['^glass','glass'],['^tyre','tire']]),
 }
 CAP={'vernice':13000,'glass':1800,'tire':2600,'rim':7000,'headlight':1500,'taillight':1500,'chrome':2600,'plastic':5200,'interno':3400,'tetto':2500}

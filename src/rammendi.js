@@ -1,6 +1,7 @@
 // Rammendi ai modelli scaricati: griglie rotte, pezzi che bucano il cofano, passaruota bianchi, specchi senza braccio.
 // Si applicano una volta sola al modello appena caricato, già in metri e col muso verso -Z.
 import * as T from 'three'
+import {livrea} from './livreascuola.js'
 const {PI}=Math
 const NERO=new T.MeshStandardMaterial({name:'rammendo_nero',color:0x08090a,roughness:.92,side:T.DoubleSide})
 const SATIN=new T.MeshStandardMaterial({name:'rammendo_satin',color:0x8d9196,roughness:.38,metalness:.85})
@@ -75,7 +76,13 @@ function vetrino(s,P){const m=s.mat('glass',null)||s.vetro();if(!m)return;for(co
 function guarnizione(s,L,w=.045){const F=y=>{const q=[...L].sort((a,b)=>a[1]-b[1]);if(y<=q[0][1])return q[0][2];for(let i=1;i<q.length;i++)if(y<=q[i][1]){const [a,b]=[q[i-1],q[i]],k=(y-a[1])/Math.max(1e-6,b[1]-a[1]);return a[2]+(b[2]-a[2])*k}return q.at(-1)[2]-(y-q.at(-1)[1])*.6}
  const B=L.map((p,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],dz=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dz,dy)||1;return [-1,1].map(k=>{const z=p[0]-dy/n*w*k,y=p[1]+dz/n*w*k;return [F(y)-.02,y,z]})})
  for(const l of [-1,1]){const p=[];for(let i=1;i<B.length;i++){const [a,b]=B[i-1],[c,d]=B[i];for(const q of [a,c,b,b,c,d])p.push(q[0]*l,q[1],q[2])}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.computeVertexNormals();s.metti(NERO,g)}}
+/** montante nero lucido fra due finestrini: L=[[y,x,z davanti,z dietro]…] dal basso in alto */
+function montante(s,L,m=NERO){for(const l of [-1,1]){const p=[];for(let i=1;i<L.length;i++){const [a,b]=[L[i-1],L[i]],A=[a[1]*l,a[0],a[2]],B=[a[1]*l,a[0],a[3]],C=[b[1]*l,b[0],b[2]],D=[b[1]*l,b[0],b[3]];for(const q of l<0?[A,B,C,B,D,C]:[A,C,B,B,C,D])p.push(...q)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.computeVertexNormals();s.metti(m,g)}}
+const LUCIDO=new T.MeshStandardMaterial({name:'rammendo_lucido',color:0x0b0c0e,roughness:.22,metalness:.1,side:T.DoubleSide})
+/** 500 nuova: montante nero fra i vetri, pianale e fondo delle soglie che nel modello mancano */
+const nuova500=s=>{montante(s,[[.992,.742,.36,.49],[1.1,.664,.36,.49],[1.2,.633,.36,.485],[1.3,.604,.36,.475],[1.41,.566,.36,.465]],LUCIDO);s.scatola(NERO,1.42,.02,2.1,0,.2,.12);for(const l of [-1,1])s.scatola(NERO,.05,.02,1.3,l*.71,.262,-.03).scatola(NERO,.012,.08,1.3,l*.69,.23,-.03);s.passaruota()}
 const LAVORI={
+ nuova500,scuola500(s){nuova500(s);livrea(s)},
  m3e30(s){s.doppioni(/^Material\.016$/)},m3gtr(s){s.doppioni(/^Material\.0(16|15|04)$/)},p1(s){s.orienta(/^carbon$/).liscia(/^(material_13|carbon)$/,28).doppioni(/^(carbon|door_inner)$/)},laferrari(s){s.orienta(/^Black$/).liscia(/^CarPaint$/,28).doppioni(/^(Black|ClearGlass)$/)},dodge(s){s.doppioni(/^Material__(289|300)$/)},gt3rs(s){s.doppioni(/^(body|door_inner)$/).orienta(/^body$/)},sian(s){s.liscia(/^(Body_Color|Carbon_Fiber)$/,24).doppioni(/^(Black|door_inner)$/)},
  cinquecento(s){vetrino(s,[[-.225,.87,.545],[.185,.87,.548],[.185,1.17,.503],[-.225,1.17,.49]])},
  // cornice cromata col tetto a due falde e lamelle verticali; via i pezzi d'interno che spuntano dal tetto

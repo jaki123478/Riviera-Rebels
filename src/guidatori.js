@@ -6,7 +6,7 @@ import {posto} from './posto.js'
 // (busto, braccia e testa: le gambe non si vedono), così decine di auto hanno qualcuno a bordo senza scheletri da animare.
 const SEAT=.4
 /** auto → [avanti/indietro del sedile, statura, larghezza del sedile rispetto al centro]; negli altri casi si usano i valori medi */
-const CAB={cinquecento:[.12,.88,.3],sprinter:[-1.35,1,.5],classeg:[.02,1,.4],audiq7:[.02,1,.42],porsche:[.12,.95,.37],audir8:[-.12,.93,.4],pol_giulietta:[.08,1,.38],pol_carabinieri:[.08,1,.38]}
+const CAB={cinquecento:[.12,.88,.3],nuova500:[.08,.98,.34],scuola500:[.08,.98,.34],sprinter:[-1.35,1,.5],classeg:[.02,1,.4],audiq7:[.02,1,.42],porsche:[.12,.95,.37],audir8:[-.12,.93,.4],pol_giulietta:[.08,1,.38],pol_carabinieri:[.08,1,.38]}
 const looks={}
 function freeze(kind,intero,guida=true,posa={}){
  const h=human(null,1,kind);let mesh=null,tries=0

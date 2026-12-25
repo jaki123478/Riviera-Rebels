@@ -93,6 +93,9 @@ import {chiama as chiamaSoccorsi} from './soccorsi.js'
 import {TESSERA} from './fitness.js'
 import {REPARTI,CESTINO,metti,totale,insacca} from './mercato.js'
 import {FARMACI,CURA,VISITA} from './ospedale.js'
+import {nuovi as nuoviDoc,faiCarta,faiPatente,recupera,TARIFFE as TARIFFE_DOC,STALLO as STALLO_SCUOLA,parti as partiGuida,guida as passoGuida,finisci as finisciGuida,pannelloGuida,inRegola} from './patente.js'
+import {nuovoQuiz,rispondi as rispondiQuiz,avanti as avantiQuiz,promosso as promossoQuiz} from './quizpatente.js'
+import {anagrafe as pannelloAnagrafe,autoscuola as pannelloAutoscuola,paginaDoc,vociDoc} from './sportelli.js'
 import {ricovera} from './cura.js'
 import {siediti,sdraiati} from './riposo.js'
 import {HOTEL,ospite,prenota,lascia} from './alberghi.js'
@@ -222,7 +225,9 @@ function setRadio(on,st=prefs.station||0){
 }
 /** voce tra giocatori: resta spenta finché non la accendi tu */
 const voip=new Voip({signal:(k,d)=>crew?.signal(k,d),me:()=>window.phoneNet.me(),context:()=>{sound.begin();return sound.context||new AudioContext()}})
-let heroNext='title',quitLAN,shop=0,item=0,desk='',stall='',bet=50,hand=null,luck=''
+let heroNext='title',quitLAN,shop=0,item=0,desk='',stall='',bet=50,hand=null,luck='',quiz=null
+const doc=()=>data.doc??=nuoviDoc()
+const vaiLuogo=tipo=>{const p=places.find(q=>q.type===tipo);if(p&&sim){sim.pin={x:p.x,z:p.z,name:p.name.toUpperCase()};sim.tell('SEGUI IL NAVIGATORE · '+p.name.toUpperCase(),2.6);sound.effect('lap')}}
 const BETS=[50,100,250,500,1000],ONS=['rosso','nero','pari','dispari','zero'];let betOn=0
 window.addEventListener('pagehide',()=>{quitLAN?.();save()})
 let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film=0,time=0,prev=0
@@ -471,6 +476,8 @@ function cellaPanel(){
 const fuoriDiCella=(testo,sotto='Sei libero')=>buio(sotto,testo,()=>{libera(sim);app.center?.();show('drive');save();sim.tell('SEI LIBERO · L’AUTO È QUI DAVANTI',3)},1300)
 /** menu dei banconi negli edifici: negozi, casinò, commissariato */
 function deskPanel(p){
+ if(desk==='anagrafe')return pannelloAnagrafe(doc(),prefs.nick||'Pilota 07',{head,pick,stack,panel})
+ if(desk==='autoscuola')return pannelloAutoscuola(doc(),quiz,prefs.nick||'Pilota 07',{head,pick,stack,panel})
  if(desk==='tuning')return officina.pannello({title,choice,pick,stack,panel,cr},sim,...(contoLibero()&&(data.bank||0)>=1?[Math.floor(data.bank),1]:[data.credits,0]))
  if(desk==='cella')return cellaPanel()
  if(desk==='atm')return contoPanel(stall)
@@ -672,8 +679,11 @@ function start(track){
  if(!track){const u=data.usura;if(u){sim.fuel=u.fuel??100;sim.tyres=Math.max(8,u.tyres??100);sim.carHp=Math.max(30,u.hp??100);sim.sporco=u.sporco||0}sim.kartData=data.kart??={giro:null,vinte:[0,0,0]};sim.schermaData=data.scherma??={arma:0,vinte:[0,0,0,0,0],perse:0,bersagli:0};sim.arms=data.arms;Object.assign(sim,effects(data));sim.collected=new Set(data.coins);if(lan)quitLAN=connect(sim,prefs)}
  app.load(run,prefs.paint,data.chosen);wait=track?3:0;roundDone=false
  show('drive');if(app.riscalda())copri()
- if(track)sound.effect('tick')
- else sim.tell('RIVA NOVA · '+(prefs.nick||'PILOTA 07').toUpperCase(),2)
+ if(!track){
+  interact(sim);if(sim.parked){sim.parked.x=-9999;sim.parked.z=-9999}
+  sim.tell(!inRegola(doc())?'PRIMA FAI DOCUMENTI E PATENTE · MUNICIPIO E AUTOSCUOLA':'RIVA NOVA · CHIAMA L’AUTO DAL TELEFONO QUANDO TI SERVE',3.6)
+ }
+ else sound.effect('tick')
  hintUntil=5.5
 }
 function end(){
@@ -693,6 +703,7 @@ function end(){
 let clacsonAlle=0
 /** il clacson montato sul mezzo di chi gioca; uno lungo non si accavalla */
 function clacson(){
+ if(sim)sim.clacson=.45
  if(sim?.ride?.kind==='giulia'){sim.sirena=!sim.sirena;return}
  const n=sim&&!sim.ride&&officina.montaggio(data.chosen).cl||0,t=performance.now()/1000;if(n&&t<clacsonAlle)return
  clacsonAlle=t+officina.durata(n);sound.effect('horn'+(n||''))
@@ -873,9 +884,21 @@ function action(id,dir=1){
   else{data.credits-=250;sim.carHp=100;sim.burn=0;sim.tell('AUTO RIPARATA',2);sound.effect('lap');save()}
   show('drive');break
  case 'camera0':case 'camera1':{const t=prenota(data,places[shop].type,+id[6]);if(t){save();sound.effect('cash');sim.tell(t+' · PRENDI L’ASCENSORE O LE SCALE',3.2)}else sim.tell('CREDITI INSUFFICIENTI',2);show(t?'drive':'store');break}
+ case 'faici':if(pay(TARIFFE_DOC.ci)){faiCarta(doc(),Date.now());save();sound.effect('cash');sim.tell('CARTA D’IDENTITÀ PRONTA',2.6)}show('store');break
+ case 'vaicomune':vaiLuogo('comune');show('drive');break
+ case 'vaiscuola':vaiLuogo('autoscuola');show('drive');break
+ case 'faicorso':if(pay(TARIFFE_DOC.corso)){doc().corso=1;save();sound.effect('cash');sim.tell('ISCRITTO AL CORSO DI GUIDA',2.6)}show('store');break
+ case 'qprova':quiz=nuovoQuiz(false,Date.now());sound.effect('click');show('store');break
+ case 'qesame':if(pay(TARIFFE_DOC.teoria)){quiz=nuovoQuiz(true,Date.now());sound.effect('click')}show('store');break
+ case 'qvero':case 'qfalso':if(quiz){rispondiQuiz(quiz,id==='qvero');sound.effect('click');if(quiz.esame){avantiQuiz(quiz);if(quiz.fine&&promossoQuiz(quiz)){doc().teoria=1;save();sound.effect('finish')}}}show('store');break
+ case 'qavanti':if(quiz){avantiQuiz(quiz);sound.effect('click')}show('store');break
+ case 'qbasta':case 'qfine':quiz=null;sound.effect('click');show('store');break
+ case 'faipunti':if(pay(TARIFFE_DOC.punti)&&recupera(doc())){save();sound.effect('cash');sim.tell('PUNTI RECUPERATI',2.6)}show('store');break
+ case 'guidaprova':case 'guidaesame':{const es=id==='guidaesame',c=es?TARIFFE_DOC.esame:TARIFFE_DOC.prova;if(!pay(c)){show('store');break}quiz=null;sim.inside=-1;sim.parked=null;sim.ride={kind:'scuola500'};sim.x=STALLO_SCUOLA[0];sim.z=STALLO_SCUOLA[1];sim.a=STALLO_SCUOLA[2];sim.v=0;sim.carHp=100;partiGuida(sim,es);save();sound.effect('lap');show('drive');break}
  case 'buyhome':if(transaction(data,'property',shop)){save();sound.effect('cash');sim.tell('L’ATTICO È TUO · BENVENUTO A CASA',3.4)}show('drive');break
  case 'buy':
   if(shop>=5&&!salone())break
+  if(salone()&&!inRegola(doc())){sim.tell('SERVONO CARTA D’IDENTITÀ E PATENTE PER COMPRARE UN VEICOLO',3.4);sound.effect('crash');show('store');break}
   if(shop===1){sim.job={id:item,node:0,time:jobs[item].seconds};sim.tell('SEGUI GLI ANELLI')}
   else if(transaction(data,salone()?'car':'property',salone()?item:shop)){
    if(salone()){
@@ -1404,7 +1427,7 @@ function dashboard(){
  document.body.classList.toggle('cabina',!!sim.cabin&&!sim.parked)
  $('#dial').hidden=!!sim.parked
  quadro(city)
- {const Q=city&&sim.act?.scherma?sim.act:null,P=Q?(Q.muro?{titolo:'BERSAGLI',righe:[['Presi',partita.bersagli?.presi+' / '+partita.bersagli?.resta],['Adesso',partita.bersagli?.acceso?'COLPISCI!':'aspetta…']]}:{titolo:ARMI[Q.K.arma].nome.toUpperCase()+' · ALLE '+Q.K.st,righe:[['Tu',Q.K.punti[0]],['Avversario',Q.K.punti[1]],['Tempo',Math.max(0,Math.ceil(Q.K.tempo))+' s'],['W / S','avanti e indietro']]}):city&&sim.act?.skate?{titolo:'SKATEPARK',righe:[['Punti',sim.act.punti.toLocaleString('it-IT')],['Combo',sim.act.combo.n?Math.round(sim.act.combo.somma)+' × '+sim.act.combo.n:'—'],['Record',(data.skate?.record||0).toLocaleString('it-IT')],['Tempo',Math.max(0,Math.ceil(sim.act.resta))+' s']]}:city?pannelloKart(sim):null,e=$('#gara');e.hidden=!P;e.style.marginTop=Q||sim?.act?.skate?'172px':'';if(P){const h='<b>'+P.titolo+(P.pos?'<em>'+P.pos+'°<i>/'+P.su+'</i></em>':'')+'</b>'+(P.semaforo?'<div class="luci'+(P.semaforo.verde?' verde':'')+'">'+[1,2,3,4,5].map(n=>'<i'+(n<=P.semaforo.rosse?' class="su"':'')+'></i>').join('')+'</div>':'')+P.righe.map(([a,b])=>'<p><span>'+a+'</span><strong>'+b+'</strong></p>').join('');if(e.innerHTML!==h)e.innerHTML=h}}
+ {const Q=city&&sim.act?.scherma?sim.act:null,P=Q?(Q.muro?{titolo:'BERSAGLI',righe:[['Presi',partita.bersagli?.presi+' / '+partita.bersagli?.resta],['Adesso',partita.bersagli?.acceso?'COLPISCI!':'aspetta…']]}:{titolo:ARMI[Q.K.arma].nome.toUpperCase()+' · ALLE '+Q.K.st,righe:[['Tu',Q.K.punti[0]],['Avversario',Q.K.punti[1]],['Tempo',Math.max(0,Math.ceil(Q.K.tempo))+' s'],['W / S','avanti e indietro']]}):city&&sim.act?.skate?{titolo:'SKATEPARK',righe:[['Punti',sim.act.punti.toLocaleString('it-IT')],['Combo',sim.act.combo.n?Math.round(sim.act.combo.somma)+' × '+sim.act.combo.n:'—'],['Record',(data.skate?.record||0).toLocaleString('it-IT')],['Tempo',Math.max(0,Math.ceil(sim.act.resta))+' s']]}:city?(pannelloGuida(sim)||pannelloKart(sim)):null,e=$('#gara');e.hidden=!P;e.style.marginTop=Q||sim?.act?.skate?'172px':'';if(P){const h='<b>'+P.titolo+(P.pos?'<em>'+P.pos+'°<i>/'+P.su+'</i></em>':'')+'</b>'+(P.semaforo?'<div class="luci'+(P.semaforo.verde?' verde':'')+'">'+[1,2,3,4,5].map(n=>'<i'+(n<=P.semaforo.rosse?' class="su"':'')+'></i>').join('')+'</div>':'')+P.righe.map(([a,b])=>'<p><span>'+a+'</span><strong>'+b+'</strong></p>').join('');if(e.innerHTML!==h)e.innerHTML=h}}
  {const h=city&&sim.heist,e=$('#heist');e.hidden=!h;if(h){e.classList.toggle('off',!h.held);e.style.setProperty('--k',Math.min(100,h.t/h.need*100)+'%');const t=(h.held?'Riempie il borsone · ':'Tienilo sotto tiro! · ')+cr(h.took);if(e.firstChild?.data!==t)e.innerHTML=t+'<i></i>'}}
  $('#center').textContent=wait>0?Math.ceil(wait):run&&sim.time<.72?'VIA!':''
  const wantedTxt=sim.stars?('★'.repeat(sim.stars)+(sim.spotted?' INSEGUIMENTO · ':' IN FUGA '+Math.ceil(sim.cool)+'s · ')+(sim.ttl>0?'':sim.crime)):''
@@ -1494,6 +1517,8 @@ function step(dt){
     if(sim.act?.libero&&Math.hypot(cmd.side||0,cmd.forward||0)+(cmd.gas||0)+(cmd.brake||0)+Math.abs(cmd.steer||0)>.4){if(sim.act.ferma)sim.act.ferma();else sim.act=null}
     if(sim.rifornisce&&!(sim.doorAnim&&!sim.doorAnim.done)){sim.rifornisce=false;const g=pompaVicina(sim);if(g)faiBenzina(g)}
     sim.share?.step(frame);if(sim.act&&!sim.act.vola&&!run)sguardo(sim,frame,sim.act.libero||sim.act.nave||sim.act.skate?occhi(cmd):cmd);if(sim.act?.nave||sim.act?.skate)sim.act.cmd={forward:(cmd.forward||0)+(cmd.gas||0)-(cmd.brake||0),side:(cmd.side||0)+(cmd.steer||0),boost:cmd.boost};if(sim.act?.scherma){const v=(cmd.gas||0)-(cmd.brake||0)+(cmd.forward||0);sim.act.cmd.avanti=v>.35?1:v<-.35?-1:0}sim.step(frame,sim.share?.race?.count>0||sim.act?{}:cmd);sim.ora=dayClock.t;if(sim.verbale){const q=sim.verbale,n=Math.min(q.n,fondi());sim.verbale=null;if(n>0&&paga(n,q.perche)){save();sim.tell('VERBALE · −'+cr(n),2.6)}}giocata.chi=sim;segui(sim.x,sim.z);partnerStep(sim,frame);if(!sim.act||sim.parked)trainStep(sim,data,frame);else sim.act=null
+    sim.doc=doc();if(sim.pinDove){vaiLuogo(sim.pinDove);sim.pinDove=null}
+    if(sim.guida){const rg=passoGuida(sim,frame);if(rg){finisciGuida(sim);if(rg.fatto==='promosso'){faiPatente(doc(),Date.now());save();sound.effect('finish');sim.tell('PROMOSSO! PATENTE B CONSEGUITA · '+rg.perche,4)}else{sound.effect(rg.fatto==='bocciato'?'crash':'lap');sim.tell((rg.fatto==='bocciato'?'ESAME NON SUPERATO · ':'GUIDA FINITA · ')+rg.perche,4)}}}
     if(sim.share?.prize){data.credits+=sim.share.prize;sim.share.prize=0;save()}
     if(!run){
      progress(sim,frame,data,save)
@@ -1502,6 +1527,7 @@ function step(dt){
      if(sim.consegnata){const n=sim.consegnata;sim.consegnata=null;buio('Consegnata',n,()=>{rendi(sim);app.center?.()},900)}
      if(sim.viral)viral()
      if(sim.eating>0)sim.eating-=frame
+     if(sim.clacson>0)sim.clacson-=frame
      phoneTick(frame);voiceStep(frame)
      // il bottino diventa tuo solo quando nessuno ti cerca più
      // l'auto si sporca coi chilometri, di più in campagna e sul bagnato; ogni auto presa in giro ha il suo
@@ -1514,7 +1540,7 @@ function step(dt){
       failStory(sim,'');sim.dead=0;sim.actors=sim.actors.filter(a=>!a.foe)
       const bill=Math.min(data.credits,400+120*sim.stars)
       data.credits-=bill;sim.clearWanted('ABBATTUTO · OSPEDALE -'+cr(bill))
-      goHome(sim,false);sim.hp=100;sim.parked=null;sim.inside=-1;sim.v=0;{const o=places.find(q=>q.type==='osp')||places[8];sim.x=o.x;sim.z=o.z}sim.a=Math.PI;save() // davanti all'ospedale
+      goHome(sim,false);sim.hp=100;sim.ride=null;sim.parked={x:-9999,z:-9999,a:0,v:0,turn:0,vx:0,boost:false,drift:false};sim.inside=-1;sim.v=0;{const o=places.find(q=>q.type==='osp')||places[8];sim.x=o.x;sim.z=o.z}sim.a=Math.PI;save() // davanti all'ospedale a piedi
      }
      if(sim.arrest>.7&&!sim.presa&&!(sim.dead>0))sim.tell(sim.parked?'TI STANNO PRENDENDO · CORRI!':'SEI BLOCCATO · RIPARTI!',.35)
      if(sim.arrest>4.5&&!(sim.dead>0)&&!sim.presa){
@@ -1574,10 +1600,12 @@ function natura(on){
 /** schermata di caricamento finché il disegno non è pronto; intanto il tempo di gioco è fermo */
 function copri(){$('#loading').hidden=false;const via=()=>app.pronta?$('#loading').hidden=true:setTimeout(via,60);via()}
 function loop(t){
+ const modal=document.activeElement?.tagName==='INPUT'||!!document.querySelector('#accesso:not([hidden]),.modal.on')
+ if(modal&&t-prev<120)return
  if(!tocca(t,prefs.ritmo,!document.hasFocus()))return
  const dt=prev&&$('#loading').hidden?Math.min(.12,(t-prev)/1000):0
  prev=t;pad(dt)
- if(!document.hidden){step(dt);watchLive()}
+ if(!document.hidden&&!modal){step(dt);watchLive()}
 }
 async function boot(){
  try{
@@ -1611,7 +1639,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();$('#loa
 
 
 // ===== Telefono (freccia su del pad o tasto P): avatar, chiamate tra giocatori, fotocamera e social "Rivagram" =====
-const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0'],['Gare','races','🏁','#c2541f'],['Online','online','🌐','#22808c'],['Fisico','body','💪','#c2453d']]
+const phoneApps=[['Telefono','contacts','📞','#2fa866'],['Messaggi','msgs','💬','#36b34a'],['Documenti','doc','🪪','#2b6cb0'],['Garage','garage','🚗','#d97706'],['Zaino','bag','🎒','#a9713a'],['Banca','bank','🏦','#2f7f6b'],['Taxi','taxi','🚕','#e0a91b'],['Mappa','map','🗺️','#3d7fc4'],['Lavoro','job','💼','#6d5a48'],['Rivagram','social','🖼️','#b83f7c'],['Camera','cam','📷','#555b63'],['Meteo','sky','⛅','#4b8fd0'],['Notizie','news','📰','#b5392f'],['Radio','radio','📻','#7a4fb0'],['Gare','races','🏁','#c2541f'],['Online','online','🌐','#22808c'],['Fisico','body','💪','#c2453d']]
 /** compare 'Riceve' nella schermata bloccata finché non rispondi: {id,plan,left} */
 listPartner(prefs.sex)
 let asking=null,ringing=null,ringIn=25,ringSound=0,delivery=0
@@ -1685,6 +1713,7 @@ function dial(id){
 }
 /** ogni passo: suoneria, chiamate, consegna della pizza, incarichi in corso */
 function phoneTick(dt){
+ if(!doc().avviso&&!inRegola(doc())&&sim?.time>4){doc().avviso=1;message('mamma','Benvenuto nella città, nuovo cittadino! Per poter usufruire dei veicoli devi essere in regola con la patente e i documenti. Apri Documenti sul telefono.');save()}
  if(asking&&(asking.left-=dt)<=0){asking=null;ringCard()}
  // telefonate tra giocatori: squillano al massimo venticinque secondi
  if(call?.tel&&call.state==='ringing'){call.left-=dt;ringSound-=dt;if(ringSound<=0){ringSound=1.7;sound.effect('ring')}if(call.left<=0){tellPeer('chiudi');hangUp('NESSUNA RISPOSTA')}}
@@ -1693,7 +1722,7 @@ function phoneTick(dt){
  if(delivery>0&&(delivery-=dt)<=0){const b=data.food??=[];if(b.length<BAG)b.push(['Margherita',60]);if(b.length<BAG)b.push(['Bibita',12]);message('cibo','Consegnato! Trovi tutto nello zaino. Buon appetito.');save()}
  if(sim.calling){ringIn=Math.min(ringIn,sim.calling);data.turn=0;sim.calling=0}
  if(ringing){ringing.left-=dt;ringSound-=dt;if(ringSound<=0){ringSound=1.7;sound.effect('ring')}if(ringing.left<=0||!canRing(sim))refuse();return}
- if(call||!canRing(sim))return
+ if(call||!canRing(sim)||!inRegola(doc()))return
  if((ringIn-=dt)<=0){
   // una telefonata su due è di qualcuno che ha un lavoro per te
   const n=data.calls||0,odd=(data.turn=(data.turn||0)+1)%2===1,plan=odd?giverCall(data):nextCall(n);if(!odd)data.calls=n+1;ringIn=(odd?110:70)+Math.random()*60;ringing={id:plan.id,plan,left:14};ringSound=0;ringCard();save()}
@@ -1791,6 +1820,8 @@ function items(){
  if(phoneView==='online')return [...(window.phoneNet.lobby?.()?['🎙️ Voce: '+VOICE_LABEL[voip.mode],...sim.share.players.slice(0,6).map(p=>'👤 '+plain(p.nick||sim.share.guest(p.n).nick)+' · '+Math.round(Math.hypot(p.px-sim.x,p.pz-sim.z))+' m')]:[]),'🌐 Apri le lobby','◀ Indietro']
  if(phoneView==='peer')return ['📇 Chiedi il numero',voip.muted.has(peerSel)?'🔊 Riattiva la voce':'🔇 Silenzia','◀ Indietro']
  if(phoneView==='body')return ['◀ Indietro']
+ if(phoneView==='doc')return vociDoc(doc())
+ if(phoneView==='garage')return [...(data.owned||[]).map(i=>(i===data.chosen?'★ ':'🚗 ')+models[i].name),'◀ Indietro']
  if(phoneView==='jobs')return [...(sim.story?['✖ Rinuncia alla missione']:['🏛️ Incarichi nei palazzi · '+aiutati(data)+'/'+EDIFICI.length]),...jobList().map(j=>j.label),'◀ Indietro']
  if(phoneView==='palazzi')return [...palazzi().map(j=>j.label),'◀ Indietro']
  if(phoneView==='call'&&call?.partner)return [...(run||sim.share?[]:sim.mate?[sim.mate.mode==='wait'?'🚶 Seguimi':'✋ Aspettami qui','👋 Vai pure a casa']:['📍 Raggiungimi']).slice(sim.mate?.ospite?9:0),'❌ Riaggancia']
@@ -1817,6 +1848,8 @@ function phoneDraw(){
  else if(phoneView==='online'){const l=window.phoneNet.lobby?.();html='<b>'+(l?plain(l.nome):'Online')+'</b><div class="info">'+(l?'Codice '+l.code+' · '+(sim.share.players.length+1)+' giocatori':'Non sei in una lobby')+(conto.me?'<br>Il tuo numero '+showTel(conto.me.tel):'')+'</div>'}
  else if(phoneView==='peer')html='<b>'+plain(sim.share?.guest(peerSel).nick)+'</b><div class="info">Giocatore nella tua lobby</div>'
  else if(phoneView==='body')html='<b>Fisico</b><div class="stats">'+bodyHtml()+'</div><div class="info">Gambe e fiato: corri più veloce. Petto: incassi meglio. Braccia: pugni più forti.</div>'
+ else if(phoneView==='doc')html=paginaDoc(doc(),prefs.nick||'Pilota 07')
+ else if(phoneView==='garage')html='<b>Garage</b><div class="info">'+(inRegola(doc())?'Scegli un’auto dal tuo garage: te la portiamo qui vicino.':'Serve la patente in regola per richiamare i tuoi veicoli.')+'</div>'
  else if(phoneView==='jobs')html='<b>Lavori</b><div class="info">'+(sim.story?'In corso: '+sim.story.m.title:'Chi ti cerca adesso. Scegli e segui il navigatore.')+'</div>'
  else if(phoneView==='palazzi')html='<b>Incarichi nei palazzi</b><div class="info">'+(data.chiave?'Hai la chiave della città: '+aiutati(data)+' palazzi su '+EDIFICI.length+'.':'In ogni palazzo grande qualcuno ha bisogno di te. Aiutali tutti: il sindaco prepara una sorpresa.')+'</div>'
  else if(phoneView==='call'&&call?.npc){
@@ -1857,7 +1890,7 @@ function phoneDo(){
  if(phoneView==='home'){
   const a=phoneApps[phoneSel][1];phoneSel=0
   if(a==='msgs')(data.msgs||[]).forEach(m=>m.seen=1)
-  if(a==='body'){phoneView='body';return phoneDraw()}
+  if(a==='body'||a==='doc'||a==='garage'){phoneView=a;return phoneDraw()}
   if(a==='races'||a==='online'){phoneView=a;return phoneDraw()}
   if(a==='job'&&sim.story){phoneView='jobs';return phoneDraw()}
   if(a==='job'){phoneView='jobs';return phoneDraw()}
@@ -1868,6 +1901,8 @@ function phoneDo(){
   return
  }
  if(phoneView==='body')return phoneBack()
+ if(phoneView==='doc'){if(label.includes('municipio'))vaiLuogo('comune');else if(label.includes('autoscuola'))vaiLuogo('autoscuola');return closePhone()}
+ if(phoneView==='garage'){const idx=data.owned?.[phoneSel];if(idx==null)return phoneBack();if(!inRegola(doc())){sim.tell('SERVE LA PATENTE IN REGOLA',2.4);return closePhone()}if(!sim.parked){sim.tell('SCENDI PRIMA DAL VEICOLO',2.2);return closePhone()}data.chosen=idx;app.load(null,prefs.paint,idx);const gx=Math.round(sim.x/D)*D,gz=Math.round(sim.z/D)*D,v=Math.abs(sim.x-gx)<=Math.abs(sim.z-gz);sim.carHp=100;sim.tyres=100;sim.burn=0;Object.assign(sim.parked,v?{x:gx+(sim.x>gx?8.6:-8.6),z:sim.z+4,a:sim.x>gx?0:Math.PI}:{x:sim.x+4,z:gz+(sim.z>gz?8.6:-8.6),a:sim.z>gz?Math.PI/2:-Math.PI/2});save();sound.effect('lap');sim.tell(models[idx].name.toUpperCase()+' CONSEGNATA QUI VICINO',2.8);return closePhone()}
  if(phoneView==='palazzi'){const j=palazzi()[phoneSel];if(!j)return phoneBack();pinGiver(j.id);sound.effect('lap');return closePhone()}
  if(phoneView==='jobs'){
   if(label.startsWith('✖')){closePhone();failStory(sim,'HAI RINUNCIATO');sim.ripeti=null;return}

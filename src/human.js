@@ -907,7 +907,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
    // fermi in piedi rilassati, non in guardia come il soldato
    const k=w.Idle*.75*now.ready;for(const s of ['Left','Right']){const o=(s==='Left'?-1:1)*(.07+.1*now.ready*(.4+.6*now.aim));point(s+'UpLeg',s+'Leg',V3(.03,-1,o),k);point(s+'Leg',s+'Foot',V3(-.03,-1,0),k);point(s+'Foot',s+'ToeBase',V3(1,-.45,o*3),k)}
   }
-  if(style.sit>0)for(const s of ['Left','Right']){const o=s==='Left'?-.12:.12;point(s+'UpLeg',s+'Leg',V3(1,.16,o),style.sit);point(s+'Leg',s+'Foot',style.tuck?V3(1,-.12,0):style.sedia?V3(.12,-1,o*.3):V3(.75,-.66,0),style.sit);if(style.tuck)point(s+'Foot',s+'ToeBase',V3(.55,.85,0),style.sit);else if(style.sedia)point(s+'Foot',s+'ToeBase',V3(1,-.4,o),style.sit);if(style.wheel){point(s+'Arm',s+'ForeArm',V3(.7,-.75,-o),style.sit);point(s+'ForeArm',s+'Hand',V3(1,.3,-o*1.4),style.sit)}}
+  if(style.sit>0)for(const s of ['Left','Right']){const o=s==='Left'?-.12:.12;point(s+'UpLeg',s+'Leg',V3(1,.16,o),style.sit);point(s+'Leg',s+'Foot',style.tuck?V3(1,-.12,0):style.sedia?V3(.12,-1,o*.3):V3(.75,-.66,0),style.sit);if(style.tuck)point(s+'Foot',s+'ToeBase',V3(.55,.85,0),style.sit);else if(style.sedia)point(s+'Foot',s+'ToeBase',V3(1,-.4,o),style.sit);if(style.wheel){const cl=style.clacson&&s==='Right';point(s+'Arm',s+'ForeArm',cl?V3(.88,-.45,-o*2.2):V3(.7,-.75,-o),style.sit);point(s+'ForeArm',s+'Hand',cl?V3(1,.18,-o*2.8):V3(1,.3,-o*1.4),style.sit)}}
   // superbike: busto steso sul serbatoio, testa su
   if(style.sit>0&&style.astride&&style.lean){point('Spine','Spine1',V3(style.lean,1,0),1);point('Neck','Head',V3(.34,1,0),1)}
   if(style.sit>0&&style.astride)for(const s of ['Left','Right']){

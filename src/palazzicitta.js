@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {bx,cy,pl,tex,std,tiled} from './cantiere.js';
 import {qui} from './luogo.js';
-import {lati,facciata,falde,comignolo,insegna} from './palazzi.js';
+import {lati,facciata,falde,comignolo,insegna,angolo} from './palazzi.js';
 
 // Materiali condivisi fra edifici dello stesso quartiere.
 const cache=new WeakMap();
@@ -194,14 +194,17 @@ export function edificio(K,M,n,x,z,w,d,h,o={}){
   const front=key==='F',retro=key==='D',strada=front||retro;
   const porta=c+(o.porta||0);
   const vani=front?[{x:porta,y:0,w:2.6,h:3.4,f:0,serr:null,mostra:0}]:[];
+  // un locale vero al piano terra (o.scuola): la pietra si ferma a `da`, poi intonaco con le aperture; per:[…] come i piani di sopra
+  const S=front&&o.scuola,pietra=n===2||n===4?M.conci:M.pietra
+  if(S)facciata(P,M,S.da,b,[{y0:0,y1:4.6,m:int,per:[3.4,3.4],vani:S.vani.map(([x,y,w,h])=>({x,y,w,h,f:0,serr:null,mostra:0,davanzale:0}))}])
+  facciata(P,M,a,S?S.da:b,[{y0:0,y1:4.6,m:pietra,per:[2.6,2.6],vani}])
   facciata(P,M,a,b,[
-   {y0:0,y1:4.6,m:n===2||n===4?M.conci:M.pietra,per:[2.6,2.6],vani},
    {y0:4.6,y1:quota,m:muro,per:n===2?[2.8,2.8]:[3.4,3.4],vani:[]},
    {y0:quota,y1:h,m:int,per:[3.4,3.4],vani:[]}
   ]);
   if(front){
    negozio(P,a+.2,porta-1.52,0,false);
-   negozio(P,porta+1.52,b-.2,4,false);
+   negozio(P,porta+1.52,S?S.da-.1:b-.2,4,false);
    for(let s of [-1,1])B(P,M.pietra,porta+s*1.4,1.76,.11,.2,3.52,.3);
    B(P,M.pietra,porta,3.55,.14,3,.3,.36);
    B(P,M.ottone,porta+1.43,1.4,.3,.16,.35,.035);
@@ -290,8 +293,9 @@ export function edificio(K,M,n,x,z,w,d,h,o={}){
   if(n===5)B(P,M.pietra,b-.625,(quota+4.6)/2,.21,.31,quota-4.6,.5);
   for(let [Y,H,D] of [[quota+.07,.16,.32],[h-.27,.24,.5],[h-.055,.11,.66]])
    B(P,n===3?int:M.pietra,c,Y,D/2-.04,l+.3,H,D);
+  if(S)angolo(P,M,b,-1,.06,quota-.05,M.pietra);
   if(n===0||n===4){
-   for(let s of [-1,1]){
+   for(let s of S?[-1]:[-1,1]){
     const u=c+s*(l/2-.22);
     B(P,A.crema,u,(quota+4.6)/2,.06,.4,quota-4.6,.16);
     for(let j=0;j<piani;j++)B(P,minuto,u,4.8+j*passo,.13,.47,.21,.24);

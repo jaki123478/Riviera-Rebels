@@ -1,6 +1,6 @@
 // Auto famose del traffico e da parcheggio: un solo posto per nome, misure, fari, parabrezza, interni e prezzo di ognuna.
 // I modelli si preparano con tools/auto_strada.py e si caricano solo quando ne serve uno (vedi brandcar.js).
-/** kind → {nome, mis:[larghezza, lunghezza, massa], f: fari davanti e dietro [x,y,mezza larghezza,mezza altezza], b: base del parabrezza [z,y,mezza larghezza], prezzo, sport, ferma: solo parcheggiata, tinta: false se ha la sua livrea} */
+/** kind → {nome, mis:[larghezza, lunghezza, massa], f: fari davanti e dietro [x,y,mezza larghezza,mezza altezza], b: base del parabrezza [z,y,mezza larghezza], prezzo, sport, ferma: solo parcheggiata, tinta: false se ha la sua livrea, da: nome del modello se è lo stesso di un'altra} */
 export const STRADA={
  giulietta:{nome:'Alfa Romeo Giulietta',mis:[1.8,4.35,1400],f:[[.66,.7,.13,.1],[.6,.91,.17,.07]],b:[-.94,1.02,.88],prezzo:9800,s:'rosso'},
  golf:{nome:'Volkswagen Golf GTI',mis:[1.76,4.2,1320],f:[[.6,.68,.17,.075],[.62,.88,.14,.09]],b:[-.95,1,.86],prezzo:8200,s:'sport'},
@@ -22,7 +22,11 @@ export const STRADA={
  countach:{nome:'Lamborghini Countach LPI 800-4',mis:[2.03,4.87,1600],f:[[.74,.61,.18,.05],[.7,.79,.24,.035]],b:[-1.19,.78,1.02],prezzo:94000,sport:1,ferma:1,s:'rosso'},
  enzo:{nome:'Ferrari Enzo',mis:[2.03,4.7,1380],f:[[.74,.6,.14,.1],[.7,.79,.17,.06]],b:[-1.12,.77,.98],prezzo:98000,sport:1,ferma:1,s:'rosso'},
  stratos:{nome:'Lancia Stratos HF',mis:[1.75,3.71,900],f:[[.42,.55,.12,.1],[.56,.62,.13,.07]],b:[-.78,.78,.83],prezzo:62000,sport:1,ferma:1,s:'sport',tinta:false},
- giulia:{nome:'Alfa Romeo Giulia dei Carabinieri',mis:[1.86,4.6455,1540],f:[[.64,.68,.2,.07],[.59,.865,.2,.055]],b:[-.94,.99,.88],prezzo:26500,sport:1,ferma:1,s:'sport',tinta:false}
+ giulia:{nome:'Alfa Romeo Giulia dei Carabinieri',mis:[1.86,4.6455,1540],f:[[.64,.68,.2,.07],[.59,.865,.2,.055]],b:[-.94,.99,.88],prezzo:26500,sport:1,ferma:1,s:'sport',tinta:false},
+ nuova500:{nome:'Fiat 500 nuova',mis:[1.63,3.62,980],f:[[.56,.66,.12,.1],[.585,.78,.07,.12]],b:[-.95,.98,.8],prezzo:8900,s:'chiaro'},
+ scuola500:{da:'nuova500',nome:'Fiat 500 dell’autoscuola',mis:[1.63,3.62,980],f:[[.56,.66,.12,.1],[.585,.78,.07,.12]],b:[-.95,.98,.8],prezzo:8900,ferma:1,s:'chiaro',tinta:false}
 }
+/** modello da cui viene un'auto: la 500 della scuola guida è la 500 nuova con scritte e insegna */
+export const base=k=>STRADA[k]?.da||k
 export const nomeDi=k=>STRADA[k]?.nome||NOMI[k]||''
 const NOMI={punto:'Fiat Punto GT',mercedes_e:'Mercedes Classe E',cinquecento:'Fiat 500',audiq7:'Audi Q7',m3e30:'BMW M3 E30',sprinter:'Mercedes Sprinter',logan:'Dacia Logan',porsche:'Porsche 911',evoque:'Range Rover Evoque',mustang:'Ford Mustang',classeg:'Mercedes Classe G',e36:'BMW M3 E36',dodge:'Dodge Challenger',audir8:'Audi R8'}

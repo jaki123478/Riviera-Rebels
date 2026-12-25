@@ -14,7 +14,7 @@ export const ostacoliComune=R.ostacoli
 export const SALAC=m.stanza({suolo:PODIO,depth:MURO+33.6,half:14,porta:0,sosta:8,lampada:7,luce:0xffe2b4,forza:40,luci:[[0,-6,6.6],[0,-6,6.6]],clerk:'business_male_03',
  people:R.people,giri:[{...m.giro('business_female_04',1.1,[0,1.4],[0,-14,2,'F'],[0,-20,4,'F'],[0,-14],[6.6,-10,3,'+'],[0,1.4,2,'P']),y:PODIO}],
  spots:[k(-7.6,-4,{...A,...LV,label:'Chiedi informazioni',chi:'Informazioni',testi:['Buongiorno. Anagrafe, tributi e polizia locale sono qui a destra.','La sala del consiglio è in fondo: oggi la seduta è pubblica, può sedersi.','Il palazzo è del 1908. La campana della torre suona ancora a mano.']}),
-  k(10.4,-3.6,{...A,...LV,label:'Anagrafe',chi:'Anagrafe',testi:['Documento in regola. Risulta residente al Residenza Miramare.','Per cambiare indirizzo serve il contratto di casa.']}),
+  k(10.4,-3.6,{act:'store',desk:'anagrafe',...LV,label:'Anagrafe · carta d’identità'}),
   k(10.4,-8.2,{...A,...LV,label:'Tributi',chi:'Tributi',testi:['Le tasse sui negozi sono già pagate. Buona giornata.','Nessun arretrato a suo nome.']}),
   k(10.4,-12.8,{act:'multa',...LV,label:'Polizia locale · paga la multa'}),...R.posti]})
 quote(COMUNE,{box:[-44,44,-34.4,PIEDE+.4],soglia:.8,piani:[[-40,40,-34.2,BORDO,PODIO]],rampe:[[-9,9,BORDO,PIEDE,PODIO,0,'z',10]]})

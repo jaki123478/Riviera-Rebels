@@ -49,6 +49,7 @@ export function luogo(p,costruisci,o={}){
    for(let k=0;k<n;k++){const s=n===1?-1:k?1:-1,g=new T.Group(),anta=yard(),P=(m,G,x,y,z,...r)=>anta.put('a',m,G,-s*w/2+x,y,z,...r)
     if(q.piena){P(m,bx(w-.02,q.h,.06),0,q.h/2,0);for(const [y,h] of [[q.h*.2,q.h*.28],[q.h*.56,q.h*.34],[q.h*.87,q.h*.16]])for(const f of [-1,1])P(m,rb(w-.3,h,.03,.01),0,y,f*.035)}
     else{P(glass,pl(w-.1,q.h-.1),0,q.h/2,0);for(const u of [-1,1])P(m,rb(.08,q.h,.055,.01),u*(w/2-.045),q.h/2,0);P(m,rb(w-.02,.08,.055,.01),0,q.h-.04,0);P(m,rb(w-.02,q.zoccolo||.24,.055,.01),0,(q.zoccolo||.24)/2,0);if(q.traversa)P(m,bx(w-.1,.05,.05),0,q.traversa,0)}
+    q.cose?.(P) // fogli, cerniere e molla della porta: si muovono con lei
     for(const f of [-1,1]){P(q.oro||acc,rb(.028,Math.min(1,q.h*.36),.028,.012),-s*(w/2-.13),1.08,f*.075);for(const y of [.72,1.44])P(q.oro||acc,bx(.02,.02,.06),-s*(w/2-.13),y,f*.045)}
     for(const [,u] of anta.close(1)){u.receiveShadow=false;if(u.material.transparent)u.userData.noAO=true;g.add(u)}g.position.x=s*q.w/2;g0.add(g);ante.push([g,s,q])}
    const [cx,cz]=place(p,q.x,q.z);q.cx=cx;q.cz=cz;q.gap=0}

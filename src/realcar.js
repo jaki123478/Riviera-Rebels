@@ -40,7 +40,7 @@ export function motion(body,wheels,dir=1){
   spin=(spin+v*dt/.34)%(Math.PI*2)
   steer+=((turn*.42/(1+Math.abs(v)/25))-steer)*Math.min(1,dt*9)
   drive.steer=steer
-  wheels.forEach((w,i)=>{w.rotation.x=-spin*dir;w.rotation.y=i<2?-steer:0})
+  wheels.forEach((w,i)=>{if(w.rotation.order!=='YXZ')w.rotation.order='YXZ';w.rotation.x=-spin*dir;w.rotation.y=i<2?-steer:0})
   // molle e ammortizzatori: il corpo si appoggia, supera di poco e torna
   const lean=g?-g.ay*.0025:-turn*Math.min(Math.abs(v)/30,1)*.032,dive=T.MathUtils.clamp(g?-g.ax*.00105:-acc*.0009+(brake?.003:0),-.011,.016),h=Math.min(dt,.033)
   rollV+=((lean-roll)*95-rollV*15)*h;roll+=rollV*h;pitchV+=((dive-pitch)*120-pitchV*18)*h;pitch+=pitchV*h

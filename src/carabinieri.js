@@ -1,6 +1,7 @@
 // Carabinieri: la Giulia del Radiomobile fa posti di controllo con la paletta e, quando salgono le stelle, insegue insieme alla polizia. Solo logica.
 import {clamp,mix,delta} from './race.js'
 import {near as solids} from './solid.js'
+import {verifica} from './patente.js'
 const D=124,XL=-7*D,N=-6*D,S=5*D
 /** quali delle otto volanti sono dei Carabinieri: due che inseguono e una dei posti di blocco */
 export const CC=new Set([2,4,7])
@@ -90,8 +91,9 @@ export function controllo(s,dt){
  b.walk=0;guarda(b,p.fase==='attesa'?p.guardia.x-p.f[0]*9:s.x,p.fase==='attesa'?p.guardia.z-p.f[1]*9:s.z,dt)
  if(p.fase==='attesa'){
   va(s,o,p.uomo.x,p.uomo.z,dt);if(o.walk<.2)guarda(o,o.x-p.f[0]*9-p.r[0]*1.5,o.z-p.f[1]*9-p.r[1]*1.5,dt);o.paletta=1
-  if(!p.visto&&!s.parked&&verso>.7&&w>-1&&w<13&&u<-9&&u>-VALORI.vede-v*.6){p.fase='alt';p.visto=true;s.fx('fischietto');s.tell('ALT! CARABINIERI · ACCOSTA E FERMATI',3.2)}
+  if(!p.visto&&!s.parked&&verso>.7&&w>-1&&w<13&&u<-9&&u>-VALORI.vede-v*.6){p.fase='alt';p.visto=true;p.kmh=v*3.6;s.fx('fischietto');s.tell('ALT! CARABINIERI · ACCOSTA E FERMATI',3.2)}
  }else if(p.fase==='alt'){
+  p.kmh=Math.max(p.kmh||0,v*3.6)
   o.paletta=2;va(s,o,p.uomo.x-p.r[0]*.35,p.uomo.z-p.r[1]*.35,dt);guarda(o,s.x,s.z,dt)
   if(s.parked||verso<.2&&lontano>45||w<-3)p.fase='via'
   else if(u>VALORI.oltre)forzato(s,'ALT NON RISPETTATO')
@@ -107,7 +109,13 @@ export function controllo(s,dt){
   else if(p.passo===1&&p.att<=0){
    const rubata=s.ride?.rubata>0&&s.time-s.ride.rubata>VALORI.denuncia,roba=(s.dirty||0)>0,guasta=(s.carHp??100)<VALORI.guasta
    if(rubata||roba){dice(s,rubata?FRASI.rubata:FRASI.roba,3.6);p.passo=2;p.att=2.6;p.reato=rubata?'VEICOLO RUBATO':'REFURTIVA A BORDO'}
-   else{if(guasta){dice(s,FRASI.guasta,4);s.verbale={n:VALORI.multa,perche:'Verbale dei Carabinieri'}}else dice(s,scegli(FRASI.ok),3.2);p.passo=3;p.att=2.4}
+   else{
+    const doc=verifica(s.doc,{aPiedi:!!s.parked,kmh:p.kmh||0})
+    if(doc?.testo){dice(s,doc.testo,4.2);if(doc.multa)s.verbale={n:doc.multa,perche:doc.perche||'Verbale dei Carabinieri'};if(doc.dove)s.pinDove=doc.dove}
+    else if(guasta){dice(s,FRASI.guasta,4);s.verbale={n:VALORI.multa,perche:'Verbale dei Carabinieri'}}
+    else dice(s,scegli(FRASI.ok),3.2)
+    p.passo=3;p.att=2.4
+   }
   }else if(p.passo===2&&p.att<=0)return forzato(s,p.reato,2)
   else if(p.passo===3&&p.att<=0){p.fase='via';s.tell('PUOI RIPARTIRE',1.8)}
  }else{

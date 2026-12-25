@@ -17,7 +17,7 @@ const r=(X,Z,o)=>({d:FRONTE-Z,w:-X,...o}),q=(X,Z,f,m,s)=>[FRONTE-Z,-X,f,m,s]
 export const SALA={face:62-FRONTE,sosta:8,depth:FRONTE-FONDO,half:MEZZA,z:BANCA.z,uscita:[GIREVOLE.x,41],counter:[22.3,-3,6],clerk:'business_male_02',
  // '+' guarda verso −X, '-' verso +X, 'P' verso la strada, 'F' verso il fondo
  people:[q(2.35,24.9,'+','business_female_01',0),q(8.2,15,'P','female_adult_05',0),q(10.6,33.2,'+','female_adult_17',1),q(14.4,33.2,'+','business_male_02',1),q(-11.2,19.4,'P','business_female_01',1),
-  q(-11.2,21.7,'F','female_adult_03',1),q(-3.4,21.2,'F','male_adult_14',0),q(6.4,33.9,'+','male_adult_04',1),q(8.3,28.6,'+','male_adult_08',0),q(6.1,17.4,'F','female_adult_08',0)],
+  q(-11.2,21.7,'F','female_adult_03',1),q(-3.4,21.2,'F','male_adult_14',0),q(6.05,33.9,'+','male_adult_04',1),q(8.3,28.6,'+','male_adult_08',0),q(6.1,17.4,'F','female_adult_08',0)],
  spots:[...BANCOMAT.slice(0,2).map(([X,Z])=>r(X-1.02,Z,{act:'atm',label:'Usa il bancomat'})),r(-.55,25.6,{act:'legacy',label:'Accoglienza · conto e carta'}),r(3,17.5,{act:'legacy',label:'Sportello · versa, preleva'}),r(8.2,17.5,{act:'legacy',label:'Sportello · versa, preleva'}),
   r(-17.2,22,{act:'caveau',label:'Caveau'})]}
 /** ostacoli: add(X,Z,mezza larghezza,mezza profondità,'car'|'foot') */

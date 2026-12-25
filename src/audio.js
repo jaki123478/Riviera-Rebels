@@ -216,7 +216,9 @@ export function audio(prefs){
   }else if(type==='avvita'){
    for(let k=0;k<3;k++)for(let i=0;i<9;i++){const q=t+k*.42+i*.032;note(fx,'sawtooth',96+i*7,.07,q,.028,70,.002);hiss(fx,.09,q,.022,3400)}
   }else if(type.startsWith('horn')){
-   const [,onda,forte,L]=CLACSON[+type.slice(4)||0]||CLACSON[0];for(const [n,da,dur,fin] of L)note(fx,onda,hz(n),forte,t+da,dur,fin?hz(fin):0,.008)
+   const [,onda,forte,L]=CLACSON[+type.slice(4)||0]||CLACSON[0]
+   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1450;lp.Q.value=1.8;lp.connect(fx)
+   for(const [n,da,dur,fin] of L){const f=hz(n),e=fin?hz(fin):0;note(lp,onda,f,forte*.72,t+da,dur,e,.018);note(lp,'triangle',f*1.004,forte*.45,t+da,dur,e?e*1.004:0,.018)}
   }else if(type==='finish'||type==='lap'||type==='pass'){
    const seq=type==='finish'?[62,65,69,72,74,81]:type==='lap'?[67,74,79]:[62,69]
    seq.forEach((v,i)=>note(fx,'triangle',hz(v),.21,t+i*.084,.52))

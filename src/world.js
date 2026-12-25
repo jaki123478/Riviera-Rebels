@@ -3,7 +3,7 @@ import {Batch,TAU,texture,seeded,V} from './geo.js'
 import {roadMaterial,cityGlow} from './light.js'
 import {D,N,S,XL,stops} from './free.js'
 import {clamp} from './race.js'
-import {DISEGNI,PARCHI,DIETRO,PORTONE} from './isolati.js'
+import {DISEGNI,PARCHI,DIETRO,PORTONE,VUOTO} from './isolati.js'
 import {ALBERI} from './villadati.js'
 import {villa,bocce} from './villa.js'
 import {parcoGiochi} from './dola_parco_giochi.js'
@@ -119,7 +119,7 @@ export function city(group,renderer){
       for(const [X,Z,s,y=.3] of fuel.palms||[]){const [a,c]=place(fuel,X,Z);trees.push([a,y,c,s,X*3.1+Z])}
       if(fuel.kind==='isolato'){ // sagome lontane dei sei palazzi
        const s=fuel.dir,B=(X,Z,w,d,y,h,st)=>sagomaPalazzo(f,b,u-s*Z,v+s*X,d,w,y,h,st,(fuel.k*7+st*3)%13),G=(x0,x1,z0,z1)=>b.box(u-s*(z0+z1)/2,2.5,v+s*(x0+x1)/2,z1-z0,4.4,x1-x0,0x8f8574)
-       DISEGNI[fuel.n].palazzi.forEach(([st,h,X,Z,W,P,g],i)=>{const w=(g%2?P:W)-1.5,d=(g%2?W:P)-1.5;B(X,Z,w,d,4.9,h-5.9,st);if(i)G(X-w/2,X+w/2,Z-d/2,Z+d/2);else{G(X-w/2,PORTONE-3.7,Z-d/2,Z+d/2);G(PORTONE+3.7,X+w/2,Z-d/2,Z+d/2);G(PORTONE-3.7,PORTONE+3.7,Z-d/2,DIETRO-11.4)}})
+       DISEGNI[fuel.n].palazzi.forEach(([st,h,X,Z,W,P,g],i)=>{const w=(g%2?P:W)-1.5,d=(g%2?W:P)-1.5;B(X,Z,w,d,4.9,h-5.9,st);if(i&&i===DISEGNI[fuel.n].scuola){G(X-w/2,VUOTO.x0,Z-d/2,Z+d/2);G(VUOTO.x0,X+w/2,Z-d/2,VUOTO.z0)}else if(i)G(X-w/2,X+w/2,Z-d/2,Z+d/2);else{G(X-w/2,PORTONE-3.7,Z-d/2,Z+d/2);G(PORTONE+3.7,X+w/2,Z-d/2,Z+d/2);G(PORTONE-3.7,PORTONE+3.7,Z-d/2,DIETRO-11.4)}})
       }
       r()}else{
      lastra(pave,u,v,gap/2-.35,ANGOLO-.35,.215,.265,0xb9b1a6)

@@ -30,14 +30,14 @@ import audiq7 from './assets/cars/city/audiq7.glb'
 import evoque from './assets/cars/city/evoque.glb'
 import mustang from './assets/cars/city/mustang.glb'
 
-import {STRADA} from './strada.js'
+import {STRADA,base} from './strada.js'
 import ruote from './assets/cars/strada/ruote.json'
 
 // lunghezza in metri e rotazione per avere il muso verso -Z
 const SPEC={bmw:[bmwUrl,4.7,-Math.PI/2],porsche:[porscheUrl,4.5,Math.PI],dodge:[dodgeUrl,5,Math.PI],gt3:[lcUrl,4.75,Math.PI],
  punto:[punto,3.77,Math.PI],cinquecento:[cinquecento,2.97,Math.PI],logan:[logan,4.25,Math.PI],e36:[e36,4.43,Math.PI],m3e30:[m3e30,4.35,Math.PI],mercedes_e:[mercedes_e,4.74,Math.PI],classeg:[classeg,4.66,Math.PI],sprinter:[sprinter,5.9,Math.PI],audir8:[audir8,4.43,Math.PI],audiq7:[audiq7,5.05,Math.PI],evoque:[evoque,4.36,Math.PI],mustang:[mustang,4.61,Math.PI]}
 // queste si caricano solo quando ne arriva una vicino
-for(const k in STRADA){const m=require('./assets/cars/strada/'+k+'.glb');SPEC[k]=[m.default||m,STRADA[k].mis[1],Math.PI]}
+for(const k in STRADA){const m=require('./assets/cars/strada/'+base(k)+'.glb');SPEC[k]=[m.default||m,STRADA[k].mis[1],Math.PI]}
 export const carsReady=()=>Object.keys(SPEC).every(k=>STRADA[k]||protos[k])
 const protos={},waiting={},chieste=new Set()
 for(const k in SPEC)waiting[k]=[]
@@ -61,7 +61,7 @@ function carica(k){
   const k2=len/Math.max(sz.x,sz.z);s.scale.multiplyScalar(k2);wrap.updateMatrixWorld(true)
   const b2=new T.Box3().setFromObject(s),c=b2.getCenter(new T.Vector3())
   s.position.x-=c.x;s.position.z-=c.z;s.position.y-=b2.min.y
-  vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap,ruote[k])
+  vehicleFinish(wrap,k,PAINT[k]);if(k==='gt3'){rimBacks(wrap);wrap.traverse(o=>{if(o.material?.name==='lc_taillight_ring')o.material.emissiveIntensity=.75})}else splitAxles(wrap,ruote[base(k)])
   rammenda(wrap,k);ombraUnica(wrap)
   protos[k]=wrap;waiting[k].splice(0).forEach(f=>f())
  },undefined,e=>console.warn('auto non caricata',k,e))

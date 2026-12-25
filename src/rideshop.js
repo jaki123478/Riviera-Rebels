@@ -102,6 +102,18 @@ export function rideMesh(kind){
   rest(down){bank.position.set(0,0,0);if(R.type==='moto'){lean=0;const p=vera?.ferma();bank.rotation.set(0,0,down?1.33:p??(kind==='vespa'?.06:.13))}else{bank.rotation.set(0,0,0);lean=rise=0}},
   /** in mostra sul cavalletto: motore acceso o spento, gas a vuoto e manubrio */
   mostra(dt,on,gas,turn){if(vera)bank.rotation.set(0,0,vera.ferma(dt,on,gas,turn));else bank.rotation.set(0,0,kind==='vespa'?.06:.13)}}
+ if(kind==='monopattino'){
+  const g=new T.Group(),mN=new T.MeshStandardMaterial({color:0x1f2328,roughness:.45,metalness:.55}),mA=new T.MeshStandardMaterial({color:0x22b8cf,roughness:.35,metalness:.4}),mG=new T.MeshStandardMaterial({color:0x15171a,roughness:.85}),mF=new T.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.4}),mR=new T.MeshStandardMaterial({color:0xff2a2a,emissive:0xff2a2a,emissiveIntensity:1.2})
+  const deck=new T.Mesh(new T.BoxGeometry(.18,.04,.82),mN);deck.position.set(0,.14,0);g.add(deck)
+  const stripe=new T.Mesh(new T.BoxGeometry(.19,.015,.68),mA);stripe.position.set(0,.145,0);g.add(stripe)
+  const stem=new T.Mesh(new T.CylinderGeometry(.022,.026,.96,10),mN);stem.position.set(0,.62,-.34);stem.rotation.x=.14;g.add(stem)
+  const bar=new T.Mesh(new T.CylinderGeometry(.016,.016,.46,10),mN);bar.rotation.z=Math.PI/2;bar.position.set(0,1.08,-.4);g.add(bar)
+  const head=new T.Mesh(new T.BoxGeometry(.05,.04,.04),mF);head.position.set(0,1.04,-.43);g.add(head)
+  const tail=new T.Mesh(new T.BoxGeometry(.05,.03,.02),mR);tail.position.set(0,.17,.42);g.add(tail)
+  const wGeo=new T.CylinderGeometry(.11,.11,.055,14);wGeo.rotateZ(Math.PI/2)
+  for(const z of [-.42,.42]){const w=new T.Mesh(wGeo,mG);w.position.set(0,.11,z);g.add(w);wheels.push(w)}
+  bank.add(g);car.ready=Promise.resolve();return car
+ }
  if(kind==='kart'){
   // ruote e volante girano, le mani seguono il volante, il telaio si inclina appena
   const m=kart3d(0);let giro=0,st=0,rollio=0,becco=0,era=0,k=0;bank.add(m.g);car.pegs=PIEDI;car.squadra=(n,num)=>m.colora(n,num);const posa=()=>{m.muovi(giro,st);car.grips=m.mani()};posa();car.lean=-.16

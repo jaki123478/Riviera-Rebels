@@ -39,8 +39,8 @@ export function ambiente(ctx,out,noise){
   }
   const aria=letto('bandpass',170,.65,-.32)
   const aria2=letto('bandpass',640,.8,.38)
-  const sibilo=letto('bandpass',1120,23,.17)
-  const fronde=letto('highpass',3500,.65,-.43)
+  const sibilo=letto('bandpass',780,6,.17)
+  const fronde=letto('bandpass',2600,1.1,-.43)
   const acqua=letto('lowpass',5400,.55,.08)
   const tetto=letto('bandpass',380,.85,.03)
   const strada=letto('lowpass',245,.65,-.12)
@@ -50,7 +50,7 @@ export function ambiente(ctx,out,noise){
     corpo:letto('bandpass',240,.75,k*.31),
     schiuma:letto('highpass',1750,.6,k*.48)
   }))
-  const cicale=letto('bandpass',6200,5,-.22)
+  const cicale=letto('bandpass',5400,3,-.22)
   // Modulazione irregolare del frinire, senza scansione musicale.
   function pulsa(b,hz){
     let o=sorgente('sine'),a=G(.42),m=G(.56)
