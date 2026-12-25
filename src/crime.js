@@ -1,5 +1,6 @@
 // Vita di strada: caratteri dei passanti, dialoghi, minacce, rapine nei negozi e furto d'auto.
 // Solo logica (niente grafica), così si può provare con tools/prova_urti.mjs.
+import {localeDi} from './frasiluoghi.js'
 import {places,insideShop,cr} from './town.js'
 import {FLEET} from './crash.js'
 import {clerkSpot} from './rooms.js'
@@ -22,7 +23,7 @@ const T={
 const say=a=>a[Math.floor(Math.random()*a.length)]
 export const choices=s=>[['ciao','Saluta'],['dove','Chiedi indicazioni'],['voci','Cosa si dice in giro?'],['regalo','Offri 20 CR'],['soldi',s.armed>0?'«Fuori i soldi!» (arma in pugno)':'«Dammi i soldi!»'],['via','Ciao']]
 /** Il giocatore dice qualcosa a un passante. Restituisce {line,end,credits} */
-export function speak(s,p,what,credits=0){
+export function speak(s,p,what,credits=0,voce=''){
  person(p)
  if(what==='via')return {line:'Ci vediamo.',end:true}
  if(what==='soldi')return demand(s,p)
@@ -36,6 +37,8 @@ export function speak(s,p,what,credits=0){
   let b=0,bd=1e9;places.forEach((q,i)=>{const d=Math.hypot(q.x-s.x,q.z-s.z);if(d>18&&d<bd){bd=d;b=i}})
   s.destination=b;return {line:places[b].name+'? '+say(T.dove[p.mood])}
  }
+ // cosa si dice in giro: prima quello che riguarda il posto, poi il tempo o la notte, infine le voci della città
+ if(what==='voci'&&voce){const L=localeDi(s.x,s.z,voce,{pioggia:s.rain||0,ora:s.ora??.5}),n=p.dette=(p.dette||0)+1;if(n<=L.length)return {line:L[n-1]}}
  return {line:say(T[what][p.mood])}
 }
 /** Chiedere i soldi con le cattive: chi hai davanti decide in base al carattere e a cosa hai in mano */

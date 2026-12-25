@@ -14,7 +14,7 @@ export function dialogue(ctx){
  const close=()=>{const s=ctx.sim();if(s)s.talk=null;ped=null;bye=0;el.classList.remove('on')}
  const pick=i=>{
   const s=ctx.sim(),c=list()[i];if(!c||bye)return
-  const r=speak(s,ped,c[0],ctx.data().credits);line=r.line;sel=i
+  const r=speak(s,ped,c[0],ctx.data().credits,crowdVoice(ctx.woman(ped),ped.id));line=r.line;sel=i
   if(r.credits){ctx.data().credits+=r.credits;ctx.save()}
   if(r.loot)line+='  (+'+r.loot+' CR)'
   const sec=speakLine(ped.name,r.line,ctx.volume(),{crowd:crowdVoice(ctx.woman(ped),ped.id)});ctx.sound('click');if(r.end){bye=performance.now()+Math.max(1700,sec*1000+250);s.talk=null}
