@@ -94,8 +94,8 @@ export function baiaSolids(b){
  b(XT-.2,(ZT+Z1)/2,.2,(Z1-ZT)/2);b((18+XT)/2,Z1+.2,(XT-18)/2,.2)
 }
 /** disegno sulla mappa: sabbia, terrapieno, moli */
-export function spiaggia(c){
- c.fillStyle='#d9c79a';c.beginPath();c.moveTo(15,Z0);for(let z=Z0;z<=ZT;z+=8)c.lineTo(riva(z),z);c.lineTo(riva(ZT),ZT);c.lineTo(15,ZT);c.fill()
- c.fillStyle='#b9b1a2';c.fillRect(15,ZT,XT-15,Z1-ZT);c.fillStyle='#efe9dc';c.fillRect(RISTORO.u-14,RISTORO.z-20,28,40)
+export function spiaggia(c,sabbia='#d9c79a',molo='#b9b1a2'){
+ c.fillStyle=sabbia;c.beginPath();c.moveTo(15,Z0);for(let z=Z0;z<=ZT;z+=8)c.lineTo(riva(z),z);c.lineTo(riva(ZT),ZT);c.lineTo(15,ZT);c.fill()
+ c.fillStyle=molo;c.fillRect(15,ZT,XT-15,Z1-ZT);c.fillStyle='#efe9dc';c.fillRect(RISTORO.u-14,RISTORO.z-20,28,40)
  c.strokeStyle='#8d8577';c.lineWidth=6;for(const s of [-1,1]){c.beginPath();for(let i=0;i<=16;i++){const t=i/16,x=62+56*Math.sin(t*1.37)/Math.sin(1.37),z=BAIA.z+s*(140-44*(1-Math.cos(t*1.37))/(1-Math.cos(1.37)));i?c.lineTo(x,z):c.moveTo(x,z)}c.stroke()}
 }

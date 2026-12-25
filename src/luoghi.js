@@ -1,4 +1,4 @@
-// Segni della mappa: un'icona per ogni luogo utile (banca, palestra, mercato, casa, garage, officine, benzinai…), uguali su radar, mappa grande e legenda.
+// Segni della mappa: un'icona per ogni luogo utile (banca, palestra, mercato, casa, garage, officine, benzinai…), uguali su radar, mappa grande ed elenco.
 import {scale} from './trenino.js'
 import {places,stands,stations} from './town.js'
 import {SEGNI_NUOVI,TIPI_NUOVI} from './luoghinuovi.js'
@@ -9,7 +9,7 @@ import {ARENA} from './arena.js'
 import {ISCRIZIONI} from './kartodromo.js'
 import {GIOSTRA,FONTANA} from './giostra.js'
 import {STAZIONI as FERMATE} from './funivia.js'
-/** tipo: [nome nella legenda, colore, disegno 24 x 24] */
+/** tipo: [nome del genere, colore, disegno 24 x 24] */
 export const SEGNI={
  casa:['Casa tua','#5fe08f','M12 3 2.5 11.5H5V21h5v-6h4v6h5v-9.5h2.5z'],
  garage:['Garage','#9fd3ff','M12 3 2 8v13h3v-9h14v9h3V8zM7 14h10v2H7zM7 17.5h10v2H7z'],
@@ -41,6 +41,7 @@ SEGNI.camion=['Autoporto','#ffb14d','M1 5.500h12.500v10.500H1zM14.500 8h4l4 4.50
 SEGNI.funivia=['Funivia','#ff8f7a','M2 6.200 22 2v1.700l-9.200 1.930V9H18a2 2 0 0 1 2 2v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 19v-8a2 2 0 0 1 2-2h5.200V5.970L2 7.900zM6 11.500V15h5v-3.500zM13 11.500V15h5v-3.500z']
 SEGNI.kart=['Kartodromo','#ff6a55','M3 3h1.800v18H3zM5.500 3.500h4v3h-4zM9.500 6.500h4v3h-4zM13.500 3.500h4v3h-4zM17.500 6.500H21v3h-3.500zM5.500 9.500h4v3h-4zM13.500 9.500h4v3h-4zM9.500 3.500h4v.6h-4zM17.500 3.500H21v.6h-3.500zM5.500 12.500H21v.8H5.500z']
 Object.assign(SEGNI,SEGNI_NUOVI)
+SEGNI.zona=['Quartieri e zone','#cfd6ff','M5 2h2v20H5zM8 3.500h11.500L16.500 7.500l3 4H8z']
 const DI={...TIPI_NUOVI,scalo:'aereo',home:'casa',loft:'garage',bank:'banca',gym:'palestra',fitness:'palestra',market:'mercato',super:'mercato',hospital:'ospedale',osp:'ospedale',police:'polizia',gear:'armi',showroom:'auto',prestige:'auto',moto:'moto',fashion:'vestiti',watches:'orologi',jewels:'orologi',casino:'casino',chiesa:'chiesa',tuning:'officina',pizza:'cibo',burger:'cibo',pollo:'cibo',griglia:'cibo',gelato:'cibo',snack:'cibo',cafe:'cibo'}
 const NOMI={'Bar Corallo':'cibo','Garage 73':'officina','Club Aurora':'locale'}
 let elenco=null
@@ -55,5 +56,3 @@ const linee={}
 export function segno(c,t,x,y,r){
  const [,col,d]=SEGNI[t],p=linee[t]??=new Path2D(d);c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='#10121e';c.fill();c.lineWidth=r*.14;c.strokeStyle=col;c.stroke();c.scale(r/17.5,r/17.5);c.translate(-12,-12);c.fillStyle=col;c.fill(p,'evenodd');c.restore()
 }
-/** legenda in HTML sotto la mappa */
-export const legenda=()=>'<div class="legenda">'+[...new Set(luoghi().map(q=>q.t))].sort((a,b)=>Object.keys(SEGNI).indexOf(a)-Object.keys(SEGNI).indexOf(b)).map(t=>'<span><svg viewBox="0 0 24 24"><path fill="'+SEGNI[t][1]+'" fill-rule="evenodd" d="'+SEGNI[t][2]+'"/></svg>'+SEGNI[t][0]+'</span>').join('')+'</div>'

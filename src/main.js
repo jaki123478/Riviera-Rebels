@@ -20,7 +20,9 @@ import {storyStep,failStory,riprova,mission,STORY} from './story.js'
 import {daVendere,rendi} from './bottino.js'
 import {puntoFurgone,usaFurgone,daChiudere} from './furgone.js'
 import {speakLine,hush,voices} from './voice.js'
-import {luoghi,segno,legenda} from './luoghi.js'
+import {luoghi,segno} from './luoghi.js'
+import {Mappa} from './mappagrande.js'
+import {GENERI,strada} from './atlante.js'
 import {conCarta,numeroCarta,sposta,sportello,TAGLI} from './banca.js'
 import {esegui,boccone,verso} from './gesti.js'
 import {rifornisci,pompaVicina} from './rifornimento.js'
@@ -224,8 +226,7 @@ let heroNext='title',quitLAN,shop=0,item=0,desk='',stall='',bet=50,hand=null,luc
 const BETS=[50,100,250,500,1000],ONS=['rosso','nero','pari','dispari','zero'];let betOn=0
 window.addEventListener('pagehide',()=>{quitLAN?.();save()})
 let app,screen='title',origin='title',selected=0,mode='race',sim,run,wait=0,film=0,time=0,prev=0
-let scores,standing,record,lapBest,roundDone,gamepad,previousPad=[],zone=4
-const districts=[['Lungomare',5,48],['Torri del Sole',-D+5,-D-48],['Borgo Alto',-6*D+5,200],['Centro',-3*D+5,75]]
+let scores,standing,record,lapBest,roundDone,gamepad,previousPad=[]
 let padActive=false,touchActive=isMobile,looking=false,detto=false,hintUntil=0
 const menuHint=()=>padActive?'<span><kbd>✚</kbd> Scegli</span><span><kbd>'+key(0)+'</kbd> Conferma</span><span><kbd>'+key(1)+'</kbd> Indietro</span>':touchActive?'':'<span><kbd>↑</kbd><kbd>↓</kbd> Scegli</span><span><kbd>INVIO</kbd> Conferma</span>'
 function setInputMode(mode){
@@ -308,6 +309,7 @@ function bar(){
 /** negozi dove si comprano auto: Riva Motors (0) e il salone di lusso, ognuno con il suo listino */
 const salone=()=>shop===0||places[shop]?.type==='prestige'||places[shop]?.type==='moto'&&desk!=='moto',listino=()=>shop===0?models.map((_,i)=>i).filter(i=>!models[i].lusso&&!models[i].moto):places[shop]?.type==='moto'?MOTORI:LUSSO
 function show(next,focus){
+ const prima=screen!=='map'
  if(looking&&screen==='garage'){app.center();looking=false}
  if(screen==='store'&&salone()&&next!=='store')app.load(null,prefs.paint,data.chosen)
  document.body.classList.toggle('showroom',next==='store'&&(salone()||desk==='moto'||desk==='tuning'))
@@ -386,8 +388,7 @@ function show(next,focus){
  if(p.room&&desk)html=deskPanel(p)
  if(shop>1||desk)html=html.replace('class="panel ','class="panel desk ')
  }else if(next==='map'){
-  html=panel(title('Riva Nova · '+sim.collected.size+' / '+stops.length+' gettoni','<em>Mappa</em>')+
-   '<canvas id="atlas" width="990" height="660"></canvas>'+legenda()+choice('zone','Destinazione',districts[zone][0])+buttons('travel',sim.job?'Annulla missione':'Vai qui','resume','Riprendi'),'atlas')
+  html=panel('<div class="lato">'+title('Riva Nova · '+sim.collected.size+' / '+stops.length+' gettoni','<em>Mappa</em>')+choice('genere','Mostra',GENERI[atlante.genere][0])+buttons('travel',sim.job?'Annulla missione':'<em>'+(atlante.scelto?'Portami qui':'Scegli un luogo')+'</em>','resume','Riprendi')+'<div class="luoghi">'+atlante.righe()+'</div></div>'+atlante.carta(),'atlas')
  }else if(next==='pause'){
   html=panel(title(run?labels[sim.mode]+' / '+run.name:'Riva Nova · '+(prefs.nick||'Pilota 07'),'In <em>pausa</em>')+stack(
    pick('resume','Riprendi','play'),pick('full',document.fullscreenElement?'Esci da schermo intero':'Schermo intero','fullscreen'),run?'':pick('map','Mappa','map'),pick('spotifyToggle','Radio Spotify','radio'),pick('restart',run?'Ricomincia':'Torna al porto','retry'),
@@ -401,7 +402,7 @@ function show(next,focus){
    buttons(cup&&!last?'next':'again',cup&&!last?'Prossima':'Riprova','title','Menu'))
  }else if(next==='trailer'){window.__rec=1;return show('film')}else if(next==='film'){film=0;app.load(null,prefs.paint,data.chosen)}
  menu.innerHTML=html
- if($('#atlas'))atlas()
+ if($('#atlas'))atlante.aggancia(prima)
  if($('#vetrina'))watchLive()
  if($('#route'))map($('#route'),tracks[mode==='cup'?0:selected])
  const el=menu.querySelector('[data-act="'+focus+'"]')||menu.querySelector('button')
@@ -950,13 +951,14 @@ function action(id,dir=1){
  case 'heroOk':prefs.sex||='m';save();if(heroNext==='free')start(null);else if(heroNext==='friends')action('friends');else show(heroNext);break
  case 'sex-m':case 'sex-f':prefs.sex=id[4];prefs.look=0;listPartner(prefs.sex);if(sim)sim.mate=null;save();sound.effect('click');show('hero',id);break
  case 'look-0':case 'look-1':case 'look-2':case 'look-3':prefs.look=+id[5];prefs.outfit=data.outfit=0;save();sound.effect('click');show('hero',id);break
- case 'zone':zone=mod(zone+dir,districts.length);show('map','zone');break
+ case 'genere':atlante.cambia(dir||1);show('map','genere');break
  case 'travel':{
   if(sim.jail||sim.presa){sim.tell('SEI IN CELLA',1.6);show('drive');break}
   if(sim.job){sim.job=null;sim.tell('MISSIONE ANNULLATA');show('drive');break}
+  const q=atlante.scelto;if(!q){atlante.info('Scegli prima un luogo dall’elenco o dalla mappa');break}
   failStory(sim);goHome(sim);sim.parked=null;sim.inside=-1
-  const [label,x,z]=districts[zone]
-  sim.reset();sim.x=x;sim.z=z;if(inCountry(x)){const r=roadAt(x,z),q=along(roads[r.road],r.s);sim.a=q.a;sim.x=q.x+Math.cos(q.a)*2.9;sim.z=q.z+Math.sin(q.a)*2.9}sim.tell(label);app.center();show('drive');break
+  const label=q.nome.toUpperCase(),p=suScalo(q.x,q.z)?q:strada(q.x,q.z),{x,z}=p
+  sim.reset();sim.x=x;sim.z=z;sim.a=p.a||0;if(inCountry(x)){const r=roadAt(x,z),q=along(roads[r.road],r.s);sim.a=q.a;sim.x=q.x+Math.cos(q.a)*2.9;sim.z=q.z+Math.sin(q.a)*2.9}sim.tell(label);app.center();show('drive');break
  }
  case 'protect':if(data.credits<650)sim.tell('FONDI INSUFFICIENTI');else{data.credits-=650;data.armor=true;sim.tell('OPERAZIONE COMPLETATA');save()}show('drive');break
  case 'resume':{const via=screen==='store'&&desk==='atm';show('drive');if(via)lasciaBancomat();break}
@@ -1006,13 +1008,14 @@ function back(){
  else if(screen!=='title')action('back')
 }
 function navigate(dir){
- const list=[...document.querySelectorAll('#menu button,#actions button')]
+ const list=[...document.querySelectorAll('#menu button:not(.salta),#actions button')]
  const i=list.indexOf(document.activeElement)
  list[mod(i+dir,list.length)]?.focus();sound.effect('focus')
 }
 function change(dir){
  const el=document.activeElement
  if(el?.matches('.choice'))action(el.dataset.act,dir)
+ else if(screen==='map')action('genere',dir)
  else navigate(dir)
 }
 document.addEventListener('click',e=>{
@@ -1074,6 +1077,7 @@ document.addEventListener('keydown',e=>{
    }
   }
  }else{
+  if(screen==='map'&&['Equal','NumpadAdd','BracketRight','Minus','NumpadSubtract','Slash'].includes(k)){atlante.lente(['Equal','NumpadAdd','BracketRight'].includes(k)?1.4:1/1.4);return}
   if(k==='ArrowDown'||k==='KeyS')navigate(1)
   if(k==='ArrowUp'||k==='KeyW')navigate(-1)
   if(k==='ArrowLeft'||k==='KeyA')change(-1)
@@ -1198,6 +1202,7 @@ function pad(dt){
    else sim.reset()
    app.center()
   }
+ }else if(screen==='map'&&(pressed(8)||pressed(2)||pressed(3)||pressed(11))){if(pressed(8))action('resume');else if(pressed(2))atlante.mirino();else if(pressed(3))action('travel');else atlante.tutto()
  }else if(pressed(0)){
   if(screen==='film')action('title')
   // se nessun pulsante ha il fuoco (es. appena aperto), A preme la voce selezionata del menu
@@ -1347,7 +1352,6 @@ function map(el,track,driver){
  c.restore()
 }
 
-districts.push(...places.map(p=>[p.name,p.x,p.z]),['Borgo Pineta',-1215,150],['Passo del Falco',-1590,-252],['Lago Smeraldo',-1560,82],['Provinciale Nord',-1400,-640])
 /** strade, lago e colline fuori città su una mappa */
 let ways,costa,kartVia
 const rough=(c,w,edge)=>{
@@ -1366,55 +1370,8 @@ const scalo=(c,bordo)=>{
  c.fillStyle='#8fd0ff';c.fillRect(SCALO.u-26,SCALO.z-42,48,84);c.fillStyle='#7b8296';c.fillRect(HANGAR.x-22,HANGAR.z-15,44,30)
  c.fillStyle=bordo;c.fillRect(VIA.x-15,618,30,VIA.z1-618);c.fillStyle='#9da3b4';c.fillRect(VIA.x-10.5,618,21,VIA.z1-618)
 }
-/** scala e origine della mappa grande: ci stanno campagna, città e aeroporto */
-const CARTA=(()=>{
- let o=WEST,e=0,n=N-26,s=S+26
- for(const r of roads)for(const [x,z] of r.p){
-  o=Math.min(o,x-12);e=Math.max(e,x+12)
-  n=Math.min(n,z-12);s=Math.max(s,z+12)
- }
- for(const [a,b,c,d] of PIATTA){
-  o=Math.min(o,a);e=Math.max(e,b)
-  n=Math.min(n,c);s=Math.max(s,d)
- }
- const k=Math.min(966/(e-o),636/(s-n))
- return {k,x:495-(o+e)*k/2,z:330-(n+s)*k/2,n:n+12}
-})()
 /** rotatorie di città sulle mappe; solo quelle entro G metri da (x,z) */
 function isole(c,x=0,z=0,G=1e9){for(const o of ROTONDE)if(Math.abs(o.x-x)<G&&Math.abs(o.z-z)<G){c.beginPath();c.arc(o.x,o.z,18,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,7.5,0,7);c.fillStyle='#3f7a4c';c.fill()}}
-function atlas(){
- const c=$('#atlas').getContext('2d')
- c.setTransform(1,0,0,1,0,0);c.fillStyle='#192e44';c.fillRect(0,0,990,660)
- c.translate(CARTA.x,CARTA.z);c.scale(CARTA.k,CARTA.k);scalo(c,'#2c3042')
- spiaggia(c);c.fillStyle='#101324';c.beginPath();c.roundRect(XL-26,N-26,-XL+52,S-N+52,34);c.fill()
- rough(c,15,'#2c3042')
- c.strokeStyle='#e49a88';c.lineWidth=4;c.beginPath();c.roundRect(XL-20,N-20,-XL+40,S-N+40,28);c.stroke()
- c.strokeStyle='#595870';c.lineWidth=23;c.beginPath();c.roundRect(XL,N,-XL,S-N,14)
- for(let i=XL+D;i<0;i+=D){c.moveTo(i,N);c.lineTo(i,S)}
- for(let i=N+D;i<S;i+=D){c.moveTo(XL,i);c.lineTo(0,i)}
- c.stroke();isole(c)
- stops.forEach(([x,z],i)=>{
-  c.beginPath();c.arc(x,z,15,0,Math.PI*2);c.fillStyle=sim.collected.has(i)?'#423e54':'#ffb74c';c.fill()
- })
- districts.forEach(([name,x,z],i)=>{
-  c.fillStyle=i===zone?'#ff5337':'#343047'
-  // le etichette dei posti vicini si alternano sopra e sotto, così restano leggibili
-  // gli edifici in cui si entra sono pallini del colore dell'insegna: il nome compare quando li scegli
-  const hall=places.find(p=>p.room&&p.name===name)
-  if((hall||i>=4)&&i!==zone)return
-  c.font='700 40px Cond';const w=c.measureText(name).width+26,y=z+(i<4||hall||i>=4+places.length?0:i%2?-52:52)
-  c.fillRect(x-w/2,y-26,w,52)
-  c.textAlign='center';c.fillStyle='#fff4dd';c.fillText(name,x,y+14)
- })
- for(const q of luoghi())segno(c,q.t,q.x,q.z,q.t==='bancomat'?30:43)
- const nav=navpoint(sim)
- if(nav){c.beginPath();for(const q of route(sim.x,sim.z,nav.x,nav.z))c.lineTo(...q);c.lineWidth=13;c.lineJoin='round';c.strokeStyle=sim.goal?'#ffd23e':'#55ffe1';c.stroke();c.beginPath();c.arc(nav.x,nav.z,21,0,7);c.fillStyle=c.strokeStyle;c.fill()}
- for(const l of sim.leads||[])if(l.edificio){const fatto=(data.work?.[l.id]||0)>0;c.beginPath();c.arc(l.x,l.z,15,0,7);c.fillStyle=fatto?'#7fd08a':'#ffd23e';c.fill();c.lineWidth=4;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 25px Cond';c.textAlign='center';c.fillText(fatto?'✓':'!',l.x,l.z+9)}
- for(const l of (sim.leads||[]).filter(l=>!l.edificio)){c.beginPath();c.arc(l.x,l.z,46,0,7);c.fillStyle=l.color;c.fill();c.lineWidth=6;c.strokeStyle='#14141f';c.stroke();c.fillStyle='#14141f';c.font='900 70px Cond';c.textAlign='center';c.fillText(l.letter,l.x,l.z+25)}
- c.translate(sim.x,sim.z);c.rotate(sim.a)
- c.beginPath();c.moveTo(0,-29);c.lineTo(-23,23);c.lineTo(0,14);c.lineTo(23,23);c.closePath()
- c.lineWidth=5;c.strokeStyle='#151324';c.stroke();c.fillStyle='#74f6ed';c.fill()
-}
 /** strumenti di volo: velocità, quota, salita, motore, stallo; nuvole davanti al finestrino nel volo di linea */
 function quadro(city){
  let e=$('#volo'),n=$('#nuvole');if(!e){e=document.createElement('div');e.id='volo';$('#dial').parentNode.append(e);n=document.createElement('div');n.id='nuvole';document.body.prepend(n)}
@@ -1431,6 +1388,8 @@ function soldi(){
  for(const i of [0,1]){const q=e.children[i],d=visti?.chi===data?v[i]-visti[i]:0;q.querySelector('b').textContent=cr(v[i]);if(d){const t=document.createElement('i');t.className=d<0?'meno':'piu';t.textContent=(d<0?'−':'+')+Math.abs(d).toLocaleString('it-IT');q.querySelector('i')?.remove();q.append(t);t.onanimationend=()=>t.remove()}}
  visti=v;visti.chi=data
 }
+/** mappa grande: elenco, zoom e segnalino */
+const atlante=new Mappa({sim:()=>sim,aperta:()=>screen==='map',meta:navpoint,percorso:route,fatto:id=>(data.work?.[id]||0)>0,suono:n=>sound.effect(n),tasto:n=>key(n,''),modo:()=>padActive?'pad':touchActive?'touch':'kb',pad:()=>padActive&&gamepad?{x:axis(2),y:axis(3),zoom:(gamepad.buttons[7]?.value||0)-(gamepad.buttons[6]?.value||0)}:null})
 let mappaT=0
 function dashboard(){
  const m=(n,v)=>'<div><small>'+n+'</small><b>'+v+'</b></div>'
@@ -1647,18 +1606,6 @@ window.addEventListener('mousedown',e=>{if(e.button===2&&sim?.parked&&!run&&scre
 window.addEventListener('contextmenu',e=>{if(e.target.tagName==='CANVAS')e.preventDefault()})
 window.addEventListener('mouseup',e=>{if(e.button===2)mouseAim=false;else trigger=false});window.addEventListener('blur',()=>trigger=mouseAim=false)
 window.addEventListener('wheel',e=>{if(screen==='drive'&&!run&&sim?.parked&&!chat.on()&&!phoneOpen()&&performance.now()>wheelWait){wheelWait=performance.now()+180;sim.swap(e.deltaY>0?1:-1)}},{passive:true})
-// clic sulla mappa: segnalino e percorso; clic sul segnalino: lo toglie
-document.addEventListener('click',e=>{
- if(e.target.id!=='atlas'||screen!=='map')return
- const r=e.target.getBoundingClientRect(),s=Math.min(r.width/990,r.height/660),px=(e.clientX-r.left-(r.width-990*s)/2)/s,pz=(e.clientY-r.top-(r.height-660*s)/2)/s
- const x=clamp((px-CARTA.x)/CARTA.k,WEST,PIATTA[1][1]),z=clamp((pz-CARTA.z)/CARTA.k,CARTA.n,PIATTA[1][3])
- if(sim.pin&&Math.hypot(sim.pin.x-x,sim.pin.z-z)<52)sim.pin=null
- else{const q=luoghi().reduce((b,q)=>{const d=Math.hypot(q.x-x,q.z-z);return d<52&&(!b||d<b.d)?{d,q}:b},null)?.q;if(q){sim.pin={x:q.x,z:q.z,name:q.nome.toUpperCase()};sim.tell(q.nome.toUpperCase()+' SUL NAVIGATORE',2)}
- else if(z>S+10){if(suScalo(x,z))sim.pin={x,z,name:'AEROPORTO'}}
- else if(inCountry(x)){let b=null;for(const r of roads)for(const p of r.p){const d=Math.hypot(p[0]-x,p[1]-z);if(!b||d<b.d)b={d,x:p[0],z:p[1]}}sim.pin={x:b.x,z:b.z,name:'SEI ARRIVATO'}}
- else{const gx=Math.round(x/D)*D,gz=Math.round(z/D)*D;sim.pin=Math.abs(x-gx)<Math.abs(z-gz)?{x:gx+4,z,name:'SEI ARRIVATO'}:{x,z:gz+4,name:'SEI ARRIVATO'}}}
- sound.effect('click');atlas()
-})
 // se il driver video si riavvia la partita riparte da sola: i progressi sono salvati
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();$('#loading').hidden=false;$('#loading span').textContent='La scheda video si è riavviata: ricarico…';setTimeout(()=>location.reload(),1500)})
 
