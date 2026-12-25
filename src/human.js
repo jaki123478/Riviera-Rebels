@@ -599,7 +599,7 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  // casco integrale (style.casco) e tuta di pelle nera (style.tuta) per chi guida la moto
  let cap=null,dressed=0,guanti=0;const worn=[],infilati=[]
  function rider(){
-  if(style.casco&&!cap){cap=helmet();cap.userData.casco=1;root.add(cap)}
+  if(style.casco&&(!cap||(cap.userData.di||0)!==(typeof style.casco==='function'?style.casco:0))){if(cap)root.remove(cap);cap=(typeof style.casco==='function'?style.casco:helmet)();cap.userData.casco=1;cap.userData.di=typeof style.casco==='function'?style.casco:0;root.add(cap)}
   if(cap){cap.visible=!!style.casco;if(cap.visible&&B.Head){root.updateWorldMatrix(true,false);B.Head.updateWorldMatrix(true,false);root.getWorldQuaternion(capR).invert();B.Head.getWorldQuaternion(cap.quaternion).premultiply(capR).multiply(capRest);B.Head.getWorldPosition(cap.position);root.worldToLocal(cap.position);cap.position.add(capV.set(0,.088,-.022).applyQuaternion(cap.quaternion))}}
   // chi guida la moto senza tuta porta comunque i guanti di pelle
   const mani=style.casco&&!style.tuta?1:0
@@ -781,8 +781,10 @@ export function human(tint=null,height=1,kind='business_male_01',tone=1){
  /** salire e scendere da un veicolo (salita.js): altezza del bacino, piedi e mani ai punti dati */
  function coreo(A){
   root.updateWorldMatrix(true,true);const sc=root.scale.y,y0=root.getWorldPosition(from).y;B.Hips.getWorldPosition(tp);model.position.y+=(T.MathUtils.lerp(stand*sc,A.seat,A.giu)-(tp.y-y0))/sc
-  ;['Left','Right'].forEach((s,i)=>{const o=i?1:-1,p=A.polo?.[i];arto(s,1,A.piedi[i],p?new T.Vector3(o*p[0],p[1],p[2]):new T.Vector3(o*.22,.55,-1),1);point(s+'Foot',s+'ToeBase',V3(1,-.42+.3*(1-A.piano[i]),o*.14),1)
+  ;['Left','Right'].forEach((s,i)=>{const o=i?1:-1,p=A.polo?.[i];arto(s,1,A.piedi[i],p?new T.Vector3(o*p[0],p[1],p[2]):new T.Vector3(o*.22,.55,-1),1);const g=A.punte?.[i];point(s+'Foot',s+'ToeBase',V3(g==null?1:Math.cos(g),-.42+.3*(1-A.piano[i]),g==null?o*.14:Math.sin(g)),1)
    arto(s,0,A.mani[i],new T.Vector3(o*.7,-1,.3),A.km[i]);const k=A.km[i];if(k>.3)for(const f of ['Index','Middle','Ring','Pinky']){point(s+'Hand'+f+1,s+'Hand'+f+2,V3(.8,-.6,-o*.3),k*.7);point(s+'Hand'+f+2,s+'Hand'+f+3,V3(-.1,-1,-o*.3),k*.7)}})
+  // lo sguardo può girare rispetto al busto (scherma): A.testa in radianti, + verso destra
+  if(A.testa&&B.Head){root.updateWorldMatrix(true,true);const w=B.Head.getWorldQuaternion(new T.Quaternion()).premultiply(NR.setFromAxisAngle(NY,-A.testa));B.Head.quaternion.copy(B.Head.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(w))}
  }
  const sp0=w=>Math.abs(w||0)
  // ---- nuoto (nuoto.js): il corpo ruota attorno al bacino, che sta alla quota N.y; bracciate.js dà le direzioni di braccia e gambe ----

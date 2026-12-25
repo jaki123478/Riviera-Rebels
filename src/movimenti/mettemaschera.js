@@ -1,0 +1,2 @@
+// mettemaschera · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function mettemaschera(k){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};return{su:soft(k,0.08,0.5),mani:1-soft(k,0.72,0.95),alto:0.95+0.72*soft(k,0.08,0.5),avanti:0.3-0.18*soft(k,0.42,0.7),giro:1.1*(1-soft(k,0.3,0.62)),testa:0.22*soft(k,0.4,0.55)*(1-soft(k,0.62,0.8))}};

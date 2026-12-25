@@ -1,0 +1,2 @@
+// esultascherma · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function esultascherma(k){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};return{maschera:soft(k,0.12,0.4),pugno:soft(k,0.4,0.55)*(1-soft(k,0.85,1)),scossa:0.06*Math.sin(k*40)*soft(k,0.5,0.6)*(1-soft(k,0.8,0.95)),schiena:-0.14*soft(k,0.4,0.6)*(1-soft(k,0.85,1)),giu:0.06*Math.sin(Math.PI*k)}}

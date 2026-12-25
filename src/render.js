@@ -148,6 +148,7 @@ import {bancaIn} from './palazzo.js'
 import {kfcIn} from './kfc.js'
 import {grigliaIn} from './roadhouse.js'
 import {nuoviIn} from './nuovi.js'
+import {partita as inPedana} from './assalti.js'
 import {camion3d} from './camion3d.js'
 import {autoporto} from './salaautoporto.js'
 import {attaccato} from './camion.js'
@@ -698,7 +699,7 @@ export function engine(canvas){
 
   // completo comprato da Moda Levante
   const kind=heroKind(settings),wear=kind+'/'+(settings.outfit||0)
-  if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{const h=human(c,1,kind);h.root.userData.persona=1;o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
+  if(wear!==worn){worn=wear;const c=OUTFITS[settings.outfit||0]?.[1]??null,dress=o=>{inPedana.look=kind;const h=human(c,1,kind);h.root.userData.persona=1;o.root.parent.add(h.root);o.root.removeFromParent();return h};if(!pilotIn.root.parent)player.root.add(pilotIn.root);avatar=dress(avatar);pilotIn=dress(pilotIn);avatar.root.visible=foot}
   lit=null
   if(business.visible){
    giocata.giro=orbit;giocata.su=orbitY;fuelTick?.(sim,time,dt);lit=roomsTick(sim,time,dt,foot?camera.position:null);garageTick(sim)

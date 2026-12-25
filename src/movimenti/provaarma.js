@@ -1,0 +1,2 @@
+// provaarma · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function provaarma(t){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};const u=(t%6)/6;const preme=soft(u,0.12,0.2)*(1-soft(u,0.3,0.38));const luce=u>0.19&&u<0.32?1:0;const guarda=soft(u,0.45,0.58)*(1-soft(u,0.82,0.94));const gira=0.6*Math.sin(u*2*Math.PI*3)*soft(u,0.5,0.6)*(1-soft(u,0.78,0.9));return{preme,luce,guarda,gira}}

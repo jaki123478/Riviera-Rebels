@@ -1,0 +1,2 @@
+// salutoarmi · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function salutoarmi(k){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};const sale=soft(k,0.05,0.32);const scende=soft(k,0.6,0.9);return{avanti:0.42-0.22*sale+0.28*scende,alto:0.95+0.42*sale-0.5*scende,lama:0.1+1.45*sale-1.75*scende,testa:0.16*Math.sin(Math.PI*Math.min(1,Math.max(0,(k-0.35)/0.25)))}}

@@ -1,0 +1,2 @@
+// finta · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function finta(k){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};const braccio=0.75*soft(k,0,0.3)*(1-soft(k,0.75,1));const puntaY=-0.16*Math.sin(Math.PI*soft(k,0.25,0.65));const puntaZ=0.14*Math.sin(2*Math.PI*soft(k,0.25,0.65));const avanti=0.12*soft(k,0,0.35)*(1-soft(k,0.7,1));return{braccio,puntaY,puntaZ,avanti}}

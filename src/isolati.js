@@ -25,7 +25,7 @@ const VOCI=['Sì? … Se è il corriere, lasci pure in portineria, scendo dopo.'
 const AVVISI=['Assemblea di condominio giovedì alle 19 nell’androne. Si parla dell’ascensore, di nuovo.','Si prega di non lasciare le biciclette davanti alle cassette della posta.','Smarrito gatto grigio di nome Turbo. Risponde solo se sente aprire il frigorifero.','Pulizia delle scale il lunedì e il venerdì mattina: attenzione, pavimento bagnato.','La terrazza sul tetto è di tutti: chi stende il bucato lo ritiri prima di sera.']
 const CUSTODE=['Buongiorno! L’ascensore funziona, la terrazza è aperta: da lassù si vede il mare.','La posta la metto io nelle cassette, prima delle undici.','Il portone resta aperto fino a sera. Dopo, suonate.','Hanno chiesto di lei? No, no. E se anche fosse, io non ho visto nessuno.']
 const H0=q=>q.palazzi[0][1]
-export const ISOLATI=POSTI.map(([i,j,dir,n],k)=>{const u=-806+i*124,p=lotto('isolato',(u-dir*62)/124,dir,-682+j*124);return {...p,n,nome:'Palazzo '+VIE[k],k}})
+export const ISOLATI=POSTI.map(([i,j,dir,n],k)=>{const u=-806+i*124,p=lotto('isolato',(u-dir*62)/124,dir,-682+j*124);return {...p,n,nome:'Palazzo '+VIE[k],k}}).filter(p=>!(p.u===-558&&p.z===434)) // lì c'è la Sala d'Armi
 export const SALEI=ISOLATI.map(p=>{
  const D=DISEGNI[p.n],a=D.androne,h=H0(D),[,,cx,cz]=D.palazzi[0],n=metro(p,DIETRO,PORTONE),T=(X,Z)=>[PORTONE+X,DIETRO+Z],k=(X,Z,o={})=>n.k(...T(X,Z),{lv:0,...o,...(o.on?{on:[...T(o.on[0],o.on[1]),o.on[2]]}:{})}),su=(X,Z,o={})=>n.k(cx+X,cz+Z,{lv:1,...o,...(o.on?{on:[cx+o.on[0],cz+o.on[1],o.on[2]]}:{})})
  const con=(p.k%2===0)&&GENTE[a].some(g=>g[3]==='portiere'),S=arredata(n,{INGOMBRI:INGOMBRI[a],SEDUTE:SEDUTE[a],GENTE:con?GENTE[a].filter(g=>g[3]==='portiere'):[]},{ruoli:{portiere:p.k%4?'male_adult_08':'business_male_06'},da:[PORTONE,DIETRO,0],lv:0,via:[0,-1]})
@@ -41,7 +41,7 @@ for(const [i,p] of ISOLATI.entries()){const [,h,cx,cz,w,d]=DISEGNI[p.n].palazzi[
 export const STANZE_ISOLATI=ISOLATI.map((p,i)=>({name:p.nome,type:'androne',sign:p.nome.toUpperCase(),hue:'#c8b48c',...SALEI[i].stanza}))
 /** ostacoli di un isolato: palazzi pieni, androne vuoto, terrazza sul tetto */
 export function isolatoSolids(add,p){
- const D=DISEGNI[p.n],S=SALEI[p.k].S,F='foot',b=(x0,x1,z0,z1,lv)=>add((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,F,lv),[,,cx,cz,w,d]=D.palazzi[0],x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2
+ const D=DISEGNI[p.n],S=SALEI[ISOLATI.findIndex(o=>o.k===p.k)].S,F='foot',b=(x0,x1,z0,z1,lv)=>add((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,F,lv),[,,cx,cz,w,d]=D.palazzi[0],x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2
  add(0,0,44.3,44.3,'car');for(const [,,X,Z,W,P,g] of D.palazzi.slice(1))add(X,Z,(g%2?P:W)/2+.05,(g%2?W:P)/2+.05,F)
  b(x0,PORTONE-3.4,z0,z1,0);b(PORTONE+3.4,x1,z0,z1,0);b(PORTONE-3.5,PORTONE+3.5,z0,DIETRO-8.5,0);for(const s of [-1,1])b(...[PORTONE+s*1.3,PORTONE+s*3.5].sort((a,c)=>a-c),DIETRO,z1,0)
  S.ostacoli(add)

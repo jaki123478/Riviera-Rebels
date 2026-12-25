@@ -1,0 +1,2 @@
+// maestroscherma · movimento scritto da R1 sulle misure di Claude, provato coi numeri
+export function maestroscherma(t){const soft=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};const u=(t%4)/4;return{offre:soft(u,0.05,0.2)*(1-soft(u,0.5,0.65)),colpito:Math.sin(Math.PI*Math.min(1,Math.max(0,(u-0.36)/0.12))),indietro:0.3*soft(u,0.44,0.6)*(1-soft(u,0.75,0.97)),cenno:soft(u,0.62,0.72)*(1-soft(u,0.82,0.92))}}
