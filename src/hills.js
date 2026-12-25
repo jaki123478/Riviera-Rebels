@@ -196,6 +196,8 @@ for(const p of PLAZAS){let i=0;const q=(X,Z,k,s)=>{const [x,z]=place(p,X,Z);plan
  // cipressi lungo la via che porta al borgo
  const via=roads[5];for(let s=50;s<via.len;s+=15)for(const e of [-1,1]){const p=along(via,s);if(inVillage(p.x,p.z)||s>520)continue;const x=p.x+Math.cos(p.a)*9.4*e,z=p.z+Math.sin(p.a)*9.4*e,q=roadAt(x,z);if(q.d>8.5)add(x,z,3,.85+r()*.25)}
 }
+// sotto il viadotto del treno e attorno alle sue stazioni non cresce niente (misure in trenino.js)
+for(let i=plants.length-1;i>=0;i--){const p=plants[i];if(p.x>-913.5&&p.x<-896&&Math.abs(p.z)<487)plants.splice(i,1)}
 // sotto la funivia il bosco è tagliato, attorno alla stazione bassa c'è il piazzale
 {const via=p=>{const q=FV(p.x,p.z);return q.u>-15&&q.u<26&&q.v>-19&&q.v<10||q.u>0&&q.u<q.l+14&&Math.abs(q.v)<8.2};for(let i=plants.length-1;i>=0;i--)if(via(plants[i]))plants.splice(i,1)
  // cespugli bassi nelle aiuole recintate davanti alle due stazioni

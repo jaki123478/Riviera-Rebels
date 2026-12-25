@@ -1,4 +1,5 @@
 // Segni della mappa: un'icona per ogni luogo utile (banca, palestra, mercato, casa, garage, officine, benzinai…), uguali su radar, mappa grande e legenda.
+import {scale} from './trenino.js'
 import {places,stands,stations} from './town.js'
 import {SEGNI_NUOVI,TIPI_NUOVI} from './luoghinuovi.js'
 import {RUOTA} from './lungomare.js'
@@ -42,7 +43,8 @@ const DI={...TIPI_NUOVI,scalo:'aereo',home:'casa',loft:'garage',bank:'banca',gym
 const NOMI={'Bar Corallo':'cibo','Garage 73':'officina','Club Aurora':'locale'}
 let elenco=null
 /** tutti i luoghi con un segno: {x,z,t,nome}; la banca ha il suo bancomat dentro, gli altri sportelli stanno per strada */
-export const luoghi=()=>elenco??=[{x:ISCRIZIONI.x,z:ISCRIZIONI.z,t:'kart',nome:'Kartodromo del Lago'},{x:RUOTA.x-14,z:RUOTA.z,t:'ruota',nome:'Ruota panoramica'},{x:MOLO.x0+4,z:-151,t:'montagne',nome:'Montagne russe · '+GIRO.nome},{x:-590,z:705,t:'camion',nome:'Autoporto · camion e rimorchi'},{x:66,z:-694,t:'pedalo',nome:'Spiaggia · noleggio pedalò'},{x:GIOSTRA.x,z:GIOSTRA.z,t:'giostra',nome:'Giostra dei cavalli'},{x:FONTANA.x,z:FONTANA.z,t:'fontana',nome:'Fontana monumentale'},...FERMATE.map(q=>({x:q.x,z:q.z,t:'funivia',nome:'Funivia · '+q.nome})),...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
+SEGNI.metro=['Treno · Linea del Lago','#6fb4ff','M7 2.500h10a2.500 2.500 0 0 1 2.500 2.500v10a2.500 2.500 0 0 1-2.500 2.500l2 3.500h-2.300l-1.200-2.200h-7l-1.200 2.200H5l2-3.500A2.500 2.500 0 0 1 4.500 15V5A2.500 2.500 0 0 1 7 2.500zM7 5.500v5h4.200v-5zM12.800 5.500v5H17v-5zM8 13a1.200 1.200 0 1 0 0 2.400A1.200 1.200 0 0 0 8 13zM16 13a1.200 1.200 0 1 0 0 2.400A1.200 1.200 0 0 0 16 13z']
+export const luoghi=()=>elenco??=[...scale.map(s=>({x:s.xm,z:s.zf+s.f.v*1.5,t:'metro',nome:'Treno · '+s.f.nome})),{x:ISCRIZIONI.x,z:ISCRIZIONI.z,t:'kart',nome:'Kartodromo del Lago'},{x:RUOTA.x-14,z:RUOTA.z,t:'ruota',nome:'Ruota panoramica'},{x:MOLO.x0+4,z:-151,t:'montagne',nome:'Montagne russe · '+GIRO.nome},{x:-590,z:705,t:'camion',nome:'Autoporto · camion e rimorchi'},{x:66,z:-694,t:'pedalo',nome:'Spiaggia · noleggio pedalò'},{x:GIOSTRA.x,z:GIOSTRA.z,t:'giostra',nome:'Giostra dei cavalli'},{x:FONTANA.x,z:FONTANA.z,t:'fontana',nome:'Fontana monumentale'},...FERMATE.map(q=>({x:q.x,z:q.z,t:'funivia',nome:'Funivia · '+q.nome})),...stands.filter(q=>q.kind==='atm').map(q=>({x:q.x,z:q.z,t:'bancomat',nome:q.name})),...places.map(p=>({x:p.x,z:p.z,t:NOMI[p.name]||DI[p.type],nome:p.name})).filter(q=>q.t),...stations.map(s=>({x:s.x,z:s.z,t:'benzina',nome:'Distributore Eni'}))]
 const linee={}
 /** disegna il segno t centrato in x,y con raggio r */
 export function segno(c,t,x,y,r){

@@ -71,6 +71,8 @@ import {suonoTreno} from './suonotreno.js'
 import {suonoCamion} from './suonocamion.js'
 import {suonoPedalo} from './suonopedalo.js'
 import {suonoKart} from './suonokart.js'
+import {suonoRotaia} from './suonorotaia.js'
+import {sali as saliMetro,FERMATE as STAZIONI,LINEA} from './trenino.js'
 import {cronaca} from './cronacakart.js'
 import {COPPE,aperta,stato as statoKart,iscrivi,kartLibero,pannelloKart,tempo as tempoKart} from './garakart.js'
 import {ASSE as PISTAKART} from './kartodromo.js'
@@ -592,6 +594,8 @@ function useSpot(q){
   closePhone();save();sound.effect('click');saliTreno(sim,{nap,dillo:t=>sim.tell(t,1.8),dopo:giro=>sim.tell(giro?'CHE DISCESA! · SETTANTA ALL’ORA SUL MARE':'SEI SCESO PRIMA DI PARTIRE',2.6)});sim.tell('BARRA CHIUSA, SI PARTE · GUARDA DOVE VUOI',3.4);break}
  case 'funivia':{if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
   closePhone();save();sound.effect('click');saliFunivia(sim,q.i,{nap,insieme:!!sim.share,dillo:t=>sim.tell(t,2.4),dopo:(k,arrivato)=>sim.tell(arrivato?'SEI ARRIVATO · '+FERMATE[k].nome.toUpperCase():'SEI SCESO DALLA CABINA',3)});sim.tell('SI PARTE PER '+FERMATE[1-q.i].nome.toUpperCase()+' · GUARDATI INTORNO',4);break}
+ case 'metro':{if(q.aspetta){sim.tell(q.label.toUpperCase(),2);break}if(sim.stars){sim.tell('NON ORA · TI STANNO CERCANDO',2);break}if(!pay(q.costo))break
+  closePhone();save();sound.effect('click');saliMetro(sim,q.i,{nap,insieme:!!sim.share,dillo:(t,d=2.4)=>sim.tell(t,d),dopo:(k,da)=>sim.tell(k===da?'SEI SCESO DAL TRENO':'SEI ARRIVATO · '+STAZIONI[k].nome.toUpperCase(),3)});sim.tell('IN CARROZZA · GUARDATI INTORNO',3.4);break}
  case 'fonte':sim.hp=Math.min(100,sim.hp+5);sim.tell(q.dice||'TI SEGNI CON L’ACQUA SANTA',2);break
  case 'organo':{const t=suonaOrgano(sound);sim.tell(t?'ORGANO · '+t.toUpperCase():'ACCENDI L’AUDIO PER SENTIRE L’ORGANO',3.2);break}
  case 'campane':sim.tell(suonaCampane(sound)?'SUONANO LE CAMPANE DI SAN NICOLA':'LE CAMPANE STANNO GIÀ SUONANDO',2.6);break
@@ -745,7 +749,7 @@ function action(id,dir=1){
   if(sim.parked&&sim.inside<0&&nearestPed(sim)&&!spotHere(sim)){action('talkPed');break}
   if(sim.parked&&(places[sim.inside]?.room||spotHere(sim))){const q=spotHere(sim);if(!q)break;if(sim.job){sim.tell('CONSEGNA IN CORSO');break}const prima=fondi(),fermo=sim.act;useSpot(q)
    // le missioni degli edifici vogliono sapere cosa hai usato davvero: niente se non hai pagato o se il giro non è partito
-   if(sim.story&&!(q.act==='candela'&&fondi()===prima)&&!(['relax','ballo','montagne','ruota','giostra','funivia'].includes(q.act)&&(!sim.act||sim.act===fermo)))sim.usato={act:q.act,inside:sim.inside};break}
+   if(sim.story&&!(q.act==='candela'&&fondi()===prima)&&!(['relax','ballo','montagne','ruota','giostra','funivia','metro'].includes(q.act)&&(!sim.act||sim.act===fermo)))sim.usato={act:q.act,inside:sim.inside};break}
   if(!sim.parked&&Math.abs(sim.v)<4&&officina.vicina(sim.x,sim.z)){shop=places.findIndex(p=>p.type==='tuning');lavora();break}
   shop=nearest(sim);item=0;desk=''
   if(shop<0){
@@ -1315,7 +1319,7 @@ const rough=(c,w,edge)=>{
  c.fillStyle='#2f6d8c';c.beginPath();c.arc(LAKE.x,LAKE.z,LAKE.r,0,7);c.fill()
  c.fillStyle='#4a4038';c.fillRect(VILLAGE.x0,VILLAGE.z-26,VILLAGE.x1-VILLAGE.x0,52)
  if(!kartVia){kartVia=new Path2D();PISTAKART.forEach((p,i)=>i?kartVia.lineTo(p.x,p.z):kartVia.moveTo(p.x,p.z));kartVia.closePath()}
- c.save();c.lineJoin=c.lineCap='round';c.strokeStyle='#d8432f';c.lineWidth=13;c.stroke(kartVia);c.strokeStyle='#c9ccd6';c.lineWidth=8;c.stroke(kartVia);c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);for(const o of ROTATORIE){c.beginPath();c.arc(o.x,o.z,o.R+4,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,o.r+2,0,7);c.fillStyle='#3f7a4c';c.fill()}c.restore()
+ c.save();c.lineJoin=c.lineCap='round';c.strokeStyle='#d8432f';c.lineWidth=13;c.stroke(kartVia);c.strokeStyle='#c9ccd6';c.lineWidth=8;c.stroke(kartVia);c.strokeStyle='#e9edf5';c.lineWidth=7;c.beginPath();c.moveTo(LINEA.x,LINEA.z0);c.lineTo(LINEA.x,LINEA.z1);c.stroke();c.strokeStyle='#2f78c8';c.lineWidth=4;c.setLineDash([14,8]);c.stroke();c.setLineDash([]);c.strokeStyle=edge;c.lineWidth=w+8;c.stroke(ways);c.strokeStyle='#9da3b4';c.lineWidth=w;c.stroke(ways);for(const o of ROTATORIE){c.beginPath();c.arc(o.x,o.z,o.R+4,0,7);c.fillStyle='#9da3b4';c.fill();c.beginPath();c.arc(o.x,o.z,o.r+2,0,7);c.fillStyle='#3f7a4c';c.fill()}c.restore()
 }
 /** aeroporto sulle mappe: piattaforma, strada d'accesso, pista, raccordi, aerostazione */
 const scalo=(c,bordo)=>{
@@ -1535,7 +1539,7 @@ function step(dt){
  if(sim)sim.fermo=screen==='store';riaggancia()
  const hasHeli=drive&&!run&&sim?.helis?.some(h=>h.active)
  if(!still){funzione.candele=3+(data.candele||0)%30;passoSacro(sound,drive&&!run?sim:null,dayClock.t,dt);const qui=musicaDisco(sound,drive&&!run?sim:null,dt)>.2;if(qui!==sound.locale){sound.locale=qui;sound.sync()}}
- romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run);suonoCamion(sound,run?null:sim,dt,still||!drive||!!run);suonoPedalo(sound,run?null:sim,dt,still||!drive||!!run);suonoKart(sound,run?null:sim,dt,cmd.gas,still||!drive||!!run)
+ romba(sound,run?null:sim,dt,still||!drive||!!run);sirene(sound,run?null:sim,dt,still||!drive||!!run);suonoTreno(sound,run?null:sim,dt,still||!drive||!!run);suonoCamion(sound,run?null:sim,dt,still||!drive||!!run);suonoPedalo(sound,run?null:sim,dt,still||!drive||!!run);suonoKart(sound,run?null:sim,dt,cmd.gas,still||!drive||!!run);suonoRotaia(sound,run?null:sim,dt,still||!drive||!!run)
  sound.update(still?'pause':drive&&!sim.parked&&!sim.spec?.muscoli&&!sim.spec?.kart||screen==='film'?'drive':'menu',drive?sim.v:screen==='film'?14:0,drive&&cmd.gas,drive&&(sim.drift||cmd.brake&&sim.v>21),drive&&sim.boost,drive&&!run?(sirena.on=!!sim.sirena&&sim.ride?.kind==='giulia'&&!sim.parked)?Math.min(22,sim.sirenDist??999):sim.sirenDist:999,hasHeli,drive&&!run?weather.rain*(season.now===3?.12:1)*(sim.inside>=0?.3:1):0)
  natura(drive&&!run)
  if(still)return
